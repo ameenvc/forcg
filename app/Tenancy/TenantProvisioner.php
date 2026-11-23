@@ -20,7 +20,7 @@ class TenantProvisioner
         if (!$claimed) { throw new RuntimeException('Another process claimed this tenant.'); }
         try {
             if (!preg_match('/^[a-zA-Z0-9_]{1,64}$/D', $tenant->database_name)) { throw new RuntimeException('Invalid database name.'); }
-            $connection = \App\Tenancy\Hosting::databaseConfig();
+            $connection = \App\Tenancy\Hosting::provisioningConfig();
             if ($connection['driver'] !== 'mysql') { throw new RuntimeException('Provisioning requires MySQL.'); }
             unset($connection['name']);
             $connection['url'] = null;
@@ -28,7 +28,7 @@ class TenantProvisioner
             config(['database.connections.tenant_provisioning' => $connection]);
             DB::purge('tenant_provisioning');
             DB::connection('tenant_provisioning')->statement('CREATE DATABASE `' . $tenant->database_name . '` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');
-            $context->activate($tenant, true);
+            $context->activate($tenant, true, $connection);
             if ($schema) {
                 // Operator-controlled trusted baseline; never accepts a tenant-supplied upload.
                 $sql = file_get_contents($schema);

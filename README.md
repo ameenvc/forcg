@@ -57,3 +57,5 @@ For local serving, use the [tenant-aware development router](tools/saas-router.p
 Automatic workspace provisioning and client owner password resets are available from the superadmin dashboard. See [deployment and scheduler setup](docs/tenant-automation.md).
 
 Configure Cloudflare DNS and per-region server targets, then view per-tenant action results: [Cloudflare setup guide](docs/cloudflare-dns.md).
+
+SaaS hardening is tracked in [the A–F program](docs/saas-program.md). The first Phase A increment adds [platform MFA, roles and account recovery](docs/platform-security.md); deploy its central migration before serving the new code.

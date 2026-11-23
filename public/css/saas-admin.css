@@ -1260,3 +1260,7 @@
     .saas-login-message>p { font-size:var(--saas-text-sm); }
     .saas-login-footer { flex-wrap:wrap; gap:12px; }
 }
+.saas-security-shell { max-width:600px; margin:40px auto; padding:0 20px; }
+
+/* Contain screen-reader labels within the scrollable administrator access form. */
+.saas-admin-access { position:relative; gap:8px; }

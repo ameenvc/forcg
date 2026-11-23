@@ -63,6 +63,8 @@ class TenantController extends Controller
             'type' => ['required', Rule::in(['provision', 'reset_password', 'sync_dns'])],
             'password' => 'nullable|required_unless:type,sync_dns|string|min:12|max:128|confirmed',
         ]);
+        $permission = ['provision' => 'tenants.provision', 'reset_password' => 'tenants.password', 'sync_dns' => 'dns.apply'][$data['type']];
+        abort_unless(auth('superadmin')->user()->canPlatform($permission), 403);
         app(\App\Tenancy\TenantOperations::class)->enqueue($tenant, $data['type'], $data['password'] ?? null);
         return back()->with('status', 'Action queued on the assigned hosting server. Refresh to check progress.');
     }
@@ -75,6 +77,11 @@ class TenantController extends Controller
             'plan' => ['required', Rule::in(config('tenancy.plans'))],
             'status' => ['sometimes', Rule::in(['active', 'suspended'])],
         ]);
+        $admin = auth('superadmin')->user();
+        abort_unless($admin->canPlatform('tenants.update') || $admin->canPlatform('tenants.plan') || $admin->canPlatform('tenants.suspend'), 403);
+        foreach (['name' => 'tenants.update', 'plan' => 'tenants.plan', 'status' => 'tenants.suspend'] as $field => $permission) {
+            if (isset($data[$field]) && $data[$field] !== $tenant->$field) { abort_unless($admin->canPlatform($permission), 403); }
+        }
         if (array_key_exists('status', $data)) {
             abort_unless($tenant->provisioned_at, 422, 'Provision the tenant database before activation.');
         }

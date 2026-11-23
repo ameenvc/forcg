@@ -88,6 +88,9 @@ class Kernel extends HttpKernel
      */
     protected $routeMiddleware = [
         'tenant.application' => \App\Http\Middleware\TenantApplication::class,
+        'saas.mfa.throttle' => \App\Http\Middleware\SaasMfaThrottle::class,
+        'saas.permission' => \App\Http\Middleware\SaasPermission::class,
+        'saas.stepup' => \App\Http\Middleware\SaasStepUp::class,
         'saas.auth' => \App\Http\Middleware\SaasAuthenticate::class,
         'auth' => \App\Http\Middleware\Authenticate::class,
         'auth.basic' => \Illuminate\Auth\Middleware\AuthenticateWithBasicAuth::class,

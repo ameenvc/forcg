@@ -46,6 +46,21 @@ class Hosting
         }
     }
 
+    public static function provisioningConfig()
+    {
+        $runtime = self::databaseConfig();
+        $name = config('tenancy.provisioning_connection');
+        if (!$name) { return $runtime; } // Backward-compatible until operators split credentials.
+        $connection = DB::connection($name)->getConfig();
+        foreach (['driver', 'host', 'port', 'unix_socket'] as $key) {
+            if ((string) ($connection[$key] ?? '') !== (string) ($runtime[$key] ?? '')) {
+                throw new RuntimeException('Provisioning and runtime connections must address the same regional database server.');
+            }
+        }
+        if (empty($connection['username'])) { throw new RuntimeException('Configure the regional provisioning database account.'); }
+        return $connection;
+    }
+
     public static function databaseConfig()
     {
         $name = config('tenancy.tenant_connection') ?: config('tenancy.central_connection');

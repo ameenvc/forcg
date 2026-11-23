@@ -45,7 +45,9 @@ class CloudflareDnsTest extends TestCase
             '2026_11_19_000000_add_hosting_node_to_saas_tenants.php' => 'AddHostingNodeToSaasTenants',
             '2026_11_19_010000_create_saas_operations_table.php' => 'CreateSaasOperationsTable',
             '2026_11_19_020000_create_saas_cloudflare_tables.php' => 'CreateSaasCloudflareTables',
+            '2026_11_23_000000_add_platform_security.php' => 'AddPlatformSecurity',
         ] as $file => $class) { require_once database_path('migrations/central/' . $file); (new $class)->up(); }
+        config(['tenancy.require_mfa' => false]);
         $this->fakeHttp(['*' => $this->response(['success' => false], 500)]);
     }
 
@@ -72,7 +74,7 @@ class CloudflareDnsTest extends TestCase
 
     private function login()
     {
-        $admin = SuperAdmin::create(['name' => 'Platform', 'email' => 'admin@example.test', 'password' => Hash::make('platform-password')]);
+        $admin = tap(SuperAdmin::create(['name' => 'Platform', 'email' => 'admin@example.test', 'password' => Hash::make('platform-password')]), function ($admin) { $admin->forceFill(['platform_role' => 'owner'])->save(); $admin->refresh(); });
         $this->actingAs($admin, 'superadmin');
     }
 

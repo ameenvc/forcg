@@ -5,7 +5,7 @@
 <div class="saas-page-heading"><div><span class="saas-eyebrow">HOSTING AND DOMAINS</span><h1>Cloudflare DNS</h1><p>Connect tenant addresses to their assigned hosting servers.</p></div><a class="btn btn-alt-primary" href="{{ route('saas.tenants.index') }}#tenants">Tenant directory</a></div>
 <div class="block block-rounded"><div class="block-content">
     <p>Tenant domain: <strong>{{ config('tenancy.base_domain') }}</strong>. Create an API token in Cloudflare with <strong>Zone: Read</strong> and <strong>DNS: Edit</strong>, limited to this zone.</p>
-    <form method="post" action="{{ route('saas.cloudflare.save') }}">@csrf
+    <form method="post" action="{{ route('saas.cloudflare.save') }}">@csrf<fieldset {{ auth('superadmin')->user()->canPlatform('dns.configure') ? '' : 'disabled' }}>
         <div class="row"><div class="col-md-6 form-group"><label for="cf-zone">Cloudflare zone ID</label><input id="cf-zone" class="form-control" name="zone_id" required maxlength="32" value="{{ old('zone_id', $zoneId) }}" autocomplete="off"></div>
         <div class="col-md-6 form-group"><label for="cf-token">API token {{ $configured ? '(leave blank to keep saved token)' : '' }}</label><input id="cf-token" class="form-control" name="api_token" type="password" {{ $configured ? '' : 'required' }} maxlength="512" autocomplete="new-password"><small class="form-text text-muted">{{ $configured ? 'A token is saved securely. Enter a new token here to replace it.' : 'Stored encrypted. The saved token is never displayed.' }}</small></div></div>
         <h2 class="h4 mt-3">Hosting server targets</h2><p class="text-muted">Choose the public IPv4 address (A), IPv6 address (AAAA), or ingress hostname (CNAME) for each location. Leave a target blank to disable DNS setup for that location. These settings route traffic to existing servers; they do not create or install servers.</p>
@@ -18,7 +18,7 @@
         @endforeach
         <input type="hidden" name="automatic" value="0"><div class="form-group"><label for="cf-auto"><input id="cf-auto" type="checkbox" name="automatic" value="1" {{ old('automatic', $automatic) ? 'checked' : '' }}> Automatically apply DNS after new tenant provisioning</label><small class="form-text text-muted">Changing targets does not change existing records immediately. Use Apply DNS for existing tenants.</small></div>
         <button type="submit" class="btn btn-primary mb-4">Save Cloudflare settings</button>
-    </form>
+    </fieldset></form>
 </div></div>
 <div class="block block-rounded"><div class="block-header block-header-default"><h2 class="block-title">Connection result</h2></div><div class="block-content pb-4">
     @if($test && $test['status'])<div class="alert {{ $test['status'] === 'succeeded' ? 'alert-success' : 'alert-danger' }}" role="status"><strong>{{ ucfirst($test['status']) }}</strong> — {{ $test['message'] }}<small class="d-block mt-1">Checked {{ $test['at'] }}</small></div>@else<p class="text-muted">The current configuration has not been tested.</p>@endif

@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'require_mfa' => env('TENANCY_REQUIRE_MFA', true),
     'enabled' => env('TENANCY_ENABLED', false),
     'admin_domain' => env('TENANCY_ADMIN_DOMAIN', 'admin.' . env('TENANCY_BASE_DOMAIN', 'cgbod.com')),
     'base_domain' => env('TENANCY_TENANT_BASE_DOMAIN', env('TENANCY_BASE_DOMAIN', 'cgbod.com')),
@@ -9,6 +10,7 @@ return [
     'hosting_nodes' => env('TENANCY_HOSTING_NODES')
         ? json_decode(env('TENANCY_HOSTING_NODES'), true)
         : ['local' => ['name' => 'Current server', 'region' => 'Default region']],
+    'provisioning_connection' => env('TENANCY_PROVISIONING_CONNECTION'),
     'tenant_connection' => env('TENANCY_TENANT_CONNECTION'),
     'central_connection' => 'saas_central',
     'source_connection' => env('TENANCY_SOURCE_CONNECTION', 'mysql'),

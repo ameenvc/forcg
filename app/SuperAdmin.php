@@ -11,6 +11,11 @@ class SuperAdmin extends Authenticatable
     
     use Notifiable;
 
+    public function canPlatform($permission)
+    {
+        return \App\Tenancy\PlatformAccess::allows($this, $permission);
+    }
+
     public function getConnectionName()
     {
         return config('tenancy.enabled') ? config('tenancy.central_connection') : parent::getConnectionName();
@@ -32,7 +37,7 @@ class SuperAdmin extends Authenticatable
      * @var array
      */
     protected $hidden = [
-        'password', 'remember_token',
+        'password', 'remember_token', 'mfa_secret', 'mfa_recovery_hashes',
     ];
 
     /**
@@ -42,5 +47,9 @@ class SuperAdmin extends Authenticatable
      */
     protected $casts = [
         'email_verified_at' => 'datetime',
+        'platform_enabled' => 'boolean',
+        'security_version' => 'integer',
+        'mfa_confirmed_at' => 'datetime',
+        'mfa_last_counter' => 'integer',
     ];
 }

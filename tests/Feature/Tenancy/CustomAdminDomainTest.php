@@ -37,6 +37,9 @@ class CustomAdminDomainTest extends TestCase
         (new \CreateSaasOperationsTable)->up();
         require_once database_path('migrations/central/2026_11_19_020000_create_saas_cloudflare_tables.php');
         (new \CreateSaasCloudflareTables)->up();
+        require_once database_path('migrations/central/2026_11_23_000000_add_platform_security.php');
+        (new \AddPlatformSecurity)->up();
+        config(['tenancy.require_mfa' => false]);
         touch($this->temporary . '/alpha.sqlite');
         Tenant::create(['name' => 'Alpha', 'slug' => 'alpha', 'database_name' => $this->temporary . '/alpha.sqlite',
             'owner_email' => 'alpha@example.test', 'plan' => 'starter', 'status' => 'active', 'provisioned_at' => now()]);
@@ -60,7 +63,7 @@ class CustomAdminDomainTest extends TestCase
         $this->get('http://devsaas.cgbod.test/api/user')->assertNotFound();
         $this->get('http://admin.cgbod.test/login')->assertNotFound();
         $this->get('http://devsaas.cgbod.test.evil.test/login')->assertNotFound();
-        SuperAdmin::create(['name' => 'Platform', 'email' => 'platform@example.test', 'password' => Hash::make('platform-password')]);
+        tap(SuperAdmin::create(['name' => 'Platform', 'email' => 'platform@example.test', 'password' => Hash::make('platform-password')]), function ($admin) { $admin->forceFill(['platform_role' => 'owner'])->save(); $admin->refresh(); });
         $this->post('http://devsaas.cgbod.test/login', ['email' => 'platform@example.test', 'password' => 'platform-password'])
             ->assertRedirect('http://devsaas.cgbod.test/tenants');
         $this->get('http://devsaas.cgbod.test/tenants')->assertOk()->assertSee('Tenant directory');

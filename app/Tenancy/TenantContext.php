@@ -36,7 +36,7 @@ class TenantContext
         ]);
     }
 
-    public function activate(Tenant $tenant, $allowInactive = false)
+    public function activate(Tenant $tenant, $allowInactive = false, ?array $provisioningConfig = null)
     {
         if ($this->tenant) {
             throw new RuntimeException('A tenant context is already active.');
@@ -50,7 +50,7 @@ class TenantContext
         Hosting::assertLocal($tenant);
         $this->configureCentral();
         $central = DB::connection(config('tenancy.central_connection'));
-        $connection = Hosting::databaseConfig(); // Resolve this node's database settings, independently of the registry.
+        $connection = $provisioningConfig ?: Hosting::databaseConfig(); // Resolve this node's database settings, independently of the registry.
         if (!in_array($connection['driver'], ['mysql', 'sqlite'], true)) {
             throw new RuntimeException('Tenancy supports MySQL (and SQLite for tests).');
         }

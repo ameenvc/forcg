@@ -56,6 +56,9 @@ class RegionalHostingTest extends TestCase
         (new \CreateSaasOperationsTable)->up();
         require_once database_path('migrations/central/2026_11_19_020000_create_saas_cloudflare_tables.php');
         (new \CreateSaasCloudflareTables)->up();
+        require_once database_path('migrations/central/2026_11_23_000000_add_platform_security.php');
+        (new \AddPlatformSecurity)->up();
+        config(['tenancy.require_mfa' => false]);
         Route::middleware(['web', 'tenant.application'])->get('/__region/probe', function () {
             return response()->json(['secret' => DB::table('records')->value('secret'),
                 'database_host' => DB::connection()->getConfig('host')]);
@@ -94,7 +97,7 @@ class RegionalHostingTest extends TestCase
         $this->assertSame('http://waraq.cgbod.test', $tenant->url());
         $this->assertSame('europe', $tenant->hosting_node);
         $this->assertSame('Europe · EU server', $tenant->hostingLabel());
-        SuperAdmin::create(['name' => 'Platform', 'email' => 'admin@example.test', 'password' => Hash::make('platform-password')]);
+        tap(SuperAdmin::create(['name' => 'Platform', 'email' => 'admin@example.test', 'password' => Hash::make('platform-password')]), function ($admin) { $admin->forceFill(['platform_role' => 'owner'])->save(); $admin->refresh(); });
         $this->post('http://devsaas.cgbod.test/login', ['email' => 'admin@example.test', 'password' => 'platform-password'])->assertRedirect('http://devsaas.cgbod.test/tenants');
         $this->get('http://devsaas.cgbod.test/tenants')->assertOk()->assertSee('waraq.cgbod.test')->assertSee('Hosting location')->assertSee('Europe');
         $this->post('http://devsaas.cgbod.test/tenants', ['name' => 'Regional Customer', 'slug' => 'regional-customer', 'owner_email' => 'owner@example.test', 'plan' => 'starter', 'hosting_node' => 'europe'])->assertRedirect();
@@ -171,7 +174,7 @@ class RegionalHostingTest extends TestCase
     }
     private function platformLogin()
     {
-        $admin = SuperAdmin::create(['name' => 'Platform', 'email' => 'admin@example.test', 'password' => Hash::make('platform-password')]);
+        $admin = tap(SuperAdmin::create(['name' => 'Platform', 'email' => 'admin@example.test', 'password' => Hash::make('platform-password')]), function ($admin) { $admin->forceFill(['platform_role' => 'owner'])->save(); $admin->refresh(); });
         $this->actingAs($admin, 'superadmin');
         return $admin;
     }

@@ -58,6 +58,7 @@ class CloudflareController extends Controller
         if (!empty($data['api_token'])) { $values['encrypted_token'] = Crypt::encryptString($data['api_token']); }
         if (!$settings) { $values['created_at'] = now(); }
         DB::connection(config('tenancy.central_connection'))->table('saas_cloudflare')->updateOrInsert(['id' => 1], $values);
+        \App\Tenancy\PlatformAccess::audit('cloudflare_settings_changed', null, ['zone_id' => $data['zone_id'], 'token_rotated' => !empty($data['api_token'])]);
         return redirect()->route('saas.cloudflare.index')->with('status', 'Cloudflare settings saved. Test the connection, then apply DNS for a tenant.');
     }
 

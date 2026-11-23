@@ -1,0 +1,22 @@
+name: SaaS dependency advisory audit
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ['composer.json', 'composer.lock', '.github/workflows/saas-dependency-audit.yml']
+  push:
+    branches: [main]
+    paths: ['composer.json', 'composer.lock', '.github/workflows/saas-dependency-audit.yml']
+  schedule:
+    - cron: '23 6 * * 1'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Audit locked dependencies without running application scripts or plugins
+        run: docker run --rm --env COMPOSER_ROOT_VERSION=dev-main --mount type=bind,src="$GITHUB_WORKSPACE",dst=/app,readonly -w /app composer:2 --no-plugins audit --locked --no-interaction

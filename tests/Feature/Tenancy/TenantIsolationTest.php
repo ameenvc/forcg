@@ -48,6 +48,9 @@ class TenantIsolationTest extends TestCase
         (new \CreateSaasOperationsTable)->up();
         require_once database_path('migrations/central/2026_11_19_020000_create_saas_cloudflare_tables.php');
         (new \CreateSaasCloudflareTables)->up();
+        require_once database_path('migrations/central/2026_11_23_000000_add_platform_security.php');
+        (new \AddPlatformSecurity)->up();
+        config(['tenancy.require_mfa' => false]);
         Schema::connection('saas_central')->create('probe_results', function (Blueprint $t) {
             $t->increments('id'); $t->string('slug'); $t->string('secret'); $t->string('email'); $t->string('url');
         });
@@ -178,7 +181,7 @@ class TenantIsolationTest extends TestCase
 
     public function test_central_admin_can_register_suspend_and_reactivate_tenants()
     {
-        SuperAdmin::create(['name' => 'Platform', 'email' => 'platform@example.test', 'password' => Hash::make('platform-password')]);
+        tap(SuperAdmin::create(['name' => 'Platform', 'email' => 'platform@example.test', 'password' => Hash::make('platform-password')]), function ($admin) { $admin->forceFill(['platform_role' => 'owner'])->save(); $admin->refresh(); });
         $this->post('http://admin.cgbod.test/login', ['email' => 'platform@example.test', 'password' => 'platform-password'])
             ->assertRedirect('http://admin.cgbod.test/tenants');
         $this->get('http://admin.cgbod.test/tenants')->assertOk()->assertSee('Tenant directory');

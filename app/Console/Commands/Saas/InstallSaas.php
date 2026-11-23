@@ -39,7 +39,8 @@ class InstallSaas extends Command
             $this->error('Password must have at least 12 characters.');
             return 1;
         }
-        SuperAdmin::create(['name' => $this->option('name'), 'email' => $this->argument('email'), 'password' => Hash::make($password)]);
+        $admin = new SuperAdmin(['name' => $this->option('name'), 'email' => $this->argument('email'), 'password' => Hash::make($password)]);
+        $admin->forceFill(['platform_role' => 'owner'])->save();
         $this->info('Platform ready: ' . config('tenancy.scheme') . '://' . config('tenancy.admin_domain') . '/login');
         return 0;
     }

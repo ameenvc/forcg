@@ -1275,3 +1275,55 @@
     .saas-login-footer { align-items:flex-start; }
     .saas-side-caption { letter-spacing:.06em; }
 }
+
+/* Sidebar sizing and scrolling follow the readable type scale, independently of OneUI's old 240px scroller. */
+.saas-app { --saas-sidebar-width:280px; }
+.saas-app #page-container #sidebar {
+    display:flex;
+    flex-direction:column;
+    width:var(--saas-sidebar-width);
+    overflow:hidden;
+}
+.saas-app #sidebar .saas-side-brand { flex-shrink:0; padding:24px 20px 14px!important; }
+.saas-app #sidebar .saas-side-caption { flex-shrink:0; padding:0 20px 18px; font-size:var(--saas-text-xs); letter-spacing:.06em; }
+.saas-sidebar-scroll { flex:1; min-height:0; overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:#7283a3 transparent; }
+.saas-app #page-container #sidebar .content-side { width:100%; padding:0 12px 20px; }
+.saas-app #page-container #sidebar .nav-main-link { display:flex; align-items:center; gap:12px; width:100%; min-height:48px; padding:12px; margin-bottom:4px; line-height:1.4; }
+.saas-app #page-container #sidebar .nav-main-link-icon { width:22px; min-width:22px; margin:0; text-align:center; font-size:1.125rem; }
+.saas-app #page-container #sidebar .nav-main-link-name { flex:1; min-width:0; overflow-wrap:break-word; }
+.saas-app #page-container #sidebar .nav-main-link-badge { margin:0; flex-shrink:0; }
+.saas-app #page-container #sidebar .nav-main-heading { margin:0; padding:20px 12px 10px; letter-spacing:.06em; }
+.saas-app #sidebar .saas-side-footer { position:static; flex-shrink:0; min-height:60px; padding:14px 20px; gap:8px; line-height:1.4; }
+.saas-app #sidebar .saas-side-footer .badge { flex-shrink:0; }
+.saas-app .saas-table-toolbar { flex-wrap:wrap; row-gap:16px; }
+.saas-company { min-width:230px; }
+.saas-company small { max-width:260px; word-break:normal; }
+.saas-app .block-title { line-height:1.4; }
+.saas-app .modal-header { align-items:flex-start; gap:12px; }
+.saas-app .modal-header .close { flex-shrink:0; }
+.saas-app .modal-footer { flex-wrap:wrap; }
+.saas-app .saas-account-toggle { gap:4px; }
+@media(min-width:992px) {
+    .saas-app #page-container.sidebar-o { padding-left:var(--saas-sidebar-width); }
+    .saas-app #page-container.page-header-fixed.sidebar-o #page-header { padding-left:var(--saas-sidebar-width); }
+    .saas-app #page-container.page-header-fixed.sidebar-o #page-header .overlay-header { left:var(--saas-sidebar-width); }
+}
+@media(max-width:991px) {
+    .saas-app #page-container #sidebar { width:min(300px,calc(100vw - 32px)); }
+    .saas-app .saas-breadcrumb { font-size:var(--saas-text-sm); }
+}
+@media(max-width:767px) {
+    .saas-app .saas-table-toolbar { padding:20px; }
+    .saas-app .saas-search { flex-wrap:wrap; }
+    .saas-app .saas-search .input-group { flex:1; min-width:140px; }
+}
+
+.saas-app #sidebar .nav-main { margin:0; padding:0; list-style:none; }
+.saas-app #sidebar .saas-side-brand { width:100%; margin:0; justify-content:flex-start; }
+.saas-app #sidebar .saas-side-brand .btn { margin-left:auto; }
+.saas-app .saas-tenant-table { min-width:1040px; }
+.saas-tenant-table .saas-company { min-width:270px; }
+.saas-tenant-table .saas-workspace { white-space:normal; overflow-wrap:anywhere; }
+.saas-tenant-table .saas-tenant-actions { min-width:210px; }
+.saas-tenant-table a.saas-workspace { display:inline-flex; align-items:center; gap:6px; max-width:100%; }
+.saas-tenant-table a.saas-workspace i { flex-shrink:0; margin-left:0!important; }

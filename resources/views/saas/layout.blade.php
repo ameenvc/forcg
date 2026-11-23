@@ -21,7 +21,7 @@
         <main id="main-container">@yield('content')</main>
     </div>
 @else
-    <div id="page-container" class="sidebar-o sidebar-dark side-scroll page-header-fixed main-content-boxed">
+    <div id="page-container" class="sidebar-o sidebar-dark page-header-fixed main-content-boxed">
         <nav id="sidebar" aria-label="Platform navigation">
             <div class="content-header saas-side-brand">
                 <a class="saas-brand text-white" href="{{ route('saas.tenants.index') }}" aria-label="CGBOD platform overview">
@@ -30,7 +30,7 @@
                 <button type="button" class="btn btn-sm btn-dual d-lg-none" data-toggle="layout" data-action="sidebar_close" aria-label="Close navigation"><i class="fa fa-times" aria-hidden="true"></i></button>
             </div>
             <div class="saas-side-caption">SUPER ADMINISTRATION</div>
-            <div class="js-sidebar-scroll">
+            <div class="saas-sidebar-scroll">
                 <div class="content-side">
                     <ul class="nav-main">
                         <li class="nav-main-heading">Workspace</li>
@@ -46,7 +46,6 @@
                         <li class="nav-main-item"><a class="nav-main-link" data-section-link href="{{ route('saas.tenants.index') }}#activity"><i class="nav-main-link-icon si si-clock" aria-hidden="true"></i><span class="nav-main-link-name">Activity log</span></a></li>
                         <li class="nav-main-item">@if(request()->routeIs('saas.tenants.index'))<button type="button" class="nav-main-link saas-nav-button" data-toggle="modal" data-target="#setupGuideModal"><i class="nav-main-link-icon si si-book-open" aria-hidden="true"></i><span class="nav-main-link-name">Workspace setup</span></button>@else<a class="nav-main-link" href="{{ route('saas.tenants.index') }}#setup"><i class="nav-main-link-icon si si-book-open" aria-hidden="true"></i><span class="nav-main-link-name">Workspace setup</span></a>@endif</li>
                     </ul>
-@if(auth('superadmin')->user()->canPlatform('tenants.create'))                    <div class="saas-side-help"><i class="si si-bulb" aria-hidden="true"></i><h3>A new space to grow.</h3><p>Bring your next organization onto CGBOD.</p>@if(request()->routeIs('saas.tenants.index'))<button class="btn btn-sm btn-alt-primary btn-block" type="button" data-toggle="modal" data-target="#createTenantModal">Add an organization <i class="fa fa-arrow-right ml-1" aria-hidden="true"></i></button>@else<a class="btn btn-sm btn-alt-primary btn-block" href="{{ route('saas.tenants.index') }}#register">Add an organization <i class="fa fa-arrow-right ml-1" aria-hidden="true"></i></a>@endif</div>@endif
                 </div>
             </div>
             <div class="saas-side-footer"><span class="saas-online-dot"></span> CGBOD control center <span class="badge badge-dark ml-auto">SaaS</span></div>

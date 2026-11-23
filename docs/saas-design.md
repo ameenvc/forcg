@@ -48,3 +48,7 @@ Rounded cards, subtle shadows, clearer heading weights, and consistent form spac
 The typography refresh was checked in Chromium at 360, 390, 768, 1280, and 1440px widths and with 200% text scaling. Verification covered font loading, overflow, registration validation, domain preview, modal controls and scrolling, and settings layouts. Preview images use local test organizations.
 
 The reading-comfort revision increases the entire type scale, including mobile metadata and security screens. The central stylesheet URL carries its file modification time as a cache version so a deployment does not retain an older cached stylesheet.
+
+The sidebar alignment revision uses a 280px desktop navigation column with a flexible native scrolling area and a separate footer. It removes the duplicate promotional registration card, prevents the footer from covering navigation, and aligns icon, label and badge columns consistently. The larger reading scale is retained.
+
+The tenant directory groups its creation date with organization metadata, freeing desktop space for management actions while preserving the same information. Navigation margins are reset to remove OneUI’s negative list offsets.

@@ -8,11 +8,11 @@
 }
 .saas-app {
     --saas-ink:#17253d;
-    --saas-text-xs:.75rem;
-    --saas-text-sm:.875rem;
-    --saas-text-base:1rem;
-    --saas-text-lg:1.125rem;
-    --saas-text-xl:1.25rem;
+    --saas-text-xs:.875rem;
+    --saas-text-sm:1rem;
+    --saas-text-base:1.125rem;
+    --saas-text-lg:1.25rem;
+    --saas-text-xl:1.375rem;
     font-family:"CGBOD Inter UI",Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
     font-size:var(--saas-text-base);
     line-height:1.6;
@@ -1137,7 +1137,7 @@
     gap:4px;
 }
 .saas-app .btn-block { display:flex; }
-.saas-app .btn-sm { min-height:40px; padding:8px 12px; }
+.saas-app .btn-sm { min-height:44px; padding:10px 12px; }
 .saas-app .btn-primary {
     background:var(--saas-primary);
     border-color:var(--saas-primary);
@@ -1149,13 +1149,13 @@
     font-family:inherit;
     font-size:var(--saas-text-base);
     line-height:1.5;
-    min-height:48px;
+    min-height:52px;
     height:auto;
     padding:10px 14px;
     color:var(--saas-ink);
     background-color:#fff;
 }
-.saas-app .form-control::placeholder { color:#738196; opacity:1; }
+.saas-app .form-control::placeholder { color:#64748b; opacity:1; }
 .saas-app select.form-control { padding-right:30px; }
 .saas-app .form-group { margin-bottom:1.25rem; }
 .saas-app .form-group label { font-size:var(--saas-text-sm); margin-bottom:8px; }
@@ -1163,7 +1163,7 @@
 .saas-app .alert { font-size:var(--saas-text-sm); line-height:1.6; border-radius:12px; padding:16px 18px; }
 .saas-app .close { width:44px; height:44px; font-size:1.75rem; opacity:.7; }
 .saas-app .modal-dialog { max-width:600px; }
-.saas-app .modal-title { font-size:1.375rem; letter-spacing:-.025em; }
+.saas-app .modal-title { font-size:1.5rem; letter-spacing:-.025em; }
 .saas-app .modal-body { font-size:var(--saas-text-base); line-height:1.65; }
 .saas-app .modal-body p:last-child { margin-bottom:0; }
 .saas-app .modal-body dt { font-size:var(--saas-text-sm); color:var(--saas-muted); font-weight:500; }
@@ -1172,7 +1172,7 @@
 .saas-app .modal-footer { gap:8px; }
 .saas-app .modal-footer form { margin:0; }
 .saas-app .modal-footer .btn { margin:0; }
-.saas-page-heading h1 { font-size:clamp(1.75rem,2.4vw,2.25rem); letter-spacing:-.04em; }
+.saas-page-heading h1 { font-size:clamp(2rem,2.6vw,2.5rem); letter-spacing:-.04em; }
 .saas-page-heading p { font-size:var(--saas-text-base); line-height:1.6; max-width:640px; }
 .saas-eyebrow { font-size:var(--saas-text-xs); letter-spacing:.12em; color:#61708b; }
 .saas-page-heading>.btn { flex-shrink:0; }
@@ -1189,11 +1189,11 @@
 .saas-app .table td small { font-size:var(--saas-text-xs); line-height:1.5; }
 .saas-plan,.saas-status { font-size:var(--saas-text-xs); font-weight:600; padding:6px 9px; }
 .saas-tenant-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; min-width:225px; }
-.saas-app .saas-tenant-actions .btn { font-size:var(--saas-text-sm); min-height:40px; padding:8px 10px; white-space:nowrap; }
+.saas-app .saas-tenant-actions .btn { font-size:var(--saas-text-sm); min-height:44px; padding:10px 12px; white-space:nowrap; }
 .saas-table-footer { font-size:var(--saas-text-sm); gap:12px; }
-.saas-search .form-control { font-size:var(--saas-text-base); min-height:44px; padding:8px 12px; }
-.saas-search .input-group { width:260px; }
-.saas-app .saas-search .btn { min-height:44px; }
+.saas-search .form-control { font-size:var(--saas-text-base); min-height:48px; padding:8px 12px; }
+.saas-search .input-group { width:300px; }
+.saas-app .saas-search .btn { min-height:48px; }
 .saas-activity-item { flex-wrap:wrap; gap:10px; }
 .saas-activity-item>div { flex:1; min-width:100px; }
 .saas-activity-item strong { font-size:var(--saas-text-sm); font-weight:600; }
@@ -1230,7 +1230,7 @@
 .saas-login-form .saas-signin { min-height:52px; font-size:var(--saas-text-base); }
 .saas-login-note p { font-size:var(--saas-text-sm); line-height:1.65; }
 .saas-login-story-footer,.saas-login-footer,.saas-login-top { font-size:var(--saas-text-xs); }
-.saas-app .saas-settings h2 { font-size:1.375rem; letter-spacing:-.025em; }
+.saas-app .saas-settings h2 { font-size:1.5rem; letter-spacing:-.025em; }
 .saas-app .saas-settings legend { font-size:var(--saas-text-base); font-weight:600; }
 .saas-app .saas-settings fieldset { border-color:var(--saas-line)!important; border-radius:12px!important; background:#fafbfe; }
 .saas-app .saas-settings .form-text { max-width:70ch; margin-top:8px; }
@@ -1243,13 +1243,13 @@
     .saas-page-heading>.btn { font-size:var(--saas-text-sm); min-height:44px; }
     .saas-page-heading>.btn .saas-add-label { display:inline; }
     .saas-metric strong { font-size:2rem; }
-    .saas-metric-top { font-size:var(--saas-text-sm); min-height:2.8em; }
+    .saas-metric-top { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:start; font-size:var(--saas-text-sm); min-height:3.2em; }
     .saas-metric .block-content { padding:16px; }
     .saas-metric-icon { width:26px; height:26px; font-size:var(--saas-text-sm); }
     .saas-search .input-group { width:auto; min-width:0; }
     .saas-app .modal-dialog { margin:12px; max-width:none; }
     .saas-app .modal-header,.saas-app .modal-body { padding:20px; }
-    .saas-app .modal-title { font-size:1.25rem; }
+    .saas-app .modal-title { font-size:1.5rem; }
     .saas-app .modal-footer { padding:16px 20px; }
     .saas-app .modal-footer .btn { flex-shrink:0; }
     .saas-activity-item time { min-width:0; white-space:normal; }
@@ -1264,3 +1264,14 @@
 
 /* Contain screen-reader labels within the scrollable administrator access form. */
 .saas-admin-access { position:relative; gap:8px; }
+
+/* Reading comfort: retain the larger scale on phones and allow long labels to wrap. */
+.saas-company small { overflow-wrap:anywhere; max-width:245px; }
+.saas-app .modal-body,.saas-app .saas-settings p { line-height:1.7; }
+.saas-app .saas-security-shell .h3 { font-size:1.5rem; }
+@media(max-width:575px) {
+    .saas-metric-top { min-height:3.2em; }
+    .saas-metric-icon { width:24px; height:24px; }
+    .saas-login-footer { align-items:flex-start; }
+    .saas-side-caption { letter-spacing:.06em; }
+}

@@ -33,16 +33,18 @@ The central screens use the existing locally served CGBOD Inter UI variable font
 
 | Element | Default size |
 | --- | --- |
-| Body copy and form values | 16px / 1rem |
-| Labels, navigation, buttons, table values, helper text | 14px / .875rem |
-| Metadata, table headers, status badges, footers | 12px / .75rem |
-| Card titles | 18px / 1.125rem |
-| Dialog and settings section titles | 20–22px |
-| Page titles | Responsive 28–36px |
+| Body copy and form values | 18px / 1.125rem |
+| Labels, navigation, buttons, table values, helper text | 16px / 1rem |
+| Metadata, table headers, status badges, footers | 14px / .875rem |
+| Card titles | 20px / 1.25rem |
+| Dialog and settings section titles | 24px |
+| Page titles | Responsive 32–40px |
 | Metric values | 40px desktop, 32px phone |
 
-Sizes use relative units so user font settings and text scaling work. Muted text uses a darker slate color; status and plan badges use stronger foreground colors. Inputs are at least 48px high (52px on login), primary actions at least 44px, and compact directory actions at least 40px. Phone forms keep 16px input text, and lengthy dialogs scroll to their submit controls. Buttons in the directory have consistent spacing and can wrap within the action column. The wide table scrolls inside its own container.
+Sizes use relative units so user font settings and text scaling work. Muted text uses a darker slate color; status and plan badges use stronger foreground colors. Inputs are at least 52px high, primary actions at least 44px, and compact directory actions at least 44px. Phone forms keep 18px input text, and lengthy dialogs scroll to their submit controls. Buttons in the directory have consistent spacing and can wrap within the action column. The wide table scrolls inside its own container.
 
 Rounded cards, subtle shadows, clearer heading weights, and consistent form spacing provide the same visual language across login, dashboard, setup/edit/password/DNS dialogs, and Cloudflare configuration. The administration stylesheet is scoped to `.saas-app` and does not restyle company modules.
 
 The typography refresh was checked in Chromium at 360, 390, 768, 1280, and 1440px widths and with 200% text scaling. Verification covered font loading, overflow, registration validation, domain preview, modal controls and scrolling, and settings layouts. Preview images use local test organizations.
+
+The reading-comfort revision increases the entire type scale, including mobile metadata and security screens. The central stylesheet URL carries its file modification time as a cache version so a deployment does not retain an older cached stylesheet.

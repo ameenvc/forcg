@@ -9,7 +9,7 @@
     <link rel="icon" href="{{ asset('media/favicons/Setilas_logo.jfif') }}">
     <link rel="preload" href="{{ asset('fonts/inter/CgbodInter-Variable.woff2') }}" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="{{ asset('css/oneui.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/saas-admin.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/saas-admin.css') }}?v={{ filemtime(public_path('css/saas-admin.css')) }}">
     <script defer src="{{ asset('js/jquery.min.js') }}"></script>
     <script defer src="{{ asset('js/oneui.app.js') }}"></script>
     <script defer src="{{ asset('js/saas-admin.js') }}"></script>

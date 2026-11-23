@@ -1,6 +1,7 @@
 @extends('saas.layout')
 @section('title', 'Cloudflare DNS · CGBOD')
 @section('content')
+<div class="saas-settings">
 <div class="saas-page-heading"><div><span class="saas-eyebrow">HOSTING AND DOMAINS</span><h1>Cloudflare DNS</h1><p>Connect tenant addresses to their assigned hosting servers.</p></div><a class="btn btn-alt-primary" href="{{ route('saas.tenants.index') }}#tenants">Tenant directory</a></div>
 <div class="block block-rounded"><div class="block-content">
     <p>Tenant domain: <strong>{{ config('tenancy.base_domain') }}</strong>. Create an API token in Cloudflare with <strong>Zone: Read</strong> and <strong>DNS: Edit</strong>, limited to this zone.</p>
@@ -24,4 +25,5 @@
     <form method="post" action="{{ route('saas.cloudflare.test') }}">@csrf<button class="btn btn-alt-primary" type="submit" {{ $configured ? '' : 'disabled' }}>Test Cloudflare connection</button></form>
     <p class="text-muted mt-3 mb-0">Record results appear in the tenant directory under DNS details. API success confirms the Cloudflare record, not global DNS propagation or origin HTTPS. Configure HTTPS on every target server and use Cloudflare Full (strict) when proxying.</p>
 </div></div>
+</div>
 @endsection

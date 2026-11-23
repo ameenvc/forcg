@@ -26,3 +26,23 @@ Pull the latest code, clear compiled Blade views with `php artisan view:clear`, 
 ## Verification
 
 The Laravel tenancy suites cover platform login, tenant lifecycle changes, and host/database boundaries. Browser verification additionally covers the desktop/mobile layouts, password visibility, native OneUI navigation and dialogs, registration validation and retained input, address preview, search, editing a plan, suspension, and sign-out.
+
+## Typography and visual hierarchy
+
+The central screens use the existing locally served CGBOD Inter UI variable font (400–700), preloaded once and displayed with swap. This avoids an external font service and preserves icon font families.
+
+| Element | Default size |
+| --- | --- |
+| Body copy and form values | 16px / 1rem |
+| Labels, navigation, buttons, table values, helper text | 14px / .875rem |
+| Metadata, table headers, status badges, footers | 12px / .75rem |
+| Card titles | 18px / 1.125rem |
+| Dialog and settings section titles | 20–22px |
+| Page titles | Responsive 28–36px |
+| Metric values | 40px desktop, 32px phone |
+
+Sizes use relative units so user font settings and text scaling work. Muted text uses a darker slate color; status and plan badges use stronger foreground colors. Inputs are at least 48px high (52px on login), primary actions at least 44px, and compact directory actions at least 40px. Phone forms keep 16px input text, and lengthy dialogs scroll to their submit controls. Buttons in the directory have consistent spacing and can wrap within the action column. The wide table scrolls inside its own container.
+
+Rounded cards, subtle shadows, clearer heading weights, and consistent form spacing provide the same visual language across login, dashboard, setup/edit/password/DNS dialogs, and Cloudflare configuration. The administration stylesheet is scoped to `.saas-app` and does not restyle company modules.
+
+The typography refresh was checked in Chromium at 360, 390, 768, 1280, and 1440px widths and with 200% text scaling. Verification covered font loading, overflow, registration validation, domain preview, modal controls and scrolling, and settings layouts. Preview images use local test organizations.

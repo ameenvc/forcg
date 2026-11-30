@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'require_mfa' => env('TENANCY_REQUIRE_MFA', true),
+    'require_mfa' => env('APP_ENV', 'production') === 'production' || env('TENANCY_REQUIRE_MFA', false),
     'enabled' => env('TENANCY_ENABLED', false),
     'admin_domain' => env('TENANCY_ADMIN_DOMAIN', 'admin.' . env('TENANCY_BASE_DOMAIN', 'cgbod.com')),
     'base_domain' => env('TENANCY_TENANT_BASE_DOMAIN', env('TENANCY_BASE_DOMAIN', 'cgbod.com')),

@@ -12,7 +12,7 @@
     <link rel="stylesheet" href="{{ asset('css/saas-admin.css') }}?v={{ filemtime(public_path('css/saas-admin.css')) }}">
     <script defer src="{{ asset('js/jquery.min.js') }}"></script>
     <script defer src="{{ asset('js/oneui.app.js') }}"></script>
-    <script defer src="{{ asset('js/saas-admin.js') }}"></script>
+    <script defer src="{{ asset('js/saas-admin.js') }}?v={{ filemtime(public_path('js/saas-admin.js')) }}"></script>
 </head>
 @php($loginPage = request()->routeIs('saas.login', 'saas.mfa.*', 'saas.recovery.codes'))
 <body class="saas-app {{ $loginPage ? 'saas-auth' : '' }}">
@@ -42,6 +42,7 @@
                         <li class="nav-main-item"><a class="nav-main-link {{ request()->routeIs('saas.admins.*') ? 'active' : '' }}" href="{{ route('saas.admins.index') }}"><i class="nav-main-link-icon si si-people" aria-hidden="true"></i><span class="nav-main-link-name">Administrators</span></a></li>
                         <li class="nav-main-item"><a class="nav-main-link {{ request()->routeIs('saas.security.events') ? 'active' : '' }}" href="{{ route('saas.security.events') }}"><i class="nav-main-link-icon si si-shield" aria-hidden="true"></i><span class="nav-main-link-name">Security events</span></a></li>
                         @endif
+                        @if(auth('superadmin')->user()->canPlatform('modules.defaults'))<li class="nav-main-item"><a class="nav-main-link {{ request()->routeIs('saas.modules.*') ? 'active' : '' }}" href="{{ route('saas.modules.index') }}"><i class="nav-main-link-icon si si-grid" aria-hidden="true"></i><span class="nav-main-link-name">Module defaults</span></a></li>@endif
                         @if(auth('superadmin')->user()->canPlatform('dns.read'))<li class="nav-main-item"><a class="nav-main-link {{ request()->routeIs('saas.cloudflare.*') ? 'active' : '' }}" href="{{ route('saas.cloudflare.index') }}"><i class="nav-main-link-icon si si-globe" aria-hidden="true"></i><span class="nav-main-link-name">Cloudflare DNS</span></a></li>@endif
                         <li class="nav-main-item"><a class="nav-main-link" data-section-link href="{{ route('saas.tenants.index') }}#activity"><i class="nav-main-link-icon si si-clock" aria-hidden="true"></i><span class="nav-main-link-name">Activity log</span></a></li>
                         <li class="nav-main-item">@if(request()->routeIs('saas.tenants.index'))<button type="button" class="nav-main-link saas-nav-button" data-toggle="modal" data-target="#setupGuideModal"><i class="nav-main-link-icon si si-book-open" aria-hidden="true"></i><span class="nav-main-link-name">Workspace setup</span></button>@else<a class="nav-main-link" href="{{ route('saas.tenants.index') }}#setup"><i class="nav-main-link-icon si si-book-open" aria-hidden="true"></i><span class="nav-main-link-name">Workspace setup</span></a>@endif</li>
@@ -54,7 +55,7 @@
             <div class="content-header">
                 <div class="d-flex align-items-center">
                     <button type="button" class="btn btn-sm btn-dual mr-3" data-toggle="layout" data-action="sidebar_toggle" aria-label="Toggle navigation"><i class="fa fa-bars" aria-hidden="true"></i></button>
-                    <nav aria-label="Breadcrumb"><ol class="breadcrumb saas-breadcrumb mb-0"><li class="breadcrumb-item d-none d-sm-block">Platform</li><li class="breadcrumb-item active" aria-current="page">{{ request()->routeIs('saas.cloudflare.*') ? 'Cloudflare DNS' : (request()->routeIs('saas.admins.*') ? 'Administrators' : (request()->routeIs('saas.security.events') ? 'Security events' : 'Overview')) }}</li></ol></nav>
+                    <nav aria-label="Breadcrumb"><ol class="breadcrumb saas-breadcrumb mb-0"><li class="breadcrumb-item d-none d-sm-block">Platform</li><li class="breadcrumb-item active" aria-current="page">{{ request()->routeIs('saas.cloudflare.*') ? 'Cloudflare DNS' : (request()->routeIs('saas.modules.*') ? 'Module defaults' : (request()->routeIs('saas.admins.*') ? 'Administrators' : (request()->routeIs('saas.security.events') ? 'Security events' : 'Overview'))) }}</li></ol></nav>
                 </div>
                 <div class="d-flex align-items-center">
                     <span class="saas-environment d-none d-md-inline-flex mr-4"><i class="si si-globe mr-2" aria-hidden="true"></i>{{ request()->getHost() }}</span>

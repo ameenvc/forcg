@@ -38,6 +38,9 @@ class TenantController extends Controller
     public function store(Request $request, TenantManager $manager)
     {
         $data = $request->validate([
+            'modules_mode' => ['sometimes', Rule::in(['plan', 'custom'])],
+            'modules' => 'sometimes|array',
+            'modules.*' => ['string', 'distinct', Rule::in(\App\Tenancy\TenantModules::keys())],
             'password' => 'sometimes|required|string|min:12|max:128|confirmed',
             'name' => 'required|string|max:150',
             'slug' => ['required', 'regex:/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/D', Rule::notIn(app(TenantManager::class)->reservedSlugs()), Rule::unique('saas_central.saas_tenants', 'slug')],
@@ -45,6 +48,7 @@ class TenantController extends Controller
             'hosting_node' => ['sometimes', 'required', 'string', Rule::in(array_keys(\App\Tenancy\Hosting::nodes()))],
             'owner_email' => 'required|email|max:190',
         ]);
+        if (($data['modules_mode'] ?? 'plan') === 'custom') { abort_unless(auth('superadmin')->user()->canPlatform('tenants.modules'), 403); }
         \Illuminate\Support\Facades\DB::connection(config('tenancy.central_connection'))->transaction(function () use ($manager, $data) {
             $tenant = $manager->register($data);
             if (isset($data['password'])) {
@@ -75,9 +79,13 @@ class TenantController extends Controller
         $data = $request->validate([
             'name' => 'required|string|max:150',
             'plan' => ['required', Rule::in(config('tenancy.plans'))],
+            'modules_mode' => ['sometimes', Rule::in(['plan', 'custom'])],
+            'modules' => 'sometimes|array',
+            'modules.*' => ['string', 'distinct', Rule::in(\App\Tenancy\TenantModules::keys())],
             'status' => ['sometimes', Rule::in(['active', 'suspended'])],
         ]);
         $admin = auth('superadmin')->user();
+        if (isset($data['modules_mode'])) { abort_unless($admin->canPlatform('tenants.modules'), 403); }
         abort_unless($admin->canPlatform('tenants.update') || $admin->canPlatform('tenants.plan') || $admin->canPlatform('tenants.suspend'), 403);
         foreach (['name' => 'tenants.update', 'plan' => 'tenants.plan', 'status' => 'tenants.suspend'] as $field => $permission) {
             if (isset($data[$field]) && $data[$field] !== $tenant->$field) { abort_unless($admin->canPlatform($permission), 403); }

@@ -26,6 +26,10 @@ class RunForTenants extends Command
         if ($tenants->isEmpty()) { $this->error('No active tenants matched.'); return 1; }
         $status = 0;
         foreach ($tenants as $tenant) {
+            if (!\App\Tenancy\TenantModules::allows($tenant, \App\Tenancy\TenantModules::commandModules($this->argument('task')))) {
+                $this->line($tenant->slug . ': skipped (module disabled).');
+                continue;
+            }
             try {
                 $context->activate($tenant);
                 if ($this->call($this->argument('task')) !== 0) { $status = 1; }

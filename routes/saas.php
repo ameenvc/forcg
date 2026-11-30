@@ -13,6 +13,8 @@ Route::middleware('saas.auth')->group(function () {
     Route::post('/administrators', 'Saas\PlatformAdminController@store')->middleware(['saas.permission:admins.manage', 'saas.stepup', 'throttle:5,1,saas-platformadmincontroller-store'])->name('saas.admins.store');
     Route::patch('/administrators/{id}', 'Saas\PlatformAdminController@update')->middleware(['saas.permission:admins.manage', 'saas.stepup', 'throttle:10,1,saas-platformadmincontroller-update'])->name('saas.admins.update');
     Route::get('/security/events', 'Saas\PlatformAdminController@events')->middleware('saas.permission:admins.manage')->name('saas.security.events');
+    Route::get('/settings/modules', 'Saas\PlanModuleController@index')->middleware('saas.permission:modules.defaults')->name('saas.modules.index');
+    Route::post('/settings/modules', 'Saas\PlanModuleController@save')->middleware(['saas.permission:modules.defaults', 'saas.stepup', 'throttle:10,1,saas-modules-save'])->name('saas.modules.save');
     Route::get('/settings/cloudflare', 'Saas\CloudflareController@index')->middleware('saas.permission:dns.read')->name('saas.cloudflare.index');
     Route::post('/settings/cloudflare', 'Saas\CloudflareController@save')->middleware(['saas.permission:dns.configure', 'saas.stepup', 'throttle:10,1,saas-cloudflarecontroller-save'])->name('saas.cloudflare.save');
     Route::post('/settings/cloudflare/test', 'Saas\CloudflareController@test')->middleware(['saas.permission:dns.read', 'throttle:5,1,saas-cloudflarecontroller-test'])->name('saas.cloudflare.test');

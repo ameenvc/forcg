@@ -19,6 +19,7 @@ class ConditionalMFAMiddleware
      */
     public function handle($request, Closure $next)
     {
+        if (!app()->environment('production') && !config('tenancy.require_mfa')) { return $next($request); }
         $mfa = AppConfiguration::where('meta_key', 'enable_mfa')->first();
         if ($mfa && $mfa->meta_value) {
             if (auth()->check() && empty(auth()->user()->google2fa_secret)) {

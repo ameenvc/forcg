@@ -70,3 +70,39 @@
         }
     });
 }());
+
+// Module selection is submitted as an explicit snapshot; the server validates it again.
+document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('[data-module-picker]').forEach(function (picker) {
+        var boxes = Array.from(picker.querySelectorAll('input[type="checkbox"]'));
+        var mode = picker.querySelector('[name="modules_mode"]');
+        var plan = picker.closest('form').querySelector('[name="plan"]');
+        var defaults = JSON.parse(picker.dataset.defaults);
+        function count() { picker.querySelector('[data-module-count]').textContent = '(' + boxes.filter(function (b) { return b.checked; }).length + '/' + boxes.length + ')'; }
+        function applyPlan() {
+            var selected = defaults[plan ? plan.value : ''] || [];
+            boxes.forEach(function (b) { b.checked = selected.indexOf(b.value) !== -1; });
+            mode.value = 'plan'; count();
+        }
+        picker.querySelectorAll('[data-modules-action]').forEach(function (button) {
+            button.addEventListener('click', function () {
+                if (button.dataset.modulesAction === 'plan') { applyPlan(); return; }
+                boxes.forEach(function (b) { b.checked = button.dataset.modulesAction === 'all'; });
+                mode.value = 'custom'; count();
+            });
+        });
+        boxes.forEach(function (box) {
+            box.addEventListener('change', function () {
+                mode.value = 'custom';
+                if (box.checked) {
+                    (box.dataset.requires || '').split(',').forEach(function (key) { boxes.forEach(function (b) { if (b.value === key) { b.checked = true; } }); });
+                } else {
+                    boxes.forEach(function (b) { if ((b.dataset.requires || '').split(',').indexOf(box.value) !== -1) { b.checked = false; } });
+                }
+                count();
+            });
+        });
+        if (plan && plan.tagName === 'SELECT') { plan.addEventListener('change', function () { if (mode.value === 'plan') { applyPlan(); } }); }
+        if (mode.value === 'plan') { applyPlan(); } else { count(); }
+    });
+});

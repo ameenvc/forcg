@@ -19,12 +19,13 @@ class TenantManager
             'owner_email' => 'required|email|max:190',
             'plan' => ['required', Rule::in(config('tenancy.plans'))],
         ])->validate();
+        $modules = TenantModules::selection($data, $data['plan']);
         $database = config('tenancy.database_prefix') . str_replace('-', '_', $data['slug']);
         Validator::make(['database' => $database], ['database' => 'required|regex:/^[a-zA-Z0-9_]{1,64}$/D'])->validate();
-        return DB::connection(config('tenancy.central_connection'))->transaction(function () use ($data, $database) {
+        return DB::connection(config('tenancy.central_connection'))->transaction(function () use ($data, $database, $modules) {
             $tenant = Tenant::create([
                 'name' => $data['name'], 'slug' => $data['slug'], 'owner_email' => $data['owner_email'],
-                'plan' => $data['plan'], 'hosting_node' => $data['hosting_node'], 'database_name' => $database, 'status' => 'pending',
+                'enabled_modules' => $modules, 'plan' => $data['plan'], 'hosting_node' => $data['hosting_node'], 'database_name' => $database, 'status' => 'pending',
             ]);
             $this->audit($tenant, 'registered', ['hosting_node' => $tenant->hosting_node]);
             return $tenant;
@@ -47,9 +48,12 @@ class TenantManager
     public function update(Tenant $tenant, array $data)
     {
         return DB::connection(config('tenancy.central_connection'))->transaction(function () use ($tenant, $data) {
-            $before = $tenant->only(['name', 'plan', 'status']);
+            $tenant = Tenant::where('id', $tenant->id)->lockForUpdate()->firstOrFail();
+            $before = $tenant->only(['name', 'plan', 'status', 'enabled_modules']);
+            if (isset($data['modules_mode'])) { $data['enabled_modules'] = TenantModules::selection($data, $data['plan'] ?? $tenant->plan); }
+            unset($data['modules_mode'], $data['modules']);
             $tenant->update($data);
-            $this->audit($tenant, 'updated', ['before' => $before, 'after' => $tenant->only(['name', 'plan', 'status'])]);
+            $this->audit($tenant, 'updated', ['before' => $before, 'after' => $tenant->only(['name', 'plan', 'status', 'enabled_modules'])]);
         });
     }
 

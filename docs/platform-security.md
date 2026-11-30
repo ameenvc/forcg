@@ -14,7 +14,7 @@ php artisan view:clear
 php artisan queue:restart
 ```
 
-`TENANCY_REQUIRE_MFA=true` is the default. Keep it enabled in production. The false setting exists for isolated tests/development; there is no dashboard bypass. Existing administrator rows retain owner privileges, reflecting their previous full access. Review and reduce those roles after deployment. New administrator records default to read-only, while the installer explicitly creates an owner.
+`APP_ENV=production` always requires platform MFA, even if `TENANCY_REQUIRE_MFA=false`. Development/testing skips MFA by default; set `TENANCY_REQUIRE_MFA=true` to test enrollment and challenges. Clear/rebuild cached configuration after changing environment settings. Company MFA middleware also skips prompts outside production when this flag is false, while retaining existing secrets and production company policies. There is no dashboard bypass. Existing administrator rows retain owner privileges, reflecting their previous full access. Review and reduce those roles after deployment. New administrator records default to read-only, while the installer explicitly creates an owner.
 
 Existing sessions without a security-version stamp must sign in again. Every authenticated request checks account enablement and the session security version. Role/access changes increment that version and invalidate previous sessions on their next request. This mechanism protects platform accounts; tenant-user session revocation remains a separate future task.
 
@@ -46,7 +46,7 @@ The command prompts for confirmation and a new password without accepting creden
 | Billing | Tenant directory and plan-label changes only; actual billing integration is Phase D |
 | Read-only | Tenant directory and DNS-result metadata, with no mutation rights |
 
-Backend checks protect direct requests as well as visible controls. An owner cannot demote/disable their own account using the UI; another owner must do that. Administrator updates lock the administrator rows and preserve at least one enabled owner. All roles must enroll in MFA.
+Backend checks protect direct requests as well as visible controls. An owner cannot demote/disable their own account using the UI; another owner must do that. Administrator updates lock the administrator rows and preserve at least one enabled owner. All roles must enroll in MFA in production.
 
 The Administrators screen creates individual accounts and changes roles/enablement. Initial administrator passwords must be shared through a secure channel. Invitation-based onboarding remains a later item. Owners can inspect Security events for password login successes/failures, MFA events, administrator changes, console recovery and Cloudflare settings changes. Tokens, passwords, setup keys and verification codes are excluded. Failed-login events store a hashed email identifier rather than the supplied password. This database log is not yet an immutable external audit archive; retention and export belong to Phase C.
 

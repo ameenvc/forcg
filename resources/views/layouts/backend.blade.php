@@ -277,12 +277,14 @@
                                 @endif
                             </a>
                         </li>
+                        @if(\App\Tenancy\TenantModules::currentEnabled('esg_scoring'))
                         <li class="nav-main-item">
                             <a class="nav-main-link {{$urlPath == '/user/score' ? 'active' : ''}}" href="/user/score" onMouseOver="this.style.backgroundColor='#212643'" onMouseOut="this.style.backgroundColor='#191e3b'">
                                 <i class="nav-main-link-icon fa fa-star" style="font-size:15px;font-weight:800;"></i>
                                 <span class="nav-main-link-name" style="color:#888EA8;" onMouseOver="this.style.color='#25E5D4'" onMouseOut="this.style.color='#888EA8'">ESG Scoring</span>
                             </a>
                         </li>
+                        @endif
                         <li class="nav-main-item">
                             <a class="nav-main-link {{$urlPath == '/user/viewuserlist' ? 'active' : ''}}" href="/user/viewuserlist" onMouseOver="this.style.backgroundColor='#212643'" onMouseOut="this.style.backgroundColor='#191e3b'">
                                 <i class='nav-main-link-icon fa fa-2x fa-user' style="font-size:15px;"></i>

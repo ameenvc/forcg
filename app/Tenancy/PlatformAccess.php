@@ -11,7 +11,7 @@ class PlatformAccess
     {
         return [
             'owner' => ['*'],
-            'operator' => ['tenants.view', 'tenants.create', 'tenants.update', 'tenants.suspend', 'tenants.provision', 'tenants.password', 'dns.read', 'dns.apply'],
+            'operator' => ['tenants.view', 'tenants.create', 'tenants.modules', 'tenants.update', 'tenants.suspend', 'tenants.provision', 'tenants.password', 'dns.read', 'dns.apply'],
             'support' => ['tenants.view', 'tenants.password'],
             'billing' => ['tenants.view', 'tenants.plan'],
             'read_only' => ['tenants.view'],

@@ -1327,3 +1327,8 @@
 .saas-tenant-table .saas-tenant-actions { min-width:210px; }
 .saas-tenant-table a.saas-workspace { display:inline-flex; align-items:center; gap:6px; max-width:100%; }
 .saas-tenant-table a.saas-workspace i { flex-shrink:0; margin-left:0!important; }
+
+.saas-module-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:10px; }
+.saas-app .saas-module-option { display:flex; align-items:center; gap:12px; padding:12px; margin:0; border:1px solid #dce2ec; border-radius:8px; font-size:16px; line-height:1.45; cursor:pointer; }
+.saas-module-option input { width:20px; height:20px; flex-shrink:0; accent-color:#6259ca; }
+.saas-module-option:focus-within { outline:2px solid #6259ca; outline-offset:2px; }

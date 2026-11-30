@@ -50,6 +50,8 @@ class TenantIsolationTest extends TestCase
         (new \CreateSaasCloudflareTables)->up();
         require_once database_path('migrations/central/2026_11_23_000000_add_platform_security.php');
         (new \AddPlatformSecurity)->up();
+        require_once database_path('migrations/central/2026_11_30_000000_add_tenant_modules.php');
+        (new \AddTenantModules)->up();
         config(['tenancy.require_mfa' => false]);
         Schema::connection('saas_central')->create('probe_results', function (Blueprint $t) {
             $t->increments('id'); $t->string('slug'); $t->string('secret'); $t->string('email'); $t->string('url');
@@ -270,6 +272,41 @@ class TenantIsolationTest extends TestCase
             base_path('tests/Fixtures/tenant-http-bootstrap.php'), $central, $this->temporary . '/fresh-storage']);
         $process->mustRun();
         $this->assertSame(['status' => 404, 'tenant' => 'alpha'], json_decode($process->getOutput(), true), $process->getErrorOutput());
+    }
+
+    public function test_module_jobs_pause_when_disabled_and_resume_after_reenable()
+    {
+        config(['tenant_modules.jobs.Tests_Fixtures_TenantProbeJob' => ['riskmanagement']]);
+        $this->alpha->update(['enabled_modules' => ['riskmanagement']]);
+        $context = app(TenantContext::class); $context->activate($this->alpha->fresh());
+        Queue::connection('database')->push(new \Tests\Fixtures\TenantProbeJob(\App\User::findOrFail(1)));
+        $context->end();
+        $payload = json_decode(DB::connection('saas_central')->table('jobs')->value('payload'), true);
+        $this->assertSame(['riskmanagement'], $payload['tenant_modules']);
+        $this->alpha->update(['enabled_modules' => []]);
+        \Illuminate\Support\Facades\Artisan::call('queue:work', ['connection' => 'database', '--once' => true, '--tries' => 0, '--sleep' => 0]);
+        $this->assertSame(0, DB::connection('saas_central')->table('probe_results')->count());
+        $this->assertSame(1, DB::connection('saas_central')->table('jobs')->count());
+        $this->alpha->update(['enabled_modules' => ['riskmanagement']]);
+        DB::connection('saas_central')->table('jobs')->update(['available_at' => time() - 1]);
+        \Illuminate\Support\Facades\Artisan::call('queue:work', ['connection' => 'database', '--once' => true, '--tries' => 0, '--sleep' => 0]);
+        $this->assertSame(1, DB::connection('saas_central')->table('probe_results')->count());
+        $this->assertNull($context->tenant);
+    }
+
+    public function test_scheduled_tasks_skip_disabled_modules_and_preserve_other_tenants()
+    {
+        config(['tenancy.tenant_commands' => ['test:module-task'], 'tenant_modules.tasks.test:module-task' => ['riskmanagement']]);
+        \Illuminate\Support\Facades\Artisan::command('test:module-task', function () {
+            DB::connection('saas_central')->table('probe_results')->insert(['slug' => app(TenantContext::class)->tenant->slug,
+                'secret' => 'ran', 'email' => 'task@example.test', 'url' => 'test']);
+        });
+        $this->alpha->update(['enabled_modules' => []]);
+        $this->beta->update(['enabled_modules' => ['riskmanagement']]);
+        $this->assertSame(0, \Illuminate\Support\Facades\Artisan::call('tenants:run', ['task' => 'test:module-task', '--all' => true]));
+        $this->assertSame(['beta'], DB::connection('saas_central')->table('probe_results')->pluck('slug')->all());
+        $this->assertNull(app(TenantContext::class)->tenant);
+        $this->assertNull(config('tenancy.active_module_keys'));
     }
 
     public function test_suspended_tenant_jobs_are_paused_without_running()

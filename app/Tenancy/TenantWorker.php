@@ -20,6 +20,11 @@ class TenantWorker extends Worker
                     $job->release(300);
                     return;
                 }
+                $required = $job->payload()['tenant_modules'] ?? TenantModules::forJob($job->payload()['displayName'] ?? '');
+                if (!is_array($required) || !TenantModules::allows($tenant, $required)) {
+                    $job->release(300);
+                    return;
+                }
                 $context->activate($tenant);
             } else {
                 $context->central();

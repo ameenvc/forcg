@@ -277,7 +277,7 @@ class AdminController extends Controller
         //counting total emplyee
         $totalEmployee = DB::table('employee_details')->count();
         //counting number of mmodules
-        $module = DB::table('modenadisable')->first();
+        $module = \App\Tenancy\TenantModules::mask(DB::table('modenadisable')->first());
         $enabledModules = 0;
 
         // Get the table columns dynamically

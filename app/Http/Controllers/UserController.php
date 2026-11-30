@@ -111,7 +111,7 @@ class UserController extends Controller
     {
         $type = Auth::user()->type;
         session(['type' => $type]);
-        $models = DB::table('modenadisable')->First();
+        $models = \App\Tenancy\TenantModules::mask(DB::table('modenadisable')->First());
         $activeModule = [];
         $modules = [];
         foreach ($models as $column => $value) {
@@ -715,7 +715,7 @@ class UserController extends Controller
     {
         $account = FacadesAuth::user();
         $user = User::where('email', $account->email)->firstOrFail();
-        $model = DB::table('modenadisable')->first();
+        $model = \App\Tenancy\TenantModules::mask(DB::table('modenadisable')->first() ?: (object) []);
         $settings = config('my_board') ?: require config_path('my_board.php');
         $active = array_values(array_filter(array_keys($settings['modules']), function ($key) use ($model) {
             return !$model || !isset($model->$key) || (bool) $model->$key;

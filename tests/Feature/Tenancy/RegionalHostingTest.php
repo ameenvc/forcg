@@ -45,6 +45,7 @@ class RegionalHostingTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        config(['tenancy.readiness.automatic' => false]);
         $this->temporary = sys_get_temp_dir() . '/cgbod-regions-' . bin2hex(random_bytes(8));
         mkdir($this->temporary, 0750, true);
         config(['tenancy.storage_root' => $this->temporary . '/storage']);
@@ -62,6 +63,8 @@ class RegionalHostingTest extends TestCase
         (new \AddTenantModules)->up();
         require_once database_path('migrations/central/2026_12_01_000000_add_operation_recovery.php');
         (new \AddOperationRecovery)->up();
+        require_once database_path('migrations/central/2026_12_01_010000_create_saas_readiness_checks.php');
+        (new \CreateSaasReadinessChecks)->up();
         config(['tenancy.require_mfa' => false]);
         Route::middleware(['web', 'tenant.application'])->get('/__region/probe', function () {
             return response()->json(['secret' => DB::table('records')->value('secret'),

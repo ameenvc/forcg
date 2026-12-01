@@ -41,7 +41,7 @@ class AdoptTenant extends Command
             $context->end();
             $tenant->update(['status' => 'active', 'provisioned_at' => now()]);
             $manager->audit($tenant, 'adopted');
-            $this->info('Existing company ready: ' . $tenant->url());
+            $this->info('Existing company attached; verify readiness before sharing: ' . $tenant->url());
             return 0;
         } catch (\Throwable $e) {
             $context->end();

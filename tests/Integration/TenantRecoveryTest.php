@@ -36,6 +36,7 @@ class TenantRecoveryTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        config(['tenancy.readiness.automatic' => false]);
         $this->registry = 'recovery_registry_' . bin2hex(random_bytes(6));
         DB::connection('saas_central')->statement('CREATE DATABASE `' . $this->registry . '`');
         config(['database.connections.saas_central.database' => $this->registry]); DB::purge('saas_central');
@@ -102,7 +103,16 @@ class TenantRecoveryTest extends TestCase
             $process->signal(9); $process->wait();
         } finally { if ($process->isRunning()) { $process->stop(0, 9); } }
         $this->assertSame('database_created', $tenant->fresh()->provisioning_step);
-        $this->assertSame(1, $service->reconcile());
+        // The DB server may need a moment to observe the killed TCP session closing.
+        $deadline = microtime(true) + 5;
+        do {
+            try { $reconciled = $service->reconcile(); break; }
+            catch (\RuntimeException $e) {
+                if (strpos($e->getMessage(), 'Another operation processor') === false || microtime(true) >= $deadline) { throw $e; }
+                usleep(50000);
+            }
+        } while (true);
+        $this->assertSame(1, $reconciled);
         $this->assertDatabaseHas('saas_operations', ['id' => $id, 'status' => 'interrupted', 'password_hash' => null], 'saas_central');
         // Synthetic schema exercises recovery, not legacy migration compatibility.
         Artisan::shouldReceive('call')->once()->with('migrate', ['--database' => 'tenant', '--force' => true])->andReturnUsing(function () use ($tenant) { $this->minimalSchema($tenant->database_name); return 0; });

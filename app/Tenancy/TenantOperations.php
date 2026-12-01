@@ -18,14 +18,14 @@ class TenantOperations
 
     public function enqueue(Tenant $tenant, $type, $password = null)
     {
-        if (!in_array($type, ['provision', 'reset_password', 'sync_dns'], true) || ($type !== 'sync_dns' && strlen((string) $password) < 12)) {
+        if (!in_array($type, ['provision', 'reset_password', 'sync_dns', 'check_readiness'], true) || (!in_array($type, ['sync_dns', 'check_readiness'], true) && strlen((string) $password) < 12)) {
             throw new RuntimeException('Invalid tenant operation.');
         }
-        $hash = $type === 'sync_dns' ? null : Hash::make($password);
+        $hash = in_array($type, ['sync_dns', 'check_readiness'], true) ? null : Hash::make($password);
         return DB::connection(config('tenancy.central_connection'))->transaction(function () use ($tenant, $type, $hash) {
             $tenant = Tenant::where('id', $tenant->id)->lockForUpdate()->firstOrFail();
-            $allowed = $type === 'provision' ? !$tenant->provisioned_at && in_array($tenant->status, ['pending', 'failed'], true)
-                : $tenant->provisioned_at && in_array($tenant->status, ['active', 'suspended'], true);
+            $allowed = $type === 'check_readiness' || ($type === 'provision' ? !$tenant->provisioned_at && in_array($tenant->status, ['pending', 'failed'], true)
+                : $tenant->provisioned_at && in_array($tenant->status, ['active', 'suspended'], true));
             if (!$allowed || $this->table()->where('tenant_id', $tenant->id)->whereIn('status', ['queued', 'running'])->exists()) {
                 throw ValidationException::withMessages(['operation' => 'This workspace is not ready for this action or already has an action in progress.']);
             }
@@ -38,6 +38,7 @@ class TenantOperations
                 'hosting_node' => Hosting::nodeId($tenant), 'type' => $type, 'password_hash' => $hash,
                 'status' => 'queued', 'created_at' => now(), 'updated_at' => now(),
             ]);
+            if ($type === 'check_readiness') { app(TenantReadiness::class)->queued($tenant, $id); }
             app(TenantManager::class)->audit($tenant, $type . '_requested', ['operation_id' => $id]);
             return $id;
         });
@@ -55,6 +56,7 @@ class TenantOperations
                 DB::connection(config('tenancy.central_connection'))->table('saas_dns_records')->where('tenant_id', $tenant->id)->where('status', 'queued')
                     ->update(['status' => 'cancelled', 'message' => 'Queued DNS action cancelled.', 'checked_at' => now(), 'updated_at' => now()]);
             }
+            if ($operation && $operation->type === 'check_readiness') { app(TenantReadiness::class)->finishPending($tenant, $id, 'cancelled'); }
             app(TenantManager::class)->audit($tenant, 'operation_cancelled', ['operation_id' => (int) $id]);
         });
     }
@@ -71,6 +73,7 @@ class TenantOperations
                         'status' => $complete ? 'succeeded' : 'interrupted', 'password_hash' => null, 'finished_at' => now(), 'updated_at' => now(),
                     ]);
                     if ($tenant) {
+                        app(TenantReadiness::class)->finishPending($tenant, $operation->id, 'interrupted');
                         if (!$complete && $operation->type === 'provision' && $tenant->status === 'provisioning' && Hosting::isLocal($tenant)) { $tenant->update(['status' => 'failed']); }
                         app(TenantManager::class)->audit($tenant, $complete ? 'provision_reconciled' : 'operation_interrupted', ['operation_id' => $operation->id]);
                     }
@@ -122,6 +125,8 @@ class TenantOperations
                 } elseif ($operation->type === 'sync_dns') {
                     if (!$tenant->provisioned_at || !in_array($tenant->status, ['active', 'suspended'], true)) { throw new DnsException('Workspace is not provisioned.'); }
                     if (!app(CloudflareDns::class)->sync($tenant)) { throw new DnsException('DNS setup requires review.'); }
+                } elseif ($operation->type === 'check_readiness') {
+                    if (!app(TenantReadiness::class)->check($tenant, $id)) { throw new RuntimeException('Readiness checks did not pass.'); }
                 } elseif ($operation->type === 'reset_password') {
                     if (!$tenant->provisioned_at || !in_array($tenant->status, ['active', 'suspended'], true)) {
                         throw new RuntimeException('Workspace is not provisioned.');
@@ -136,8 +141,16 @@ class TenantOperations
                         }
                     });
                 } else { throw new RuntimeException('Unknown tenant operation.'); }
+                if (in_array($operation->type, ['provision', 'sync_dns'], true) && config('tenancy.readiness.automatic')) {
+                    try { app(TenantReadiness::class)->check($tenant->fresh(), $id); }
+                    catch (\Throwable $e) {
+                        app(TenantReadiness::class)->finishPending($tenant, $id, 'failed');
+                        \Illuminate\Support\Facades\Log::warning('Automatic readiness requires review', ['tenant_id' => $tenant->id, 'exception_type' => get_class($e)]);
+                    }
+                }
                 $status = 'succeeded';
             } catch (\Throwable $e) {
+                if (isset($tenant)) { app(TenantReadiness::class)->finishPending($tenant, $id, 'failed'); }
                 if ($operation->type === 'sync_dns' && isset($tenant)) {
                     app(CloudflareDns::class)->failPending($tenant);
                 }

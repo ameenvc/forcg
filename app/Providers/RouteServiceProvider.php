@@ -48,6 +48,12 @@ class RouteServiceProvider extends ServiceProvider
                 ->group(base_path('routes/saas.php'));
         }
 
+        if (config('tenancy.enabled')) {
+            Route::get('/_cgbod/ready', '\App\Http\Controllers\Saas\ReadinessProbeController@show')
+                ->middleware(['tenant.application', 'throttle:30,1,tenant-readiness-probe'])
+                ->name('tenant.readiness.probe');
+        }
+
         $this->mapApiRoutes();
 
         $this->mapWebRoutes();

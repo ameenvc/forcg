@@ -39,6 +39,7 @@ class CloudflareDnsTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        config(['tenancy.readiness.automatic' => false]);
         config(['tenancy.hosting_nodes' => ['local' => ['name' => 'Primary', 'region' => 'Middle East'], 'europe' => ['name' => 'EU server', 'region' => 'Europe']]]);
         foreach ([
             '2026_11_07_000000_create_saas_tenants_table.php' => 'CreateSaasTenantsTable',
@@ -48,6 +49,7 @@ class CloudflareDnsTest extends TestCase
             '2026_11_23_000000_add_platform_security.php' => 'AddPlatformSecurity',
             '2026_11_30_000000_add_tenant_modules.php' => 'AddTenantModules',
             '2026_12_01_000000_add_operation_recovery.php' => 'AddOperationRecovery',
+            '2026_12_01_010000_create_saas_readiness_checks.php' => 'CreateSaasReadinessChecks',
         ] as $file => $class) { require_once database_path('migrations/central/' . $file); (new $class)->up(); }
         config(['tenancy.require_mfa' => false]);
         $this->fakeHttp(['*' => $this->response(['success' => false], 500)]);

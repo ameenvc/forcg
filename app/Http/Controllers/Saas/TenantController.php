@@ -31,8 +31,10 @@ class TenantController extends Controller
             ->whereIn('id', $latestOperations)->get()->keyBy('tenant_id');
         $dnsRecords = \Illuminate\Support\Facades\DB::connection(config('tenancy.central_connection'))
             ->table('saas_dns_records')->whereIn('tenant_id', $tenants->pluck('id'))->get()->keyBy('tenant_id');
+        $readinessChecks = \Illuminate\Support\Facades\DB::connection(config('tenancy.central_connection'))->table('saas_readiness_checks')
+            ->whereIn('tenant_id', $tenants->pluck('id'))->get()->keyBy('tenant_id');
         $hostingNodes = \App\Tenancy\Hosting::nodes();
-        return view('saas.tenants', compact('tenants', 'search', 'counts', 'events', 'hostingNodes', 'operations', 'dnsRecords'));
+        return view('saas.tenants', compact('tenants', 'search', 'counts', 'events', 'hostingNodes', 'operations', 'dnsRecords', 'readinessChecks'));
     }
 
     public function show($id)
@@ -48,8 +50,9 @@ class TenantController extends Controller
         $dnsRecord = $central->table('saas_dns_records')->where('tenant_id', $tenant->id)
             ->select('status', 'hostname', 'type', 'content', 'proxied', 'message', 'checked_at')->first();
         $busy = $central->table('saas_operations')->where('tenant_id', $tenant->id)->whereIn('status', ['queued', 'running'])->exists();
+        $readinessCheck = $central->table('saas_readiness_checks')->where('tenant_id', $tenant->id)->first();
         $counts = ['total' => Tenant::count()];
-        return view('saas.tenant-detail', compact('tenant', 'operations', 'events', 'dnsRecord', 'busy', 'counts'));
+        return view('saas.tenant-detail', compact('tenant', 'operations', 'events', 'dnsRecord', 'busy', 'counts', 'readinessCheck'));
     }
 
     public function store(Request $request, TenantManager $manager)
@@ -81,10 +84,10 @@ class TenantController extends Controller
     {
         $tenant = Tenant::findOrFail($id);
         $data = $request->validate([
-            'type' => ['required', Rule::in(['provision', 'reset_password', 'sync_dns'])],
-            'password' => 'nullable|required_unless:type,sync_dns|string|min:12|max:128|confirmed',
+            'type' => ['required', Rule::in(['provision', 'reset_password', 'sync_dns', 'check_readiness'])],
+            'password' => 'nullable|required_unless:type,sync_dns,check_readiness|string|min:12|max:128|confirmed',
         ]);
-        $permission = ['provision' => 'tenants.provision', 'reset_password' => 'tenants.password', 'sync_dns' => 'dns.apply'][$data['type']];
+        $permission = ['provision' => 'tenants.provision', 'reset_password' => 'tenants.password', 'sync_dns' => 'dns.apply', 'check_readiness' => 'tenants.check'][$data['type']];
         abort_unless(auth('superadmin')->user()->canPlatform($permission), 403);
         app(\App\Tenancy\TenantOperations::class)->enqueue($tenant, $data['type'], $data['password'] ?? null);
         return back()->with('status', 'Action queued on the assigned hosting server. Refresh to check progress.');
@@ -96,7 +99,7 @@ class TenantController extends Controller
         $operation = \Illuminate\Support\Facades\DB::connection(config('tenancy.central_connection'))
             ->table('saas_operations')->where('tenant_id', $tenant->id)->where('id', $operationId)->first(['id', 'type']);
         abort_unless($operation, 404);
-        $permissions = ['provision' => 'tenants.provision', 'reset_password' => 'tenants.password', 'sync_dns' => 'dns.apply'];
+        $permissions = ['provision' => 'tenants.provision', 'reset_password' => 'tenants.password', 'sync_dns' => 'dns.apply', 'check_readiness' => 'tenants.check'];
         abort_unless(isset($permissions[$operation->type]) && auth('superadmin')->user()->canPlatform($permissions[$operation->type]), 403);
         app(\App\Tenancy\TenantOperations::class)->cancel($tenant, $operation->id);
         return back()->with('status', 'Queued operation cancelled. Workspace data was preserved.');

@@ -33,6 +33,7 @@ return [
     // Compatibility defaults; the owner can configure concrete defaults per plan in the dashboard.
     'plan_defaults' => ['starter' => ['*'], 'professional' => ['*'], 'enterprise' => ['*']],
     'controllers' => [
+        'readinessprobecontroller' => [],
         'riskcontroller' => ['riskmanagement'],
         'racmcontroller' => ['riskmanagement'],
         'mitigationcontroller' => ['riskmanagement'],

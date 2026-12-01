@@ -26,6 +26,7 @@ class TenantModulesTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        config(['tenancy.readiness.automatic' => false]);
         $this->temporary = sys_get_temp_dir() . '/cgbod-domain-' . bin2hex(random_bytes(8));
         mkdir($this->temporary, 0750, true);
         config(['tenancy.storage_root' => $this->temporary . '/storage']);
@@ -43,6 +44,8 @@ class TenantModulesTest extends TestCase
         (new \AddTenantModules)->up();
         require_once database_path('migrations/central/2026_12_01_000000_add_operation_recovery.php');
         (new \AddOperationRecovery)->up();
+        require_once database_path('migrations/central/2026_12_01_010000_create_saas_readiness_checks.php');
+        (new \CreateSaasReadinessChecks)->up();
 
         touch($this->temporary . '/alpha.sqlite');
         Tenant::create(['name' => 'Alpha', 'slug' => 'alpha', 'database_name' => $this->temporary . '/alpha.sqlite',

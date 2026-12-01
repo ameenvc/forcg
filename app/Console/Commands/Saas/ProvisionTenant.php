@@ -23,7 +23,7 @@ class ProvisionTenant extends Command
         if (strlen((string) $password) < 12) { $this->error('Password is too short.'); return 1; }
         try {
             $provisioner->provision($tenant, Hash::make($password), $this->option('schema'));
-            $this->info('Tenant ready: ' . $tenant->url());
+            $this->info('Tenant database initialized; verify readiness before sharing: ' . $tenant->url());
             return 0;
         } catch (\Throwable $e) {
             $this->error($e->getMessage());

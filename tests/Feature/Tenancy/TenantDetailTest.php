@@ -26,6 +26,7 @@ class TenantDetailTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        config(['tenancy.readiness.automatic' => false]);
         $this->temporary = sys_get_temp_dir() . '/cgbod-domain-' . bin2hex(random_bytes(8));
         mkdir($this->temporary, 0750, true);
         config(['tenancy.storage_root' => $this->temporary . '/storage']);
@@ -43,6 +44,8 @@ class TenantDetailTest extends TestCase
         (new \AddTenantModules)->up();
         require_once database_path('migrations/central/2026_12_01_000000_add_operation_recovery.php');
         (new \AddOperationRecovery)->up();
+        require_once database_path('migrations/central/2026_12_01_010000_create_saas_readiness_checks.php');
+        (new \CreateSaasReadinessChecks)->up();
 
         touch($this->temporary . '/alpha.sqlite');
         Tenant::create(['name' => 'Alpha', 'slug' => 'alpha', 'database_name' => $this->temporary . '/alpha.sqlite',
@@ -76,7 +79,7 @@ class TenantDetailTest extends TestCase
         $tenant->update(['status' => 'pending', 'provisioned_at' => null]);
         $url = 'http://devsaas.cgbod.test/tenants/' . $tenant->id;
         $this->get($url)->assertOk()->assertSee('TENANT CONTROL CENTER')->assertSee('Modules & workspace access', false)
-            ->assertSee('Queue workspace setup')->assertSee('Not monitored')->assertSee('No centrally verified backup');
+            ->assertSee('Queue workspace setup')->assertSee('Not checked')->assertSee('No centrally verified backup');
         $this->from($url)->patch($url, ['name' => 'Reviewed Alpha', 'plan' => 'starter', 'modules_mode' => 'custom', 'modules' => ['riskmanagement']])->assertRedirect($url);
         $this->get($url)->assertOk()->assertSee('Reviewed Alpha');
         $this->assertSame(['riskmanagement'], $tenant->fresh()->enabled_modules);

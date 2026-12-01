@@ -1372,3 +1372,14 @@
 .saas-detail-event time { color:var(--saas-muted); font-size:14px; }
 @media(max-width:991px) { .saas-tenant-summary { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:575px) { .saas-detail-facts,.saas-detail-modules { grid-template-columns:minmax(0,1fr); } .saas-detail-event { flex-direction:column; gap:6px; } }
+
+.saas-readiness-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; }
+.saas-readiness-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; }
+.saas-readiness-grid>div { border:1px solid var(--saas-line); border-radius:12px; padding:18px; overflow-wrap:anywhere; }
+.saas-readiness-grid h3 { font-size:18px; margin-bottom:12px; }
+.saas-readiness-grid p { font-size:16px; margin-bottom:0; }
+.saas-status-ready { color:#217851; background:#eaf7ef; }
+.saas-status-unverified,.saas-status-stale,.saas-status-blocked { color:#805a16; background:#fff5df; }
+.saas-status-checking { color:#465ac9; background:#eef0ff; }
+.saas-status-failed,.saas-status-interrupted { color:#a33240; background:#fff0f1; }
+@media(max-width:767px) { .saas-readiness-grid { grid-template-columns:minmax(0,1fr); } .saas-readiness-heading { flex-wrap:wrap; } }

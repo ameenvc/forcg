@@ -55,7 +55,7 @@
             <div class="content-header">
                 <div class="d-flex align-items-center">
                     <button type="button" class="btn btn-sm btn-dual mr-3" data-toggle="layout" data-action="sidebar_toggle" aria-label="Toggle navigation"><i class="fa fa-bars" aria-hidden="true"></i></button>
-                    <nav aria-label="Breadcrumb"><ol class="breadcrumb saas-breadcrumb mb-0"><li class="breadcrumb-item d-none d-sm-block">Platform</li><li class="breadcrumb-item active" aria-current="page">{{ request()->routeIs('saas.cloudflare.*') ? 'Cloudflare DNS' : (request()->routeIs('saas.modules.*') ? 'Module defaults' : (request()->routeIs('saas.admins.*') ? 'Administrators' : (request()->routeIs('saas.security.events') ? 'Security events' : 'Overview'))) }}</li></ol></nav>
+                    <nav aria-label="Breadcrumb"><ol class="breadcrumb saas-breadcrumb mb-0"><li class="breadcrumb-item d-none d-sm-block">Platform</li><li class="breadcrumb-item active" aria-current="page">{{ request()->routeIs('saas.cloudflare.*') ? 'Cloudflare DNS' : (request()->routeIs('saas.tenants.show') ? 'Tenant details' : (request()->routeIs('saas.modules.*') ? 'Module defaults' : (request()->routeIs('saas.admins.*') ? 'Administrators' : (request()->routeIs('saas.security.events') ? 'Security events' : 'Overview')))) }}</li></ol></nav>
                 </div>
                 <div class="d-flex align-items-center">
                     <span class="saas-environment d-none d-md-inline-flex mr-4"><i class="si si-globe mr-2" aria-hidden="true"></i>{{ request()->getHost() }}</span>

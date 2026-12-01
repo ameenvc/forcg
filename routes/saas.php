@@ -19,6 +19,7 @@ Route::middleware('saas.auth')->group(function () {
     Route::post('/settings/cloudflare', 'Saas\CloudflareController@save')->middleware(['saas.permission:dns.configure', 'saas.stepup', 'throttle:10,1,saas-cloudflarecontroller-save'])->name('saas.cloudflare.save');
     Route::post('/settings/cloudflare/test', 'Saas\CloudflareController@test')->middleware(['saas.permission:dns.read', 'throttle:5,1,saas-cloudflarecontroller-test'])->name('saas.cloudflare.test');
     Route::get('/tenants', 'Saas\TenantController@index')->middleware('saas.permission:tenants.view')->name('saas.tenants.index');
+    Route::get('/tenants/{id}', 'Saas\TenantController@show')->middleware('saas.permission:tenants.view')->where('id', '[0-9]+')->name('saas.tenants.show');
     Route::post('/tenants', 'Saas\TenantController@store')->middleware(['saas.permission:tenants.create', 'saas.stepup', 'throttle:10,1,saas-tenantcontroller-store'])->name('saas.tenants.store');
     Route::post('/tenants/{id}/operations', 'Saas\TenantController@operation')->middleware(['saas.stepup', 'throttle:10,1,saas-tenantcontroller-operation'])->name('saas.tenants.operation');
     Route::patch('/tenants/{id}', 'Saas\TenantController@update')->middleware('saas.stepup')->name('saas.tenants.update');

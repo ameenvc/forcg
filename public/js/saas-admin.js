@@ -39,7 +39,9 @@
         var sectionLinks = document.querySelectorAll('[data-section-link]');
         function highlightSection(hash) {
             sectionLinks.forEach(function (link) {
-                var current = document.getElementById('overview') && new URL(link.href).hash === hash;
+                var target = new URL(link.href);
+                var current = (target.pathname === window.location.pathname && document.getElementById('overview') && target.hash === hash)
+                    || (document.querySelector('[data-tenant-detail]') && target.hash === '#tenants');
                 link.classList.toggle('active', current);
                 if (current) link.setAttribute('aria-current', 'location');
                 else link.removeAttribute('aria-current');

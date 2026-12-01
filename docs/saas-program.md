@@ -33,3 +33,5 @@ Payment provider and merchant country; billing currencies and tax/invoice requir
 - Initial access-security increment: central migration `2026_11_23_000000_add_platform_security.php`; migration and recovery instructions in [platform security](platform-security.md).
 - Automated subscriptions explicitly selected by the user; provider and cloud host not yet supplied.
 - No production infrastructure, paid subscriptions or data-recovery success has been claimed or simulated as complete.
+
+- 1 December 2026: [B2B gap analysis](b2b-saas-gap-analysis.md) records the remaining commercial and operational requirements. [Tenant control center](tenant-control-center.md) consolidates existing per-tenant controls and explicitly identifies unconfigured capabilities. This interface increment does not close the Phase A–F acceptance gates above.

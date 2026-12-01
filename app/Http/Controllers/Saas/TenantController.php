@@ -35,6 +35,23 @@ class TenantController extends Controller
         return view('saas.tenants', compact('tenants', 'search', 'counts', 'events', 'hostingNodes', 'operations', 'dnsRecords'));
     }
 
+    public function show($id)
+    {
+        $tenant = Tenant::findOrFail($id);
+        $central = \Illuminate\Support\Facades\DB::connection(config('tenancy.central_connection'));
+        // Never load operation credentials into a view, including password hashes.
+        $operations = $central->table('saas_operations')->where('tenant_id', $tenant->id)
+            ->select('id', 'type', 'status', 'hosting_node', 'created_at', 'started_at', 'finished_at')
+            ->orderByDesc('id')->paginate(10, ['*'], 'operations_page');
+        $events = $central->table('saas_events')->where('tenant_id', $tenant->id)
+            ->select('id', 'event', 'actor_id', 'created_at')->orderByDesc('id')->paginate(15, ['*'], 'activity_page');
+        $dnsRecord = $central->table('saas_dns_records')->where('tenant_id', $tenant->id)
+            ->select('status', 'hostname', 'type', 'content', 'proxied', 'message', 'checked_at')->first();
+        $busy = $central->table('saas_operations')->where('tenant_id', $tenant->id)->whereIn('status', ['queued', 'running'])->exists();
+        $counts = ['total' => Tenant::count()];
+        return view('saas.tenant-detail', compact('tenant', 'operations', 'events', 'dnsRecord', 'busy', 'counts'));
+    }
+
     public function store(Request $request, TenantManager $manager)
     {
         $data = $request->validate([

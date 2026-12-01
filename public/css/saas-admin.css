@@ -1038,9 +1038,7 @@
     .saas-content {
         padding-top:23px
     }
-    .saas-app .table {
-        min-width:1080px
-    }
+
     .saas-table-footer {
         padding:15px 18px
     }
@@ -1234,9 +1232,7 @@
 .saas-app .saas-settings legend { font-size:var(--saas-text-base); font-weight:600; }
 .saas-app .saas-settings fieldset { border-color:var(--saas-line)!important; border-radius:12px!important; background:#fafbfe; }
 .saas-app .saas-settings .form-text { max-width:70ch; margin-top:8px; }
-@media(min-width:768px) {
-    .saas-app .table { min-width:1120px; }
-}
+
 @media(max-width:767px) {
     .saas-page-heading { flex-wrap:wrap; gap:16px; }
     .saas-page-heading p { font-size:var(--saas-text-sm); max-width:none; }
@@ -1321,10 +1317,10 @@
 .saas-app #sidebar .nav-main { margin:0; padding:0; list-style:none; }
 .saas-app #sidebar .saas-side-brand { width:100%; margin:0; justify-content:flex-start; }
 .saas-app #sidebar .saas-side-brand .btn { margin-left:auto; }
-.saas-app .saas-tenant-table { min-width:1040px; }
-.saas-tenant-table .saas-company { min-width:270px; }
+
+
 .saas-tenant-table .saas-workspace { white-space:normal; overflow-wrap:anywhere; }
-.saas-tenant-table .saas-tenant-actions { min-width:210px; }
+
 .saas-tenant-table a.saas-workspace { display:inline-flex; align-items:center; gap:6px; max-width:100%; }
 .saas-tenant-table a.saas-workspace i { flex-shrink:0; margin-left:0!important; }
 
@@ -1332,3 +1328,31 @@
 .saas-app .saas-module-option { display:flex; align-items:center; gap:12px; padding:12px; margin:0; border:1px solid #dce2ec; border-radius:8px; font-size:16px; line-height:1.45; cursor:pointer; }
 .saas-module-option input { width:20px; height:20px; flex-shrink:0; accent-color:#6259ca; }
 .saas-module-option:focus-within { outline:2px solid #6259ca; outline-offset:2px; }
+
+/* Keep readable type while fitting every SaaS table to its available space. */
+.saas-app .saas-responsive-table { width:100%; min-width:0; table-layout:fixed; }
+.saas-responsive-table th,.saas-app .saas-responsive-table td { overflow-wrap:anywhere; white-space:normal!important; }
+.saas-responsive-table .saas-company,.saas-responsive-table .saas-company>div { min-width:0; }
+.saas-responsive-table .saas-avatar { flex-shrink:0; }
+.saas-responsive-table .saas-tenant-actions { min-width:0; }
+.saas-responsive-table .saas-admin-access { min-width:0; gap:8px; }
+.saas-responsive-table .saas-admin-access .form-control { max-width:100%; min-width:0; }
+.saas-tenant-table th:nth-child(1) { width:26%; }
+.saas-tenant-table th:nth-child(2) { width:25%; }
+.saas-tenant-table th:nth-child(3) { width:14%; }
+.saas-tenant-table th:nth-child(4) { width:16%; }
+.saas-tenant-table th:nth-child(5) { width:19%; }
+.saas-app .saas-responsive-table .saas-tenant-actions .btn { white-space:normal; max-width:100%; }
+@media(max-width:1199px) {
+    .saas-app .saas-responsive-table,.saas-responsive-table tbody { display:block; }
+    .saas-responsive-table thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+    .saas-responsive-table tbody tr { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); padding:20px; gap:18px 24px; border-bottom:1px solid var(--saas-line); }
+    .saas-app .saas-responsive-table td,.saas-app .saas-responsive-table td:first-child { display:block; min-width:0; padding:0!important; border:0; text-align:left!important; }
+    .saas-responsive-table td[data-label]::before { content:attr(data-label); display:block; color:var(--saas-muted); font-size:var(--saas-text-xs); font-weight:600; margin-bottom:8px; }
+    .saas-responsive-table td[data-label="Organization"],.saas-responsive-table td[data-label="Manage"],.saas-responsive-table td[data-label="Access"],.saas-responsive-table td[data-label="Details"],.saas-responsive-table td[colspan] { grid-column:1/-1; }
+    .saas-responsive-table .saas-tenant-actions { justify-content:flex-start; }
+}
+@media(max-width:575px) {
+    .saas-responsive-table tbody tr { grid-template-columns:minmax(0,1fr); padding:20px 18px; gap:18px; }
+    .saas-responsive-table .saas-company small { max-width:none; }
+}

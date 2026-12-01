@@ -13,6 +13,7 @@ class TenancyServiceProvider extends ServiceProvider
     public function register()
     {
         $this->app->singleton(TenantContext::class);
+        $this->app->singleton(\App\Tenancy\NodeOperationLock::class);
         if (config('tenancy.enabled')) {
             $this->app->make(TenantContext::class)->configureCentral();
             config(['elfinder.route.middleware' => ['web', 'tenant.application', 'auth:web,admin']]);

@@ -41,6 +41,7 @@ class PlatformSecurityTest extends TestCase
             '2026_11_19_020000_create_saas_cloudflare_tables.php' => 'CreateSaasCloudflareTables',
             '2026_11_23_000000_add_platform_security.php' => 'AddPlatformSecurity',
             '2026_11_30_000000_add_tenant_modules.php' => 'AddTenantModules',
+            '2026_12_01_000000_add_operation_recovery.php' => 'AddOperationRecovery',
         ] as $file => $class) { require_once database_path('migrations/central/' . $file); (new $class)->up(); }
     }
 
@@ -211,8 +212,6 @@ class PlatformSecurityTest extends TestCase
             (new \CreateSaasTenantsTable)->up();
             $legacy = SuperAdmin::create(['name'=>'Legacy Owner','email'=>'legacy@example.test','password'=>Hash::make('legacy-password')]);
             (new \AddPlatformSecurity)->up();
-        require_once database_path('migrations/central/2026_11_30_000000_add_tenant_modules.php');
-        (new \AddTenantModules)->up();
             $this->assertSame('owner', $legacy->fresh()->platform_role);
             $this->assertTrue($legacy->fresh()->platform_enabled);
             $new = SuperAdmin::create(['name'=>'New','email'=>'new@example.test','password'=>Hash::make('new-password')]);

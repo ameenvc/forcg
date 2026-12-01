@@ -24,7 +24,7 @@ class TenantOperations
         $hash = $type === 'sync_dns' ? null : Hash::make($password);
         return DB::connection(config('tenancy.central_connection'))->transaction(function () use ($tenant, $type, $hash) {
             $tenant = Tenant::where('id', $tenant->id)->lockForUpdate()->firstOrFail();
-            $allowed = $type === 'provision' ? $tenant->status === 'pending'
+            $allowed = $type === 'provision' ? !$tenant->provisioned_at && in_array($tenant->status, ['pending', 'failed'], true)
                 : $tenant->provisioned_at && in_array($tenant->status, ['active', 'suspended'], true);
             if (!$allowed || $this->table()->where('tenant_id', $tenant->id)->whereIn('status', ['queued', 'running'])->exists()) {
                 throw ValidationException::withMessages(['operation' => 'This workspace is not ready for this action or already has an action in progress.']);
@@ -43,14 +43,65 @@ class TenantOperations
         });
     }
 
+    public function cancel(Tenant $tenant, $id)
+    {
+        return DB::connection(config('tenancy.central_connection'))->transaction(function () use ($tenant, $id) {
+            $tenant = Tenant::where('id', $tenant->id)->lockForUpdate()->firstOrFail();
+            $operation = $this->table()->where('id', $id)->where('tenant_id', $tenant->id)->first();
+            $changed = $this->table()->where('id', $id)->where('tenant_id', $tenant->id)->where('status', 'queued')
+                ->update(['status' => 'cancelled', 'password_hash' => null, 'finished_at' => now(), 'updated_at' => now()]);
+            if (!$changed) { throw ValidationException::withMessages(['operation' => 'Only a queued action can be cancelled. Refresh to check its current status.']); }
+            if ($operation && $operation->type === 'sync_dns') {
+                DB::connection(config('tenancy.central_connection'))->table('saas_dns_records')->where('tenant_id', $tenant->id)->where('status', 'queued')
+                    ->update(['status' => 'cancelled', 'message' => 'Queued DNS action cancelled.', 'checked_at' => now(), 'updated_at' => now()]);
+            }
+            app(TenantManager::class)->audit($tenant, 'operation_cancelled', ['operation_id' => (int) $id]);
+        });
+    }
+
+    public function reconcile()
+    {
+        return app(NodeOperationLock::class)->run(function () {
+            $operations = $this->table()->where('hosting_node', config('tenancy.node_id'))->where('status', 'running')->get();
+            foreach ($operations as $operation) {
+                DB::connection(config('tenancy.central_connection'))->transaction(function () use ($operation) {
+                    $tenant = Tenant::where('id', $operation->tenant_id)->lockForUpdate()->first();
+                    $complete = $operation->type === 'provision' && $tenant && Hosting::isLocal($tenant) && $tenant->provisioning_step === 'complete' && $tenant->provisioned_at;
+                    $this->table()->where('id', $operation->id)->where('status', 'running')->update([
+                        'status' => $complete ? 'succeeded' : 'interrupted', 'password_hash' => null, 'finished_at' => now(), 'updated_at' => now(),
+                    ]);
+                    if ($tenant) {
+                        if (!$complete && $operation->type === 'provision' && $tenant->status === 'provisioning' && Hosting::isLocal($tenant)) { $tenant->update(['status' => 'failed']); }
+                        app(TenantManager::class)->audit($tenant, $complete ? 'provision_reconciled' : 'operation_interrupted', ['operation_id' => $operation->id]);
+                    }
+                });
+            }
+            $orphans = Tenant::hostedLocally()->where('status', 'provisioning')->whereNull('provisioned_at')->get();
+            foreach ($orphans as $tenant) {
+                $tenant->update(['status' => 'failed']);
+                app(TenantManager::class)->audit($tenant, 'setup_interrupted');
+            }
+            return count($operations) + count($orphans);
+        });
+    }
+
     public function process($limit = 10)
+    {
+        return app(NodeOperationLock::class)->run(function () use ($limit) {
+            $this->reconcile();
+            return $this->processClaimed($limit);
+        });
+    }
+
+    private function processClaimed($limit)
     {
         $ids = $this->table()->where('hosting_node', config('tenancy.node_id'))->where('status', 'queued')
             ->orderBy('id')->limit($limit)->pluck('id');
         foreach ($ids as $id) {
             if (!$this->table()->where('id', $id)->where('status', 'queued')->update([
-                'status' => 'running', 'started_at' => now(), 'updated_at' => now(),
+                'status' => 'running', 'step' => 'starting', 'heartbeat_at' => now(), 'started_at' => now(), 'updated_at' => now(),
             ])) { continue; }
+            app(NodeOperationLock::class)->assertHeld();
             $operation = $this->table()->where('id', $id)->first();
             $context = app(TenantContext::class);
             $status = 'failed';
@@ -58,6 +109,7 @@ class TenantOperations
             try {
                 $tenant = Tenant::findOrFail($operation->tenant_id);
                 Hosting::assertLocal($tenant);
+                $this->table()->where('id', $id)->update(['step' => $operation->type, 'heartbeat_at' => now()]);
                 if ($operation->type === 'provision') {
                     app(TenantProvisioner::class)->provision($tenant, $operation->password_hash);
                     // DNS failures leave the successfully provisioned database and owner intact.
@@ -93,8 +145,9 @@ class TenantOperations
                 \Illuminate\Support\Facades\Log::warning('Tenant operation requires review', ['operation_id' => $id, 'exception_type' => get_class($e)]);
             } finally {
                 $context->end();
+                app(NodeOperationLock::class)->assertHeld();
                 $this->table()->where('id', $id)->update([
-                    'status' => $status, 'password_hash' => null, 'finished_at' => now(), 'updated_at' => now(),
+                    'status' => $status, 'step' => $status === 'succeeded' ? 'complete' : $this->table()->where('id', $id)->value('step'), 'heartbeat_at' => now(), 'password_hash' => null, 'finished_at' => now(), 'updated_at' => now(),
                 ]);
                 DB::connection(config('tenancy.central_connection'))->table('saas_events')->insert([
                     'tenant_id' => $operation->tenant_id, 'actor_id' => $operation->actor_id,

@@ -41,6 +41,8 @@ class TenantDetailTest extends TestCase
         (new \AddPlatformSecurity)->up();
         require_once database_path('migrations/central/2026_11_30_000000_add_tenant_modules.php');
         (new \AddTenantModules)->up();
+        require_once database_path('migrations/central/2026_12_01_000000_add_operation_recovery.php');
+        (new \AddOperationRecovery)->up();
 
         touch($this->temporary . '/alpha.sqlite');
         Tenant::create(['name' => 'Alpha', 'slug' => 'alpha', 'database_name' => $this->temporary . '/alpha.sqlite',

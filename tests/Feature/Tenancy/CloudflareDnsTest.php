@@ -47,6 +47,7 @@ class CloudflareDnsTest extends TestCase
             '2026_11_19_020000_create_saas_cloudflare_tables.php' => 'CreateSaasCloudflareTables',
             '2026_11_23_000000_add_platform_security.php' => 'AddPlatformSecurity',
             '2026_11_30_000000_add_tenant_modules.php' => 'AddTenantModules',
+            '2026_12_01_000000_add_operation_recovery.php' => 'AddOperationRecovery',
         ] as $file => $class) { require_once database_path('migrations/central/' . $file); (new $class)->up(); }
         config(['tenancy.require_mfa' => false]);
         $this->fakeHttp(['*' => $this->response(['success' => false], 500)]);

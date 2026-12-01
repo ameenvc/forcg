@@ -8,6 +8,7 @@ class Tenant extends Model
 {
     protected $table = 'saas_tenants';
     protected $guarded = ['id'];
+    protected $hidden = ['provisioning_token'];
     protected $casts = ['enabled_modules' => 'array'];
 
     public function getConnectionName()

@@ -52,6 +52,8 @@ class TenantIsolationTest extends TestCase
         (new \AddPlatformSecurity)->up();
         require_once database_path('migrations/central/2026_11_30_000000_add_tenant_modules.php');
         (new \AddTenantModules)->up();
+        require_once database_path('migrations/central/2026_12_01_000000_add_operation_recovery.php');
+        (new \AddOperationRecovery)->up();
         config(['tenancy.require_mfa' => false]);
         Schema::connection('saas_central')->create('probe_results', function (Blueprint $t) {
             $t->increments('id'); $t->string('slug'); $t->string('secret'); $t->string('email'); $t->string('url');

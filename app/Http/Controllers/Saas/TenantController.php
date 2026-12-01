@@ -41,7 +41,7 @@ class TenantController extends Controller
         $central = \Illuminate\Support\Facades\DB::connection(config('tenancy.central_connection'));
         // Never load operation credentials into a view, including password hashes.
         $operations = $central->table('saas_operations')->where('tenant_id', $tenant->id)
-            ->select('id', 'type', 'status', 'hosting_node', 'created_at', 'started_at', 'finished_at')
+            ->select('id', 'type', 'status', 'step', 'heartbeat_at', 'hosting_node', 'created_at', 'started_at', 'finished_at')
             ->orderByDesc('id')->paginate(10, ['*'], 'operations_page');
         $events = $central->table('saas_events')->where('tenant_id', $tenant->id)
             ->select('id', 'event', 'actor_id', 'created_at')->orderByDesc('id')->paginate(15, ['*'], 'activity_page');
@@ -88,6 +88,18 @@ class TenantController extends Controller
         abort_unless(auth('superadmin')->user()->canPlatform($permission), 403);
         app(\App\Tenancy\TenantOperations::class)->enqueue($tenant, $data['type'], $data['password'] ?? null);
         return back()->with('status', 'Action queued on the assigned hosting server. Refresh to check progress.');
+    }
+
+    public function cancelOperation(Request $request, $id, $operationId)
+    {
+        $tenant = Tenant::findOrFail($id);
+        $operation = \Illuminate\Support\Facades\DB::connection(config('tenancy.central_connection'))
+            ->table('saas_operations')->where('tenant_id', $tenant->id)->where('id', $operationId)->first(['id', 'type']);
+        abort_unless($operation, 404);
+        $permissions = ['provision' => 'tenants.provision', 'reset_password' => 'tenants.password', 'sync_dns' => 'dns.apply'];
+        abort_unless(isset($permissions[$operation->type]) && auth('superadmin')->user()->canPlatform($permissions[$operation->type]), 403);
+        app(\App\Tenancy\TenantOperations::class)->cancel($tenant, $operation->id);
+        return back()->with('status', 'Queued operation cancelled. Workspace data was preserved.');
     }
 
     public function update(Request $request, $id, TenantManager $manager)

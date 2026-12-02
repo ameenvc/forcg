@@ -18,7 +18,7 @@ class CloudflareController extends Controller
         // Never send the encrypted token or a decrypted token to a view.
         $configured = (bool) $settings;
         $zoneId = $settings->zone_id ?? '';
-        $automatic = $settings->automatic ?? false;
+        $automatic = $settings->automatic ?? true;
         $targets = $settings ? json_decode($settings->targets, true) : [];
         $test = $settings ? ['status' => $settings->test_status, 'message' => $settings->test_message, 'at' => $settings->tested_at] : null;
         $nodes = Hosting::nodes();
@@ -53,13 +53,16 @@ class CloudflareController extends Controller
             if ($value && in_array($type, ['A', 'AAAA'], true)) { $value = inet_ntop(inet_pton($value)); }
             $targets[$id] = ['type' => $type, 'content' => $value, 'proxied' => !empty($input['proxied'])];
         }
+        if (!empty($data['automatic']) && !array_filter($targets, function ($target) { return !empty($target['content']); })) {
+            throw ValidationException::withMessages(['targets' => 'Add at least one hosting target to enable automatic DNS.']);
+        }
         $values = ['zone_id' => $data['zone_id'], 'automatic' => !empty($data['automatic']), 'targets' => json_encode($targets),
             'test_status' => null, 'test_message' => null, 'tested_at' => null, 'updated_at' => now()];
         if (!empty($data['api_token'])) { $values['encrypted_token'] = Crypt::encryptString($data['api_token']); }
         if (!$settings) { $values['created_at'] = now(); }
         DB::connection(config('tenancy.central_connection'))->table('saas_cloudflare')->updateOrInsert(['id' => 1], $values);
         \App\Tenancy\PlatformAccess::audit('cloudflare_settings_changed', null, ['zone_id' => $data['zone_id'], 'token_rotated' => !empty($data['api_token'])]);
-        return redirect()->route('saas.cloudflare.index')->with('status', 'Cloudflare settings saved. Test the connection, then apply DNS for a tenant.');
+        return redirect()->route('saas.cloudflare.index')->with('status', 'Cloudflare settings saved. Test the connection. With automatic DNS enabled, new tenant addresses are assigned after setup.');
     }
 
     public function test(CloudflareDns $dns)

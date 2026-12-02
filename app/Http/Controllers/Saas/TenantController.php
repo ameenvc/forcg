@@ -33,8 +33,9 @@ class TenantController extends Controller
             ->table('saas_dns_records')->whereIn('tenant_id', $tenants->pluck('id'))->get()->keyBy('tenant_id');
         $readinessChecks = \Illuminate\Support\Facades\DB::connection(config('tenancy.central_connection'))->table('saas_readiness_checks')
             ->whereIn('tenant_id', $tenants->pluck('id'))->get()->keyBy('tenant_id');
+        $dnsAutomation = app(\App\Tenancy\CloudflareDns::class)->automationOverview();
         $hostingNodes = \App\Tenancy\Hosting::nodes();
-        return view('saas.tenants', compact('tenants', 'search', 'counts', 'events', 'hostingNodes', 'operations', 'dnsRecords', 'readinessChecks'));
+        return view('saas.tenants', compact('tenants', 'search', 'counts', 'events', 'hostingNodes', 'operations', 'dnsRecords', 'readinessChecks', 'dnsAutomation'));
     }
 
     public function show($id)
@@ -68,6 +69,11 @@ class TenantController extends Controller
             'hosting_node' => ['sometimes', 'required', 'string', Rule::in(array_keys(\App\Tenancy\Hosting::nodes()))],
             'owner_email' => 'required|email|max:190',
         ]);
+        $dnsAutomation = app(\App\Tenancy\CloudflareDns::class)->automationOverview();
+        $node = $data['hosting_node'] ?? config('tenancy.node_id');
+        if ($dnsAutomation['automatic'] && empty($dnsAutomation['nodes'][$node]['ready'])) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['hosting_node' => 'Configure the Cloudflare DNS target for this hosting location before registration.']);
+        }
         if (($data['modules_mode'] ?? 'plan') === 'custom') { abort_unless(auth('superadmin')->user()->canPlatform('tenants.modules'), 403); }
         \Illuminate\Support\Facades\DB::connection(config('tenancy.central_connection'))->transaction(function () use ($manager, $data) {
             $tenant = $manager->register($data);

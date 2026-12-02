@@ -52,3 +52,7 @@ The reading-comfort revision increases the entire type scale, including mobile m
 The sidebar alignment revision uses a 280px desktop navigation column with a flexible native scrolling area and a separate footer. It removes the duplicate promotional registration card, prevents the footer from covering navigation, and aligns icon, label and badge columns consistently. The larger reading scale is retained.
 
 The tenant directory groups its creation date with organization metadata, freeing desktop space for management actions while preserving the same information. Navigation margins are reset to remove OneUI’s negative list offsets.
+
+The tenant directory now uses compact summary cards, narrower row spacing and a three-dot action menu. Workspace/DNS/readiness metadata wraps without reducing the established text scale; phone cards keep Plan and Status together. Dropdowns remain outside clipping containers and retain keyboard dismissal and existing role-aware actions. Repeated activity labels and excess setup-card copy were removed.
+
+Cloudflare automation status is shown in the directory and per hosting location during registration. Initial Cloudflare configuration defaults to automatic assignment after setup; existing manual settings remain manual. Automatic mode requires at least one server target, and registration checks that its selected location has a target. Credentials are configured once in Cloudflare DNS settings; no live DNS operation is performed just by displaying or saving the directory.

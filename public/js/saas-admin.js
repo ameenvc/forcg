@@ -108,3 +108,17 @@ document.addEventListener('DOMContentLoaded', function () {
         if (mode.value === 'plan') { applyPlan(); } else { count(); }
     });
 });
+
+// Explain automatic DNS for the selected hosting location without exposing API credentials.
+document.addEventListener('DOMContentLoaded', function () {
+    var status = document.querySelector('[data-registration-dns]');
+    var location = document.getElementById('tenant-hosting-node');
+    if (!status || !location) return;
+    var nodes = JSON.parse(status.dataset.nodeStatus);
+    function update() {
+        var node = nodes[location.value];
+        status.querySelector('[data-dns-message]').textContent = node ? node.message : 'Select a hosting location.';
+    }
+    location.addEventListener('change', update);
+    update();
+});

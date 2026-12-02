@@ -19,6 +19,24 @@ class CloudflareDns
         return $settings && $settings->automatic;
     }
 
+    public function automationOverview()
+    {
+        $settings = $this->settings();
+        $configured = $settings && preg_match('/^[a-f0-9]{32}$/D', $settings->zone_id) && !empty($settings->encrypted_token);
+        $automatic = $settings && (bool) $settings->automatic;
+        $targets = $settings ? json_decode($settings->targets, true) : [];
+        $nodes = [];
+        foreach (Hosting::nodes() as $id => $node) {
+            $target = is_array($targets) ? ($targets[$id] ?? []) : [];
+            $ready = $configured && $automatic && !empty($target['content']) && in_array($target['type'] ?? '', ['A', 'AAAA', 'CNAME'], true);
+            $message = !$configured ? 'Configure Cloudflare once to assign tenant DNS automatically.'
+                : (!$automatic ? 'Automatic DNS is off. Enable it in Cloudflare settings to assign new tenant addresses automatically.'
+                    : ($ready ? 'DNS will be assigned automatically to this hosting location after setup.' : 'Configure a Cloudflare DNS target for this hosting location before registering a tenant.'));
+            $nodes[$id] = ['ready' => (bool) $ready, 'message' => $message];
+        }
+        return ['configured' => (bool) $configured, 'automatic' => (bool) $automatic, 'nodes' => $nodes];
+    }
+
     private function request($method, $path, array $options = [])
     {
         $settings = $this->settings();

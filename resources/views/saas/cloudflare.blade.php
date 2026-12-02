@@ -16,7 +16,7 @@
                 <div class="col-md-3 form-group"><label class="d-block">Cloudflare proxy</label><input type="hidden" name="targets[{{ $id }}][proxied]" value="0"><label for="cf-proxy-{{ $id }}"><input id="cf-proxy-{{ $id }}" type="checkbox" name="targets[{{ $id }}][proxied]" value="1" {{ old('targets.' . $id . '.proxied', $targets[$id]['proxied'] ?? false) ? 'checked' : '' }}> Proxied</label><small class="form-text text-muted">Unchecked: DNS only.</small></div>
             </div></fieldset>
         @endforeach
-        <input type="hidden" name="automatic" value="0"><div class="form-group"><label for="cf-auto"><input id="cf-auto" type="checkbox" name="automatic" value="1" {{ old('automatic', $automatic) ? 'checked' : '' }}> Automatically apply DNS after new tenant provisioning</label><small class="form-text text-muted">Changing targets does not change existing records immediately. Use Apply DNS for existing tenants.</small></div>
+        <input type="hidden" name="automatic" value="0"><div class="form-group"><label for="cf-auto"><input id="cf-auto" type="checkbox" name="automatic" value="1" {{ old('automatic', $automatic) ? 'checked' : '' }}> Automatically assign DNS for new tenants after setup</label><small class="form-text text-muted">Enable once: each new tenant gets its subdomain record using its assigned hosting location. Existing tenants use DNS details → Apply DNS. Server installation and HTTPS are checked separately.</small></div>
         <button type="submit" class="btn btn-primary mb-4">Save Cloudflare settings</button>
     </fieldset></form>
 </div></div>

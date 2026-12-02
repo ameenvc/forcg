@@ -285,4 +285,51 @@ class CloudflareDnsTest extends TestCase
         Http::assertNotSent(function ($r) { return $r->method() !== 'GET'; });
     }
 
+    public function test_registration_automatically_assigns_dns_after_setup_using_its_hosting_target()
+    {
+        $this->settings(); $this->login(); $this->provider();
+        $data = ['name' => 'Waraq', 'slug' => 'waraq', 'owner_email' => 'owner@example.test', 'plan' => 'starter', 'hosting_node' => 'local',
+            'password' => 'owner-password-2026', 'password_confirmation' => 'owner-password-2026'];
+        $this->post('https://devsaas.cgbod.test/tenants', $data)->assertSessionHasNoErrors();
+        Http::assertNothingSent();
+        $mock = \Mockery::mock(TenantProvisioner::class);
+        $mock->shouldReceive('provision')->once()->andReturnUsing(function ($tenant) { $tenant->update(['status' => 'active', 'provisioned_at' => now()]); });
+        $this->app->instance(TenantProvisioner::class, $mock);
+        app(TenantOperations::class)->process();
+        $this->assertDatabaseHas('saas_dns_records', ['hostname' => 'waraq.cgbod.test', 'content' => '203.0.113.25', 'status' => 'succeeded'], 'saas_central');
+        Http::assertSent(function ($request) { return $request->method() === 'POST' && $request['name'] === 'waraq.cgbod.test' && $request['content'] === '203.0.113.25'; });
+        $overview = app(CloudflareDns::class)->automationOverview();
+        $this->assertTrue($overview['nodes']['local']['ready']);
+        $this->assertStringNotContainsString($this->token, json_encode($overview));
+        $this->get('https://devsaas.cgbod.test/tenants')->assertOk()->assertSee('Automatic after setup')->assertDontSee($this->token);
+    }
+
+    public function test_automatic_registration_requires_a_target_for_the_selected_node()
+    {
+        $this->settings(); $this->login(); $targets = $this->data()['targets']; $targets['local']['content'] = '';
+        DB::connection('saas_central')->table('saas_cloudflare')->update(['targets' => json_encode($targets)]);
+        $this->post('https://devsaas.cgbod.test/tenants', ['name' => 'No target', 'slug' => 'no-target', 'owner_email' => 'o@example.test', 'plan' => 'starter', 'hosting_node' => 'local'])->assertSessionHasErrors('hosting_node');
+        $this->assertSame(0, Tenant::count());
+        $this->assertFalse(app(CloudflareDns::class)->automationOverview()['nodes']['local']['ready']);
+        Http::assertNothingSent();
+    }
+
+    public function test_automatic_settings_require_at_least_one_target()
+    {
+        $this->login(); $data = $this->data();
+        foreach ($data['targets'] as &$target) { $target['content'] = ''; } unset($target);
+        $this->post('https://devsaas.cgbod.test/settings/cloudflare', $data)->assertSessionHasErrors('targets');
+        $this->assertNull(app(CloudflareDns::class)->settings());
+        Http::assertNothingSent();
+    }
+
+    public function test_new_configuration_defaults_to_automatic_but_existing_manual_settings_are_preserved()
+    {
+        $this->login();
+        $this->get('https://devsaas.cgbod.test/settings/cloudflare')->assertOk()->assertViewHas('automatic', true);
+        $this->settings(false);
+        $this->get('https://devsaas.cgbod.test/settings/cloudflare')->assertOk()->assertViewHas('automatic', 0);
+        $this->assertFalse(app(CloudflareDns::class)->automationOverview()['automatic']);
+    }
+
 }

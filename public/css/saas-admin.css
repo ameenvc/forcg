@@ -1383,3 +1383,51 @@
 .saas-status-checking { color:#465ac9; background:#eef0ff; }
 .saas-status-failed,.saas-status-interrupted { color:#a33240; background:#fff0f1; }
 @media(max-width:767px) { .saas-readiness-grid { grid-template-columns:minmax(0,1fr); } .saas-readiness-heading { flex-wrap:wrap; } }
+
+/* Tenant directory density: preserve type size and make room for the workspace. */
+.saas-directory-page .saas-page-heading { margin-bottom:20px; }
+.saas-directory-page .saas-eyebrow { margin-bottom:6px; }
+.saas-directory-metrics { margin-right:-8px; margin-left:-8px; }
+.saas-directory-metrics>div { padding-right:8px; padding-left:8px; }
+.saas-directory-metrics .saas-metric { margin-bottom:18px; height:calc(100% - 18px); }
+.saas-directory-metrics .saas-metric .block-content { padding:16px 18px; }
+.saas-directory-metrics .saas-metric strong { margin:8px 0 4px; font-size:2rem; }
+.saas-directory-page .saas-table-toolbar { padding:16px 20px; gap:12px 20px; }
+.saas-directory-page .saas-table-footer { padding:12px 20px; }
+.saas-directory-page .saas-directory-table-wrap { overflow:visible; }
+.saas-directory-page .saas-tenant-table td { padding:14px 16px; }
+.saas-directory-page .saas-tenant-table th:first-child,.saas-directory-page .saas-tenant-table td:first-child { padding-left:20px; }
+.saas-directory-page .saas-tenant-table th:nth-child(1) { width:28%; }
+.saas-directory-page .saas-tenant-table th:nth-child(2) { width:32%; }
+.saas-directory-page .saas-tenant-table th:nth-child(3) { width:14%; }
+.saas-directory-page .saas-tenant-table th:nth-child(4) { width:18%; }
+.saas-directory-page .saas-tenant-table th:nth-child(5) { width:8%; }
+.saas-directory-page .saas-tenant-table td:last-child { padding-left:8px; padding-right:12px; }
+.saas-directory-signals { display:flex; flex-wrap:wrap; gap:2px 12px; margin-top:4px; }
+.saas-directory-page .saas-company small { margin-top:2px; }
+.saas-row-menu { display:inline-block; }
+.saas-app .saas-row-menu-toggle { width:44px; height:44px; padding:0; display:inline-flex; align-items:center; justify-content:center; }
+.saas-row-menu .dropdown-menu { width:236px; max-width:calc(100vw - 40px); padding:6px; border:1px solid var(--saas-line); border-radius:12px; box-shadow:0 12px 32px #24345524; z-index:1035; }
+.saas-app .saas-row-menu .dropdown-item { display:flex; align-items:center; gap:12px; min-height:44px; padding:10px 12px; border-radius:6px; font-size:16px; white-space:normal; text-align:left; }
+.saas-row-menu .dropdown-item i { width:18px; flex-shrink:0; }
+@media(max-width:1199px) {
+    .saas-directory-page .saas-tenant-table tbody tr { position:relative; padding:16px 20px; gap:12px 20px; }
+    .saas-directory-page .saas-tenant-table td[data-label="Organization"] { padding-right:50px!important; }
+    .saas-directory-page .saas-tenant-table td[data-label="Manage"] { position:absolute; top:12px; right:16px; }
+    .saas-directory-page .saas-tenant-table td[data-label="Manage"]::before { display:none; }
+    .saas-directory-page .saas-tenant-table td[data-label]::before { margin-bottom:4px; }
+}
+@media(max-width:575px) {
+    .saas-directory-page .saas-tenant-table tbody tr { grid-template-columns:minmax(0,1fr) minmax(0,1fr); padding:16px 18px; }
+    .saas-directory-page .saas-tenant-table td[data-label="Workspace"] { grid-column:1/-1; }
+    .saas-directory-metrics .saas-metric .block-content { padding:14px; }
+    .saas-directory-page .saas-table-toolbar { padding:16px 18px; }
+}
+
+.saas-registration-dns { background:#f1f5fd; border-radius:8px; padding:10px 12px; font-size:14px; line-height:1.5; }
+
+.saas-directory-page #activity .block-header { padding:16px 20px; min-height:0; }
+.saas-directory-page .saas-activity-item { padding:12px 0; }
+.saas-directory-page .saas-workspace-card .block-content { padding:20px; }
+.saas-directory-page .saas-workspace-card h3 { max-width:none; margin-bottom:10px; }
+.saas-directory-page .saas-workspace-card p { max-width:none; }

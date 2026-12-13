@@ -29,7 +29,7 @@
                 </a>
                 <button type="button" class="btn btn-sm btn-dual d-lg-none" data-toggle="layout" data-action="sidebar_close" aria-label="Close navigation"><i class="fa fa-times" aria-hidden="true"></i></button>
             </div>
-            <div class="saas-side-caption">SUPER ADMINISTRATION</div>
+            <div class="saas-side-caption">Super Admin</div>
             <div class="saas-sidebar-scroll">
                 <div class="content-side">
                     <ul class="nav-main">

@@ -24,5 +24,6 @@ Route::middleware('saas.auth')->group(function () {
     Route::post('/tenants/{id}/operations', 'Saas\TenantController@operation')->middleware(['saas.stepup', 'throttle:10,1,saas-tenantcontroller-operation'])->name('saas.tenants.operation');
     Route::post('/tenants/{id}/operations/{operationId}/cancel', 'Saas\TenantController@cancelOperation')->middleware(['saas.stepup', 'throttle:10,1,saas-operation-cancel'])->name('saas.tenants.operation.cancel');
     Route::patch('/tenants/{id}', 'Saas\TenantController@update')->middleware('saas.stepup')->name('saas.tenants.update');
+    Route::delete('/tenants/{id}', 'Saas\TenantController@destroy')->middleware(['saas.permission:tenants.delete', 'saas.stepup', 'throttle:5,1,saas-tenantcontroller-destroy'])->where('id', '[0-9]+')->name('saas.tenants.destroy');
     Route::post('/logout', 'Saas\AuthController@logout')->name('saas.logout');
 });

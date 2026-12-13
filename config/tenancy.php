@@ -21,6 +21,8 @@ return [
     'source_connection' => env('TENANCY_SOURCE_CONNECTION', 'mysql'),
     'database_prefix' => env('TENANCY_DATABASE_PREFIX', 'cgbod_'),
     'storage_root' => env('TENANCY_STORAGE_ROOT', storage_path('tenants')),
+    // Private (non-web) folder for database dumps taken before a tenant is deleted.
+    'backup_path' => env('TENANCY_BACKUP_PATH', storage_path('app/tenant-backups')),
     'scheme' => env('TENANCY_SCHEME', 'https'),
     'upload_directories' => [
         'storage/Auditchecklist',

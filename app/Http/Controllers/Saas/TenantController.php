@@ -134,4 +134,18 @@ class TenantController extends Controller
         $manager->update($tenant, $data);
         return back()->with('status', 'Tenant updated.');
     }
+
+    public function destroy(Request $request, $id, \App\Tenancy\TenantRemoval $removal)
+    {
+        $tenant = Tenant::findOrFail($id);
+        abort_unless(auth('superadmin')->user()->canPlatform('tenants.delete'), 403);
+        $data = $request->validate(['confirm_slug' => 'required|string|max:100']);
+        $result = $removal->remove($tenant, $data['confirm_slug']);
+        $message = 'Tenant ' . $result['tenant'] . ' was deleted.'
+            . ($result['backup'] ? ' Database backup: ' . $result['backup'] . '.' : ' No database existed, so no backup was needed.')
+            . ($result['files'] ? ' Uploaded files were moved to ' . $result['files'] . '.' : '')
+            . ($result['dns']['status'] === 'removed' ? ' Its Cloudflare DNS record was removed.' : '');
+        if ($result['warnings']) { $message .= ' Warning: ' . implode(' ', $result['warnings']); }
+        return redirect()->route('saas.tenants.index')->with('status', $message);
+    }
 }

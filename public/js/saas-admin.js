@@ -122,3 +122,17 @@ document.addEventListener('DOMContentLoaded', function () {
     location.addEventListener('change', update);
     update();
 });
+
+
+// Deleting a tenant needs the exact slug typed first; the server checks it again.
+document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('form[data-delete-confirm]').forEach(function (form) {
+        var input = form.querySelector('input[name="confirm_slug"]');
+        var button = form.querySelector('[data-delete-submit]');
+        if (!input || !button) return;
+        function sync() { button.disabled = input.value !== form.getAttribute('data-delete-confirm'); }
+        input.addEventListener('input', sync);
+        form.addEventListener('submit', function (event) { if (input.value !== form.getAttribute('data-delete-confirm')) event.preventDefault(); });
+        sync();
+    });
+});

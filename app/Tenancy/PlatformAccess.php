@@ -10,6 +10,7 @@ class PlatformAccess
     public static function roles()
     {
         return [
+            // Owner (*) is the only role with tenants.delete; it is deliberately not part of operator.
             'owner' => ['*'],
             'operator' => ['tenants.view', 'tenants.check', 'tenants.create', 'tenants.modules', 'tenants.update', 'tenants.suspend', 'tenants.provision', 'tenants.password', 'dns.read', 'dns.apply'],
             'support' => ['tenants.view', 'tenants.check', 'tenants.password'],

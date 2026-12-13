@@ -131,6 +131,38 @@ class CloudflareDns
         $table->updateOrInsert(['tenant_id' => $tenant->id], $values);
     }
 
+    /**
+     * Remove only the single record this app created and saved for the tenant (zone and record ID are tracked).
+     * Returns ['status' => none|removed|failed, 'message' => text]; never throws for provider problems.
+     */
+    public function remove(Tenant $tenant)
+    {
+        $saved = DB::connection(config('tenancy.central_connection'))->table('saas_dns_records')->where('tenant_id', $tenant->id)->first();
+        if (!$saved || empty($saved->record_id) || empty($saved->zone_id)) {
+            return ['status' => 'none', 'message' => 'No Cloudflare record was created by this app.'];
+        }
+        try {
+            $settings = $this->settings();
+            if (!$settings || !hash_equals((string) $settings->zone_id, (string) $saved->zone_id)) {
+                throw new DnsException('The saved record belongs to a different Cloudflare zone.');
+            }
+            if (!preg_match('/^[a-f0-9]{32}$/D', $saved->record_id) || !preg_match('/^[a-f0-9]{32}$/D', $saved->zone_id)) {
+                throw new DnsException('The saved Cloudflare record ID is invalid.');
+            }
+            $hostname = strtolower(parse_url($tenant->url(), PHP_URL_HOST));
+            if ($hostname === strtolower(config('tenancy.admin_domain'))) { throw new DnsException('The platform hostname is protected.'); }
+            $data = $this->request('GET', 'zones/' . $saved->zone_id . '/dns_records/' . $saved->record_id);
+            $record = $data['result'] ?? [];
+            if (strtolower($record['name'] ?? '') !== $hostname || !in_array($record['type'] ?? '', ['A', 'AAAA', 'CNAME'], true)) {
+                throw new DnsException('The Cloudflare record no longer matches this tenant.');
+            }
+            $this->request('DELETE', 'zones/' . $saved->zone_id . '/dns_records/' . $saved->record_id);
+            return ['status' => 'removed', 'message' => 'Removed the Cloudflare record for ' . $hostname . '.'];
+        } catch (DnsException $e) {
+            return ['status' => 'failed', 'message' => rtrim($e->getMessage(), '.') . '.'];
+        }
+    }
+
     public function sync(Tenant $tenant)
     {
         $target = [];

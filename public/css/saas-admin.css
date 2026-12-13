@@ -1273,7 +1273,7 @@
 }
 
 /* Sidebar sizing and scrolling follow the readable type scale, independently of OneUI's old 240px scroller. */
-.saas-app { --saas-sidebar-width:280px; }
+.saas-app { --saas-sidebar-width:232px; }
 .saas-app #page-container #sidebar {
     display:flex;
     flex-direction:column;

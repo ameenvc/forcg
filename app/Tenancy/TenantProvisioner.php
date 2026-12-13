@@ -118,12 +118,15 @@ class TenantProvisioner
         DB::connection('tenant')->transaction(function () use ($tenant, $passwordHash, $mustExist, $allowExisting) {
             if (DB::connection('tenant')->table('companysize')->where('id', 1)->count() !== 1) { throw new RuntimeException('Company baseline requires review.'); }
             foreach (['users', 'admins'] as $table) {
-                if (array_diff(['id', 'email', 'password', 'employeeid', 'type', 'approved'], Schema::getColumnListing($table))) { throw new RuntimeException('Owner schema requires review.'); }
+                $columns = Schema::getColumnListing($table);
+                // Only the users table carries an "approved" flag; the admins table has never had one.
+                $required = $table === 'users' ? ['id', 'email', 'password', 'employeeid', 'type', 'approved'] : ['id', 'email', 'password', 'employeeid', 'type'];
+                if (array_diff($required, $columns)) { throw new RuntimeException('Owner schema requires review.'); }
                 $rows = DB::connection('tenant')->table($table)->lockForUpdate()->get();
                 if ((!$allowExisting && count($rows)) || count($rows) > 1 || ($mustExist && count($rows) !== 1)) { throw new RuntimeException('Unexpected existing accounts; operator review is required.'); }
                 if (count($rows) === 1) {
                     $owner = $rows->first();
-                    if ($owner->email !== $tenant->owner_email || $owner->employeeid !== 'OWNER' || (int) $owner->type !== 1 || (int) $owner->approved !== 1) {
+                    if ($owner->email !== $tenant->owner_email || $owner->employeeid !== 'OWNER' || (int) $owner->type !== 1 || (in_array('approved', $columns, true) && (int) $owner->approved !== 1)) {
                         throw new RuntimeException('Existing owner does not match setup.');
                     }
                     DB::connection('tenant')->table($table)->where('id', $owner->id)->update(['password' => $passwordHash, 'remember_token' => Str::random(60), 'updated_at' => now()]);
@@ -131,7 +134,7 @@ class TenantProvisioner
                     $values = ['name' => $tenant->name . ' administrator', 'email' => $tenant->owner_email,
                         'password' => $passwordHash, 'type' => 1, 'approved' => 1, 'employeeid' => 'OWNER', 'logdevices' => 0,
                         'is_email_verified' => 1, 'email_verified_at' => now(), 'created_at' => now(), 'updated_at' => now()];
-                    $row = array_intersect_key($values, array_flip(Schema::getColumnListing($table)));
+                    $row = array_intersect_key($values, array_flip($columns));
                     if ($table === 'admins') { $row['appname'] = $tenant->slug; $row['appname_to_display'] = $tenant->name; }
                     DB::connection('tenant')->table($table)->insert($row);
                 }

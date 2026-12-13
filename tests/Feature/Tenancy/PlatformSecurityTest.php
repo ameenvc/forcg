@@ -139,7 +139,7 @@ class PlatformSecurityTest extends TestCase
 
     public function test_sensitive_action_requires_recent_mfa_and_new_accounts_default_to_read_only()
     {
-        $admin = $this->admin(); $this->verified($admin, time() - 301);
+        $admin = $this->admin(); $this->verified($admin, time() - 1801);
         $data = ['name'=>'Support','email'=>'support@example.test','role'=>'support','password'=>'support-password-2026','password_confirmation'=>'support-password-2026'];
         $this->post($this->base . '/administrators', $data)->assertRedirect($this->base . '/security/mfa');
         $this->assertSame(1, SuperAdmin::count());

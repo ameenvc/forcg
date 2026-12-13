@@ -2,6 +2,8 @@
 
 return [
     'require_mfa' => env('APP_ENV', 'production') === 'production' || env('TENANCY_REQUIRE_MFA', false),
+    // How long a verified MFA code covers sensitive actions in the same session (seconds).
+    'stepup_seconds' => (int) env('TENANCY_STEPUP_SECONDS', 1800),
     'readiness' => [
         'key' => env('TENANCY_READINESS_KEY', ''),
         'automatic' => env('TENANCY_READINESS_AUTOMATIC', true),

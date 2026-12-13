@@ -312,4 +312,19 @@ class TenantReadinessTest extends TestCase
         $this->get('http://tenant.alpha.cgbod.test/_cgbod/ready', $this->signedHeaders())->assertStatus(503)->assertJson(['status' => 'unavailable'])->assertDontSee('different-owner-hash');
     }
 
+    public function test_signed_probe_accepts_admins_table_without_approved_column()
+    {
+        $this->healthyDatabase(); $context = app(TenantContext::class); $context->activate($this->tenant());
+        \Illuminate\Support\Facades\Schema::table('admins', function ($t) { $t->dropColumn('approved'); });
+        $this->assertFalse(\Illuminate\Support\Facades\Schema::hasColumn('admins', 'approved')); $context->end();
+        $this->get('http://tenant.alpha.cgbod.test/_cgbod/ready', $this->signedHeaders())->assertOk()->assertJson(['status' => 'ready']);
+    }
+
+    public function test_signed_probe_still_rejects_unapproved_owner_in_users()
+    {
+        $this->healthyDatabase(); $context = app(TenantContext::class); $context->activate($this->tenant());
+        \Illuminate\Support\Facades\Schema::table('admins', function ($t) { $t->dropColumn('approved'); });
+        \Illuminate\Support\Facades\DB::table('users')->update(['approved' => 0]); $context->end();
+        $this->get('http://tenant.alpha.cgbod.test/_cgbod/ready', $this->signedHeaders())->assertStatus(503)->assertJson(['status' => 'unavailable']);
+    }
 }

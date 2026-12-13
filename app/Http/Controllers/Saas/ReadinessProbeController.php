@@ -8,6 +8,7 @@ use App\Tenancy\TenantContext;
 use App\Tenancy\TenantReadiness;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class ReadinessProbeController extends Controller
 {
@@ -29,8 +30,12 @@ class ReadinessProbeController extends Controller
             DB::connection('tenant')->select('SELECT 1');
             $owners = [];
             foreach (['users', 'admins'] as $table) {
-                $rows = DB::connection('tenant')->table($table)->where('email', $tenant->owner_email)->get(['password', 'approved', 'type']);
-                if (count($rows) !== 1 || (int) $rows[0]->approved !== 1 || (int) $rows[0]->type !== 1 || !$rows[0]->password) {
+                // Only the users table carries an "approved" flag; the admins table has never had one.
+                $columns = Schema::connection('tenant')->getColumnListing($table);
+                $hasApproved = in_array('approved', $columns, true);
+                $rows = DB::connection('tenant')->table($table)->where('email', $tenant->owner_email)
+                    ->get($hasApproved ? ['password', 'approved', 'type'] : ['password', 'type']);
+                if (count($rows) !== 1 || ($hasApproved && (int) $rows[0]->approved !== 1) || (int) $rows[0]->type !== 1 || !$rows[0]->password) {
                     throw new \RuntimeException('Owner is unavailable.');
                 }
                 $owners[] = $rows[0]->password;

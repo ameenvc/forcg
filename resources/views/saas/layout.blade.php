@@ -49,7 +49,7 @@
                     </ul>
                 </div>
             </div>
-            <div class="saas-side-footer"><span class="saas-online-dot"></span> CGBOD control center <span class="badge badge-dark ml-auto">SaaS</span></div>
+            <div class="saas-side-footer"><span class="saas-online-dot"></span> Control Center <span class="badge badge-dark ml-auto">SaaS</span></div>
         </nav>
         <header id="page-header">
             <div class="content-header">

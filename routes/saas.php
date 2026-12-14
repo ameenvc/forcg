@@ -8,6 +8,7 @@ Route::post('/login', 'Saas\AuthController@login')->middleware('throttle:5,1,saa
 Route::middleware('saas.auth')->group(function () {
     Route::get('/security/mfa', 'Saas\MfaController@form')->name('saas.mfa.form');
     Route::post('/security/mfa', 'Saas\MfaController@verify')->middleware('saas.mfa.throttle:5,1')->name('saas.mfa.verify');
+    Route::get('/security/mfa/continue', 'Saas\MfaController@resume')->name('saas.mfa.continue');
     Route::get('/security/recovery-codes', 'Saas\MfaController@codes')->name('saas.recovery.codes');
     Route::get('/administrators', 'Saas\PlatformAdminController@index')->middleware('saas.permission:admins.manage')->name('saas.admins.index');
     Route::post('/administrators', 'Saas\PlatformAdminController@store')->middleware(['saas.permission:admins.manage', 'saas.stepup', 'throttle:5,1,saas-platformadmincontroller-store'])->name('saas.admins.store');

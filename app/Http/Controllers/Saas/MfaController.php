@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Saas;
 use App\Http\Controllers\Controller;
 use App\Tenancy\PlatformAccess;
 use App\Tenancy\PlatformMfa;
+use App\Tenancy\StepUpReplay;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 
@@ -52,7 +53,19 @@ class MfaController extends Controller
             $request->session()->flash('saas.recovery_codes', $mfa->generateRecoveryCodes($admin));
             return redirect()->route('saas.recovery.codes');
         }
+        if (StepUpReplay::has($request, $admin)) {
+            return redirect()->route('saas.mfa.continue');
+        }
         return redirect()->route('saas.tenants.index')->with('status', 'Verification complete.');
+    }
+
+    /** Re-submit the action that was interrupted by the step-up, once, with a fresh CSRF token. */
+    public function resume(Request $request)
+    {
+        $pending = StepUpReplay::take($request, auth('superadmin')->user());
+        if (!$pending) { return redirect()->route('saas.tenants.index'); }
+        PlatformAccess::audit('stepup_action_resumed', auth('superadmin')->id(), ['route' => $pending['route']]);
+        return response()->view('saas.mfa-continue', compact('pending'))->header('Cache-Control', 'no-store');
     }
 
     public function codes(Request $request)

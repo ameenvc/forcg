@@ -66,4 +66,42 @@ class PlatformMfa
         return $admin->mfa_confirmed_at && $session->get('saas.mfa_id') === $admin->id
             && $session->get('saas.mfa_version') === $admin->security_version;
     }
+
+    /** Issuer shown by authenticator apps; also printed on the enrollment page. */
+    const ISSUER = 'CGBOD';
+
+    /**
+     * Standard otpauth:// URI for the pending enrollment secret. Built from the same Google2FA
+     * settings (algorithm, digits, period) that verify() uses, so a scanned account matches.
+     */
+    public function provisioningUri($account, $secret)
+    {
+        $totp = new Google2FA;
+        return 'otpauth://totp/' . rawurlencode(self::ISSUER) . ':' . rawurlencode($account)
+            . '?secret=' . rawurlencode($secret)
+            . '&issuer=' . rawurlencode(self::ISSUER)
+            . '&algorithm=' . strtoupper($totp->getAlgorithm())
+            . '&digits=' . $totp->getOneTimePasswordLength()
+            . '&period=' . $totp->getKeyRegeneration();
+    }
+
+    /** Inline SVG QR code of the provisioning URI, generated on this server (no external service). */
+    public function enrollmentQrSvg($account, $secret)
+    {
+        $result = \Endroid\QrCode\Builder\Builder::create()
+            ->writer(new \Endroid\QrCode\Writer\SvgWriter())
+            ->writerOptions([
+                \Endroid\QrCode\Writer\SvgWriter::WRITER_OPTION_EXCLUDE_XML_DECLARATION => true,
+                \Endroid\QrCode\Writer\SvgWriter::WRITER_OPTION_BLOCK_ID => 'saas-mfa-qr-block',
+            ])
+            ->data($this->provisioningUri($account, $secret))
+            ->encoding(new \Endroid\QrCode\Encoding\Encoding('UTF-8'))
+            ->errorCorrectionLevel(new \Endroid\QrCode\ErrorCorrectionLevel\ErrorCorrectionLevelMedium())
+            ->size(220)
+            ->margin(10)
+            ->build();
+        $svg = $result->getString();
+        // Label the graphic for assistive tech without exposing the secret.
+        return preg_replace('/<svg\b/', '<svg role="img" aria-label="QR code for authenticator setup" focusable="false"', $svg, 1);
+    }
 }

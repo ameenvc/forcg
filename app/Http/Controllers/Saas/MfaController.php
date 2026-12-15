@@ -23,7 +23,16 @@ class MfaController extends Controller
             }
             $secret = Crypt::decryptString($pending['secret']);
         }
-        return response()->view('saas.mfa', compact('admin', 'secret'))->header('Cache-Control', 'no-store');
+        $qrSvg = null;
+        if ($secret !== null) {
+            try {
+                $qrSvg = $mfa->enrollmentQrSvg($admin->email, $secret);
+            } catch (\Throwable $e) {
+                // Fall back to manual entry; never log the secret or the URI that contains it.
+                $qrSvg = null;
+            }
+        }
+        return response()->view('saas.mfa', compact('admin', 'secret', 'qrSvg'))->header('Cache-Control', 'no-store');
     }
 
     public function verify(Request $request, PlatformMfa $mfa)

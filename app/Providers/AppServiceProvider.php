@@ -9,6 +9,7 @@ use App\User;
 use App\UserGate;
 use App\Admin;
 use App\ClientDetail;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
@@ -43,6 +44,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot()
     {
+        // Laravel 8 defaults pagination links to Tailwind; keep the Bootstrap markup these views were built for.
+        Paginator::useBootstrap();
+
         // Central SaaS pages and CLI setup must not query company module tables.
         if (config('tenancy.enabled') && !app(\App\Tenancy\TenantContext::class)->tenant) {
             return;

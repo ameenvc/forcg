@@ -452,3 +452,14 @@ a.saas-workspace:hover { color: var(--saas-primary); }
 }
 
 @media (prefers-reduced-motion: reduce) { .saas-app * { transition: none !important; scroll-behavior: auto !important; } }
+
+/* ---------- Setup progress (tenant directory and tenant detail) ---------- */
+.saas-setup { display: flex; flex-direction: column; gap: .25rem; width: 9.5rem; max-width: 100%; }
+.saas-setup-bar { position: relative; height: 4px; border-radius: 2px; background: #e4e8ef; overflow: hidden; }
+.saas-setup-bar > span { display: block; height: 100%; min-width: 6px; border-radius: 2px; background: var(--saas-primary, #0665d0); }
+.saas-setup-failed .saas-setup-bar > span { background: #c2415b; }
+.saas-setup-failed .saas-status { align-self: flex-start; margin-bottom: .125rem; }
+.saas-setup-label { display: block; font-size: var(--saas-text-sm); line-height: 1.35; color: var(--saas-muted); }
+.saas-setup-detail { grid-column: 1 / -1; }
+.saas-setup-detail .saas-setup { width: 14rem; }
+@media (max-width: 1199.98px) { .saas-setup { width: 100%; max-width: 12rem; } }

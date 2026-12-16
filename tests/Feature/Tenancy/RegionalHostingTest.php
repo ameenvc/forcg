@@ -213,7 +213,7 @@ class RegionalHostingTest extends TestCase
         $this->assertSame($admin->id, (int) $operation->actor_id);
         $this->assertTrue(Hash::check('new-owner-password-2026', $operation->password_hash));
         $this->assertSame(0, app(\App\Tenancy\TenantOperations::class)->process());
-        $this->get('http://devsaas.cgbod.test/tenants')->assertSee('Setup: queued')->assertDontSee($operation->password_hash);
+        $this->get('http://devsaas.cgbod.test/tenants')->assertSee('Setup queued')->assertSee('saas-setup-bar')->assertDontSee($operation->password_hash);
     }
 
     public function test_automatic_provisioning_executes_once_and_clears_password_material()

@@ -35,7 +35,27 @@ class TenantController extends Controller
             ->whereIn('tenant_id', $tenants->pluck('id'))->get()->keyBy('tenant_id');
         $dnsAutomation = app(\App\Tenancy\CloudflareDns::class)->automationOverview();
         $hostingNodes = \App\Tenancy\Hosting::nodes();
-        return view('saas.tenants', compact('tenants', 'search', 'counts', 'events', 'hostingNodes', 'operations', 'dnsRecords', 'readinessChecks', 'dnsAutomation'));
+        $setupOperations = \App\Tenancy\TenantSetupProgress::latestProvisionOperations($tenants->pluck('id'));
+        $setupWatch = $tenants->contains(function ($tenant) use ($setupOperations) {
+            return \App\Tenancy\TenantSetupProgress::describe($tenant, $setupOperations[$tenant->id] ?? null)['watch'];
+        });
+        return view('saas.tenants', compact('tenants', 'search', 'counts', 'events', 'hostingNodes', 'operations', 'dnsRecords', 'readinessChecks', 'dnsAutomation', 'setupOperations', 'setupWatch'));
+    }
+
+    /**
+     * Setup progress for the directory/detail poll. Returns only id, status, stage and progress.
+     */
+    public function setupStatus(Request $request)
+    {
+        $ids = array_slice(array_values(array_unique(array_filter(array_map('intval', explode(',', substr((string) $request->query('ids', ''), 0, 400))), function ($id) {
+            return $id > 0;
+        }))), 0, 50);
+        $rows = [];
+        foreach (Tenant::whereIn('id', $ids)->get(['id', 'status', 'provisioned_at', 'provisioning_step']) as $tenant) {
+            $setup = \App\Tenancy\TenantSetupProgress::describe($tenant, \App\Tenancy\TenantSetupProgress::latestProvisionOperation($tenant->id));
+            $rows[] = ['id' => (int) $tenant->id, 'status' => $tenant->status, 'stage' => $setup['stage'], 'progress' => $setup['progress']];
+        }
+        return response()->json(['tenants' => $rows])->header('Cache-Control', 'no-store, private');
     }
 
     public function show($id)
@@ -54,7 +74,9 @@ class TenantController extends Controller
         $readinessCheck = $central->table('saas_readiness_checks')->where('tenant_id', $tenant->id)->first();
         $counts = ['total' => Tenant::count()];
         $usage = \App\Tenancy\TenantUsage::summary($tenant);
-        return view('saas.tenant-detail', compact('tenant', 'operations', 'events', 'dnsRecord', 'busy', 'counts', 'readinessCheck', 'usage'));
+        $setupOperation = \App\Tenancy\TenantSetupProgress::latestProvisionOperation($tenant->id);
+        $setupWatch = \App\Tenancy\TenantSetupProgress::describe($tenant, $setupOperation)['watch'];
+        return view('saas.tenant-detail', compact('tenant', 'operations', 'events', 'dnsRecord', 'busy', 'counts', 'readinessCheck', 'usage', 'setupOperation', 'setupWatch'));
     }
 
     public function store(Request $request, TenantManager $manager)

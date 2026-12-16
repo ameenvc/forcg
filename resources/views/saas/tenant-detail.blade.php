@@ -1,7 +1,7 @@
 @extends('saas.layout')
 @section('title', $tenant->name . ' · CGBOD')
 @section('content')
-<div class="saas-tenant-detail-page">
+<div class="saas-tenant-detail-page" data-setup-watch data-setup-detail="{{ $tenant->id }}" data-setup-url="{{ route('saas.tenants.setup-status') }}" data-setup-ids="{{ $tenant->id }}" data-setup-active="{{ $setupWatch ? '1' : '0' }}">
 @php
     $platformAdmin = auth('superadmin')->user();
     $canEdit = $platformAdmin->canPlatform('tenants.update') || $platformAdmin->canPlatform('tenants.plan') || $platformAdmin->canPlatform('tenants.suspend');
@@ -9,7 +9,7 @@
     $selectedModules = \App\Tenancy\TenantModules::enabled($tenant);
 @endphp
 <section id="overview" data-tenant-detail class="block block-rounded saas-section"><div class="block-header block-header-default"><h2 class="block-title">Workspace overview</h2></div><div class="block-content">
-    <dl class="saas-detail-facts"><div><dt>Workspace address</dt><dd>@if($tenant->status === 'active')<a href="{{ $tenant->url() }}" target="_blank" rel="noopener">{{ parse_url($tenant->url(), PHP_URL_HOST) }} <i class="fa fa-external-link-alt" aria-hidden="true"></i></a>@else{{ parse_url($tenant->url(), PHP_URL_HOST) }}@endif</dd></div><div><dt>Registered</dt><dd>{{ $tenant->created_at->format('M j, Y H:i') }}</dd></div><div><dt>Database provisioned</dt><dd>{{ $tenant->provisioned_at ? \Carbon\Carbon::parse($tenant->provisioned_at)->format('M j, Y H:i') : 'Not completed' }}</dd></div><div><dt>Last setup stage</dt><dd>{{ $tenant->provisioning_step ? ucfirst(str_replace('_', ' ', $tenant->provisioning_step)) : 'Not recorded' }}</dd></div><div><dt>Owner email</dt><dd>{{ $tenant->owner_email }}</dd></div></dl>
+    <dl class="saas-detail-facts"><div><dt>Workspace address</dt><dd>@if($tenant->status === 'active')<a href="{{ $tenant->url() }}" target="_blank" rel="noopener">{{ parse_url($tenant->url(), PHP_URL_HOST) }} <i class="fa fa-external-link-alt" aria-hidden="true"></i></a>@else{{ parse_url($tenant->url(), PHP_URL_HOST) }}@endif</dd></div><div><dt>Registered</dt><dd>{{ $tenant->created_at->format('M j, Y H:i') }}</dd></div><div><dt>Database provisioned</dt><dd>{{ $tenant->provisioned_at ? \Carbon\Carbon::parse($tenant->provisioned_at)->format('M j, Y H:i') : 'Not completed' }}</dd></div><div><dt>Last setup stage</dt><dd>{{ $tenant->provisioning_step ? ucfirst(str_replace('_', ' ', $tenant->provisioning_step)) : 'Not recorded' }}</dd></div>@php($detailSetup = \App\Tenancy\TenantSetupProgress::describe($tenant, $setupOperation))@if(in_array($detailSetup['state'], ['queued', 'running', 'failed'], true))<div class="saas-setup-detail" data-setup-cell="{{ $tenant->id }}"><dt>Setup progress</dt><dd>@include('saas.partials.setup-progress', ['setupTenant' => $tenant, 'setupOperation' => $setupOperation])</dd></div>@endif<div><dt>Owner email</dt><dd>{{ $tenant->owner_email }}</dd></div></dl>
     </div></section>
 <section id="readiness" class="block block-rounded saas-section"><div class="block-header block-header-default"><h2 class="block-title">Workspace readiness</h2><div class="block-options"><span class="saas-status saas-status-{{ $readinessState }}">{{ ucfirst($readinessState) }}</span></div></div><div class="block-content">
     <p class="text-muted">DNS, public HTTPS, and the tenant application are checked from the assigned hosting server.</p>
@@ -64,4 +64,5 @@
     <a class="btn btn-sm btn-light" href="{{ route('saas.tenants.index') }}#tenants"><i class="fa fa-arrow-left me-1" aria-hidden="true"></i>Tenants</a>
 </div>
 <nav class="saas-detail-nav" aria-label="Tenant sections">@foreach(['overview' => 'Overview', 'readiness' => 'Readiness', 'modules' => 'Modules & access', 'usage' => 'Usage', 'hosting' => 'Hosting & DNS', 'operations' => 'Operations', 'subscription' => 'Subscription', 'backups' => 'Backups', 'security' => 'Security', 'activity' => 'Activity'] as $anchor => $label)<a href="#{{ $anchor }}">{{ $label }}</a>@endforeach</nav>
+<script defer src="{{ asset('js/saas-setup-progress.js') }}?v={{ filemtime(public_path('js/saas-setup-progress.js')) }}"></script>
 @endsection

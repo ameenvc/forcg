@@ -2,7 +2,7 @@
 @section('content')
 <div class="saas-directory-page">
 <div id="overview" class="saas-page-heading saas-section">
-    <div><span class="saas-eyebrow">YOUR CGBOD WORKSPACE</span><h1>Platform overview</h1><p>Manage organizations, access and workspace readiness.</p></div>
+    <div><span class="saas-eyebrow">YOUR CGBOD WORKSPACE</span><h1>Platform overview <button type="button" class="saas-help-button saas-help-button-lg" data-toggle="modal" data-target="#setupGuideModal" aria-label="Workspace setup help" title="Workspace setup help"><i class="far fa-question-circle" aria-hidden="true"></i></button></h1><p>Manage organizations, access and workspace readiness.</p></div>
     @if(auth('superadmin')->user()->canPlatform('tenants.create'))<button class="btn btn-primary" type="button" data-toggle="modal" data-target="#createTenantModal"><i class="fa fa-plus mr-2" aria-hidden="true"></i><span class="saas-add-label">Register a </span>tenant</button>@endif
 </div>
 <div class="row saas-directory-metrics">
@@ -17,7 +17,7 @@
 </div>
 <section id="tenants" class="block block-rounded saas-section">
     <div class="saas-table-toolbar">
-        <div><h2 class="block-title">Tenant directory <span class="saas-count">{{ $counts['total'] }}</span></h2><p class="saas-block-subtitle">Cloudflare DNS: <strong>{{ !$dnsAutomation['configured'] ? 'Setup required' : ($dnsAutomation['automatic'] ? 'Automatic after setup' : 'Manual') }}</strong>@if(auth('superadmin')->user()->canPlatform('dns.read')) <a class="ml-2" href="{{ route('saas.cloudflare.index') }}">Configure</a>@endif</p></div>
+        <div><h2 class="block-title">Tenant directory <span class="saas-count">{{ $counts['total'] }}</span> <button type="button" class="saas-help-button" data-toggle="modal" data-target="#setupGuideModal" aria-label="Workspace setup help" title="Workspace setup help"><i class="far fa-question-circle" aria-hidden="true"></i></button></h2><p class="saas-block-subtitle">Cloudflare DNS: <strong>{{ !$dnsAutomation['configured'] ? 'Setup required' : ($dnsAutomation['automatic'] ? 'Automatic after setup' : 'Manual') }}</strong>@if(auth('superadmin')->user()->canPlatform('dns.read')) <a class="ml-2" href="{{ route('saas.cloudflare.index') }}">Configure</a>@endif</p></div>
         <form method="get" action="{{ route('saas.tenants.index') }}#tenants" class="saas-search"><div class="input-group"><div class="input-group-prepend"><span class="input-group-text"><i class="si si-magnifier" aria-hidden="true"></i></span></div><input id="tenant-search" class="form-control" type="search" aria-label="Search tenants" name="search" value="{{ $search }}" placeholder="Search organizations..."></div><button class="btn btn-alt-primary" type="submit">Search</button>@if($search !== '')<a class="btn btn-light" href="{{ route('saas.tenants.index') }}#tenants" aria-label="Clear search"><i class="fa fa-times" aria-hidden="true"></i></a>@endif</form>
     </div>
     <div class="table-responsive saas-directory-table-wrap"><table class="saas-responsive-table table table-hover mb-0 saas-tenant-table"><thead><tr><th scope="col">Organization</th><th scope="col">Workspace</th><th scope="col">Plan</th><th scope="col">Status</th><th scope="col" class="text-right"><span class="sr-only">Actions</span></th></tr></thead><tbody>

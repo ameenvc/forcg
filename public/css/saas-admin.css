@@ -1574,3 +1574,35 @@
     .saas-administrators-page .block-header { padding:12px 16px; }
     .saas-administrators-page .block-content.pb-4 { padding:14px 16px 16px!important; }
 }
+
+/* Quiet "?" help button that opens the workspace setup guide. */
+.saas-app .saas-help-button {
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    width:24px;
+    height:24px;
+    margin-left:6px;
+    padding:0;
+    border:0;
+    border-radius:50%;
+    background:transparent;
+    color:var(--saas-muted);
+    font-size:15px;
+    line-height:1;
+    vertical-align:middle;
+    cursor:pointer;
+    opacity:.8;
+    transition:color .15s ease,background-color .15s ease,opacity .15s ease;
+}
+.saas-app .saas-help-button-lg { width:26px; height:26px; font-size:17px; margin-left:8px; }
+.saas-app .saas-help-button:hover,
+.saas-app .saas-help-button:focus-visible {
+    color:var(--saas-primary);
+    background:#eef2fb;
+    opacity:1;
+}
+.saas-app .saas-help-button:focus { outline:none; }
+.saas-app .saas-help-button:focus-visible { outline:2px solid var(--saas-primary); outline-offset:2px; }
+.saas-app .saas-page-heading h1 .saas-help-button { position:relative; top:-3px; }
+.saas-app .block-title .saas-help-button { vertical-align:-2px; }

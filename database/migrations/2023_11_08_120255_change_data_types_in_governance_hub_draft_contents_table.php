@@ -14,7 +14,7 @@ class ChangeDataTypesInGovernanceHubDraftContentsTable extends Migration
     public function up()
     {
         Schema::table('governance_hub_draft_contents', function (Blueprint $table) {
-            $table->longText('rich_text')->change();
+            $table->longText('rich_text')->nullable()->change();
         });
     }
 

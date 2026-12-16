@@ -14,9 +14,9 @@ class ChangeDatatypeOfReviewerIdApproverIdPostedByColumnToRiskRacmsTable extends
     public function up()
     {
         Schema::table('risk_racms', function (Blueprint $table) {
-            $table->unsignedBigInteger('reviewer_id')->change();
-            $table->unsignedBigInteger('approver_id')->change();
-            $table->unsignedBigInteger('posted_by')->change();
+            $table->unsignedBigInteger('reviewer_id')->nullable()->change();
+            $table->unsignedBigInteger('approver_id')->nullable()->change();
+            $table->unsignedBigInteger('posted_by')->nullable()->change();
         });
     }
 

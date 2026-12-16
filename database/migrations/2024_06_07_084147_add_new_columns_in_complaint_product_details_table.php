@@ -14,7 +14,7 @@ class AddNewColumnsInComplaintProductDetailsTable extends Migration
     public function up()
     {
         Schema::table('complaint_product_details', function (Blueprint $table) {
-            $table->text('complaint_category')->change();
+            $table->text('complaint_category')->nullable()->change();
             $table->text('sale_return_request')->nullable()->after('complaint_category');
             $table->text('rework_request')->nullable()->after('sale_return_request');
 

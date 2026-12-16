@@ -14,9 +14,9 @@ class ChangeColumnTypeOfJobHistoryComplaintDescriptionAndRecommendedActionOfComp
     public function up()
     {
         Schema::table('complaint', function ($table) {
-            $table->longText('job_history')->charset('utf8mb4')->collation('utf8mb4_unicode_ci')->change();
-            $table->longText('complaint')->charset('utf8mb4')->collation('utf8mb4_unicode_ci')->change();
-            $table->longText('action')->charset('utf8mb4')->collation('utf8mb4_unicode_ci')->change();
+            $table->longText('job_history')->charset('utf8mb4')->collation('utf8mb4_unicode_ci')->nullable()->change();
+            $table->longText('complaint')->charset('utf8mb4')->collation('utf8mb4_unicode_ci')->nullable()->change();
+            $table->longText('action')->charset('utf8mb4')->collation('utf8mb4_unicode_ci')->nullable()->change();
         });
     }
 

@@ -14,8 +14,8 @@ class ChangeDatatypeInContextIssuesTable extends Migration
     public function up()
     {
         Schema::table('context_issues', function (Blueprint $table) {
-            $table->longText('monitoring')->change();
-            $table->longText('issue')->change();
+            $table->longText('monitoring')->nullable()->change();
+            $table->longText('issue')->nullable()->change();
         });
     }
 

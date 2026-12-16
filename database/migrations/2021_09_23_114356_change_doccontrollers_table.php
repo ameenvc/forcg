@@ -14,8 +14,8 @@ class ChangeDoccontrollersTable extends Migration
     public function up()
     {
         Schema::table('doccontrollers', function (Blueprint $table) {
-            $table->string('name', 255)->change();
-            $table->string('email', 255)->change();
+            $table->string('name', 255)->nullable()->change();
+            $table->string('email', 255)->nullable()->change();
         });
     }
 

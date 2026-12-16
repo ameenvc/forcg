@@ -14,7 +14,7 @@ class AddSomeFieldsAndChangeCustomerTable extends Migration
     public function up()
     {
         Schema::table('customer', function (Blueprint $table) {
-            $table->string('location', 255)->change();
+            $table->string('location', 255)->nullable()->change();
             $table->string('customer')->nullable(false)->change();
             $table->string('product', 2000)->nullable(false)->change();
             $table->unsignedBigInteger('country_id');

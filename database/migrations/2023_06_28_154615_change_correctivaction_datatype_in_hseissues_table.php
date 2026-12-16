@@ -14,9 +14,9 @@ class ChangeCorrectivactionDatatypeInHseissuesTable extends Migration
     public function up()
     {
         Schema::table('hseissues', function (Blueprint $table) {
-            $table->text('rootcause')->change();
-			$table->text('correctiveaction')->change();
-			$table->text('correction')->change();
+            $table->text('rootcause')->nullable()->change();
+			$table->text('correctiveaction')->nullable()->change();
+			$table->text('correction')->nullable()->change();
 			
         });
     }

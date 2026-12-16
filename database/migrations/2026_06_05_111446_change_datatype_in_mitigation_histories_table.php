@@ -14,10 +14,10 @@ class ChangeDatatypeInMitigationHistoriesTable extends Migration
     public function up()
     {
         Schema::table('mitigation_histories', function (Blueprint $table) {
-            $table->unsignedDecimal('existing_likelihood',2,1)->nullable()->change();
-            $table->unsignedDecimal('existing_impact',2,1)->nullable()->change();
-            $table->unsignedDecimal('new_likelihood',2,1)->nullable()->change();
-            $table->unsignedDecimal('new_impact',2,1)->nullable()->change();
+            $table->decimal('existing_likelihood',2,1)->unsigned()->nullable()->change();
+            $table->decimal('existing_impact',2,1)->unsigned()->nullable()->change();
+            $table->decimal('new_likelihood',2,1)->unsigned()->nullable()->change();
+            $table->decimal('new_impact',2,1)->unsigned()->nullable()->change();
         });
     }
 

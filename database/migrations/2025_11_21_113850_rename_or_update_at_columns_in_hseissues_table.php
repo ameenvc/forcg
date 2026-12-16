@@ -14,7 +14,9 @@ class RenameOrUpdateAtColumnsInHseissuesTable extends Migration
      */
     public function up()
     {
-        DB::transaction(function(){
+        // Schema changes only: MySQL commits DDL implicitly, so a transaction gave no atomicity,
+        // and on PHP 8 PDO the closing commit throws "There is no active transaction".
+        (function(){
             Schema::table('hseissues', function (Blueprint $table) {
 
                 // Case 1: update_at exists, last_reviewed_at does NOT
@@ -40,7 +42,7 @@ class RenameOrUpdateAtColumnsInHseissuesTable extends Migration
                     $table->dropColumn('update_at');
                 });
             }
-        });
+        })();
     }
 
     /**
@@ -50,7 +52,7 @@ class RenameOrUpdateAtColumnsInHseissuesTable extends Migration
      */
     public function down()
     {
-        DB::transaction(function(){
+        (function(){
             if (!Schema::hasColumn('hseissues', 'update_at')) {
                 Schema::table('hseissues', function (Blueprint $table) {
                     $table->timestamp('update_at')->nullable();
@@ -61,6 +63,6 @@ class RenameOrUpdateAtColumnsInHseissuesTable extends Migration
                     $table->renameColumn('last_reviewed_at', 'update_at');
                 });
             }
-        });
+        })();
     }
 }

@@ -14,8 +14,8 @@ class ChangeDatatypeOfRiskdriAndRiskdecOfRisksTable extends Migration
     public function up()
     {
         Schema::table('risks', function (Blueprint $table) {
-            $table->longText('riskdec')->change();
-            $table->longText('riskdri')->change();
+            $table->longText('riskdec')->nullable()->change();
+            $table->longText('riskdri')->nullable()->change();
         });
     }
 

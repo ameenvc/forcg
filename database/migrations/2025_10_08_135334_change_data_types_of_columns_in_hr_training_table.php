@@ -15,11 +15,11 @@ class ChangeDataTypesOfColumnsInHrTrainingTable extends Migration
     {
        Schema::table('hr_training', function (Blueprint $table) {
             $table->longText('emp_name')->change();
-            $table->longText('emp_number')->change();
-            $table->longText('emp_department')->change();
+            $table->longText('emp_number')->nullable()->change();
+            $table->longText('emp_department')->nullable()->change();
             $table->longText('position')->change();
             $table->longText('benefits')->change();
-            $table->longText('employee_id')->change();
+            $table->longText('employee_id')->nullable()->change();
         }); 
     }
 

@@ -14,31 +14,31 @@ class ChangeLengthOfFieldsIssuesTable extends Migration
     public function up()
     {
         Schema::table('issues', function (Blueprint $table) {
-            $table->string('issueid', 20)->change();
+            $table->string('issueid', 20)->nullable()->change();
             $table->string('category', 20)->change();
             $table->string('type', 20)->change();
             $table->string('department', 50)->change();
             $table->string('title', 191)->change();
-            $table->string('file', 1000)->change();
-            $table->text('action_file')->change();
-            $table->longText('observation')->change();
-            $table->longText('agreedaction')->change();
-            $table->longText('rootcause')->change();
-            $table->longText('correctiveaction')->change();
-            $table->longText('correction')->change();
-            $table->string('status', 50)->change();
-            $table->string('postedby', 191)->change();
-            $table->string('responsibility', 191)->change();
-            $table->string('processstage', 250)->change();
-            $table->string('approvement', 191)->change();
-            $table->string('impl_status', 500)->change();
-            $table->string('remarks', 1000)->change();
-            $table->string('action_remarks', 1000)->change();
-            $table->string('active', 20)->change();
-            $table->string('approvedby', 250)->change();
-            $table->string('closedby', 250)->change();
-            $table->string('frequency', 250)->change();
-            $table->string('notification', 2000)->change();
+            $table->string('file', 1000)->nullable()->change();
+            $table->text('action_file')->nullable()->change();
+            $table->longText('observation')->nullable()->change();
+            $table->longText('agreedaction')->nullable()->change();
+            $table->longText('rootcause')->nullable()->change();
+            $table->longText('correctiveaction')->nullable()->change();
+            $table->longText('correction')->nullable()->change();
+            $table->string('status', 50)->default('NULL')->change();
+            $table->string('postedby', 191)->nullable()->change();
+            $table->string('responsibility', 191)->nullable()->change();
+            $table->string('processstage', 250)->default('Under Review')->change();
+            $table->string('approvement', 191)->nullable()->change();
+            $table->string('impl_status', 500)->default('Not Started-0%')->nullable()->change();
+            $table->string('remarks', 1000)->nullable()->change();
+            $table->string('action_remarks', 1000)->nullable()->change();
+            $table->string('active', 20)->default('yes')->change();
+            $table->string('approvedby', 250)->nullable()->change();
+            $table->string('closedby', 250)->nullable()->change();
+            $table->string('frequency', 250)->nullable()->change();
+            $table->string('notification', 2000)->nullable()->change();
 
         });
     }

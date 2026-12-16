@@ -14,7 +14,7 @@ class ChangeDatatypeOfNeedactionInComplaintTable extends Migration
     public function up()
     {
         Schema::table('complaint', function (Blueprint $table) {
-            $table->longText('needaction')->change();
+            $table->longText('needaction')->nullable()->change();
         });
     }
 

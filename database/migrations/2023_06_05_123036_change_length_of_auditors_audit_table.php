@@ -14,8 +14,8 @@ class ChangeLengthOfAuditorsAuditTable extends Migration
     public function up()
     {
         Schema::table('audit', function (Blueprint $table) {
-            $table->text('auditors')->change();
-            $table->text('contact')->change();
+            $table->text('auditors')->nullable()->change();
+            $table->text('contact')->nullable()->change();
         });
     }
 

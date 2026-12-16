@@ -14,7 +14,7 @@ class UpdateMaxLengthOfTypeCodeColumnInDoctypesTable extends Migration
     public function up()
     {
         Schema::table('doctypes', function (Blueprint $table) {
-            $table->string('type_code', 255)->change();
+            $table->string('type_code', 255)->nullable()->change();
         });
     }
 

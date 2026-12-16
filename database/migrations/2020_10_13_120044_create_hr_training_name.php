@@ -32,6 +32,11 @@ class CreateHrTrainingName extends Migration
                 $table->string('created_at');
                 $table->integer('posted_id');
             });
+
+            // Laravel 11+ creates plain FLOAT/DOUBLE; keep the DOUBLE(8,2) column earlier releases created.
+            if (in_array(Schema::getConnection()->getDriverName(), ['mysql', 'mariadb'], true)) {
+                Schema::getConnection()->statement('ALTER TABLE `hr_training` MODIFY `status` DOUBLE(8,2) NULL DEFAULT NULL');
+            }
         }
     }
 

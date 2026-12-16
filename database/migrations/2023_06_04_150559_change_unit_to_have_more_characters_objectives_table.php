@@ -14,7 +14,7 @@ class ChangeUnitToHaveMoreCharactersObjectivesTable extends Migration
     public function up()
     {
         Schema::table('objectives', function (Blueprint $table) {
-            $table->string('unit', 75)->change();
+            $table->string('unit', 75)->nullable()->change();
         });
     }
 

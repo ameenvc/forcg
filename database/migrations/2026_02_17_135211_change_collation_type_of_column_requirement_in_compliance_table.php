@@ -14,7 +14,7 @@ class ChangeCollationTypeOfColumnRequirementInComplianceTable extends Migration
     public function up()
     {
         Schema::table('compliance', function (Blueprint $table) {
-            $table->string('requirement', 2000)->charset('utf8mb4')->collation('utf8mb4_unicode_ci')->change();
+            $table->string('requirement', 2000)->charset('utf8mb4')->collation('utf8mb4_unicode_ci')->nullable()->change();
         });
     }
 

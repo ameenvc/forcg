@@ -14,8 +14,9 @@ class ChangeOtargetAndOachievedNotToBeStringObjectivesTable extends Migration
     public function up()
     {
         Schema::table('objectives', function (Blueprint $table) {
-            $table->float('otarget', 8, 4)->nullable()->change();
-            $table->float('oachieved', 8, 4)->nullable()->change();
+            // DBAL turned float(8, 4)->change() into plain DOUBLE; Laravel 11+ needs it spelled out.
+            $table->double('otarget')->nullable()->change();
+            $table->double('oachieved')->nullable()->change();
         });
     }
 

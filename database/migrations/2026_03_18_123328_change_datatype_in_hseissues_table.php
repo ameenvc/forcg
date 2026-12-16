@@ -14,8 +14,8 @@ class ChangeDatatypeInHseissuesTable extends Migration
     public function up()
     {
          Schema::table('hseissues', function (Blueprint $table) {
-            $table->text('remarks')->change();
-			$table->text('action_remarks')->change();
+            $table->text('remarks')->nullable()->change();
+			$table->text('action_remarks')->nullable()->change();
         });
     }
 

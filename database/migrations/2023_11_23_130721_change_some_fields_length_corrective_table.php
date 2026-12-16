@@ -14,11 +14,11 @@ class ChangeSomeFieldsLengthCorrectiveTable extends Migration
     public function up()
     {
         Schema::table('corrective', function (Blueprint $table) {
-            $table->longText('rootcause')->change();
-            $table->longText('correctiveaction')->change();
+            $table->longText('rootcause')->nullable()->change();
+            $table->longText('correctiveaction')->nullable()->change();
             $table->string('department', 1000)->change();
-            $table->longText('responsibility', 1000)->change();
-            $table->longText('target_date')->change();
+            $table->longText('responsibility', 1000)->nullable()->change();
+            $table->longText('target_date')->nullable()->change();
         });
     }
 

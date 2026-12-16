@@ -14,7 +14,7 @@ class ChangeDatatypeActionColumnInOpportunityTable extends Migration
     public function up()
     {
         Schema::table('opportunity', function (Blueprint $table) {
-            $table->longText('action')->change();
+            $table->longText('action')->nullable()->change();
         });
     }
 

@@ -17,7 +17,7 @@ class ChangeLengthOfTextareasVendorTable extends Migration
             $table->text('scope')->change();
             $table->text('address')->change();
             $table->text('Iso_standard')->change();
-            $table->text('comments')->change();
+            $table->text('comments')->nullable()->change();
         });
     }
 

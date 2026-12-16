@@ -15,9 +15,9 @@ class ChangeDatatypeOfObservationColumnInCorrectiveTable extends Migration
     {
         Schema::table('corrective', function (Blueprint $table) {
             $table->longText('observation')->change();
-            $table->longText('agreedaction')->change();
-            $table->longText('remarks')->change();
-            $table->longText('action_remarks')->change();
+            $table->longText('agreedaction')->nullable()->change();
+            $table->longText('remarks')->nullable()->change();
+            $table->longText('action_remarks')->nullable()->change();
         });
     }
 

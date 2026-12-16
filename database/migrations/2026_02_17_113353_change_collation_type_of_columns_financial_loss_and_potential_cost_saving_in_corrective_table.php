@@ -14,8 +14,8 @@ class ChangeCollationTypeOfColumnsFinancialLossAndPotentialCostSavingInCorrectiv
     public function up()
     {
         Schema::table('corrective', function (Blueprint $table) {
-            $table->string('financial_loss')->charset('utf8mb4')->collation('utf8mb4_unicode_ci')->change();
-            $table->string('potential_cost_savings')->charset('utf8mb4')->collation('utf8mb4_unicode_ci')->change();
+            $table->string('financial_loss')->charset('utf8mb4')->collation('utf8mb4_unicode_ci')->nullable()->change();
+            $table->string('potential_cost_savings')->charset('utf8mb4')->collation('utf8mb4_unicode_ci')->nullable()->change();
         });
     }
 

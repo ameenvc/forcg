@@ -14,7 +14,7 @@ class ChangeRichTextFieldToLongTextInGovernanceHubDocumentContentsTable extends 
     public function up()
     {
         Schema::table('governance_hub_document_contents', function (Blueprint $table) {
-            $table->longText('rich_text')->change();
+            $table->longText('rich_text')->nullable()->change();
         });
     }
 

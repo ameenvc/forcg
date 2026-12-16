@@ -14,7 +14,7 @@ class ChangeAttachmentbyReporterTypeInIncidentReportsTable extends Migration
     public function up()
     {
         Schema::table('incident_reports', function (Blueprint $table) {
-            $table->text('attachmentby_reporter')->change();
+            $table->text('attachmentby_reporter')->nullable()->change();
         });
     }
 

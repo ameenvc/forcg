@@ -14,7 +14,7 @@ class ChangeCollationTypeOfColumnTypeInMasterdocsTable extends Migration
     public function up()
     {
         Schema::table('masterdocs', function (Blueprint $table) {
-            $table->string('type')->charset('utf8mb4')->collation('utf8mb4_unicode_ci')->change();
+            $table->string('type')->charset('utf8mb4')->collation('utf8mb4_unicode_ci')->nullable()->change();
         });
     }
 

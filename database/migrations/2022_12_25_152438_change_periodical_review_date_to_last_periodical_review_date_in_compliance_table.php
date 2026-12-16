@@ -16,6 +16,11 @@ class ChangePeriodicalReviewDateToLastPeriodicalReviewDateInComplianceTable exte
         Schema::table('compliance', function (Blueprint $table) {
             $table->renameColumn('periodical_review_date', 'last_periodical_review_date');
         });
+        // Laravel 7-10 renamed through Doctrine DBAL, which turned this TIMESTAMP into DATETIME.
+        // Laravel 11+ renames natively and keeps the type, so set DATETIME explicitly.
+        Schema::table('compliance', function (Blueprint $table) {
+            $table->dateTime('last_periodical_review_date')->nullable()->change();
+        });
     }
 
     /**

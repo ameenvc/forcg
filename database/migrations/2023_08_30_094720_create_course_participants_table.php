@@ -22,6 +22,11 @@ class CreateCourseParticipantsTable extends Migration
             $table->float('score', 8, 2)->nullable();
             $table->timestamps();
         });
+
+        // Laravel 11+ creates plain FLOAT/DOUBLE; keep the DOUBLE(8,2) column earlier releases created.
+        if (in_array(Schema::getConnection()->getDriverName(), ['mysql', 'mariadb'], true)) {
+            Schema::getConnection()->statement('ALTER TABLE `course_participants` MODIFY `score` DOUBLE(8,2) NULL DEFAULT NULL');
+        }
     }
 
     /**

@@ -17,8 +17,8 @@ class AddMoreFrequencyOptionInLicensePermitTable extends Migration
             Schema::table('license_permits', function (Blueprint $table) {
                 $table->dropColumn('Monthlyfreq');
                 $table->dropColumn('Dayfreq');
-                $table->string('Weeklyfreq')->default(date('Y-m-d',strtotime('1970-01-01')))->change();
-                $table->string('Dailyfreq')->default(date('Y-m-d',strtotime('1970-01-01')))->change();
+                $table->string('Weeklyfreq')->default(date('Y-m-d',strtotime('1970-01-01')))->nullable()->change();
+                $table->string('Dailyfreq')->default(date('Y-m-d',strtotime('1970-01-01')))->nullable()->change();
                 $table->string('EveryFivedaysfreq')->default(date('Y-m-d',strtotime('1970-01-01')))->after('Weeklyfreq');
                 $table->string('EveryTwodaysfreq')->default(date('Y-m-d',strtotime('1970-01-01')))->after('EveryFivedaysfreq');
             });

@@ -14,7 +14,7 @@ class ChangeIsoclausesDatatypeInDepartmentsTable extends Migration
     public function up()
     {
         Schema::table('departments', function (Blueprint $table) {
-           $table->text('isoclauses')->change();
+           $table->text('isoclauses')->nullable()->change();
         });
     }
 

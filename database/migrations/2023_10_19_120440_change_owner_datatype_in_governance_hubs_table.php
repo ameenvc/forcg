@@ -14,7 +14,7 @@ class ChangeOwnerDatatypeInGovernanceHubsTable extends Migration
     public function up()
     {
         Schema::table('governance_hubs', function (Blueprint $table) {
-            $table->string('owner')->change();
+            $table->string('owner')->nullable()->change();
         });
     }
 

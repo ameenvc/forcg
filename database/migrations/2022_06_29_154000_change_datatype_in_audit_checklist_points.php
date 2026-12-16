@@ -15,8 +15,8 @@ class ChangeDatatypeInAuditChecklistPoints extends Migration
     {
         Schema::table('audit_checklist_points', function (Blueprint $table) {
             $table->text('points')->change();
-			$table->text('purpose')->change();
-			$table->text('items_verified')->change();
+			$table->text('purpose')->nullable()->change();
+			$table->text('items_verified')->nullable()->change();
         });
     }
 

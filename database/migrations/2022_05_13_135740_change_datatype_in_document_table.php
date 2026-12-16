@@ -14,7 +14,7 @@ class ChangeDatatypeInDocumentTable extends Migration
     public function up()
     {
         Schema::table('document', function (Blueprint $table) {
-            $table->unsignedbigInteger('dcrs_id')->change();
+            $table->unsignedbigInteger('dcrs_id')->nullable()->change();
         });
     }
 

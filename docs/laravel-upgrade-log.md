@@ -71,3 +71,14 @@ Code changes:
 Results: Tenancy 197 tests (one new), 196 passed, 1 skipped. Full suite 343 tests, the same 3 pre-existing failures. Smoke script and class-load check clean.
 Remaining advisory ignores: laravel/framework 10.x (EOL; the JSON DoS fix is only in 12.74+/13.38+), Carbon 2, consoletvs/charts.
 
+
+## Stopped before Laravel 11: what blocks it
+
+`composer prohibits laravel/framework 11.40.0` and `13.0.0` plus the package manifests show:
+- **laravelcollective/html 6.4.1**: abandoned, supports Laravel 10 at most. 66 `Form::`/`Html::` calls in 13 files. Options: move to spatie/laravel-html (supports 10-13, different API), or keep a local copy with wider constraints, the way uxweb/sweet-alert is handled.
+- **consoletvs/charts 6.9.0**: supports Laravel 10 at most and has an unfixed advisory (JavaScript injection in rendered chart scripts, `<=6.9.0`). Version 8.0.0 supports only Laravel 12 and 13, and it's a rewrite for Chart.js 4 (the pages load Chart.js 2 today). 12 chart classes and 9 views use it. So Laravel 11 has no charts release at all, and moving to 8.x changes the chart code and the JS library. This needs a decision.
+- **matthewbdaly/laravel-azure-storage 2.0.8**: abandoned and stuck on Flysystem 3 adapters from 2022. The replacement is azure-oss/storage-blob-laravel (Laravel 10-13). The `azure` disk is used by `BaseController` uploads and is prefixed per tenant in TenantContext.
+- Routine bumps: nunomaduro/collision 8, eloquent-json-relations ^1.11 (1.15 for 13), laravel/tinker 2.10+ (3.x for 13), PHPUnit 10.5/11 with phpunit.xml migration (the `<filter><whitelist>` block is already deprecated), spatie/laravel-ignition (13 needs PHP 8.4) or drop it.
+- Laravel 12/13: Carbon 3 (`diffIn*` returns signed floats; 3 call sites), maatwebsite/excel 4.x needed for 13 (22 files use Excel), laravel/ui 4.6.4.
+- Laravel 13 needs PHP 8.3+. Some newest package majors (spatie/laravel-ignition 2.13, endroid/qr-code 6.4) need PHP 8.4/8.5, so PHP 8.4 is the safer runtime target.
+

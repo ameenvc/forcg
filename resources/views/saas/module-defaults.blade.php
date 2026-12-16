@@ -15,7 +15,7 @@
 <form id="plan-defaults-{{ $plan }}" method="post" action="{{ route('saas.modules.save') }}" hidden>@csrf<input type="hidden" name="plan" value="{{ $plan }}"></form>
 @endforeach
 <section class="block block-rounded saas-module-matrix" data-plan-matrix>
-    <div class="block-header block-header-default saas-module-matrix-head"><h2 class="block-title"><i class="si si-grid me-2 text-primary" aria-hidden="true"></i>Plan module matrix</h2><div class="block-options"><span class="saas-audit-note">Ticking a module also ticks the modules it requires</span></div></div>
+    <div class="saas-block-head saas-module-matrix-head"><h2 class="block-title">Plan module matrix</h2><span class="saas-muted-note">Ticking a module also ticks the modules it requires. Save each plan separately.</span></div>
     <div class="table-responsive">
         <table class="table table-hover mb-0 saas-module-matrix-table">
             <colgroup><col class="saas-module-matrix-col-name"><col span="{{ count($plans) }}" class="saas-module-matrix-col-plan"><col class="saas-module-matrix-col-fill"></colgroup>
@@ -26,7 +26,7 @@
                     <th scope="col" class="saas-module-matrix-plan">
                         <span class="saas-module-matrix-plan-name">{{ ucfirst($plan) }}</span>
                         <span class="saas-module-matrix-count" data-plan-count="{{ $plan }}" aria-live="polite">{{ count(array_intersect(array_keys($catalog), $planSelections[$plan])) }}/{{ count($catalog) }}</span>
-                        <button class="btn btn-sm btn-primary saas-module-matrix-save" type="submit" form="plan-defaults-{{ $plan }}" aria-label="Save {{ ucfirst($plan) }} defaults">Save</button>
+                        <button class="btn btn-sm btn-alt-primary saas-module-matrix-save" type="submit" form="plan-defaults-{{ $plan }}" aria-label="Save {{ ucfirst($plan) }} defaults">Save</button>
                     </th>
                     @endforeach
                     <th class="saas-module-matrix-fill" aria-hidden="true"></th>
@@ -55,5 +55,5 @@
 </section>
 @endsection
 @section('hero')
-<div class="saas-page-heading"><div><span class="saas-eyebrow">PLAN SETTINGS</span><h1>Module defaults</h1><p>Choose the initial modules for each plan. Existing tenants keep their saved selection.</p></div></div>
+<div class="saas-page-heading"><div><h1>Module defaults</h1><p>Initial modules for each plan. Existing tenants keep their saved selection.</p></div></div>
 @endsection

@@ -16,7 +16,6 @@
 </head>
 @php($loginPage = request()->routeIs('saas.login', 'saas.mfa.*', 'saas.recovery.codes'))
 @php($pageLabel = request()->routeIs('saas.cloudflare.*') ? 'Cloudflare DNS' : (request()->routeIs('saas.tenants.show') ? 'Tenant details' : (request()->routeIs('saas.modules.*') ? 'Module defaults' : (request()->routeIs('saas.admins.*') ? 'Administrators' : (request()->routeIs('saas.security.events') ? 'Security events' : 'Overview')))))
-@php($overviewPage = request()->routeIs('saas.tenants.index'))
 <body class="saas-app {{ $loginPage ? 'saas-auth' : '' }}">
 @if($loginPage)
     <div id="page-container">
@@ -24,7 +23,7 @@
     </div>
 @else
     @php($me = auth('superadmin')->user())
-    <div id="page-container" class="sidebar-o sidebar-dark enable-page-overlay side-scroll page-header-fixed page-header-dark main-content-boxed">
+    <div id="page-container" class="sidebar-o sidebar-dark enable-page-overlay side-scroll page-header-fixed main-content-boxed">
         <nav id="sidebar" aria-label="Platform navigation">
             <div class="content-header saas-side-brand">
                 <a class="saas-brand" href="{{ route('saas.tenants.index') }}" aria-label="CGBOD platform overview">
@@ -32,11 +31,7 @@
                 </a>
                 <button type="button" class="btn btn-sm btn-alt-secondary saas-side-close d-lg-none" data-toggle="layout" data-action="sidebar_close" aria-label="Close navigation"><i class="fa fa-fw fa-xmark" aria-hidden="true"></i></button>
             </div>
-            <div class="saas-side-profile">
-                <span class="saas-avatar saas-avatar-md">{{ mb_strtoupper(mb_substr($me->name, 0, 1)) }}</span>
-                <div class="saas-side-profile-text"><strong>{{ $me->name }}</strong><small>{{ ucfirst(str_replace('_', ' ', $me->platform_role)) }}</small></div>
-                <span class="saas-side-caption">Super Admin</span>
-            </div>
+            <div class="saas-side-caption">Super Admin</div>
             <div class="js-sidebar-scroll saas-sidebar-scroll">
                 <div class="content-side">
                     <ul class="nav-main">
@@ -55,44 +50,34 @@
                     </ul>
                 </div>
             </div>
-            <div class="saas-side-footer"><span class="saas-online-dot" aria-hidden="true"></span><span>Control Center</span><span class="badge ms-auto">SaaS</span></div>
+            <div class="saas-side-footer"><span class="saas-online-dot" aria-hidden="true"></span><span>Control Center</span></div>
         </nav>
         <header id="page-header">
             <div class="content-header">
-                <div class="d-flex align-items-center gap-2">
-                    <button type="button" class="btn btn-sm btn-alt-secondary" data-toggle="layout" data-action="sidebar_toggle" aria-label="Toggle navigation"><i class="fa fa-fw fa-bars" aria-hidden="true"></i></button>
-                    <form class="d-none d-md-inline-block saas-header-search" method="get" action="{{ route('saas.tenants.index') }}#tenants" role="search">
-                        <div class="input-group input-group-sm"><label class="visually-hidden" for="page-header-search">Search tenants</label><input type="search" class="form-control form-control-alt" id="page-header-search" name="search" placeholder="Search tenants…" value="{{ request()->routeIs('saas.tenants.index') ? request('search') : '' }}"><span class="input-group-text border-0"><i class="fa fa-fw fa-magnifying-glass" aria-hidden="true"></i></span></div>
-                    </form>
+                <div class="d-flex align-items-center gap-2 min-w-0">
+                    <button type="button" class="btn btn-sm saas-icon-btn" data-toggle="layout" data-action="sidebar_toggle" aria-label="Toggle navigation"><i class="fa fa-fw fa-bars" aria-hidden="true"></i></button>
+                    <nav aria-label="Breadcrumb"><ol class="breadcrumb saas-breadcrumb"><li class="breadcrumb-item">Platform</li><li class="breadcrumb-item" aria-current="page">{{ $pageLabel }}</li></ol></nav>
                 </div>
-                <div class="d-flex align-items-center gap-2">
-                    <span class="saas-environment d-none d-lg-inline-flex"><span class="saas-online-dot" aria-hidden="true"></span>{{ request()->getHost() }}</span>
-                    @if($me->canPlatform('tenants.create') && !$overviewPage)<a class="btn btn-sm btn-primary d-none d-sm-inline-flex align-items-center" href="{{ route('saas.tenants.index') }}#register"><i class="fa fa-plus me-2" aria-hidden="true"></i>New tenant</a>@endif
-                    <div class="dropdown d-inline-block">
-                        <button type="button" class="btn btn-sm btn-alt-secondary saas-account-toggle d-flex align-items-center" id="accountMenu" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false" aria-label="Account menu for {{ $me->name }}">
-                            <span class="saas-avatar saas-avatar-sm">{{ mb_strtoupper(mb_substr($me->name, 0, 1)) }}</span><span class="d-none d-sm-inline-block ms-2">{{ $me->name }}</span><i class="fa fa-fw fa-angle-down d-none d-sm-inline-block ms-1" aria-hidden="true"></i>
-                        </button>
-                        <div class="dropdown-menu dropdown-menu-md dropdown-menu-end p-0 border-0" aria-labelledby="accountMenu">
-                            <div class="p-3 text-center saas-account-head rounded-top"><span class="saas-avatar saas-avatar-lg">{{ mb_strtoupper(mb_substr($me->name, 0, 1)) }}</span><p class="mt-2 mb-0 fw-semibold">{{ $me->name }}</p><p class="mb-0 fs-sm saas-account-email">{{ $me->email }}</p><span class="badge mt-2">{{ ucfirst(str_replace('_', ' ', $me->platform_role)) }}</span></div>
-                            <div class="p-2"><form method="post" action="{{ route('saas.logout') }}">@csrf<button type="submit" class="dropdown-item d-flex align-items-center justify-content-between"><span class="fs-sm fw-medium">Sign out</span><i class="si si-logout" aria-hidden="true"></i></button></form></div>
-                        </div>
+                <div class="dropdown d-inline-block">
+                    <button type="button" class="btn btn-sm saas-account-toggle d-flex align-items-center" id="accountMenu" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false" aria-label="Account menu for {{ $me->name }}">
+                        <span class="saas-avatar saas-avatar-sm">{{ mb_strtoupper(mb_substr($me->name, 0, 1)) }}</span><span class="d-none d-sm-inline-block ms-2">{{ $me->name }}</span><i class="fa fa-fw fa-angle-down d-none d-sm-inline-block ms-1" aria-hidden="true"></i>
+                    </button>
+                    <div class="dropdown-menu dropdown-menu-end saas-account-menu" aria-labelledby="accountMenu">
+                        <div class="saas-account-head"><strong>{{ $me->name }}</strong><span class="saas-account-email">{{ $me->email }}</span><span>{{ ucfirst(str_replace('_', ' ', $me->platform_role)) }} · {{ request()->getHost() }}</span></div>
+                        <div class="dropdown-divider"></div>
+                        <form method="post" action="{{ route('saas.logout') }}">@csrf<button type="submit" class="dropdown-item d-flex align-items-center justify-content-between"><span>Sign out</span><i class="si si-logout" aria-hidden="true"></i></button></form>
                     </div>
                 </div>
             </div>
         </header>
         <main id="main-container">
-            <div class="saas-hero {{ $overviewPage ? 'saas-hero-overlap' : '' }}">
-                <div class="content content-full">
-                    <nav aria-label="Breadcrumb"><ol class="breadcrumb breadcrumb-alt saas-breadcrumb"><li class="breadcrumb-item">Platform</li><li class="breadcrumb-item" aria-current="page">{{ $pageLabel }}</li></ol></nav>
-                    @yield('hero')
-                </div>
-            </div>
-            <div class="content saas-content {{ $overviewPage ? 'saas-content-overlap' : '' }}">
+            <div class="content saas-content">
+                @yield('hero')
                 @include('saas.partials.alerts')
                 @yield('content')
             </div>
         </main>
-        <footer id="page-footer"><div class="content py-3"><div class="row fs-sm align-items-center"><div class="col-sm-6 text-center text-sm-start text-muted">© {{ date('Y') }} <strong>CGBOD</strong>. All rights reserved.</div><div class="col-sm-6 text-center text-sm-end"><span class="saas-powered-by"><span>Powered by</span><img src="{{ asset('images/setilas.png') }}" alt="Setilas" width="110" height="33"></span></div></div></div></footer>
+        <footer id="page-footer" class="saas-page-footer"><div class="content"><span>© {{ date('Y') }} CGBOD</span><span class="saas-powered-by"><span>Powered by</span><img src="{{ asset('images/setilas.png') }}" alt="Setilas" width="110" height="33"></span></div></footer>
     </div>
 @endif
 <div id="saas-feedback" class="saas-feedback" role="status" aria-live="polite" hidden></div>

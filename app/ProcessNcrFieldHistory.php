@@ -17,7 +17,7 @@ class ProcessNcrFieldHistory extends Model
         'modifier',
         'modified_at'
     ];
-    protected $dates = ['deleted_at'];  
+    protected $casts = ['deleted_at' => 'datetime'];
     public $timestamps = true;
     
     public function modifierDetails(){

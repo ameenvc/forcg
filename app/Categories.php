@@ -34,5 +34,5 @@ class Categories extends Authenticatable
         return $this->hasMany(VendorNcrConfigurationAddedField::class, 'category_id', 'id');
     }
     protected $table = 'categories';
-    protected $dates = ['deleted_at'];
+    protected $casts = ['deleted_at' => 'datetime'];
 }   

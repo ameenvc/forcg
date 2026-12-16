@@ -53,7 +53,7 @@ class Issue extends Model
          'division_id',
          'area_id'
     ];
-    protected $dates = ['created_at', 'updated_at'];
+    protected $casts = ['created_at' => 'datetime', 'updated_at' => 'datetime'];
     public function postedBy()
     {
         return $this->belongsTo('App\User' , 'postedby', 'employeeid');

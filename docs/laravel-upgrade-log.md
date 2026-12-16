@@ -55,3 +55,19 @@ Remaining advisory ignores: laravel/framework 9.x (EOL), Carbon 2, consoletvs/ch
 
 Notes to check by hand before go-live: dompdf 3 always uses the HTML5 parser, so PDF layouts need a visual check; elFinder file manager; Azure uploads; real SMTP send.
 
+
+## Step 3: Laravel 10.50.5 on PHP 8.3
+
+Runtime moves to PHP 8.3 here (Laravel 10 supports 8.1-8.3; the resolved lock needs 8.3, and Laravel 13 needs 8.3+). `"php": "^8.3"`.
+Packages: laravel/framework 9.52.24 -> 10.50.5, laravel/ui 3.4.6 -> 4.6.3, eloquent-json-relations -> ^1.8, spatie/laravel-ignition ^2.4,
+nunomaduro/collision ^7.10, mockery ^1.6, monolog 3. PHPUnit stays on 9.6 for now.
+
+Code changes:
+- `$dates` was removed in Laravel 10: 18 models now declare the same columns in `$casts` as `datetime`.
+- `App\Tenancy\Application::publicPath()`: Laravel 10 `public_path()` calls `app()->publicPath()` instead of reading the `path.public` binding that TenantContext points at the tenant folder. Without a fix, `public_path()` for anything outside storage/files/uploads would have pointed at the shared public folder while a tenant is active. The method now honours the binding, which keeps the Laravel 7 behaviour. New test `TenantIsolationTest::test_every_public_path_follows_the_tenant_public_folder` passes on Laravel 7 and 10, and fails on 10 without the fix.
+- `tests/CreatesApplication.php`: Laravel 10 forwards Symfony command events (`CommandStarting`) only outside unit tests. The tenancy guard that refuses company commands without a tenant listens to that event, so tests now turn the forwarding on to match production (this was the one new Tenancy failure).
+- HTTP kernel `$routeMiddleware` renamed to `$middlewareAliases`.
+
+Results: Tenancy 197 tests (one new), 196 passed, 1 skipped. Full suite 343 tests, the same 3 pre-existing failures. Smoke script and class-load check clean.
+Remaining advisory ignores: laravel/framework 10.x (EOL; the JSON DoS fix is only in 12.74+/13.38+), Carbon 2, consoletvs/charts.
+

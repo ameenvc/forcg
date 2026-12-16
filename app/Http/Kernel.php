@@ -86,7 +86,7 @@ class Kernel extends HttpKernel
      *
      * @var array
      */
-    protected $routeMiddleware = [
+    protected $middlewareAliases = [
         'tenant.application' => \App\Http\Middleware\TenantApplication::class,
         'saas.mfa.throttle' => \App\Http\Middleware\SaasMfaThrottle::class,
         'saas.permission' => \App\Http\Middleware\SaasPermission::class,

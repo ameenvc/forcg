@@ -153,6 +153,20 @@ class TenantIsolationTest extends TestCase
         $this->assertSame('Alpha direct', File::get(public_path('storage/direct.txt')));
     }
 
+    public function test_every_public_path_follows_the_tenant_public_folder()
+    {
+        $context = app(TenantContext::class);
+        $shared = public_path();
+        $context->activate($this->alpha);
+        $tenantRoot = public_path();
+        $this->assertNotSame($shared, $tenantRoot);
+        // Paths outside storage/files/uploads (for example ad-hoc export folders) must stay in the tenant root too.
+        $this->assertSame($tenantRoot . DIRECTORY_SEPARATOR . 'exports/report.pdf', public_path('exports/report.pdf'));
+        $this->assertSame($tenantRoot . DIRECTORY_SEPARATOR . 'css/app.css', public_path('css/app.css'));
+        $context->end();
+        $this->assertSame($shared . DIRECTORY_SEPARATOR . 'exports/report.pdf', public_path('exports/report.pdf'));
+    }
+
     public function test_central_and_tenant_routes_are_separated()
     {
         $this->get('http://admin.cgbod.test/login')->assertOk()->assertSee('Sign in to manage');

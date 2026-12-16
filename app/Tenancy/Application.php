@@ -14,6 +14,11 @@ class Application extends \Illuminate\Foundation\Application
             return $this->tenantPublicPath . ($path === '' ? '' : DIRECTORY_SEPARATOR . $path);
         }
 
-        return parent::publicPath() . ($path === '' ? '' : DIRECTORY_SEPARATOR . $path);
+        // Laravel 7-9 public_path() read the path.public binding, which TenantContext points at the
+        // tenant's public folder. Laravel 10+ public_path() calls this method instead, so keep
+        // honouring that binding to preserve tenant isolation for every public path.
+        $base = $this->bound('path.public') ? $this->make('path.public') : parent::publicPath();
+
+        return $base . ($path === '' ? '' : DIRECTORY_SEPARATOR . $path);
     }
 }

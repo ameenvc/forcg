@@ -13,7 +13,7 @@ class NcrFieldValue extends Model
         'corrective_id','category_id','field_id','field_name',
         'display_label','value','deleted_at'
     ];
-    protected $dates = ['deleted_at'];  
+    protected $casts = ['deleted_at' => 'datetime'];
     public $timestamps = true;
     public function savedProductFieldRelation(){
         $this->belongsTo(ProductNcrConfigurationAddedField::class,'id','field_id');

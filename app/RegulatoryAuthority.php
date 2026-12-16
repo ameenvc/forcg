@@ -25,7 +25,7 @@ class RegulatoryAuthority extends Model
         'rejected_at',
         'token'
     ];
-    protected $dates = ['deleted_at'];
+    protected $casts = ['deleted_at' => 'datetime'];
     public $timestamps = true;
     
     public function creator()

@@ -22,7 +22,7 @@ class ComplianceLegalDocument extends Model
         'rejected_by',
         'rejected_at'
     ];
-    protected $dates = ['deleted_at'];
+    protected $casts = ['deleted_at' => 'datetime'];
     public $timestamps = true;
     
     public function creator()

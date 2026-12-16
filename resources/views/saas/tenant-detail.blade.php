@@ -8,15 +8,14 @@
     $readinessState = \App\Tenancy\TenantReadiness::summary($tenant, $readinessCheck);
     $selectedModules = \App\Tenancy\TenantModules::enabled($tenant);
 @endphp
-<div class="saas-tenant-summary mb-4">
-    <div><span class="saas-status saas-status-{{ $tenant->status }}">{{ ucfirst($tenant->status) }}</span><small>Workspace access</small></div>
-    <div><strong>{{ ucfirst($tenant->plan) }}</strong><small>Assigned plan</small></div>
-    <div><strong>{{ count($selectedModules) }} / {{ count(\App\Tenancy\TenantModules::keys()) }}</strong><small>Module switches allowed</small></div>
-    <div><strong>{{ $tenant->hostingLabel() }}</strong><small>Assigned location</small></div>
-</div>
-<nav class="saas-detail-nav mb-4" aria-label="Tenant sections">
-    @foreach(['overview' => 'Overview', 'readiness' => 'Readiness', 'modules' => 'Modules & access', 'hosting' => 'Hosting & DNS', 'operations' => 'Operations', 'subscription' => 'Subscription', 'backups' => 'Backups', 'security' => 'Security', 'activity' => 'Activity'] as $anchor => $label)<a class="btn btn-light" href="#{{ $anchor }}">{{ $label }}</a>@endforeach
+<div class="row saas-detail-layout">
+<div class="col-lg-3">
+<nav class="saas-detail-nav block block-rounded" aria-label="Tenant sections">
+    <div class="saas-detail-nav-title">Sections</div>
+    @foreach(['overview' => ['Overview', 'si si-home'], 'readiness' => ['Readiness', 'si si-check'], 'modules' => ['Modules & access', 'si si-grid'], 'hosting' => ['Hosting & DNS', 'si si-globe'], 'operations' => ['Operations', 'si si-wrench'], 'subscription' => ['Subscription', 'si si-credit-card'], 'backups' => ['Backups', 'si si-drawer'], 'security' => ['Security', 'si si-shield'], 'activity' => ['Activity', 'si si-clock']] as $anchor => $item)<a href="#{{ $anchor }}"><i class="{{ $item[1] }}" aria-hidden="true"></i><span>{{ $item[0] }}</span></a>@endforeach
 </nav>
+</div>
+<div class="col-lg-9 saas-detail-sections">
 <section id="overview" data-tenant-detail class="block block-rounded saas-section"><div class="block-header block-header-default"><h2 class="block-title">Workspace overview</h2></div><div class="block-content">
     <dl class="saas-detail-facts"><div><dt>Workspace address</dt><dd>@if($tenant->status === 'active')<a href="{{ $tenant->url() }}" target="_blank" rel="noopener">{{ parse_url($tenant->url(), PHP_URL_HOST) }} <i class="fa fa-external-link-alt" aria-hidden="true"></i></a>@else{{ parse_url($tenant->url(), PHP_URL_HOST) }}@endif</dd></div><div><dt>Registered</dt><dd>{{ $tenant->created_at->format('M j, Y H:i') }}</dd></div><div><dt>Database provisioned</dt><dd>{{ $tenant->provisioned_at ? \Carbon\Carbon::parse($tenant->provisioned_at)->format('M j, Y H:i') : 'Not completed' }}</dd></div><div><dt>Last setup stage</dt><dd>{{ $tenant->provisioning_step ? ucfirst(str_replace('_', ' ', $tenant->provisioning_step)) : 'Not recorded' }}</dd></div><div><dt>Owner email</dt><dd>{{ $tenant->owner_email }}</dd></div></dl>
     <p class="text-muted">Readiness below reflects the latest public checks. Workspace access is managed separately.</p>
@@ -63,9 +62,17 @@
 <div class="row"><div class="col-xl-6"><section id="subscription" class="block block-rounded saas-section"><div class="block-header block-header-default"><h2 class="block-title">Subscription & limits</h2></div><div class="block-content"><p>Assigned plan: <strong>{{ ucfirst($tenant->plan) }}</strong></p><p class="text-muted">Plans currently label the workspace and provide module defaults. Payment collection, contracts, renewals and user/storage quotas are not connected. No subscription payment status is available.</p></div></section></div><div class="col-xl-6"><section id="backups" class="block block-rounded saas-section"><div class="block-header block-header-default"><h2 class="block-title">Backups & recovery</h2></div><div class="block-content"><p class="text-muted">No centrally verified backup or restore result is available. Check with your hosting operator before relying on recovery coverage.</p></div></section></div></div>
 <section id="security" class="block block-rounded saas-section"><div class="block-header block-header-default"><h2 class="block-title">Security & support</h2></div><div class="block-content"><p>Access to workspace settings follows your platform administrator role.</p><p class="text-muted">User counts, active sessions and organization security policies are not yet available in this view.</p>@if($platformAdmin->canPlatform('admins.manage'))<a class="btn btn-light mb-4" href="{{ route('saas.security.events') }}">Platform security events</a>@endif</div></section>
 <section id="activity" class="block block-rounded saas-section"><div class="block-header block-header-default"><h2 class="block-title">Workspace activity</h2></div><div class="block-content"><p class="text-muted">Platform lifecycle actions for this tenant. Business record activity is not included.</p>@forelse($events as $event)<div class="saas-detail-event"><div><strong>{{ ucfirst(str_replace('_', ' ', $event->event)) }}</strong><small class="d-block text-muted">{{ $event->actor_id ? 'Platform administrator #' . $event->actor_id : 'System / operator' }}</small></div><time>{{ $event->created_at }}</time></div>@empty<p>No activity recorded for this workspace.</p>@endforelse<div class="pb-4 pt-3">{{ $events->appends(request()->except('activity_page'))->fragment('activity')->links() }}</div></div></section>
+</div>
+</div>
 @if($platformAdmin->canPlatform('tenants.delete'))@include('saas.partials.delete-tenant')@endif
 </div>
 @endsection
 @section('hero')
-<div class="saas-page-heading"><div><span class="saas-eyebrow">TENANT CONTROL CENTER</span><h1>{{ $tenant->name }}</h1><p>{{ $tenant->owner_email }} · {{ $tenant->slug }}</p></div><a class="btn btn-light" href="{{ route('saas.tenants.index') }}#tenants">Tenant directory</a></div>
+<div class="saas-page-heading saas-tenant-hero"><div class="d-flex align-items-center gap-3"><span class="saas-tenant-monogram" aria-hidden="true">{{ mb_strtoupper(mb_substr($tenant->name, 0, 1)) }}</span><div><span class="saas-eyebrow">TENANT CONTROL CENTER</span><h1>{{ $tenant->name }}</h1><p>{{ $tenant->owner_email }} · {{ $tenant->slug }}</p></div></div><a class="btn btn-light" href="{{ route('saas.tenants.index') }}#tenants"><i class="fa fa-arrow-left me-2" aria-hidden="true"></i>Tenant directory</a></div>
+<div class="saas-tenant-summary">
+    <div><span class="saas-status saas-status-{{ $tenant->status }}">{{ ucfirst($tenant->status) }}</span><small>Workspace access</small></div>
+    <div><strong>{{ ucfirst($tenant->plan) }}</strong><small>Assigned plan</small></div>
+    <div><strong>{{ count($selectedModules) }} / {{ count(\App\Tenancy\TenantModules::keys()) }}</strong><small>Module switches allowed</small></div>
+    <div><strong>{{ $tenant->hostingLabel() }}</strong><small>Assigned location</small></div>
+</div>
 @endsection

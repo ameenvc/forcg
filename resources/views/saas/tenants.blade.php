@@ -1,20 +1,26 @@
 @extends('saas.layout')
 @section('content')
 <div class="saas-directory-page">
+@php($canCreate = auth('superadmin')->user()->canPlatform('tenants.create'))
 <div class="row saas-directory-metrics">
     @foreach([
-        ['Total tenants', $counts['total'], 'All registered organizations', 'si si-organization', 'blue'],
-        ['Access enabled', $counts['active'], 'Readiness is checked separately', 'si si-check', 'green'],
-        ['Awaiting setup', $counts['pending'], 'Pending, provisioning or failed', 'si si-hourglass', 'amber'],
-        ['Suspended tenants', $counts['suspended'], 'Workspace access is paused', 'si si-control-pause', 'red'],
+        ['Total tenants', $counts['total'], 'All registered organizations', 'si si-organization', 'blue', 'Open the directory'],
+        ['Access enabled', $counts['active'], 'Readiness is checked separately', 'si si-check', 'green', null],
+        ['Awaiting setup', $counts['pending'], 'Pending, provisioning or failed', 'si si-hourglass', 'amber', null],
+        ['Suspended tenants', $counts['suspended'], 'Workspace access is paused', 'si si-control-pause', 'red', null],
     ] as $metric)
-        <div class="col-6 col-xl-3"><div class="block block-rounded saas-metric"><div class="block-content"><div class="saas-metric-top"><span>{{ $metric[0] }}</span><span class="saas-metric-icon saas-icon-{{ $metric[4] }}"><i class="{{ $metric[3] }}" aria-hidden="true"></i></span></div><strong>{{ number_format($metric[1]) }}</strong><small>{{ $metric[2] }}</small></div></div></div>
+        <div class="col-6 col-xl-3"><div class="block block-rounded saas-metric saas-metric-{{ $metric[4] }}">
+            <div class="block-content block-content-full saas-metric-body"><dl class="mb-0"><dt>{{ number_format($metric[1]) }}</dt><dd>{{ $metric[0] }}</dd></dl><span class="saas-metric-icon saas-icon-{{ $metric[4] }}"><i class="{{ $metric[3] }}" aria-hidden="true"></i></span></div>
+            @if($metric[5])<a class="saas-metric-foot" href="#tenants"><span>{{ $metric[5] }}</span><i class="fa fa-arrow-right" aria-hidden="true"></i></a>@else<div class="saas-metric-foot"><span>{{ $metric[2] }}</span></div>@endif
+        </div></div>
     @endforeach
 </div>
-<section id="tenants" class="block block-rounded saas-section">
-    <div class="saas-table-toolbar">
-        <div><h2 class="block-title">Tenant directory <span class="saas-count">{{ $counts['total'] }}</span> <button type="button" class="saas-help-button" data-bs-toggle="modal" data-bs-target="#setupGuideModal" aria-label="Workspace setup help" title="Workspace setup help"><i class="far fa-question-circle" aria-hidden="true"></i></button></h2><p class="saas-block-subtitle">Cloudflare DNS: <strong>{{ !$dnsAutomation['configured'] ? 'Setup required' : ($dnsAutomation['automatic'] ? 'Automatic after setup' : 'Manual') }}</strong>@if(auth('superadmin')->user()->canPlatform('dns.read')) <a class="ms-2" href="{{ route('saas.cloudflare.index') }}">Configure</a>@endif</p></div>
-        <form method="get" action="{{ route('saas.tenants.index') }}#tenants" class="saas-search"><div class="input-group"><span class="input-group-text"><i class="si si-magnifier" aria-hidden="true"></i></span><input id="tenant-search" class="form-control" type="search" aria-label="Search tenants" name="search" value="{{ $search }}" placeholder="Search organizations..."></div><button class="btn btn-alt-primary" type="submit">Search</button>@if($search !== '')<a class="btn btn-light" href="{{ route('saas.tenants.index') }}#tenants" aria-label="Clear search"><i class="fa fa-times" aria-hidden="true"></i></a>@endif</form>
+<div class="row saas-overview-grid">
+<div class="col-12">
+<section id="tenants" class="block block-rounded saas-section saas-directory">
+    <div class="block-header block-header-default saas-directory-head">
+        <div><h2 class="block-title">Tenant directory <span class="saas-count">{{ $counts['total'] }}</span> <button type="button" class="saas-help-button" data-bs-toggle="modal" data-bs-target="#setupGuideModal" aria-label="Workspace setup help" title="Workspace setup help"><i class="far fa-question-circle" aria-hidden="true"></i></button></h2><p class="saas-block-subtitle">Organizations, their workspace address, plan and access.</p></div>
+        <form method="get" action="{{ route('saas.tenants.index') }}#tenants" class="saas-search" role="search"><div class="input-group"><span class="input-group-text"><i class="si si-magnifier" aria-hidden="true"></i></span><input id="tenant-search" class="form-control" type="search" aria-label="Search tenants" name="search" value="{{ $search }}" placeholder="Search organizations..."></div><button class="btn btn-alt-primary" type="submit">Search</button>@if($search !== '')<a class="btn btn-light" href="{{ route('saas.tenants.index') }}#tenants" aria-label="Clear search"><i class="fa fa-times" aria-hidden="true"></i></a>@endif</form>
     </div>
     <div class="table-responsive saas-directory-table-wrap"><table class="saas-responsive-table table table-hover mb-0 saas-tenant-table"><thead><tr><th scope="col">Organization</th><th scope="col">Workspace</th><th scope="col">Plan</th><th scope="col">Status</th><th scope="col" class="text-end"><span class="visually-hidden">Actions</span></th></tr></thead><tbody>
     @forelse($tenants as $tenant)
@@ -39,15 +45,30 @@
     </tbody></table></div>
     <div class="saas-table-footer"><span>Showing {{ $tenants->firstItem() ?? 0 }}–{{ $tenants->lastItem() ?? 0 }} of {{ $tenants->total() }} tenants</span><nav class="saas-pagination" aria-label="Tenant pagination">@if($tenants->previousPageUrl())<a class="btn btn-light" href="{{ $tenants->appends(['search' => $search])->previousPageUrl() }}#tenants" aria-label="Previous page"><i class="fa fa-angle-left" aria-hidden="true"></i></a>@endif<span class="saas-pagination-current" aria-current="page">{{ $tenants->currentPage() }}</span>@if($tenants->hasMorePages())<a class="btn btn-light" href="{{ $tenants->appends(['search' => $search])->nextPageUrl() }}#tenants" aria-label="Next page"><i class="fa fa-angle-right" aria-hidden="true"></i></a>@endif</nav></div>
 </section>
-<div class="row">
-    <div class="col-lg-8"><section id="activity" class="block block-rounded saas-section"><div class="block-header block-header-default"><div><h2 class="block-title">Recent platform activity</h2><p class="saas-block-subtitle">Latest organization updates.</p></div><i class="si si-clock text-muted" aria-hidden="true"></i></div><div class="block-content py-2">
+</div>
+<div class="col-12 saas-overview-rail"><div class="row saas-rail-row">
+    <div class="col-lg-4"><section class="block block-rounded saas-health">
+        <div class="block-header block-header-default"><h2 class="block-title">Platform health</h2><div class="block-options"><span class="saas-health-total">{{ number_format($counts['total']) }} total</span></div></div>
+        <div class="block-content">
+            @php($healthTotal = max(1, (int) $counts['total']))
+            @foreach([['Access enabled', $counts['active'], 'success'], ['Awaiting setup', $counts['pending'], 'warning'], ['Suspended', $counts['suspended'], 'danger']] as $bar)
+                <div class="saas-health-row"><div class="d-flex justify-content-between"><span>{{ $bar[0] }}</span><strong>{{ number_format($bar[1]) }}</strong></div><div class="progress" role="progressbar" aria-label="{{ $bar[0] }}" aria-valuenow="{{ $bar[1] }}" aria-valuemin="0" aria-valuemax="{{ $counts['total'] }}"><div class="progress-bar bg-{{ $bar[2] }}" style="width: {{ round($bar[1] / $healthTotal * 100) }}%"></div></div></div>
+            @endforeach
+            <div class="saas-health-dns"><i class="si si-globe" aria-hidden="true"></i><div>Cloudflare DNS: <strong>{{ !$dnsAutomation['configured'] ? 'Setup required' : ($dnsAutomation['automatic'] ? 'Automatic after setup' : 'Manual') }}</strong>@if(auth('superadmin')->user()->canPlatform('dns.read')) <a class="ms-1" href="{{ route('saas.cloudflare.index') }}">Configure</a>@endif</div></div>
+        </div>
+    </section>
+    </div><div class="col-lg-4"><section class="block block-rounded saas-workspace-card"><div class="block-content block-content-full"><span class="saas-workspace-card-icon"><i class="si si-rocket" aria-hidden="true"></i></span><h3>Workspace setup</h3><p>Register an organization, then review its setup and readiness.</p>@if($canCreate)<button class="btn btn-light" type="button" data-bs-toggle="modal" data-bs-target="#createTenantModal">Add an organization <i class="fa fa-arrow-right ms-2" aria-hidden="true"></i></button>@endif<div class="saas-plan-note"><i class="si si-info me-1" aria-hidden="true"></i>Plans are administrative labels. Payment collection is not connected.</div></div></section>
+    </div><div class="col-lg-4"><section id="activity" class="block block-rounded saas-section saas-activity"><div class="block-header block-header-default"><h2 class="block-title">Recent platform activity</h2><div class="block-options"><i class="si si-clock text-muted" aria-hidden="true"></i></div></div><div class="block-content">
+        <p class="saas-block-subtitle mb-3">Latest organization updates.</p>
+        <ul class="saas-timeline">
         @forelse($events as $event)
-            <div class="saas-activity-item"><span><i class="{{ $event->event === 'registered' ? 'si si-plus' : ($event->event === 'provisioning_failed' ? 'si si-exclamation' : 'si si-refresh') }}" aria-hidden="true"></i></span><div><strong>{{ $event->slug }} <span class="text-muted mx-1">·</span> {{ ucfirst(str_replace('_', ' ', $event->event)) }}</strong></div><time datetime="{{ \Carbon\Carbon::parse($event->created_at)->toIso8601String() }}">{{ \Carbon\Carbon::parse($event->created_at)->format('M j, H:i') }}</time></div>
+            <li class="saas-timeline-item saas-timeline-{{ $event->event === 'registered' ? 'blue' : ($event->event === 'provisioning_failed' ? 'red' : 'green') }}"><span class="saas-timeline-icon"><i class="{{ $event->event === 'registered' ? 'si si-plus' : ($event->event === 'provisioning_failed' ? 'si si-exclamation' : 'si si-refresh') }}" aria-hidden="true"></i></span><div><strong>{{ $event->slug }} <span class="text-muted mx-1">·</span> {{ ucfirst(str_replace('_', ' ', $event->event)) }}</strong><time datetime="{{ \Carbon\Carbon::parse($event->created_at)->toIso8601String() }}">{{ \Carbon\Carbon::parse($event->created_at)->format('M j, H:i') }}</time></div></li>
         @empty
-            <div class="saas-empty"><i class="si si-clock" aria-hidden="true"></i><strong>A fresh start.</strong><p>Tenant registrations and updates will appear here.</p></div>
+            <li class="saas-empty"><i class="si si-clock" aria-hidden="true"></i><strong>A fresh start.</strong><p>Tenant registrations and updates will appear here.</p></li>
         @endforelse
-    </div></section></div>
-    <div class="col-lg-4"><section class="block block-rounded saas-workspace-card"><div class="block-content"><h3>Workspace setup</h3><p>Register an organization, then review its setup and readiness.</p>@if(auth('superadmin')->user()->canPlatform('tenants.create'))<button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#createTenantModal">Add an organization <i class="fa fa-arrow-right ms-2" aria-hidden="true"></i></button>@endif<div class="saas-plan-note"><i class="si si-info me-1" aria-hidden="true"></i>Plans are administrative labels. Payment collection is not connected.</div></div></section></div>
+        </ul>
+    </div></section>
+</div></div></div>
 </div>
 
 <div class="modal fade" id="createTenantModal" tabindex="-1" role="dialog" aria-labelledby="createTenantTitle" aria-hidden="true" data-open-on-error="{{ $errors->any() && old('form_context') === 'create-tenant' ? 'true' : 'false' }}">
@@ -102,6 +123,6 @@
 @section('hero')
 <div id="overview" class="saas-page-heading saas-section">
     <div><span class="saas-eyebrow">YOUR CGBOD WORKSPACE</span><h1>Platform overview <button type="button" class="saas-help-button saas-help-button-lg" data-bs-toggle="modal" data-bs-target="#setupGuideModal" aria-label="Workspace setup help" title="Workspace setup help"><i class="far fa-question-circle" aria-hidden="true"></i></button></h1><p>Manage organizations, access and workspace readiness.</p></div>
-    @if(auth('superadmin')->user()->canPlatform('tenants.create'))<button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#createTenantModal"><i class="fa fa-plus me-2" aria-hidden="true"></i><span class="saas-add-label">Register a </span>tenant</button>@endif
+    @if(auth('superadmin')->user()->canPlatform('tenants.create'))<div class="saas-hero-actions"><button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#createTenantModal"><i class="fa fa-plus me-2" aria-hidden="true"></i><span class="saas-add-label">Register a </span>tenant</button></div>@endif
 </div>
 @endsection

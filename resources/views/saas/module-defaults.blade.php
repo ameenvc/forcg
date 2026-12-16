@@ -15,6 +15,7 @@
 <form id="plan-defaults-{{ $plan }}" method="post" action="{{ route('saas.modules.save') }}" hidden>@csrf<input type="hidden" name="plan" value="{{ $plan }}"></form>
 @endforeach
 <section class="block block-rounded saas-module-matrix" data-plan-matrix>
+    <div class="block-header block-header-default saas-module-matrix-head"><h2 class="block-title"><i class="si si-grid me-2 text-primary" aria-hidden="true"></i>Plan module matrix</h2><div class="block-options"><span class="saas-audit-note">Ticking a module also ticks the modules it requires</span></div></div>
     <div class="table-responsive">
         <table class="table table-hover mb-0 saas-module-matrix-table">
             <colgroup><col class="saas-module-matrix-col-name"><col span="{{ count($plans) }}" class="saas-module-matrix-col-plan"><col class="saas-module-matrix-col-fill"></colgroup>

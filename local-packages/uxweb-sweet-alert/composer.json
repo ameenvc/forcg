@@ -1,0 +1,35 @@
+{
+    "name": "uxweb/sweet-alert",
+    "description": "Local copy of uxweb/sweet-alert 2.0.5 (MIT). Upstream stopped at Laravel 8; this copy only widens the illuminate constraints. Code unchanged.",
+    "version": "2.0.5.1",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "Uziel Bueno",
+            "email": "ux.webs@gmail.com"
+        }
+    ],
+    "require": {
+        "php": ">=7.0",
+        "illuminate/support": "^8.0|^9.0|^10.0|^11.0|^12.0|^13.0",
+        "illuminate/session": "^8.0|^9.0|^10.0|^11.0|^12.0|^13.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "UxWeb\\SweetAlert\\": "src/SweetAlert/"
+        },
+        "files": [
+            "src/SweetAlert/functions.php"
+        ]
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "UxWeb\\SweetAlert\\SweetAlertServiceProvider"
+            ],
+            "aliases": {
+                "Alert": "UxWeb\\SweetAlert\\SweetAlert"
+            }
+        }
+    }
+}

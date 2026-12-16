@@ -32,3 +32,26 @@ Package smoke script (PDF via dompdf and mPDF, Excel export/import, Form/Html he
 
 Composer 2.11 blocks package versions with advisories. Every Laravel 8 release, every league/flysystem 1.x release, dompdf below 3.1.6, every consoletvs/charts release, Carbon 2, and guzzle/psr7 held back by the abandoned Azure Flysystem adapter are affected.
 The 65 affected advisory IDs are listed one by one in `composer.json` under `config.policy.advisories.ignore-id`, each with a reason, and with `on-audit: false` so `composer audit` still reports them. These are temporary and must be empty before anything goes live. The current production lock (Laravel 7) is itself affected by more advisories.
+
+## Step 2: Laravel 9.52.24 on PHP 8.1
+
+Packages: laravel/framework 8.83.29 -> 9.52.24, league/flysystem 1.1.10 -> 3.36.0, barryvdh/laravel-elfinder 0.4.7 -> 0.5.5
+(elfinder-flysystem-driver 0.4.3), barryvdh/laravel-dompdf 2.2.0 -> 3.1.2 (dompdf 2.0.8 -> 3.1.6, no open advisories),
+matthewbdaly/laravel-azure-storage 1.6.3 -> 2.0.8, staudenmeir/eloquent-json-relations 1.5.4 -> 1.7.3, doctrine/dbal 2 -> 3.10.7,
+guzzlehttp/guzzle 7.8.2 -> 7.19.0, guzzlehttp/psr7 1.9.1 -> 2.13.8, swiftmailer -> symfony/mailer 6.4,
+facade/ignition -> spatie/laravel-ignition ^1.6, nunomaduro/collision ^6.4.
+Removed: fideloper/proxy and fruitcake/laravel-cors (Laravel 9 ships both).
+uxweb/sweet-alert: upstream stops at Laravel 8, so `local-packages/uxweb-sweet-alert` holds an unchanged copy of 2.0.5 (MIT) with wider illuminate constraints,
+loaded through a Composer path repository (copied, not symlinked). (The repo's .gitignore ignores any `packages/` folder, hence the name.)
+
+Code changes:
+- TrustProxies extends Laravel's own middleware; `HEADER_X_FORWARDED_ALL` (removed in Symfony 6) is spelled out as FOR|HOST|PORT|PROTO, the same set. No trusted proxies are configured, as before.
+- HTTP kernel uses `Illuminate\Http\Middleware\HandleCors` with the existing `config/cors.php`.
+- `NewRiskAddedEmailHelper` catches Symfony Mailer's `TransportExceptionInterface` instead of `Swift_TransportException`; the two RiskSubmissionTest cases throw the Symfony exception.
+- Backup downloads (two controllers) used Flysystem 1 `getMimetype()`/`getSize()` on the raw driver, which do not exist in Flysystem 3. They now use the disk's `readStream()`, `mimeType()` and `size()`.
+
+Results: Tenancy 196 tests, 195 passed, 1 skipped. Full suite: same 3 pre-existing failures. Smoke script unchanged except that Symfony Mailer refuses a message with no From address (Swift Mailer sent it); it passes with MAIL_FROM_ADDRESS set. Every App/Database class loads.
+Remaining advisory ignores: laravel/framework 9.x (EOL), Carbon 2, consoletvs/charts.
+
+Notes to check by hand before go-live: dompdf 3 always uses the HTML5 parser, so PDF layouts need a visual check; elFinder file manager; Azure uploads; real SMTP send.
+

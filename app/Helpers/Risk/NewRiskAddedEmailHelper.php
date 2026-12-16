@@ -17,7 +17,7 @@ class NewRiskAddedEmailHelper
     public static function sendEmail($id) {
         try {
             return self::deliver($id);
-        } catch (\Swift_TransportException $exception) {
+        } catch (\Symfony\Component\Mailer\Exception\TransportExceptionInterface $exception) {
             // Callers have already saved the risk. Do not turn a notification
             // transport failure into an apparent submission failure or retry it
             // automatically: earlier recipients may already have received mail.

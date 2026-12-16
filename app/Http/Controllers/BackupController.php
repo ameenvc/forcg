@@ -227,14 +227,15 @@ class BackupController extends Controller
          $disk = Storage::disk('local');
          if ($disk->exists($file)) {
              ob_end_clean();
-             $fs = Storage::disk('local')->getDriver();
+             // Flysystem 3 (Laravel 9+): use the disk's own stream, MIME and size helpers.
+             $fs = $disk;
              $stream = $fs->readStream($file);
  
              return \Response::stream(function () use ($stream) {
                  fpassthru($stream);
              }, 200, [
-                 "Content-Type" => $fs->getMimetype($file),
-                 "Content-Length" => $fs->getSize($file),
+                 "Content-Type" => $fs->mimeType($file),
+                 "Content-Length" => $fs->size($file),
                  "Content-disposition" => "attachment; filename=\"" . basename($file) . "\"",
              ]);
          } else {

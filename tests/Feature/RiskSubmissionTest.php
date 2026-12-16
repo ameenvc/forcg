@@ -104,7 +104,7 @@ class RiskSubmissionTest extends TestCase
     {
         Log::spy();
         Mail::shouldReceive('to')->once()->with('reviewer@example.test')->andReturnSelf();
-        Mail::shouldReceive('send')->once()->andThrow(new \Swift_TransportException('554 Outbound sending disabled', 554));
+        Mail::shouldReceive('send')->once()->andThrow(new \Symfony\Component\Mailer\Exception\TransportException('554 Outbound sending disabled', 554));
         $response = $this->post('/user/risks/submit', $this->payload());
         $response->assertRedirect(route('risk.index'))
             ->assertSessionHas('risk_notification_warning')
@@ -151,7 +151,7 @@ class RiskSubmissionTest extends TestCase
         Mail::shouldReceive('to')->once()->with(['additional@example.test'])->andReturnSelf();
         $attempts = 0;
         Mail::shouldReceive('send')->twice()->andReturnUsing(function () use (&$attempts) {
-            if (++$attempts === 2) throw new \Swift_TransportException('554 Outbound sending disabled', 554);
+            if (++$attempts === 2) throw new \Symfony\Component\Mailer\Exception\TransportException('554 Outbound sending disabled', 554);
         });
         $this->post('/user/risks/submit', $this->payload())->assertRedirect(route('risk.index'))
             ->assertSessionHas('risk_notification_warning');

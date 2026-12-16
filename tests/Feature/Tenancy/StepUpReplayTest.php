@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
 use PragmaRX\Google2FA\Google2FA;
 use Tests\TestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 class StepUpReplayTest extends TestCase
 {
@@ -282,7 +283,7 @@ class StepUpReplayTest extends TestCase
         $this->assertSame(1, SuperAdmin::where('email', 'other@example.test')->count());
     }
 
-    /** @dataProvider unsafeSavedActions */
+    #[DataProvider('unsafeSavedActions')]
     public function test_tampered_or_unsafe_saved_actions_are_never_replayed($pending)
     {
         $admin = $this->admin();
@@ -292,7 +293,7 @@ class StepUpReplayTest extends TestCase
         $this->assertSame(1, SuperAdmin::count());
     }
 
-    public function unsafeSavedActions()
+    public static function unsafeSavedActions()
     {
         $good = function ($admin) {
             return ['admin' => $admin->id, 'route' => 'saas.admins.store', 'parameters' => [], 'method' => 'POST', 'input' => ['email' => 'x@example.test'], 'until' => time() + 100];

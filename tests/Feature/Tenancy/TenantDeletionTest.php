@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 class TenantDeletionTest extends TestCase
 {
@@ -151,7 +152,7 @@ class TenantDeletionTest extends TestCase
         $this->assertSame([], $this->backups());
     }
 
-    /** @dataProvider rolesWithoutDeletePermission */
+    #[DataProvider('rolesWithoutDeletePermission')]
     public function test_only_the_owner_role_has_the_delete_permission($role)
     {
         $tenant = $this->tenant('tata', 'failed');
@@ -162,7 +163,7 @@ class TenantDeletionTest extends TestCase
         $this->assertSame([], $this->backups());
     }
 
-    public function rolesWithoutDeletePermission()
+    public static function rolesWithoutDeletePermission()
     {
         return [['operator'], ['support'], ['billing'], ['read_only']];
     }

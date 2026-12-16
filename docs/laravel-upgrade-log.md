@@ -95,3 +95,15 @@ Migrations (separate commit 2df208c): new tenants are provisioned by running eve
 
 Results: Tenancy 197 tests, 196 passed, 1 skipped. Full suite 343 tests, the same 3 pre-existing failures, 1 skipped. PHPUnit 10 reports 6 deprecations for doc-comment metadata (`@dataProvider` etc.); handled with the PHPUnit upgrade later. Smoke script, class-load check, `view:cache` clean. (`route:list` stops in `getModuleNames()` without a tenant on Laravel 10 too; not new.)
 Remaining advisory ignores: 35, all laravel/framework 11.x (fixed only in 12.74+/13.38+).
+
+## Step 5: Laravel 11.57.2 -> 12.77.0 (PHP 8.3)
+
+Packages: laravel/framework ^12.74 (12.77.0), laravel/ui 4.6.4, eloquent-json-relations 1.14.2, PHPUnit 11.5, collision 8.9, maatwebsite/excel still 3.1.70, charts 6.11.0, Carbon 3.15.2. doctrine/dbal removed: Laravel 11+ no longer uses it and the app doesn't call it.
+
+Code changes:
+- Tests: `@dataProvider` doc comments became `#[DataProvider]` attributes and the 7 provider methods are static (PHPUnit 11 requires static providers; PHPUnit 12 drops doc-comment metadata). No test logic changed.
+- Checked from the Laravel 12 upgrade guide: image validation now rejects SVG by default, but every `image` rule here already lists `mimes:` without svg; the app doesn't use HasUuids; the `local` disk sets its own root, so the new storage/app/private default doesn't apply.
+- Azure disk note: with azure-oss, set either AZURE_STORAGE_CONNECTION_STRING or AZURE_STORAGE_NAME/KEY(/ENDPOINT), not both; the package refuses a mix.
+
+Results: Tenancy 197 tests, 196 passed, 1 skipped (no PHPUnit deprecations left). Full suite 343 tests, the same 3 pre-existing failures, 1 skipped. Smoke script all OK (output same as Laravel 10 except the version and the known chart-script markup). Class-load check, `view:cache`, Azurite tenant-prefix test clean. Fresh migrate + seed: same schema and data as Laravel 10 (only the DBAL json comment).
+**Composer audit: no security advisories. The temporary ignore list is now empty and removed from composer.json**; Composer's default advisory blocking is back on. The only audit note left is laravelcollective/html marked abandoned (kept as a reviewed local copy; see step 4).

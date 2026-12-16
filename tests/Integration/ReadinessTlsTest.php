@@ -4,11 +4,12 @@ namespace Tests\Integration;
 
 use App\Tenancy\ReadinessTransport;
 use Tests\TestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /** Disposable isolated TLS fixture, never a customer/production endpoint. */
 class ReadinessTlsTest extends TestCase
 {
-    /** @dataProvider hostnames */
+    #[DataProvider('hostnames')]
     public function test_real_transport_requires_certificate_trust_and_matching_hostname($host, $matches)
     {
         if (!getenv('READINESS_TLS_IP')) { $this->markTestSkipped('Start the isolated readiness TLS fixture.'); }
@@ -20,7 +21,7 @@ class ReadinessTlsTest extends TestCase
         else { $this->assertNotNull($error); $this->assertNull($response); }
     }
 
-    public function hostnames() { return [['tenant.example.test', true], ['wrong.example.test', false]]; }
+    public static function hostnames() { return [['tenant.example.test', true], ['wrong.example.test', false]]; }
 
     private function fixture($body, $status = '200 OK', $extra = '')
     {

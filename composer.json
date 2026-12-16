@@ -30,180 +30,33 @@
     "barryvdh/laravel-dompdf": "^3.1",
     "barryvdh/laravel-elfinder": "^0.5",
     "consoletvs/charts": "^6.9.1",
-    "doctrine/dbal": "^3.5",
     "endroid/qr-code": "^4.6",
     "guzzlehttp/guzzle": "^7.5",
     "intervention/image": "^2.5",
     "jenssegers/agent": "^2.6",
-    "laravel/framework": "^11.45",
-    "laravel/tinker": "^2.10",
-    "laravel/ui": "^4.5",
+    "laravel/framework": "^12.74",
+    "laravel/tinker": "^2.10.1",
+    "laravel/ui": "^4.6",
     "laravelcollective/html": "^6.4.1.1",
-    "maatwebsite/excel": "^3.1.60",
+    "maatwebsite/excel": "^3.1.64",
     "mpdf/mpdf": "^8.3",
     "nesbot/carbon": "^3.8",
     "phpoffice/phpword": "^1.4",
     "pragmarx/google2fa-laravel": "^3.0",
-    "staudenmeir/eloquent-json-relations": "^1.11",
+    "staudenmeir/eloquent-json-relations": "^1.14",
     "uxweb/sweet-alert": "^2.0.5.1"
   },
   "require-dev": {
     "fakerphp/faker": "^1.13.0",
     "mockery/mockery": "^1.6",
-    "nunomaduro/collision": "^8.1",
-    "phpunit/phpunit": "^10.5",
+    "nunomaduro/collision": "^8.6",
+    "phpunit/phpunit": "^11.5.3",
     "spatie/laravel-ignition": "^2.4"
   },
   "config": {
     "optimize-autoloader": true,
     "preferred-install": "dist",
-    "sort-packages": true,
-    "policy": {
-      "advisories": {
-        "ignore-id": {
-          "PKSA-t3j2-z489-s8s7": {
-            "reason": "[laravel/framework] This Laravel major is end-of-life; fixes exist only in later majors. Temporary for this local step; must be empty at Laravel 13.",
-            "on-audit": false
-          },
-          "PKSA-3hwq-8887-7jyg": {
-            "reason": "[laravel/framework] This Laravel major is end-of-life; fixes exist only in later majors. Temporary for this local step; must be empty at Laravel 13.",
-            "on-audit": false
-          },
-          "PKSA-5dj2-fd25-jhbd": {
-            "reason": "[laravel/framework] This Laravel major is end-of-life; fixes exist only in later majors. Temporary for this local step; must be empty at Laravel 13.",
-            "on-audit": false
-          },
-          "PKSA-wc5q-4dzj-9kcd": {
-            "reason": "[laravel/framework] This Laravel major is end-of-life; fixes exist only in later majors. Temporary for this local step; must be empty at Laravel 13.",
-            "on-audit": false
-          },
-          "PKSA-xdzw-wz88-g4fr": {
-            "reason": "[laravel/framework] This Laravel major is end-of-life; fixes exist only in later majors. Temporary for this local step; must be empty at Laravel 13.",
-            "on-audit": false
-          },
-          "PKSA-h3t8-9js4-fnmt": {
-            "reason": "[laravel/framework] This Laravel major is end-of-life; fixes exist only in later majors. Temporary for this local step; must be empty at Laravel 13.",
-            "on-audit": false
-          },
-          "PKSA-8xww-thk8-8pd2": {
-            "reason": "[laravel/framework] This Laravel major is end-of-life; fixes exist only in later majors. Temporary for this local step; must be empty at Laravel 13.",
-            "on-audit": false
-          },
-          "PKSA-72qz-99bg-gc1h": {
-            "reason": "[laravel/framework] This Laravel major is end-of-life; fixes exist only in later majors. Temporary for this local step; must be empty at Laravel 13.",
-            "on-audit": false
-          },
-          "PKSA-9k58-88tz-n56v": {
-            "reason": "[laravel/framework] This Laravel major is end-of-life; fixes exist only in later majors. Temporary for this local step; must be empty at Laravel 13.",
-            "on-audit": false
-          },
-          "PKSA-7567-ypy7-f3yn": {
-            "reason": "[laravel/framework] This Laravel major is end-of-life; fixes exist only in later majors. Temporary for this local step; must be empty at Laravel 13.",
-            "on-audit": false
-          },
-          "PKSA-sgm8-1xcp-bj7c": {
-            "reason": "[laravel/framework] This Laravel major is end-of-life; fixes exist only in later majors. Temporary for this local step; must be empty at Laravel 13.",
-            "on-audit": false
-          },
-          "PKSA-ckqv-7yzv-gvdp": {
-            "reason": "[laravel/framework] This Laravel major is end-of-life; fixes exist only in later majors. Temporary for this local step; must be empty at Laravel 13.",
-            "on-audit": false
-          },
-          "PKSA-sr9t-nhyt-2gqs": {
-            "reason": "[laravel/framework] This Laravel major is end-of-life; fixes exist only in later majors. Temporary for this local step; must be empty at Laravel 13.",
-            "on-audit": false
-          },
-          "PKSA-16fm-tg19-kz9f": {
-            "reason": "[laravel/framework] This Laravel major is end-of-life; fixes exist only in later majors. Temporary for this local step; must be empty at Laravel 13.",
-            "on-audit": false
-          },
-          "PKSA-4zx3-v5y3-4kd2": {
-            "reason": "[laravel/framework] This Laravel major is end-of-life; fixes exist only in later majors. Temporary for this local step; must be empty at Laravel 13.",
-            "on-audit": false
-          },
-          "PKSA-c3qv-pyjx-rn63": {
-            "reason": "[laravel/framework] This Laravel major is end-of-life; fixes exist only in later majors. Temporary for this local step; must be empty at Laravel 13.",
-            "on-audit": false
-          },
-          "PKSA-zqv1-wb2k-m778": {
-            "reason": "[laravel/framework] This Laravel major is end-of-life; fixes exist only in later majors. Temporary for this local step; must be empty at Laravel 13.",
-            "on-audit": false
-          },
-          "PKSA-nrwf-drgv-dtyn": {
-            "reason": "[laravel/framework] This Laravel major is end-of-life; fixes exist only in later majors. Temporary for this local step; must be empty at Laravel 13.",
-            "on-audit": false
-          },
-          "PKSA-3x2y-3rbt-8qtd": {
-            "reason": "[laravel/framework] This Laravel major is end-of-life; fixes exist only in later majors. Temporary for this local step; must be empty at Laravel 13.",
-            "on-audit": false
-          },
-          "PKSA-zz6c-99qn-3hnd": {
-            "reason": "[laravel/framework] This Laravel major is end-of-life; fixes exist only in later majors. Temporary for this local step; must be empty at Laravel 13.",
-            "on-audit": false
-          },
-          "PKSA-2jm5-zg8t-gmsk": {
-            "reason": "[laravel/framework] This Laravel major is end-of-life; fixes exist only in later majors. Temporary for this local step; must be empty at Laravel 13.",
-            "on-audit": false
-          },
-          "PKSA-qvhs-ry2j-51w5": {
-            "reason": "[laravel/framework] This Laravel major is end-of-life; fixes exist only in later majors. Temporary for this local step; must be empty at Laravel 13.",
-            "on-audit": false
-          },
-          "PKSA-nbbk-znnv-3y2b": {
-            "reason": "[laravel/framework] This Laravel major is end-of-life; fixes exist only in later majors. Temporary for this local step; must be empty at Laravel 13.",
-            "on-audit": false
-          },
-          "PKSA-ttj4-387d-f4dg": {
-            "reason": "[laravel/framework] This Laravel major is end-of-life; fixes exist only in later majors. Temporary for this local step; must be empty at Laravel 13.",
-            "on-audit": false
-          },
-          "PKSA-z7tc-rpn4-1cc2": {
-            "reason": "[laravel/framework] This Laravel major is end-of-life; fixes exist only in later majors. Temporary for this local step; must be empty at Laravel 13.",
-            "on-audit": false
-          },
-          "PKSA-6gnv-zb3x-x4nv": {
-            "reason": "[laravel/framework] This Laravel major is end-of-life; fixes exist only in later majors. Temporary for this local step; must be empty at Laravel 13.",
-            "on-audit": false
-          },
-          "PKSA-xggw-63vc-6cjz": {
-            "reason": "[laravel/framework] This Laravel major is end-of-life; fixes exist only in later majors. Temporary for this local step; must be empty at Laravel 13.",
-            "on-audit": false
-          },
-          "PKSA-yxbx-3c9s-cjt9": {
-            "reason": "[laravel/framework] This Laravel major is end-of-life; fixes exist only in later majors. Temporary for this local step; must be empty at Laravel 13.",
-            "on-audit": false
-          },
-          "PKSA-273f-gxck-7gpy": {
-            "reason": "[laravel/framework] This Laravel major is end-of-life; fixes exist only in later majors. Temporary for this local step; must be empty at Laravel 13.",
-            "on-audit": false
-          },
-          "PKSA-d5tc-s1qs-h781": {
-            "reason": "[laravel/framework] This Laravel major is end-of-life; fixes exist only in later majors. Temporary for this local step; must be empty at Laravel 13.",
-            "on-audit": false
-          },
-          "PKSA-7fhc-d1t3-wccc": {
-            "reason": "[laravel/framework] This Laravel major is end-of-life; fixes exist only in later majors. Temporary for this local step; must be empty at Laravel 13.",
-            "on-audit": false
-          },
-          "PKSA-4wqj-2k6d-zyg3": {
-            "reason": "[laravel/framework] This Laravel major is end-of-life; fixes exist only in later majors. Temporary for this local step; must be empty at Laravel 13.",
-            "on-audit": false
-          },
-          "PKSA-gzfy-jkc7-87gz": {
-            "reason": "[laravel/framework] This Laravel major is end-of-life; fixes exist only in later majors. Temporary for this local step; must be empty at Laravel 13.",
-            "on-audit": false
-          },
-          "PKSA-m5cs-t1y6-qpcs": {
-            "reason": "[laravel/framework] This Laravel major is end-of-life; fixes exist only in later majors. Temporary for this local step; must be empty at Laravel 13.",
-            "on-audit": false
-          },
-          "PKSA-mdq4-51ck-6kdq": {
-            "reason": "[laravel/framework] This Laravel major is end-of-life; fixes exist only in later majors. Temporary for this local step; must be empty at Laravel 13.",
-            "on-audit": false
-          }
-        }
-      }
-    }
+    "sort-packages": true
   },
   "extra": {
     "laravel": {

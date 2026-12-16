@@ -8,6 +8,7 @@ use App\Tenancy\TenantContext;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 class TenantReadinessTest extends TestCase
 {
@@ -113,7 +114,7 @@ class TenantReadinessTest extends TestCase
         $this->assertSame('stale', $service::summary($tenant, $this->record()));
     }
 
-    /** @dataProvider unsafeAddresses */
+    #[DataProvider('unsafeAddresses')]
     public function test_dns_cannot_probe_private_reserved_or_mixed_addresses($addresses)
     {
         $dns = \Mockery::mock(\App\Tenancy\ReadinessDns::class); $dns->shouldReceive('resolve')->once()->andReturn($addresses);
@@ -125,12 +126,12 @@ class TenantReadinessTest extends TestCase
         $this->assertSame('not_checked', $this->record()->https_status);
     }
 
-    public function unsafeAddresses()
+    public static function unsafeAddresses()
     {
         return [[['127.0.0.1']], [['169.254.169.254']], [['10.0.0.1']], [['100.64.0.1']], [['192.0.2.1']], [['::1']], [['::ffff:127.0.0.1']], [['fc00::1']], [['fe80::1']], [['2001:db8::1']], [['8.8.8.8', '10.0.0.1']], [[]]];
     }
 
-    /** @dataProvider invalidApplications */
+    #[DataProvider('invalidApplications')]
     public function test_https_success_does_not_hide_an_invalid_application_response($case)
     {
         $this->network(function ($response) use ($case) {
@@ -149,7 +150,7 @@ class TenantReadinessTest extends TestCase
         $this->assertSame('failed', $this->record()->app_status);
     }
 
-    public function invalidApplications() { return array_map(function ($case) { return [$case]; }, ['redirect', 'wrong_tenant', 'wrong_node', 'old_challenge', 'bad_signature', 'bad_json', 'large', 'unavailable']); }
+    public static function invalidApplications() { return array_map(function ($case) { return [$case]; }, ['redirect', 'wrong_tenant', 'wrong_node', 'old_challenge', 'bad_signature', 'bad_json', 'large', 'unavailable']); }
 
     public function test_https_failure_is_separate_and_does_not_disclose_transport_errors()
     {
@@ -195,7 +196,7 @@ class TenantReadinessTest extends TestCase
         $this->assertSame('stale', $this->record()->status);
     }
 
-    /** @dataProvider checkRoles */
+    #[DataProvider('checkRoles')]
     public function test_readiness_action_permissions_and_password_free_queue($role, $allowed)
     {
         $this->owner($role); $tenant = $this->tenant();
@@ -210,7 +211,7 @@ class TenantReadinessTest extends TestCase
         $this->get('http://devsaas.cgbod.test/tenants/' . $tenant->id)->assertOk()->assertSee('Workspace readiness')->assertSee('core database and owner-account checks passed.', false);
     }
 
-    public function checkRoles() { return [['owner', true], ['operator', true], ['support', true], ['billing', false], ['read_only', false]]; }
+    public static function checkRoles() { return [['owner', true], ['operator', true], ['support', true], ['billing', false], ['read_only', false]]; }
 
     public function test_cancelled_and_interrupted_checks_never_stay_ready()
     {

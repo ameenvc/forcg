@@ -7,6 +7,7 @@ use GuzzleHttp\Client;
 use GuzzleHttp\Promise\Create;
 use GuzzleHttp\Psr7\Response;
 use Tests\TestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 class ReadinessTransportTest extends TestCase
 {
@@ -27,7 +28,7 @@ class ReadinessTransportTest extends TestCase
         };
     }
 
-    /** @dataProvider publicAddresses */
+    #[DataProvider('publicAddresses')]
     public function test_transport_pins_address_and_keeps_tls_redirect_and_proxy_controls($address, $pin)
     {
         $captured = null; $transport = $this->transport($captured);
@@ -40,7 +41,7 @@ class ReadinessTransportTest extends TestCase
         $this->assertSame('', $options['curl'][CURLOPT_PROXY]); $this->assertTrue($options['curl'][CURLOPT_FRESH_CONNECT]);
     }
 
-    public function publicAddresses() { return [['8.8.8.8', '8.8.8.8'], ['2606:4700:4700::1111', '[2606:4700:4700::1111]']]; }
+    public static function publicAddresses() { return [['8.8.8.8', '8.8.8.8'], ['2606:4700:4700::1111', '[2606:4700:4700::1111]']]; }
 
     public function test_private_address_is_rejected_before_client_creation()
     {

@@ -18,7 +18,7 @@
 @endif
 <p class="text-muted">Keep this key private. Enter the current code below to finish setup. This setup expires after 10 minutes.</p>
 @else<p>Enter a code from your authenticator app, or one of your unused recovery codes.</p>@endif
-<form method="post" action="{{ route('saas.mfa.verify') }}">@csrf<div class="form-group"><label for="mfa-code">{{ $secret ? 'Authenticator code' : 'Authenticator or recovery code' }}</label><input class="form-control" id="mfa-code" name="code" required maxlength="32" autocomplete="one-time-code" autofocus></div><button class="btn btn-primary btn-block" type="submit">Verify</button></form>
-<form method="post" action="{{ route('saas.logout') }}" class="mt-3">@csrf<button class="btn btn-light btn-block" type="submit">Sign out</button></form>
+<form method="post" action="{{ route('saas.mfa.verify') }}">@csrf<div class="mb-3"><label class="form-label" for="mfa-code">{{ $secret ? 'Authenticator code' : 'Authenticator or recovery code' }}</label><input class="form-control" id="mfa-code" name="code" required maxlength="32" autocomplete="one-time-code" autofocus></div><button class="btn btn-primary w-100" type="submit">Verify</button></form>
+<form method="post" action="{{ route('saas.logout') }}" class="mt-3">@csrf<button class="btn btn-light w-100" type="submit">Sign out</button></form>
 </div></div></div>
 @endsection

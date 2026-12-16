@@ -1,0 +1,38 @@
+//
+// CGBOD super-admin: OneUI 5.12 variable overrides
+// Keeps the existing super-admin blue theme (measured from the previous saas-admin.css).
+// --------------------------------------------------
+
+// Brand blue used by primary buttons, links, active states and focus rings (was --saas-primary)
+$primary:                 #435de0;
+// Sidebar navy (was #19243b on #sidebar)
+$primary-darker:          #19243b;
+$primary-dark:            #2a3854;
+$secondary:               #64748b;
+$dark:                    #17253d;
+$light:                   #edf0f5;
+$body-color:              #17253d;
+$text-muted:              #64748b;
+
+// Type: Inter (the self-hosted CGBOD variable build) on the OneUI 5.12 scale,
+// with controls and table text kept at the compact 15px the super-admin already uses.
+$font-family-sans-serif:  "CGBOD Inter UI", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+$font-size-root:          16px;
+$font-size-base:          1rem;
+$input-btn-font-size:     .9375rem;
+$input-btn-font-size-sm:  .8125rem;
+$btn-font-size:           .9375rem;
+$input-font-size:         .9375rem;
+$form-label-font-size:    .875rem;
+
+$border-radius:           .5rem;
+$border-radius-sm:        .375rem;
+$border-radius-lg:        .75rem;
+
+$sidebar-width:           232px;
+$header-height:           3.75rem;
+$space-base:              1.75rem;
+
+// Font Awesome 6 and Simple Line Icons ship with the kit; served from public/fonts/oneui5
+$font-path:               "../fonts/oneui5/fontawesome";
+$simple-line-font-path:   "../fonts/oneui5/simple-line-icons/";

@@ -9,7 +9,7 @@
 @if($pending['method'] !== 'POST')<input type="hidden" name="_method" value="{{ $pending['method'] }}">@endif
 @foreach($pending['fields'] as $field)<input type="hidden" name="{{ $field[0] }}" value="{{ $field[1] }}">
 @endforeach
-<button class="btn btn-primary btn-block" id="saas-resume-button" type="submit">Continue</button></form>
+<button class="btn btn-primary w-100" id="saas-resume-button" type="submit">Continue</button></form>
 </div></div></div>
 <script>(function () { var f = document.getElementById('saas-resume'); f.addEventListener('submit', function () { document.getElementById('saas-resume-button').disabled = true; }); window.setTimeout(function () { f.submit(); }, 50); })();</script>
 @endsection

@@ -19,7 +19,7 @@
                 input.type = show ? 'text' : 'password';
                 button.setAttribute('aria-pressed', String(show));
                 button.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
-                button.querySelector('i').className = show ? 'fa fa-eye-slash' : 'fa fa-eye';
+                button.querySelector('i').className = show ? 'fa fa-fw fa-eye-slash' : 'fa fa-fw fa-eye';
             });
         });
         var slug = document.getElementById('tenant-slug');
@@ -61,14 +61,18 @@
                 if (search) { event.preventDefault(); search.focus(); search.scrollIntoView({ block: 'center' }); }
             }
         });
-        if (window.jQuery) {
-            window.jQuery('[data-open-on-error="true"]').modal('show');
-            if (window.location.hash === '#register') window.jQuery('#createTenantModal').modal('show');
-            if (window.location.hash === '#setup') window.jQuery('#setupGuideModal').modal('show');
-            window.jQuery('.modal').on('shown.bs.modal', function () {
-                var first = this.querySelector('input:not([type="hidden"]), select');
-                if (first) first.focus();
+        // Bootstrap 5 (bundled in saas-oneui.app.js) replaces the old jQuery modal plugin.
+        if (window.bootstrap && window.bootstrap.Modal) {
+            var showModal = function (el) { if (el) window.bootstrap.Modal.getOrCreateInstance(el).show(); };
+            document.querySelectorAll('.modal').forEach(function (modal) {
+                modal.addEventListener('shown.bs.modal', function () {
+                    var first = modal.querySelector('input:not([type="hidden"]):not([disabled]), select:not([disabled])');
+                    if (first) first.focus();
+                });
             });
+            showModal(document.querySelector('[data-open-on-error="true"]'));
+            if (window.location.hash === '#register') showModal(document.getElementById('createTenantModal'));
+            if (window.location.hash === '#setup') showModal(document.getElementById('setupGuideModal'));
         }
     });
 }());

@@ -10,7 +10,6 @@
         $planSelections[$plan] = is_array($selection) ? $selection : [];
     }
 @endphp
-<div class="saas-page-heading"><div><span class="saas-eyebrow">PLAN SETTINGS</span><h1>Module defaults</h1><p>Choose the initial modules for each plan. Existing tenants keep their saved selection.</p></div></div>
 {{-- One form per plan. The checkboxes and Save button in that plan's column join it through the form attribute. --}}
 @foreach($plans as $plan)
 <form id="plan-defaults-{{ $plan }}" method="post" action="{{ route('saas.modules.save') }}" hidden>@csrf<input type="hidden" name="plan" value="{{ $plan }}"></form>
@@ -42,7 +41,7 @@
                     @foreach($plans as $plan)
                     <td class="saas-module-matrix-cell">
                         <label class="saas-module-matrix-check">
-                            <input type="checkbox" form="plan-defaults-{{ $plan }}" name="modules[]" value="{{ $moduleKey }}" data-plan="{{ $plan }}" data-requires="{{ implode(',', $module['requires'] ?? []) }}" aria-label="{{ $module['label'] }} in {{ ucfirst($plan) }}" {{ in_array($moduleKey, $planSelections[$plan], true) ? 'checked' : '' }}>
+                            <input class="form-check-input" type="checkbox" form="plan-defaults-{{ $plan }}" name="modules[]" value="{{ $moduleKey }}" data-plan="{{ $plan }}" data-requires="{{ implode(',', $module['requires'] ?? []) }}" aria-label="{{ $module['label'] }} in {{ ucfirst($plan) }}" {{ in_array($moduleKey, $planSelections[$plan], true) ? 'checked' : '' }}>
                         </label>
                     </td>
                     @endforeach
@@ -53,4 +52,7 @@
         </table>
     </div>
 </section>
+@endsection
+@section('hero')
+<div class="saas-page-heading"><div><span class="saas-eyebrow">PLAN SETTINGS</span><h1>Module defaults</h1><p>Choose the initial modules for each plan. Existing tenants keep their saved selection.</p></div></div>
 @endsection

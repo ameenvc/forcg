@@ -138,15 +138,15 @@ class AdministratorDeletionTest extends TestCase
         $owner = $this->admin(); $this->fresh($owner);
         $target = $this->admin('support', 'support@example.test');
         $page = $this->get($this->base . '/administrators');
-        $page->assertOk()->assertSee('data-target="#deleteAdmin' . $target->id . '"', false)
+        $page->assertOk()->assertSee('data-bs-target="#deleteAdmin' . $target->id . '"', false)
             ->assertSee('action="' . route('saas.admins.destroy', $target->id) . '"', false)
             ->assertSee('name="confirm_email"', false)->assertSee('name="_method" value="DELETE"', false)
-            ->assertDontSee('data-target="#deleteAdmin' . $owner->id . '"', false);
+            ->assertDontSee('data-bs-target="#deleteAdmin' . $owner->id . '"', false);
         $this->delete($this->base . '/administrators/' . $target->id, ['confirm_email' => ' Support@Example.test '])
             ->assertRedirect($this->base . '/administrators')->assertSessionHas('status');
         $this->assertNull(SuperAdmin::find($target->id));
         $this->assertNotNull(SuperAdmin::find($owner->id));
-        $this->get($this->base . '/administrators')->assertOk()->assertDontSee('data-target="#deleteAdmin' . $target->id . '"', false);
+        $this->get($this->base . '/administrators')->assertOk()->assertDontSee('data-bs-target="#deleteAdmin' . $target->id . '"', false);
     }
 
     public function test_wrong_or_missing_confirmation_email_is_rejected()
@@ -193,7 +193,7 @@ class AdministratorDeletionTest extends TestCase
         $this->actingAs($owner, 'superadmin');
         $html = view('saas.administrators', ['admins' => $admins, 'roles' => array_keys(PlatformAccess::roles()),
             'counts' => ['total' => 0], 'canDeleteAdmins' => true, 'enabledOwners' => 1])->render();
-        $this->assertStringContainsString('data-target="#deleteAdmin' . $target->id . '"', $html);
+        $this->assertStringContainsString('data-bs-target="#deleteAdmin' . $target->id . '"', $html);
     }
 
     public function test_an_owner_cannot_delete_their_own_account()

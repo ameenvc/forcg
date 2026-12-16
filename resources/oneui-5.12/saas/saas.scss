@@ -1,0 +1,78 @@
+//
+// CGBOD super-admin stylesheet
+// OneUI 5.12 (Bootstrap 5.3.8) compiled only for the super-admin layout (resources/views/saas).
+// Tenant product apps keep their own OneUI 4 / Bootstrap 4 assets and do not load this file.
+// Build: tools/build-saas-oneui.sh  ->  public/css/saas-oneui.css
+// --------------------------------------------------
+
+@import '../sass/bootstrap/functions';
+@import 'variables';
+@import '../sass/oneui/variables-bootstrap';
+@import '../sass/bootstrap/variables';
+@import '../sass/bootstrap/maps';
+@import '../sass/bootstrap/mixins';
+@import '../sass/oneui/mixins';
+@import '../sass/bootstrap/utilities';
+@import '../sass/oneui/utilities';
+
+@import '../sass/bootstrap/root';
+@import '../sass/bootstrap/reboot';
+@import '../sass/bootstrap/type';
+@import '../sass/bootstrap/images';
+@import '../sass/bootstrap/containers';
+@import '../sass/bootstrap/grid';
+@import '../sass/bootstrap/tables';
+@import '../sass/bootstrap/forms';
+@import '../sass/bootstrap/buttons';
+@import '../sass/bootstrap/transitions';
+@import '../sass/bootstrap/dropdown';
+@import '../sass/bootstrap/button-group';
+@import '../sass/bootstrap/nav';
+@import '../sass/bootstrap/card';
+@import '../sass/bootstrap/breadcrumb';
+@import '../sass/bootstrap/pagination';
+@import '../sass/bootstrap/badge';
+@import '../sass/bootstrap/alert';
+@import '../sass/bootstrap/list-group';
+@import '../sass/bootstrap/close';
+@import '../sass/bootstrap/modal';
+@import '../sass/bootstrap/tooltip';
+@import '../sass/bootstrap/spinners';
+@import '../sass/bootstrap/helpers';
+@import '../sass/bootstrap/utilities/api';
+
+@import '../sass/oneui/variables';
+@import '../sass/oneui/variables-themes';
+@import '../sass/oneui/reboot';
+@import '../sass/oneui/type';
+@import '../sass/oneui/grid';
+@import '../sass/oneui/tables';
+@import '../sass/oneui/forms';
+@import '../sass/oneui/buttons';
+@import '../sass/oneui/transitions';
+@import '../sass/oneui/dropdown';
+@import '../sass/oneui/nav';
+@import '../sass/oneui/card';
+@import '../sass/oneui/breadcrumb';
+@import '../sass/oneui/pagination';
+@import '../sass/oneui/modal';
+@import '../sass/oneui/print';
+@import '../sass/oneui/layout';
+@import '../sass/oneui/header';
+@import '../sass/oneui/sidebar';
+@import '../sass/oneui/layout-variations';
+@import '../sass/oneui/hero';
+@import '../sass/oneui/block';
+@import '../sass/oneui/nav-main';
+@import '../sass/oneui/images';
+@import '../sass/oneui/lists';
+@import '../sass/oneui/item';
+@import '../sass/oneui/helpers';
+
+@import '../sass/vendor/fontawesome/fontawesome';
+@import '../sass/vendor/fontawesome/regular';
+@import '../sass/vendor/fontawesome/solid';
+@import '../sass/vendor/simple-line-icons';
+@import '../sass/vendor/simplebar';
+
+

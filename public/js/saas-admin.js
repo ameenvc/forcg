@@ -139,3 +139,30 @@ document.addEventListener('DOMContentLoaded', function () {
         sync();
     });
 });
+
+// Module defaults matrix: each plan is a column of checkboxes that submit through its own form (form attribute).
+// Mirrors the [data-module-picker] dependency rules, but keeps each plan's column separate.
+document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('[data-plan-matrix]').forEach(function (matrix) {
+        var boxes = Array.from(matrix.querySelectorAll('input[type="checkbox"][data-plan]'));
+        function column(plan) { return boxes.filter(function (b) { return b.dataset.plan === plan; }); }
+        function count(plan) {
+            var group = column(plan);
+            var target = matrix.querySelector('[data-plan-count="' + plan + '"]');
+            if (target) target.textContent = group.filter(function (b) { return b.checked; }).length + '/' + group.length;
+        }
+        function requires(box) { return (box.dataset.requires || '').split(',').filter(Boolean); }
+        boxes.forEach(function (box) {
+            box.addEventListener('change', function () {
+                var group = column(box.dataset.plan);
+                if (box.checked) {
+                    requires(box).forEach(function (key) { group.forEach(function (b) { if (b.value === key) { b.checked = true; } }); });
+                } else {
+                    group.forEach(function (b) { if (requires(b).indexOf(box.value) !== -1) { b.checked = false; } });
+                }
+                count(box.dataset.plan);
+            });
+        });
+        boxes.map(function (b) { return b.dataset.plan; }).filter(function (p, i, all) { return all.indexOf(p) === i; }).forEach(count);
+    });
+});

@@ -1606,3 +1606,49 @@
 .saas-app .saas-help-button:focus-visible { outline:2px solid var(--saas-primary); outline-offset:2px; }
 .saas-app .saas-page-heading h1 .saas-help-button { position:relative; top:-3px; }
 .saas-app .block-title .saas-help-button { vertical-align:-2px; }
+
+/* Module defaults: one compact matrix (modules as rows, plans as columns). */
+.saas-module-matrix { margin-bottom:16px; }
+.saas-module-matrix .saas-module-matrix-table { width:100%; table-layout:fixed; }
+.saas-module-matrix-table col.saas-module-matrix-col-name { width:300px; }
+.saas-app .saas-module-matrix-table thead th { padding:12px 12px 10px; vertical-align:bottom; text-transform:none; letter-spacing:0; white-space:normal; }
+.saas-app .saas-module-matrix-table thead th.saas-module-matrix-name { font-size:var(--saas-text-xs); text-transform:uppercase; letter-spacing:.06em; vertical-align:middle; }
+.saas-module-matrix-total { display:block; font-weight:400; text-transform:none; letter-spacing:0; color:var(--saas-muted); }
+.saas-module-matrix-plan { text-align:center; width:150px; }
+.saas-module-matrix-plan-name { display:block; font-size:var(--saas-text-sm); font-weight:600; color:var(--saas-ink); }
+.saas-module-matrix-count { display:block; font-size:var(--saas-text-xs); font-weight:400; color:var(--saas-muted); margin:1px 0 8px; font-variant-numeric:tabular-nums; }
+.saas-app .saas-module-matrix-save { min-width:72px; }
+.saas-app .saas-module-matrix-table tbody th.saas-module-matrix-name { font-size:var(--saas-text-sm); font-weight:500; color:var(--saas-ink); padding:6px 12px 6px 24px; vertical-align:middle; border-top:1px solid #edf0f5; line-height:1.4; }
+.saas-module-matrix-requires { display:block; font-weight:400; color:var(--saas-muted); font-size:var(--saas-text-xs); line-height:1.4; }
+.saas-app .saas-module-matrix-table td.saas-module-matrix-cell { padding:0; text-align:center; vertical-align:middle; border-top:1px solid #edf0f5; }
+.saas-module-matrix-check { display:flex; align-items:center; justify-content:center; margin:0; min-height:40px; cursor:pointer; }
+.saas-module-matrix-check input { width:18px; height:18px; margin:0; accent-color:var(--saas-primary); cursor:pointer; }
+.saas-module-matrix-check:focus-within { outline:2px solid var(--saas-primary); outline-offset:-2px; border-radius:6px; }
+@media (min-width:1200px) {
+    .saas-app .saas-module-matrix-save { min-height:34px; padding:4px 14px; font-size:var(--saas-text-sm); }
+}
+@media (max-width:767.98px) {
+    .saas-module-matrix .saas-module-matrix-table { width:100%; }
+    .saas-module-matrix-table col.saas-module-matrix-col-name { width:auto; }
+    /* Phones: plan columns sized to their header; module names get the rest. Save stays a 44px tap target. */
+    .saas-app .saas-module-matrix-table thead th { padding:10px 3px 8px; }
+    .saas-app .saas-module-matrix-table thead th.saas-module-matrix-name { padding-left:14px; padding-right:4px; }
+    .saas-module-matrix-plan { width:auto; }
+    .saas-module-matrix-plan:nth-child(2), .saas-module-matrix-plan:nth-child(4) { width:64px; }
+    .saas-module-matrix-plan:nth-child(3) { width:92px; }
+    .saas-module-matrix-plan-name { font-size:var(--saas-text-xs); }
+    .saas-module-matrix-count { margin-bottom:6px; }
+    .saas-app .saas-module-matrix-table tbody th.saas-module-matrix-name { padding:6px 4px 6px 14px; }
+    .saas-module-matrix-check { min-height:44px; }
+    .saas-module-matrix-check input { width:22px; height:22px; }
+    .saas-app .saas-module-matrix-save { min-width:0; width:100%; min-height:44px; padding:6px 2px; font-size:var(--saas-text-xs); }
+}
+/* Desktop/tablet: keep the plan columns close to the module names; a blank trailing column fills the card. */
+.saas-module-matrix-table col.saas-module-matrix-col-name { width:320px; }
+.saas-module-matrix-plan { width:140px; }
+.saas-app .saas-module-matrix-table .saas-module-matrix-fill { border-top:1px solid #edf0f5; padding:0; }
+.saas-app .saas-module-matrix-table thead .saas-module-matrix-fill { border-top:0; }
+@media (max-width:767.98px) {
+    .saas-module-matrix-table col.saas-module-matrix-col-name { width:auto; }
+    .saas-module-matrix-table .saas-module-matrix-fill, .saas-module-matrix-table col.saas-module-matrix-col-fill { display:none; }
+}

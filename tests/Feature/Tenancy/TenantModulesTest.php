@@ -163,4 +163,55 @@ class TenantModulesTest extends TestCase
         $this->assertFalse(\App\Tenancy\TenantModules::allows($tenant, [['riskmanagement']]));
         $this->assertFalse(\App\Tenancy\TenantModules::allows($tenant, ['unknown']));
     }
+
+    public function test_module_defaults_matrix_submits_each_plan_separately_and_restores_old_input()
+    {
+        $this->owner();
+        $url = 'http://devsaas.cgbod.test/settings/modules';
+        $central = \Illuminate\Support\Facades\DB::connection('saas_central');
+        foreach (['starter' => ['objectives', 'compliance'], 'professional' => ['riskmanagement'], 'enterprise' => ['objectives', 'compliance', 'riskmanagement']] as $plan => $modules) {
+            $central->table('saas_plan_modules')->updateOrInsert(['plan' => $plan], ['modules' => json_encode($modules), 'created_at' => now(), 'updated_at' => now()]);
+        }
+        $html = $this->get($url)->assertOk()->getContent();
+        $xpath = $this->xpathFor($html);
+        foreach (['starter', 'professional', 'enterprise'] as $plan) {
+            $this->assertSame(1, $xpath->query('//form[@id="plan-defaults-' . $plan . '"][@method="post"]//input[@name="plan"][@value="' . $plan . '"]')->length);
+            $this->assertSame(1, $xpath->query('//form[@id="plan-defaults-' . $plan . '"]//input[@name="_token"]')->length);
+            $this->assertSame(1, $xpath->query('//button[@type="submit"][@form="plan-defaults-' . $plan . '"]')->length);
+            $boxes = $xpath->query('//input[@type="checkbox"][@name="modules[]"][@form="plan-defaults-' . $plan . '"]');
+            $this->assertSame(count(\App\Tenancy\TenantModules::keys()), $boxes->length);
+        }
+        $this->assertSame(['objectives', 'compliance'], $this->checkedModules($xpath, 'starter'));
+        $this->assertSame(['riskmanagement'], $this->checkedModules($xpath, 'professional'));
+        $this->assertSame(['objectives', 'compliance', 'riskmanagement'], $this->checkedModules($xpath, 'enterprise'));
+
+        // Saving one plan leaves the other plans' defaults unchanged.
+        $this->post($url, ['plan' => 'professional', 'modules' => ['objectives', 'compliance']])->assertSessionHasNoErrors();
+        $this->assertSame(['objectives', 'compliance'], \App\Tenancy\TenantModules::defaults('professional'));
+        $this->assertSame(['objectives', 'compliance'], \App\Tenancy\TenantModules::defaults('starter'));
+
+        // A rejected selection is shown again for the edited plan only.
+        $this->from($url)->post($url, ['plan' => 'enterprise', 'modules' => ['auditschedulelogs', 'objectives']])
+            ->assertRedirect($url)->assertSessionHasErrors('modules');
+        $xpath = $this->xpathFor($this->get($url)->assertOk()->assertSee('Audit schedule logs requires Audit management.')->getContent());
+        $this->assertSame(['objectives', 'auditschedulelogs'], $this->checkedModules($xpath, 'enterprise'));
+        $this->assertSame(['objectives', 'compliance'], $this->checkedModules($xpath, 'starter'));
+        $this->assertSame(['objectives', 'compliance'], $this->checkedModules($xpath, 'professional'));
+    }
+
+    private function xpathFor($html)
+    {
+        $document = new \DOMDocument();
+        $previous = libxml_use_internal_errors(true);
+        $document->loadHTML('<?xml encoding="utf-8" ?>' . $html);
+        libxml_use_internal_errors($previous);
+        return new \DOMXPath($document);
+    }
+
+    private function checkedModules(\DOMXPath $xpath, $plan)
+    {
+        $keys = [];
+        foreach ($xpath->query('//input[@type="checkbox"][@form="plan-defaults-' . $plan . '"][@checked]') as $box) { $keys[] = $box->getAttribute('value'); }
+        return $keys;
+    }
 }

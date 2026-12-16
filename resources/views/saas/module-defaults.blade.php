@@ -1,7 +1,7 @@
 @extends('saas.layout')
 @section('title', 'Module defaults · CGBOD')
 @section('content')
-<div class="saas-page-heading"><div><h1>Module defaults</h1><p>Choose the initial modules for each plan. Existing tenants keep their saved selection.</p></div></div>
+<div class="saas-page-heading"><div><span class="saas-eyebrow">PLAN SETTINGS</span><h1>Module defaults</h1><p>Choose the initial modules for each plan. Existing tenants keep their saved selection.</p></div></div>
 @foreach(config('tenancy.plans') as $plan)
 <section class="block block-rounded"><div class="block-content">
     <h2 class="block-title">{{ ucfirst($plan) }}</h2>

@@ -1,6 +1,7 @@
 @extends('saas.layout')
 @section('title', $tenant->name . ' · CGBOD')
 @section('content')
+<div class="saas-tenant-detail-page">
 @php
     $platformAdmin = auth('superadmin')->user();
     $canEdit = $platformAdmin->canPlatform('tenants.update') || $platformAdmin->canPlatform('tenants.plan') || $platformAdmin->canPlatform('tenants.suspend');
@@ -64,4 +65,5 @@
 <section id="security" class="block block-rounded saas-section"><div class="block-content"><h2 class="block-title mb-3">Security & support</h2><p>Access to workspace settings follows your platform administrator role.</p><p class="text-muted">User counts, active sessions and organization security policies are not yet available in this view.</p>@if($platformAdmin->canPlatform('admins.manage'))<a class="btn btn-light mb-4" href="{{ route('saas.security.events') }}">Platform security events</a>@endif</div></section>
 <section id="activity" class="block block-rounded saas-section"><div class="block-content"><h2 class="block-title mb-3">Workspace activity</h2><p class="text-muted">Platform lifecycle actions for this tenant. Business record activity is not included.</p>@forelse($events as $event)<div class="saas-detail-event"><div><strong>{{ ucfirst(str_replace('_', ' ', $event->event)) }}</strong><small class="d-block text-muted">{{ $event->actor_id ? 'Platform administrator #' . $event->actor_id : 'System / operator' }}</small></div><time>{{ $event->created_at }}</time></div>@empty<p>No activity recorded for this workspace.</p>@endforelse<div class="pb-4 pt-3">{{ $events->appends(request()->except('activity_page'))->fragment('activity')->links() }}</div></div></section>
 @if($platformAdmin->canPlatform('tenants.delete'))@include('saas.partials.delete-tenant')@endif
+</div>
 @endsection

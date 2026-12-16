@@ -53,7 +53,8 @@ class TenantController extends Controller
         $busy = $central->table('saas_operations')->where('tenant_id', $tenant->id)->whereIn('status', ['queued', 'running'])->exists();
         $readinessCheck = $central->table('saas_readiness_checks')->where('tenant_id', $tenant->id)->first();
         $counts = ['total' => Tenant::count()];
-        return view('saas.tenant-detail', compact('tenant', 'operations', 'events', 'dnsRecord', 'busy', 'counts', 'readinessCheck'));
+        $usage = \App\Tenancy\TenantUsage::summary($tenant);
+        return view('saas.tenant-detail', compact('tenant', 'operations', 'events', 'dnsRecord', 'busy', 'counts', 'readinessCheck', 'usage'));
     }
 
     public function store(Request $request, TenantManager $manager)

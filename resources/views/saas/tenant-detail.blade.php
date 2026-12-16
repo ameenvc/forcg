@@ -34,6 +34,7 @@
     @endif
     <details class="mb-4"><summary class="fw-semibold">Current module selection</summary><ul class="saas-detail-modules mt-3">@foreach(\App\Tenancy\TenantModules::catalog() as $key => $module)<li><span class="{{ in_array($key, $selectedModules, true) ? 'text-success' : 'text-muted' }}">{{ in_array($key, $selectedModules, true) ? ($tenant->enabled_modules === null ? 'Local setting applies' : 'Enabled') : 'Disabled' }}</span><strong>{{ $module['label'] }}</strong></li>@endforeach</ul></details>
 </div></section>
+@include('saas.partials.tenant-usage')
 <section id="hosting" class="block block-rounded saas-section"><div class="block-header block-header-default"><h2 class="block-title">Hosting & DNS</h2></div><div class="block-content">
     <dl class="saas-detail-facts"><div><dt>Assigned node</dt><dd>{{ \App\Tenancy\Hosting::nodeId($tenant) }}</dd></div><div><dt>Location</dt><dd>{{ $tenant->hostingLabel() }}</dd></div><div><dt>DNS operation status</dt><dd>{{ $dnsRecord ? ucfirst($dnsRecord->status) : 'Not applied' }}</dd></div><div><dt>Latest readiness</dt><dd>{{ ucfirst($readinessState) }}</dd></div></dl>
     @if($platformAdmin->canPlatform('dns.read') && $dnsRecord)<p>{{ $dnsRecord->message }}</p>@if($dnsRecord->content)<p class="text-break">{{ $dnsRecord->type }} {{ $dnsRecord->hostname }} → {{ $dnsRecord->content }}</p>@endif @if($dnsRecord->checked_at)<p class="text-muted">Last DNS result: {{ $dnsRecord->checked_at }}</p>@endif @endif
@@ -62,5 +63,5 @@
     <p class="saas-page-meta">{{ $tenant->owner_email }} · {{ $tenant->slug }} · {{ ucfirst($tenant->plan) }} plan · {{ count($selectedModules) }}/{{ count(\App\Tenancy\TenantModules::keys()) }} modules · {{ $tenant->hostingLabel() }}</p></div>
     <a class="btn btn-sm btn-light" href="{{ route('saas.tenants.index') }}#tenants"><i class="fa fa-arrow-left me-1" aria-hidden="true"></i>Tenants</a>
 </div>
-<nav class="saas-detail-nav" aria-label="Tenant sections">@foreach(['overview' => 'Overview', 'readiness' => 'Readiness', 'modules' => 'Modules & access', 'hosting' => 'Hosting & DNS', 'operations' => 'Operations', 'subscription' => 'Subscription', 'backups' => 'Backups', 'security' => 'Security', 'activity' => 'Activity'] as $anchor => $label)<a href="#{{ $anchor }}">{{ $label }}</a>@endforeach</nav>
+<nav class="saas-detail-nav" aria-label="Tenant sections">@foreach(['overview' => 'Overview', 'readiness' => 'Readiness', 'modules' => 'Modules & access', 'usage' => 'Usage', 'hosting' => 'Hosting & DNS', 'operations' => 'Operations', 'subscription' => 'Subscription', 'backups' => 'Backups', 'security' => 'Security', 'activity' => 'Activity'] as $anchor => $label)<a href="#{{ $anchor }}">{{ $label }}</a>@endforeach</nav>
 @endsection

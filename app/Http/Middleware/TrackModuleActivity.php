@@ -10,6 +10,45 @@ use Illuminate\Http\Request;
 use DB;
 class TrackModuleActivity
 {
+    /** Controllers whose pages belong to a module, keyed by controller class basename. */
+    const CONTROLLER_MODULES = [
+        'RiskController' => 'riskmanagement',
+        'RacmController' => 'riskmanagement',
+        'MitigationController' => 'riskmanagement',
+        'RiskCommentController' => 'riskmanagement',
+        'CalibrationController' => 'calibration',
+        'EnviaspectsController' => 'enviaspects',
+        'ObjectivesController' => 'objectives',
+        'OpportunityController' => 'opportunity',
+        'CorrectiveController' => 'correctiveaction',
+        'ComplianceController' => 'compliance',
+        'OhsRiskController' => 'ohsrisk',
+        'OhsRiskownerController' => 'ohsrisk',
+        'DocumentController' => 'documentmanagement',
+        'GovernanceHubCommentController' => 'documentmanagement',
+        'GovernanceHubDraftCommentController' => 'documentmanagement',
+        'InternalauditController' => 'auditmanagement',
+        'ActionController' => 'auditmanagement',
+        'ManagementReviewController' => 'managementreview',
+        'EmergencyResponseController' => 'emergencyresponse',
+        'IncidentReportController' => 'incidentreport',
+        'ContextController' => 'contextmanagement',
+        'WasteController' => 'wastemanagement',
+        'VendorController' => 'vendormanagement',
+        'HrController' => 'hr',
+        'ComplaintController' => 'complaintmanagement',
+        'MaintenanceController' => 'maintainance',
+        'HseObservationController' => 'hse',
+        'OccupationalHealth' => 'occhealth',
+        'NearmissController' => 'nearmiss',
+        'CustomerSatisfactionController' => 'customer_satisfaction',
+        'ElearningController' => 'elearning',
+        'CommentController' => 'elearning',
+    ];
+
+    /** Further page views of the same module by the same user within this window count as one visit. */
+    const VISIT_WINDOW_MINUTES = 30;
+
     /**
      * Handle an incoming request.
      *
@@ -19,76 +58,12 @@ class TrackModuleActivity
      */
     public function handle($request, Closure $next)
     {
+        $user_id = null;
+        $moduleName = null;
         if (Auth::check()) {
             $user_id = User::where('email',Auth::user()->email)->value('id');
             $controller = class_basename($request->route()->getController());
-            $moduleName = null;
-            switch($controller){
-                case 'RiskController' : $moduleName = 'riskmanagement';
-                break;
-                case 'RacmController' : $moduleName = 'riskmanagement';
-                break;
-                case 'MitigationController' : $moduleName = 'riskmanagement';
-                break;
-                case 'RiskCommentController' : $moduleName = 'riskmanagement';
-                break;
-                case 'CalibrationController' : $moduleName = 'calibration';
-                break;
-                case 'EnviaspectsController' : $moduleName = 'enviaspects';
-                break;
-                case 'ObjectivesController' : $moduleName = 'objectives';
-                break;
-                case 'OpportunityController' : $moduleName = 'opportunity';
-                break;
-                case 'CorrectiveController' : $moduleName = 'correctiveaction';
-                break;
-                case 'ComplianceController' : $moduleName = 'compliance';
-                break;
-                case 'OhsRiskController' : $moduleName = 'ohsrisk';
-                break;
-                case 'OhsRiskownerController' : $moduleName = 'ohsrisk';
-                break;
-                case 'DocumentController' : $moduleName = 'documentmanagement';
-                break;
-                case 'GovernanceHubCommentController' : $moduleName = 'documentmanagement';
-                break;
-                case 'GovernanceHubDraftCommentController' : $moduleName = 'documentmanagement';
-                break;
-                case 'InternalauditController' : $moduleName = 'auditmanagement';
-                break;
-                case 'ActionController' : $moduleName = 'auditmanagement';
-                break;
-                case 'ManagementReviewController' : $moduleName = 'managementreview';
-                break;
-                case 'EmergencyResponseController' : $moduleName = 'emergencyresponse';
-                break;
-                case 'IncidentReportController' : $moduleName = 'incidentreport';
-                break;
-                case 'ContextController' : $moduleName = 'contextmanagement';
-                break;
-                case 'WasteController' : $moduleName = 'wastemanagement';
-                break;
-                case 'VendorController' : $moduleName = 'vendormanagement';
-                break;
-                case 'HrController' : $moduleName = 'hr';
-                break;
-                case 'ComplaintController' : $moduleName = 'complaintmanagement';
-                break;
-                case 'MaintenanceController' : $moduleName = 'maintainance';
-                break;
-                case 'HseObservationController' : $moduleName = 'hse';
-                break;
-                case 'OccupationalHealth' : $moduleName = 'occhealth';
-                break;
-                case 'NearmissController' : $moduleName = 'nearmiss';
-                break;
-                case 'CustomerSatisfactionController' : $moduleName = 'customer_satisfaction';
-                break;
-                case 'ElearningController' : $moduleName = 'elearning';
-                break;
-                case 'CommentController' : $moduleName = 'elearning';
-                break;
-            }
+            $moduleName = self::CONTROLLER_MODULES[$controller] ?? null;
 
             if($moduleName){
                 ModuleActivity::updateOrCreate(
@@ -97,7 +72,47 @@ class TrackModuleActivity
                 );
             }
         }
-        return $next($request);
+        $response = $next($request);
+        if ($moduleName && $this->isPageView($request, $response)) {
+            $this->recordVisit($moduleName, $user_id);
+        }
+        return $response;
     }
-    
+
+    public static function trackedModules()
+    {
+        return array_values(array_unique(self::CONTROLLER_MODULES));
+    }
+
+    /** Only full HTML page loads count; AJAX, JSON, downloads, redirects and prefetches do not. */
+    private function isPageView($request, $response)
+    {
+        if (!$request->isMethod('GET') || $request->ajax() || $request->pjax() || $request->wantsJson()) { return false; }
+        $purpose = strtolower((string) ($request->headers->get('Sec-Purpose') ?: $request->headers->get('Purpose')));
+        if (strpos($purpose, 'prefetch') !== false) { return false; }
+        if (!is_object($response) || !method_exists($response, 'getStatusCode') || $response->getStatusCode() !== 200) { return false; }
+        $type = strtolower((string) $response->headers->get('Content-Type', 'text/html'));
+        return strpos($type, 'text/html') !== false;
+    }
+
+    /** Usage tracking must never break the module page, including before the table exists. */
+    private function recordVisit($moduleName, $user_id)
+    {
+        try {
+            $db = (new ModuleActivity)->getConnection();
+            $now = now();
+            $recent = $db->table('module_visits')->where('module_name', $moduleName)
+                ->where('user_id', $user_id)
+                ->where('visited_at', '>=', $now->copy()->subMinutes(self::VISIT_WINDOW_MINUTES)->format('Y-m-d H:i:s'))
+                ->exists();
+            if (!$recent) {
+                $db->table('module_visits')->insert([
+                    'module_name' => $moduleName, 'user_id' => $user_id,
+                    'visited_on' => $now->toDateString(), 'visited_at' => $now->format('Y-m-d H:i:s'),
+                ]);
+            }
+        } catch (\Throwable $e) {
+            // Tracking is best effort: a missing table or a read-only database leaves the page unaffected.
+        }
+    }
 }

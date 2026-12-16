@@ -74,7 +74,7 @@ class DepartmentPerformanceService
                     $weight=in_array($severity,['critical','high','urgent'],true)?3:($severity==='low'?1:2);
                     if(!in_array($severity,['critical','high','urgent','low','medium','moderate'],true))$d['missing_severity']+=$count;
                     $d['weight']+=$weight*$count;
-                    if(!$isClosed){$age=(int)$due->diffInDays($today);$d['overdue']+=$due->lt($today)?$count:0;$d['penalty']+=$due->lt($today)?$weight*(1+min(3,$age/30))*$count:0;}
+                    if(!$isClosed){$age=(int)abs($due->diffInDays($today));$d['overdue']+=$due->lt($today)?$count:0;$d['penalty']+=$due->lt($today)?$weight*(1+min(3,$age/30))*$count:0;}
                     $d['metrics']['backlog']['total']+=$count;$d['metrics']['backlog']['sources'][$table]=true;
                     // Today's still-open obligations are not failures before their deadline ends.
                     if($due->gte($start)&&($isClosed||$due->lt($today))){

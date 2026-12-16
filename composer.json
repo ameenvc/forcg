@@ -14,36 +14,44 @@
       "options": {
         "symlink": false
       }
+    },
+    {
+      "type": "path",
+      "url": "local-packages/laravelcollective-html",
+      "options": {
+        "symlink": false
+      }
     }
   ],
   "require": {
     "php": "^8.3",
+    "azure-oss/storage-blob-laravel": "^2.2",
     "bacon/bacon-qr-code": "^2.0",
     "barryvdh/laravel-dompdf": "^3.1",
     "barryvdh/laravel-elfinder": "^0.5",
-    "consoletvs/charts": "^6.5",
+    "consoletvs/charts": "^6.9.1",
     "doctrine/dbal": "^3.5",
     "endroid/qr-code": "^4.6",
     "guzzlehttp/guzzle": "^7.5",
     "intervention/image": "^2.5",
     "jenssegers/agent": "^2.6",
-    "laravel/framework": "^10.50.4",
-    "laravel/tinker": "^2.9",
+    "laravel/framework": "^11.45",
+    "laravel/tinker": "^2.10",
     "laravel/ui": "^4.5",
-    "laravelcollective/html": "^6.2",
-    "maatwebsite/excel": "^3.1",
-    "matthewbdaly/laravel-azure-storage": "^2.0",
+    "laravelcollective/html": "^6.4.1.1",
+    "maatwebsite/excel": "^3.1.60",
     "mpdf/mpdf": "^8.3",
+    "nesbot/carbon": "^3.8",
     "phpoffice/phpword": "^1.4",
     "pragmarx/google2fa-laravel": "^3.0",
-    "staudenmeir/eloquent-json-relations": "^1.8",
+    "staudenmeir/eloquent-json-relations": "^1.11",
     "uxweb/sweet-alert": "^2.0.5.1"
   },
   "require-dev": {
     "fakerphp/faker": "^1.13.0",
     "mockery/mockery": "^1.6",
-    "nunomaduro/collision": "^7.10",
-    "phpunit/phpunit": "^9.5.10",
+    "nunomaduro/collision": "^8.1",
+    "phpunit/phpunit": "^10.5",
     "spatie/laravel-ignition": "^2.4"
   },
   "config": {
@@ -53,10 +61,6 @@
     "policy": {
       "advisories": {
         "ignore-id": {
-          "PKSA-xn5s-dcvr-mjhs": {
-            "reason": "[consoletvs/charts] No fixed release of consoletvs/charts; the package must be replaced before go-live.",
-            "on-audit": false
-          },
           "PKSA-t3j2-z489-s8s7": {
             "reason": "[laravel/framework] This Laravel major is end-of-life; fixes exist only in later majors. Temporary for this local step; must be empty at Laravel 13.",
             "on-audit": false
@@ -195,14 +199,6 @@
           },
           "PKSA-mdq4-51ck-6kdq": {
             "reason": "[laravel/framework] This Laravel major is end-of-life; fixes exist only in later majors. Temporary for this local step; must be empty at Laravel 13.",
-            "on-audit": false
-          },
-          "PKSA-f7y1-63y2-26n7": {
-            "reason": "[nesbot/carbon] Fixed only in Carbon > 3.15.1; this Laravel major requires Carbon 2. Temporary.",
-            "on-audit": false
-          },
-          "PKSA-4m8w-st5d-6d84": {
-            "reason": "[nesbot/carbon] Fixed only in Carbon > 3.15.1; this Laravel major requires Carbon 2. Temporary.",
             "on-audit": false
           }
         }

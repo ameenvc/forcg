@@ -427,3 +427,4 @@ FodyWeavers.xsd
 
 # Private SaaS tenant runtime data
 /storage/tenants/
+/.phpunit.cache

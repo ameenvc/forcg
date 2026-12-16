@@ -63,14 +63,19 @@ return [
             'bucket' => env('AWS_BUCKET'),
             'url' => env('AWS_URL'),
         ],
-        'azure' => [
-            'driver'    => 'azure',
-            'name'      => env('AZURE_STORAGE_NAME'),
-            'key'       => env('AZURE_STORAGE_KEY'),
-            'container' => env('AZURE_STORAGE_CONTAINER'),
-            'url'       => env('AZURE_STORAGE_URL'),
-            'prefix'    => null,
-        ],
+        // azure-oss/storage-blob-laravel (replaces the abandoned matthewbdaly/laravel-azure-storage).
+        // Same AZURE_STORAGE_* variables; TenantContext still sets a per-tenant 'prefix'.
+        'azure' => array_filter([
+            'driver'            => 'azure-storage-blob',
+            'connection_string' => env('AZURE_STORAGE_CONNECTION_STRING'),
+            'credential'        => env('AZURE_STORAGE_CONNECTION_STRING') ? null : 'shared_key',
+            'account_name'      => env('AZURE_STORAGE_CONNECTION_STRING') ? null : env('AZURE_STORAGE_NAME'),
+            'account_key'       => env('AZURE_STORAGE_CONNECTION_STRING') ? null : env('AZURE_STORAGE_KEY'),
+            'endpoint'          => env('AZURE_STORAGE_ENDPOINT'),
+            'container'         => env('AZURE_STORAGE_CONTAINER'),
+            'url'               => env('AZURE_STORAGE_URL'),
+            'prefix'            => null,
+        ], fn ($value) => $value !== null),
 
     ],
 

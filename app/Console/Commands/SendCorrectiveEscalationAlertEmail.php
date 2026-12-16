@@ -95,9 +95,10 @@ class SendCorrectiveEscalationAlertEmail extends Command
             if (!$esc) continue;
             $targetDate = Carbon::parse($data->correction_target_date);
             if (now()->lte($targetDate)) continue;
-            $daysPassed = Carbon::parse($esc->last_escalation_sent_at)
+            // Carbon 3 returns a signed float; keep the Carbon 2 whole-day absolute value.
+            $daysPassed = (int) abs(Carbon::parse($esc->last_escalation_sent_at)
                         ->startOfDay()
-                        ->diffInDays(now()->startOfDay());
+                        ->diffInDays(now()->startOfDay()));
             // First escalation
             if (is_null($esc->first_escalation_sent_at)) {
                 if (now()->gt($targetDate)) {

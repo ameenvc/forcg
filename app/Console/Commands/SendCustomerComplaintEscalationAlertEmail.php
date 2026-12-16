@@ -95,7 +95,7 @@ class SendCustomerComplaintEscalationAlertEmail extends Command
                     'first_escalation_sent_at' => now(),
                     'last_escalation_sent_at' => now(),
                 ]);
-            } else if($complaintEscalation->last_escalation_sent_at && now()->addMinutes(30)->diffInDays($complaintEscalation->last_escalation_sent_at) >= $frequency) {
+            } else if($complaintEscalation->last_escalation_sent_at && (int) abs(now()->addMinutes(30)->diffInDays($complaintEscalation->last_escalation_sent_at)) >= $frequency) {
                 info('escalation email after frequency: '.$data->trackno);
                 $this->sendEscalationAlertEmail($escalation_email, $data, $complaint_reviewers, $escalationEmailNotificationUsersEmail, $appUrl);
                 $complaintEscalation->update([

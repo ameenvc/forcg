@@ -127,12 +127,15 @@ document.addEventListener('DOMContentLoaded', function () {
 // Deleting a tenant needs the exact slug typed first; the server checks it again.
 document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('form[data-delete-confirm]').forEach(function (form) {
-        var input = form.querySelector('input[name="confirm_slug"]');
+        var input = form.querySelector('input[name="' + (form.getAttribute('data-delete-field') || 'confirm_slug') + '"]');
         var button = form.querySelector('[data-delete-submit]');
         if (!input || !button) return;
-        function sync() { button.disabled = input.value !== form.getAttribute('data-delete-confirm'); }
+        // Email confirmations ignore upper/lower case, the same way the server checks them.
+        function normalize(value) { if (form.hasAttribute('data-delete-field')) value = value.trim(); return form.getAttribute('data-delete-ignore-case') === 'true' ? value.toLowerCase() : value; }
+        function matches() { return input.value !== '' && normalize(input.value) === normalize(form.getAttribute('data-delete-confirm') || '') && !(form.hasAttribute('data-delete-field') && form.getAttribute('data-delete-blocked') === 'true'); }
+        function sync() { button.disabled = !matches(); }
         input.addEventListener('input', sync);
-        form.addEventListener('submit', function (event) { if (input.value !== form.getAttribute('data-delete-confirm')) event.preventDefault(); });
+        form.addEventListener('submit', function (event) { if (!matches()) event.preventDefault(); });
         sync();
     });
 });

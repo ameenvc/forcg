@@ -13,6 +13,7 @@ Route::middleware('saas.auth')->group(function () {
     Route::get('/administrators', 'Saas\PlatformAdminController@index')->middleware('saas.permission:admins.manage')->name('saas.admins.index');
     Route::post('/administrators', 'Saas\PlatformAdminController@store')->middleware(['saas.permission:admins.manage', 'saas.stepup', 'throttle:5,1,saas-platformadmincontroller-store'])->name('saas.admins.store');
     Route::patch('/administrators/{id}', 'Saas\PlatformAdminController@update')->middleware(['saas.permission:admins.manage', 'saas.stepup', 'throttle:10,1,saas-platformadmincontroller-update'])->name('saas.admins.update');
+    Route::delete('/administrators/{id}', 'Saas\PlatformAdminController@destroy')->middleware(['saas.permission:admins.manage', 'saas.stepup', 'throttle:5,1,saas-platformadmincontroller-destroy'])->where('id', '[0-9]+')->name('saas.admins.destroy');
     Route::get('/security/events', 'Saas\PlatformAdminController@events')->middleware('saas.permission:admins.manage')->name('saas.security.events');
     Route::get('/settings/modules', 'Saas\PlanModuleController@index')->middleware('saas.permission:modules.defaults')->name('saas.modules.index');
     Route::post('/settings/modules', 'Saas\PlanModuleController@save')->middleware(['saas.permission:modules.defaults', 'saas.stepup', 'throttle:10,1,saas-modules-save'])->name('saas.modules.save');

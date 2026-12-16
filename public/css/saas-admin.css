@@ -1438,3 +1438,39 @@
 .saas-mfa-manual { margin:0 0 16px; }
 .saas-mfa-manual > summary { cursor:pointer; font-weight:500; color:#3b5bdb; }
 .saas-mfa-manual > summary:focus-visible { outline:2px solid #3b5bdb; outline-offset:2px; }
+
+/* Administrators page: spacious rows, access controls on one line, full content width. */
+.saas-administrators-page .saas-admin-table { width:100%; }
+.saas-administrators-page .saas-admin-table th:nth-child(1) { width:24%; }
+.saas-administrators-page .saas-admin-table th:nth-child(2) { width:12%; }
+.saas-administrators-page .saas-admin-table th.saas-admin-delete-col { width:140px; text-align:right; }
+.saas-administrators-page .saas-admin-table td { padding-top:22px; padding-bottom:22px; vertical-align:middle; }
+.saas-administrators-page .saas-admin-table td.saas-admin-delete-col { text-align:right; white-space:nowrap!important; }
+.saas-administrators-page .saas-admin-access { display:flex; flex-wrap:wrap; align-items:flex-end; gap:14px 18px; position:relative; min-width:0; }
+.saas-administrators-page .saas-admin-field { display:flex; flex-direction:column; gap:6px; min-width:0; }
+.saas-administrators-page .saas-admin-field .form-control { width:190px; max-width:100%; }
+.saas-administrators-page .saas-admin-field-label { font-size:var(--saas-text-xs); font-weight:600; color:var(--saas-muted); margin:0; line-height:1.2; }
+.saas-administrators-page .saas-admin-status { display:flex; flex-direction:column; gap:6px; margin:0; padding:0; border:0; min-width:0; }
+.saas-administrators-page .saas-admin-radios { display:flex; align-items:center; gap:4px 8px; min-height:38px; flex-wrap:nowrap; flex-shrink:0; }
+.saas-administrators-page .saas-admin-radios .custom-control { display:inline-flex; width:auto; }
+.saas-administrators-page .saas-admin-radios .custom-control-inline { margin-right:12px; }
+.saas-administrators-page .saas-admin-radios .custom-control-label { color:inherit; }
+.saas-administrators-page .saas-admin-radios .custom-control-label { cursor:pointer; padding-top:1px; }
+.saas-administrators-page .saas-admin-save { white-space:nowrap; }
+.saas-administrators-page .block-content:empty { display:none; }
+/* The shared table rule breaks words anywhere; keep control labels whole on this page. */
+.saas-administrators-page .saas-admin-table td, .saas-administrators-page .saas-admin-table th { overflow-wrap:normal; word-break:normal; }
+.saas-administrators-page .saas-admin-radios .custom-control-label { white-space:nowrap; }
+.saas-administrators-page .saas-admin-field, .saas-administrators-page .saas-admin-status, .saas-administrators-page .saas-admin-save { flex-shrink:0; }
+.saas-administrators-page .saas-admin-table td:first-child, .saas-administrators-page .saas-admin-table td:first-child small { overflow-wrap:anywhere; }
+@media (min-width:1200px) {
+    .saas-administrators-page .saas-admin-field .form-control { width:160px; }
+}
+@media (max-width:1199px) {
+    .saas-administrators-page .saas-responsive-table td[data-label="Delete"] { grid-column:1/-1; }
+    .saas-administrators-page .saas-admin-table td.saas-admin-delete-col { text-align:left; }
+}
+@media (max-width:575px) {
+    .saas-administrators-page .saas-admin-field, .saas-administrators-page .saas-admin-field .form-control { width:100%; }
+    .saas-administrators-page .saas-admin-save { width:100%; }
+}

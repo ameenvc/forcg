@@ -107,3 +107,30 @@ Code changes:
 
 Results: Tenancy 197 tests, 196 passed, 1 skipped (no PHPUnit deprecations left). Full suite 343 tests, the same 3 pre-existing failures, 1 skipped. Smoke script all OK (output same as Laravel 10 except the version and the known chart-script markup). Class-load check, `view:cache`, Azurite tenant-prefix test clean. Fresh migrate + seed: same schema and data as Laravel 10 (only the DBAL json comment).
 **Composer audit: no security advisories. The temporary ignore list is now empty and removed from composer.json**; Composer's default advisory blocking is back on. The only audit note left is laravelcollective/html marked abandoned (kept as a reviewed local copy; see step 4).
+
+## Step 6: Laravel 12.77.0 -> 13.48.0 (PHP 8.3, also checked on 8.4)
+
+Packages: laravel/framework ^13.38 (13.48.0), laravel/tinker 3.2, eloquent-json-relations 1.15. Everything else resolves unchanged: consoletvs/charts 6.11.0, maatwebsite/excel 3.1.70, spatie/laravel-ignition 2.12.1 and PHPUnit 11.5 all support Laravel 13 on PHP 8.3, so no Excel 4 or charts 8 move was needed and Excel/chart behaviour stays as it is. Carbon 3 was already handled in step 4.
+
+Checked from the Laravel 13 upgrade guide (no code change needed):
+- Cache prefix and session cookie name: both are set in config/cache.php and config/session.php, so the new hyphenated framework defaults don't apply. Existing cache keys and session cookies stay valid.
+- Cache `serializable_classes`: the app caches only booleans and URL strings, no PHP objects.
+- Session serialization: no `serialization` key is set, so it stays `php`; existing sessions survive the deploy.
+- CSRF: `App\Http\Middleware\VerifyCsrfToken` extends the framework class, which is now a deprecated alias of `PreventRequestForgery`. Tokens are still checked; in addition, browser requests marked `Sec-Fetch-Site: same-origin` are accepted without a token (Laravel's new default). Cross-site requests still need a valid token.
+- Domain route precedence: the SaaS admin domain routes are already registered first.
+- No upsert, joined delete with ORDER BY/LIMIT, Js::from or bootstrap-3 pagination view references.
+
+Results (PHP 8.3): Tenancy 197 tests, 196 passed, 1 skipped. Full suite 343 tests, the same 3 pre-existing failures, 1 skipped. Smoke script identical to step 5 apart from the version. Class-load check, `view:cache`, Azurite tenant-prefix test clean. Fresh migrate + seed: same schema and data as Laravel 10 (only the DBAL json comment). Chart script output same as step 4.
+Results (PHP 8.4.28, box only): `composer check-platform-reqs` passes; Tenancy and full suite give the same results; smoke and class-load identical (XLSX one byte smaller from zip compression).
+Composer audit: no security advisories, no ignore list. Abandoned: laravelcollective/html (local copy, see step 4).
+
+## Before go-live (manual checks)
+
+Nothing in this branch has been pushed or deployed. The live server still runs f98b8a7 on PHP 7.4.33.
+- Server runtime: a new PHP 8.3 or 8.4 image/containers with the same extensions (bcmath, gd, intl, mbstring, pdo_mysql, zip, xml, curl), built and tested away from the live containers first.
+- Database: take backups, then run `php artisan migrate --pretend` for each tenant. There are no new migrations, so this should show nothing to run. Then provision one throwaway tenant on MySQL 8.0 and compare its schema with an existing tenant.
+- In a browser: chart pages (Chart.js 2, same options; loader script changed), Form-heavy pages, sweet-alert messages, PDF exports (dompdf 3 / mPDF) for layout, Excel import/export, elFinder file manager, MFA (Google2FA) login, password reset mail.
+- Mail: Symfony Mailer needs MAIL_FROM_ADDRESS set; send a real SMTP test.
+- Azure: if Azure storage is turned on later, test uploads with real credentials (set either the connection string or name/key, not both). Azure isn't configured on the server today.
+- Sessions: users stay signed in (session serialization stays php; cookie name unchanged), but clear compiled caches on deploy (`optimize:clear`, `view:cache`).
+- The 3 pre-existing RiskAi test failures (401 vs 302, MFA redirect) exist on Laravel 7 too and are unrelated to the upgrade.

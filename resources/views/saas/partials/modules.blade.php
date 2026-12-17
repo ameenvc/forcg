@@ -9,10 +9,11 @@
     <p class="text-muted mt-2">Choose the features available to this organization. Disabling a module preserves its data.</p>
     <input type="hidden" name="modules_mode" value="{{ $moduleEditing ? old('modules_mode', $moduleMode) : $moduleMode }}">
     <div class="d-flex flex-wrap mb-3" style="gap:8px"><button type="button" class="btn btn-light" data-modules-action="all">Enable all</button><button type="button" class="btn btn-light" data-modules-action="none">Disable all</button><button type="button" class="btn btn-alt-primary" data-modules-action="plan">Use plan defaults</button></div>
-    <div class="saas-module-grid">
-    @foreach(\App\Tenancy\TenantModules::catalog() as $moduleKey => $module)
-        <label class="saas-module-option" for="module-{{ $moduleId }}-{{ $moduleKey }}"><input class="form-check-input" type="checkbox" id="module-{{ $moduleId }}-{{ $moduleKey }}" name="modules[]" value="{{ $moduleKey }}" data-requires="{{ implode(',', $module['requires'] ?? []) }}" {{ in_array($moduleKey, $moduleSelection, true) ? 'checked' : '' }}><span>{{ $module['label'] }}</span></label>
+    <div class="saas-module-columns"><div class="saas-module-grid">
+    @php($moduleCatalog = \App\Tenancy\TenantModules::catalogAlphabetical())
+    @foreach($moduleCatalog as $moduleKey => $module)
+        <label class="saas-module-option" for="module-{{ $moduleId }}-{{ $moduleKey }}" style="{{ \App\Tenancy\TenantModules::columnPlacement($loop->index, count($moduleCatalog)) }}"><input class="form-check-input" type="checkbox" id="module-{{ $moduleId }}-{{ $moduleKey }}" name="modules[]" value="{{ $moduleKey }}" data-requires="{{ implode(',', $module['requires'] ?? []) }}" {{ in_array($moduleKey, $moduleSelection, true) ? 'checked' : '' }}><span>{{ $module['label'] }}</span></label>
     @endforeach
-    </div>
+    </div></div>
     <small class="d-block text-muted mt-3">Plan defaults apply only when selected. Changing a plan alone preserves the existing module selection.</small>
 </details>

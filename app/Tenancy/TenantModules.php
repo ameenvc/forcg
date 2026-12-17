@@ -12,6 +12,35 @@ class TenantModules
         return config('tenant_modules.catalog');
     }
 
+    /** Catalog sorted A-Z by displayed label, for super-admin display only. Keys and saved order are unchanged. */
+    public static function catalogAlphabetical()
+    {
+        $catalog = self::catalog();
+        uasort($catalog, function ($a, $b) { return strnatcasecmp($a['label'], $b['label']); });
+        return $catalog;
+    }
+
+    /** Inline CSS variables placing item $index (0-based) of $count so an A-Z list reads down each column with evenly filled columns, for 1-6 columns. */
+    public static function columnPlacement($index, $count)
+    {
+        $style = [];
+        for ($columns = 1; $columns <= 6; $columns++) {
+            // Spread items evenly: the first columns take one extra item when the count does not divide evenly.
+            $base = intdiv($count, $columns);
+            $extra = $count % $columns;
+            $column = 0;
+            $start = 0;
+            for ($c = 0; $c < $columns; $c++) {
+                $length = $base + ($c < $extra ? 1 : 0);
+                if ($index < $start + $length) { $column = $c; break; }
+                $start += $length;
+            }
+            $style[] = '--sa-c' . $columns . ':' . ($column + 1);
+            $style[] = '--sa-r' . $columns . ':' . ($index - $start + 1);
+        }
+        return implode(';', $style);
+    }
+
     public static function keys()
     {
         return array_keys(self::catalog());

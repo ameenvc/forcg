@@ -32,7 +32,7 @@
         <button class="btn btn-primary mb-4" type="submit">Save workspace changes</button>
     </form>
     @endif
-    <details class="mb-4"><summary class="fw-semibold">Current module selection</summary><ul class="saas-detail-modules mt-3">@foreach(\App\Tenancy\TenantModules::catalog() as $key => $module)<li><span class="{{ in_array($key, $selectedModules, true) ? 'text-success' : 'text-muted' }}">{{ in_array($key, $selectedModules, true) ? ($tenant->enabled_modules === null ? 'Local setting applies' : 'Enabled') : 'Disabled' }}</span><strong>{{ $module['label'] }}</strong></li>@endforeach</ul></details>
+    <details class="mb-4"><summary class="fw-semibold">Current module selection</summary><div class="saas-module-columns mt-3"><ul class="saas-detail-modules">@php($moduleCatalog = \App\Tenancy\TenantModules::catalogAlphabetical())@foreach($moduleCatalog as $key => $module)<li style="{{ \App\Tenancy\TenantModules::columnPlacement($loop->index, count($moduleCatalog)) }}" class="{{ in_array($key, $selectedModules, true) ? '' : 'saas-module-disabled' }}"><span class="{{ in_array($key, $selectedModules, true) ? 'text-success' : 'text-danger' }}">{{ in_array($key, $selectedModules, true) ? ($tenant->enabled_modules === null ? 'Local setting applies' : 'Enabled') : 'Disabled' }}</span><strong>{{ $module['label'] }}</strong></li>@endforeach</ul></div></details>
 </div></section>
 @include('saas.partials.tenant-usage')
 <section id="hosting" class="block block-rounded saas-section"><div class="block-header block-header-default"><h2 class="block-title">Hosting & DNS</h2></div><div class="block-content">

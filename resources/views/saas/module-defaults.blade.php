@@ -3,7 +3,7 @@
 @section('content')
 @php
     $plans = config('tenancy.plans');
-    $catalog = \App\Tenancy\TenantModules::catalog();
+    $catalog = \App\Tenancy\TenantModules::catalogAlphabetical();
     $planSelections = [];
     foreach ($plans as $plan) {
         $selection = old('plan') === $plan ? old('modules', []) : \App\Tenancy\TenantModules::defaults($plan);

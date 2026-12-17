@@ -181,9 +181,10 @@ class TenantModulesTest extends TestCase
             $boxes = $xpath->query('//input[@type="checkbox"][@name="modules[]"][@form="plan-defaults-' . $plan . '"]');
             $this->assertSame(count(\App\Tenancy\TenantModules::keys()), $boxes->length);
         }
-        $this->assertSame(['objectives', 'compliance'], $this->checkedModules($xpath, 'starter'));
+        // The matrix lists modules A-Z by name, so checked boxes come back in display order.
+        $this->assertSame(['compliance', 'objectives'], $this->checkedModules($xpath, 'starter'));
         $this->assertSame(['riskmanagement'], $this->checkedModules($xpath, 'professional'));
-        $this->assertSame(['objectives', 'compliance', 'riskmanagement'], $this->checkedModules($xpath, 'enterprise'));
+        $this->assertSame(['compliance', 'objectives', 'riskmanagement'], $this->checkedModules($xpath, 'enterprise'));
 
         // Saving one plan leaves the other plans' defaults unchanged.
         $this->post($url, ['plan' => 'professional', 'modules' => ['objectives', 'compliance']])->assertSessionHasNoErrors();
@@ -194,9 +195,9 @@ class TenantModulesTest extends TestCase
         $this->from($url)->post($url, ['plan' => 'enterprise', 'modules' => ['auditschedulelogs', 'objectives']])
             ->assertRedirect($url)->assertSessionHasErrors('modules');
         $xpath = $this->xpathFor($this->get($url)->assertOk()->assertSee('Audit schedule logs requires Audit management.')->getContent());
-        $this->assertSame(['objectives', 'auditschedulelogs'], $this->checkedModules($xpath, 'enterprise'));
-        $this->assertSame(['objectives', 'compliance'], $this->checkedModules($xpath, 'starter'));
-        $this->assertSame(['objectives', 'compliance'], $this->checkedModules($xpath, 'professional'));
+        $this->assertSame(['auditschedulelogs', 'objectives'], $this->checkedModules($xpath, 'enterprise'));
+        $this->assertSame(['compliance', 'objectives'], $this->checkedModules($xpath, 'starter'));
+        $this->assertSame(['compliance', 'objectives'], $this->checkedModules($xpath, 'professional'));
     }
 
     private function xpathFor($html)

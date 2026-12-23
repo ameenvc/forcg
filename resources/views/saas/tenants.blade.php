@@ -41,7 +41,7 @@
     <h2 class="saas-subhead">Recent activity</h2>
     <ul class="saas-activity-list">
     @forelse($events as $event)
-        <li><span class="saas-dot saas-dot-{{ $event->event === 'registered' ? 'blue' : ($event->event === 'provisioning_failed' ? 'red' : 'green') }}" aria-hidden="true"></span><span class="saas-activity-text"><strong>{{ $event->slug }}</strong> {{ str_replace('_', ' ', $event->event) }}</span><time datetime="{{ \Carbon\Carbon::parse($event->created_at)->toIso8601String() }}">{{ \Carbon\Carbon::parse($event->created_at)->format('M j, H:i') }}</time></li>
+        <li><span class="saas-dot saas-dot-{{ $event->event === 'registered' ? 'blue' : ($event->event === 'provisioning_failed' ? 'red' : 'green') }}" aria-hidden="true"></span><span class="saas-activity-text"><strong>{{ $event->slug }}</strong> {{ str_replace('_', ' ', $event->event) }} <span class="saas-activity-actor">· {{ $event->actor_label }}</span></span><time datetime="{{ \Carbon\Carbon::parse($event->created_at)->toIso8601String() }}">{{ \Carbon\Carbon::parse($event->created_at)->format('M j, H:i') }}</time></li>
     @empty
         <li class="saas-activity-empty">No recent activity. Tenant registrations and updates will appear here.</li>
     @endforelse

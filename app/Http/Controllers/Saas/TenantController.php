@@ -23,7 +23,10 @@ class TenantController extends Controller
             'suspended' => Tenant::where('status', 'suspended')->count()];
         $events = \Illuminate\Support\Facades\DB::connection(config('tenancy.central_connection'))
             ->table('saas_events')->join('saas_tenants', 'saas_tenants.id', '=', 'saas_events.tenant_id')
-            ->select('saas_events.*', 'saas_tenants.slug')->orderByDesc('saas_events.id')->limit(10)->get();
+            ->leftJoin('super_admins', 'super_admins.id', '=', 'saas_events.actor_id')
+            ->select('saas_events.*', 'saas_tenants.slug', 'super_admins.name as actor_name', 'super_admins.email as actor_email')
+            ->orderByDesc('saas_events.id')->limit(10)->get();
+        self::labelActors($events);
         $latestOperations = \Illuminate\Support\Facades\DB::connection(config('tenancy.central_connection'))
             ->table('saas_operations')->selectRaw('MAX(id)')->whereIn('tenant_id', $tenants->pluck('id'))->groupBy('tenant_id');
         $operations = \Illuminate\Support\Facades\DB::connection(config('tenancy.central_connection'))
@@ -66,8 +69,12 @@ class TenantController extends Controller
         $operations = $central->table('saas_operations')->where('tenant_id', $tenant->id)
             ->select('id', 'type', 'status', 'step', 'heartbeat_at', 'hosting_node', 'created_at', 'started_at', 'finished_at')
             ->orderByDesc('id')->paginate(10, ['*'], 'operations_page');
-        $events = $central->table('saas_events')->where('tenant_id', $tenant->id)
-            ->select('id', 'event', 'actor_id', 'created_at')->orderByDesc('id')->paginate(15, ['*'], 'activity_page');
+        $events = $central->table('saas_events')->where('saas_events.tenant_id', $tenant->id)
+            ->leftJoin('super_admins', 'super_admins.id', '=', 'saas_events.actor_id')
+            ->select('saas_events.id', 'saas_events.event', 'saas_events.actor_id', 'saas_events.created_at',
+                'super_admins.name as actor_name', 'super_admins.email as actor_email')
+            ->orderByDesc('saas_events.id')->paginate(15, ['*'], 'activity_page');
+        self::labelActors($events);
         $dnsRecord = $central->table('saas_dns_records')->where('tenant_id', $tenant->id)
             ->select('status', 'hostname', 'type', 'content', 'proxied', 'message', 'checked_at')->first();
         $busy = $central->table('saas_operations')->where('tenant_id', $tenant->id)->whereIn('status', ['queued', 'running'])->exists();
@@ -170,5 +177,25 @@ class TenantController extends Controller
             . ($result['dns']['status'] === 'removed' ? ' Its Cloudflare DNS record was removed.' : '');
         if ($result['warnings']) { $message .= ' Warning: ' . implode(' ', $result['warnings']); }
         return redirect()->route('saas.tenants.index')->with('status', $message);
+    }
+
+    /**
+     * Attach a display label for who triggered each saas_events row.
+     * Background events without an actor are labelled "System"; an actor whose
+     * super-admin account no longer exists is labelled "Deleted admin".
+     */
+    private static function labelActors($events)
+    {
+        foreach ($events as $event) {
+            if ($event->actor_id === null) {
+                $event->actor_label = 'System';
+            } elseif (trim((string) $event->actor_name) !== '') {
+                $event->actor_label = trim((string) $event->actor_name);
+            } elseif (trim((string) $event->actor_email) !== '') {
+                $event->actor_label = trim((string) $event->actor_email);
+            } else {
+                $event->actor_label = 'Deleted admin';
+            }
+        }
     }
 }

@@ -138,7 +138,7 @@
 
                                                         <div class="form-group row">
                                                             <div class="col-sm-12">
-                                                                <select class="form-control" id="owner_id" name="owner_id" style="font-size:13px" required>
+                                                                <select data-people-select class="form-control" id="owner_id" name="owner_id" style="font-size:13px" required>
                                                                     <option value="0">Please select division owner</option>` +
                                                                       users_text
                                                                 + `</select>
@@ -174,7 +174,7 @@
 
                                                         <div class="form-group row">
                                                             <div class="col-sm-12">
-                                                                <select class="form-control" id="owner_id" name="owner_id" style="font-size:13px" required>
+                                                                <select data-people-select class="form-control" id="owner_id" name="owner_id" style="font-size:13px" required>
                                                                     <option value="0">Please select division owner</option>` +
                                                                       users_area_text
                                                                 + `</select>

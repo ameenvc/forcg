@@ -1,23 +1,23 @@
 @extends('pages.datatables')
 @section('exportadd')
 <div class="input-group input-group-sm">
-    <a href="" class="btn btn-sm btn-dual" style="margin-left:0px;" onclick="return fnCovertTable('print')">
+    <a href="" class="btn btn-outline-primary risk-header-button" onclick="return fnCovertTable('print')">
 
-        <i class="fa fa-print  fa-1x" style="color:grey"></i>
+        <i class="fa fa-print" aria-hidden="true"></i> Print
 
     </a>
 </div>
 <div class="input-group input-group-sm">
-    <button type="button" class=" btn-sm btn-dual btn btn-default dropdown-toggle mr-0 mb-0" style="margin-left:8px; " data-toggle="dropdown">
-        <i class="fa fa-file-export fa-1x" style="color:grey;"></i>
+    <button type="button" class="btn btn-outline-primary risk-header-button dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+        <i class="fa fa-download" aria-hidden="true"></i> Export
     </button>
-    <ul class="dropdown-menu" role="menu" style="min-width:10px;text-align:center;">
+    <ul class="dropdown-menu dropdown-menu-right" role="menu">
         <li>
             <!--change route as below-->
             <form method="post" action="{{url('/user/convert/file/'.'tvalue1')}}" style="margin-bottom: 0px">
                 @csrf
 
-                <button title="Pdf" onclick="return fnCovertTable('pdf')" style="width:50px;font-size:10px;border:none;background-color:white;">Pdf</button>
+                <button title="Pdf" onclick="return fnCovertTable('pdf')" class="dropdown-item">Pdf</button>
                 <!--change hidden input type id as below-->
                 <input type="hidden" id="tvalue1" name="tvalue1" />
                 <input type="hidden" name="paper" id="paper" value="{{ count($table_columns_active) > 13 ? 'a2' : (count($table_columns_active) > 10 ? 'a3': 'a4') }}">
@@ -25,17 +25,20 @@
                 <input type="hidden" name="" id="current_user_name" value="{{ Auth::user()->name }}">
             </form>
         </li>
-        <li><button title="Excel" onclick="fnCovertTable('excel')" style="width:50px;font-size:10px;border:none;background-color:white;">Excel</button></li>
-        <li><button title="Word" onclick="fnCovertTable('word')" style="width:50px;font-size:10px;border:none;background-color:white;">Word</button></li>
+        <li><button title="Excel" onclick="fnCovertTable('excel')" class="dropdown-item">Excel</button></li>
+        <li><button title="Word" onclick="fnCovertTable('word')" class="dropdown-item">Word</button></li>
     </ul>
 </div>
 
 <div class="input-group input-group-sm">
-    <a type="button" href="{{url('/user/corrective/addcorrective')}}" class="btn btn-sm btn-dual" style="margin-left:8px;" style="">
-        <i class="fa fa-1x fa-plus" style="color:grey;"></i>
+    <a type="button" href="{{url('/user/corrective/addcorrective')}}" class="btn btn-primary risk-header-button">
+        <i class="fa fa-plus" aria-hidden="true"></i> Add corrective action
     </a>
 </div>
 @endsection
+@section('record-workflow-register', 'true')
+@section('record-workflow-module', 'corrective')
+@section('record-workflow-title', 'Open corrective actions')
 @section('content')
 <!doctype html>
 <html lang="en">
@@ -422,13 +425,11 @@
                         <td align="right">                       
                             <a href="#" class="btn btn-sm btn-alt-secondary btn-configure-table" data-toggle="dropdown" 
                                 data-placement="top">
-                                <span data-toggle="tooltip" title="Click here to configure column">
-                                <!-- <i class="fa fa-plus mr-1"></i></span>  -->
-                                    <i class="fa fa-sliders-h text-center" style="font-size:17px;cursor:pointer"></i></span>
+                                Columns <i class="fa fa-chevron-down ml-1" aria-hidden="true"></i>
                             </a>
                             <div class="dropdown-menu font-size-sm scrollable2"  aria-labelledby="dropdown-dropleft-outline-dark" id="dropdownMenu">
                                 @foreach($table_columns_non_active as $value)
-                                  <a href="{{ route('corrective.register.table.column.activation',['id'=>$value->id]) }}" class="dropdown-item text-dark" style="font-size:14px;" 
+                                  <a data-column-activate href="{{ route('corrective.register.table.column.activation',['id'=>$value->id]) }}" class="dropdown-item text-dark" style="font-size:14px;"
                                       id="table_column_value"><i class="si si-plus" style="font-size:12px;"></i>&nbsp;{{ucfirst($value->column_name)}}</a>
                                 @endforeach
                                 @if($table_columns_names_enabled_by_user>0)
@@ -452,11 +453,11 @@
                     <!--end of shift header to white background-->
                     {{-- <div style="overflow-y:auto;overflow-x:auto;"> --}}
                         <!-- DataTables init on table by adding .js-dataTable-full class, functionality is initialized in js/pages/be_tables_datatables.min.js which was auto compiled from _es6/pages/be_tables_datatables.js -->
-                        <table class="table table-bordered table-striped table-vcenter js-dataTable-full" id="tabledata">
+                        <table class="table table-bordered table-striped table-vcenter js-dataTable-full record-register-table" id="tabledata">
                             <thead>
                                 <tr style="position: sticky; top: -5px;z-index:100;">
                                    <td class="text-center titleheading sorting_disabled" style="background-color:#fff;"></td>
-                                   <td class="text-center titleheading" draggable="false" data-orderable="false" style="cursor:pointer;background-color:#fff;">Slno</td>
+                                   <td class="text-center titleheading" draggable="false" data-orderable="false" style="cursor:pointer;background-color:#fff;" data-record-serial data-searchable="false">S.No</td>
                                     <td class="text-center px-1 titleheading titleheading2" draggable="false" data-orderable="false" style="background-color:#fff;cursor:pointer;">Id</td>
                                     <td class="text-center px-1 titleheading titleheading2" draggable="false" data-orderable="false" style="background-color:#fff;cursor:pointer;">Title</td>
                                     @foreach($table_columns_active as $value)
@@ -490,7 +491,7 @@
                             <tbody>
                                 @php
                                     $no = 0;
-                                    $isCorrectiveResponsibilityChangeAuthor = Gate::allows('corrective-responsibility-change');
+
                                     $isEditOrEditAllAuthor = Gate::allows('edit-corrective') || Gate::allows('edit-all');
                                 @endphp
                                 @foreach($issues as $issue)
@@ -516,16 +517,12 @@
                                 <tr>
                                     <td><input class="checkbox" type="checkbox" id="{{ $issue->id}}" name="id[]"></td>                                
                                     <td class="text-center " style="font-size:10px;">{{ $no=$no+1}}</td>
-                                    <td class="d-none d-sm-table-cell" style="font-size:12px;">
+                                    <td data-search="{{ $issue->issueid }} {{ $issue->legacy_reference ?? '' }}" class="d-none d-sm-table-cell" style="font-size:12px;">
                                         @php
                                             $target_date = $issue->correction_target_date ? $issue->correction_target_date : $today ;
 
                                         @endphp
-                                        @if(($issue->status == 'open' || $issue->status == 'NULL')&& $today > $target_date)
-                                        <span class="status status-red" data-toggle="popover" data-placement="right" data-content="Due">{{$issue->issueid}}</span>
-                                        @else
-                                        <span class="status status-success">{{$issue->issueid}}</span>
-                                        @endif
+                                        @include('shared.record-reference', ['reference' => $issue->issueid, 'legacyReference' => $issue->legacy_reference ?? null, 'referenceUrl' => route('corrective.detail', $issue->id)])
                                     </td>
                                     @php
                                     $cat = $issue->cat ? $issue->cat->categoryname : '';
@@ -563,7 +560,7 @@
                                                     @if($issue->type=='' || $issue->type=='-')
                                                     <span class="status status-blue">-</span>
                                                     @elseif($issue->typ)
-                                                    <span style="font-size:10px;background-color:{{ $issue->typ->background_color }};color:{{ $issue->typ->text_color}}" class="badge-class">{{$issue->typ ? $issue->typ->name : ''}}</span>
+                                                    @include('user.corrective._type-chip', ['correctiveType' => $issue->typ])
                                                     @else
                                                     <span class="status status-blue"></span>
                                                     @endif
@@ -652,7 +649,7 @@
                                                 @if(in_array('correction target date',$table_columns_names_active))
                                                 <td class="text-center" style="font-size:10px;">
                                                 @if($issue->correction_target_date!=null)                                                                                    
-                                                    {{ $issue->correction_target_date ? date('d-m-Y',strtotime($issue->correction_target_date)) :'--' }}                                                                                       
+                                                    @include('user.corrective._correction-date', ['record' => $issue])
                                                 @else
                                                 --
                                                 @endif
@@ -705,75 +702,34 @@
                                             @break
                                         @endswitch
                                     @endforeach
-                                    <td class="d-sm-table-cell text-center" style="font-size:13px;">
-                                                @if($issue->processstage=='Awaiting actions')
-                                                <span class="status status-gray">Awaiting actions</span>
-                                                <div class="d-none">{{ $issue->processstage ? 'e_'. $issue->processstage . '_f' : '-' }}</div>
-                                                @elseif($issue->processstage == 'Correction Proposed- RC Awaiting' || $issue->processstage == 'Actions Proposed- Review Awaiting' || $issue->processstage == 'RC Updated- Correction Awaiting')
-                                                <span class="status status-blue">{{$issue->processstage}}</span>
-                                                <div class="d-none">{{ $issue->processstage ? 'e_'. $issue->processstage . '_f' : '-' }}</div>
-                                                @elseif($issue->processstage=='Action Reviewed, OK')
-                                                <span class="status status-success">Action Approved</span>
-                                                <div class="d-none">{{ 'e_'. 'Action Approved'.'_f'  }}</div>
-                                                @elseif($issue->processstage=='Action Reviewed, Not OK' /*|| $issue->processstage=='rejected'*/)
-                                                <span class="status status-red">Action Rejected</span>
-                                                <div class="d-none">{{ 'e_'. 'Action Rejected'.'_f'  }}</div>
-                                                @elseif($issue->processstage=='rejected')
-                                                <span class="status status-red">Entry Rejected</span>
-                                                <div class="d-none">{{ 'e_'. 'Entry Rejected'.'_f'  }}</div>
-                                                @elseif($issue->processstage=='Need More Action' || $issue->processstage=='Entry Under Review')
-                                                <span class="status status-warning">{{$issue->processstage}}</span>
-                                                <div class="d-none">{{ $issue->processstage ? 'e_'. $issue->processstage . '_f' : '-' }}</div>
-                                                @elseif($issue->processstage=='Actions Completed')
-                                                <span class="status status-blue">{{$issue->processstage}}</span>
-                                                <div class="d-none">{{ $issue->processstage ? 'e_'. $issue->processstage . '_f' : '-' }}</div>
-                                                {{-- @elseif($issue->processstage=='Approved')
-                                                    <span class="status status-success">{{$issue->processstage}}</span> --}}
-                                                @endif
-                                                
+                                    <td class="d-sm-table-cell corrective-stage-cell">
+                                                @include('user.corrective._detail-stage', ['corrective' => $issue])
+                                                <div class="d-none">{{ $issue->processstage ? 'e_' . \App\Helpers\CorrectiveStageLabel::registerFilter($issue->processstage) . '_f' : '-' }}</div>
                                     </td>
                                     <td class="d-sm-table-cell " style="font-size:10px;">
                                         {{-- @if($issue->processstage=="Awaiting actions") --}}
-                                        <div class="progress mb-1" style="height: 5px;">
-                                            <div class="progress-bar bg-success" role="progressbar" style="width: {{ $issue->average_percent }}%;" aria-valuenow="{{ $issue->average_percent }}" aria-valuemin="0" aria-valuemax="100"></div>
-                                        </div>
-                                        <p class="fs-xs fw-semibold mb-0">{{ $issue->average_percent }}%</p>
+                                        @include('shared.module-progress', ['percent' => $issue->average_percent ?? 0, 'label' => 'Action progress'])
 
                                         {{-- @endif
                                             @if($issue->impl_status=="Progress-25%" || $issue->processstage=="Action Reviewed, OK" && $issue->impl_status!="Partially Completed-50%" )
-                                            <div class="progress mb-1" style="height: 5px;">
-                                                <div class="progress-bar bg-success" role="progressbar" style="width: 25%;" aria-valuenow="25" aria-valuemin="0" aria-valuemax="100"></div>
-                                            </div>
-                                            <p class="fs-xs fw-semibold mb-0">25%</p>
+                                            @include('shared.module-progress', ['percent' => 25, 'label' => 'Action progress'])
                                             @endif
                                             @if($issue->impl_status=="Partially Completed-50%")
-                                            <div class="progress mb-1" style="height: 5px;">
-                                                <div class="progress-bar bg-success" role="progressbar" style="width: 50%;" aria-valuenow="50" aria-valuemin="0" aria-valuemax="100"></div>
-                                            </div>
-                                            <p class="fs-xs fw-semibold mb-0">50%</p>
+                                            @include('shared.module-progress', ['percent' => 50, 'label' => 'Action progress'])
                                             @endif
                                             @if($issue->impl_status=="Completed-100%")
-                                            <div class="progress mb-1" style="height: 5px;">
-                                                <div class="progress-bar bg-success" role="progressbar" style="width: 100%;" aria-valuenow="100" aria-valuemin="0" aria-valuemax="100"></div>
-                                            </div>
-                                            <p class="fs-xs fw-semibold mb-0">100%</p>
+                                            @include('shared.module-progress', ['percent' => 100, 'label' => 'Action progress'])
                                             @endif
                                             @if($issue->processstage=="Action Reviewed, Not OK" || $issue->processstage=="rejected" )
-                                            <div class="progress mb-1" style="height: 5px;">
-                                                <div class="progress-bar bg-success" role="progressbar" style="width: 10%;" aria-valuenow="10" aria-valuemin="0" aria-valuemax="100"></div>
-                                            </div>
-                                            <p class="fs-xs fw-semibold mb-0">10%</p>
+                                            @include('shared.module-progress', ['percent' => 10, 'label' => 'Action progress'])
                                             @endif
                                             @if($issue->processstage=="Actions Proposed" && $issue->impl_status=="Not Started-0%")
-                                            <div class="progress mb-1" style="height: 5px;">
-                                                <div class="progress-bar bg-success" role="progressbar" style="width: 0%;" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
-                                            </div>
-                                            <p class="fs-xs fw-semibold mb-0">0%</p>
+                                            @include('shared.module-progress', ['percent' => 0, 'label' => 'Action progress'])
                                             @endif --}}
                                     </td>
                                     <td class="font-w600 font-size-sm">
                                         <div class="btn-group m-auto d-flex justify-content-center">
-                                            <a href="#" class="btn btn-sm btn-alt-primary" data-toggle="dropdown" data-placement="top" title="Actions" id="drop{{$issue->id}}">
+                                            <a href="#" class="btn btn-sm btn-alt-primary register-action-menu" data-toggle="dropdown" data-display="static" data-placement="top" title="Actions" aria-label="Actions" id="drop{{$issue->id}}">
                                                 <i class="fa fa-fw fa-ellipsis-v" style="font-size:10px;cursor:pointer"></i>
                                             </a>
                                             @php
@@ -784,53 +740,15 @@
                                                 ]
                                             @endphp
                                             <div class="dropdown-menu font-size-sm" aria-labelledby="dropdown-dropleft-outline-dark" id="dropdownMenu{{ $issue->id }}">
+                                                @include('user.record-workflow.action-links', [
+                                                    'workflowActions' => app(\App\Services\CorrectiveWorkQueue::class)->workflowActions(
+                                                        $issue, Auth::user(), in_array(Auth::user()->email, $issuereviewers, true)
+                                                    ),
+                                                    'workflowActionClass' => 'dropdown-item small'
+                                                ])
+                                                @include('user.corrective._management-actions')
                                                 @foreach($issuereviewers as $rep)
                                                     @if(Auth::user()->email==$rep)
-                                                        @if($issue->processstage != 'Entry Under Review')
-                                                            <!--// Add attachment //-->
-                                                            <a href="#" class="dropdown-item {{ in_array($issue->processstage, $disableLinkAttr['add_attachment']) ? 'disabled-link' : ''}}"
-                                                               style="font-size:10px;" onclick="theAlert({{ $issue->id }})">
-                                                                <i class="si si-paper-clip" style="font-size:10px;"></i> Add attachment
-                                                            </a>
-                                                            <!--// Change investigation team //-->
-                                                            @if($issue->is_req_rc_analysis_management_review=="yes")
-                                                            <button class="js-change-investigation-team dropdown-item {{ in_array($issue->processstage, $disableLinkAttr['change_investigation_team']) ? 'disabled-link' : ''}}"
-                                                                    data-url="{{ route('corrective.change.investigation.team', $issue->id) }}"
-                                                                    style="font-size:10px;"
-                                                                    {{ $issue->processstage == 'Actions Completed' ? 'disabled' : ''}}>
-                                                                <i class="fa fa-users" style="font-size:10px;"></i> Change investigation team
-                                                            </button>
-                                                            @endif
-                                                        @endif
-                                                        <!--// Responsibility change //-->
-                                                        @if($isCorrectiveResponsibilityChangeAuthor && $issue->processstage != 'Entry Under Review')
-                                                            <button class="dropdown-item {{ in_array($issue->processstage, $disableLinkAttr['responsible_change']) ? 'disabled-link' : ''}}"
-                                                                    style="font-size:10px;"
-                                                                    onclick="respChange('{{ $rr}}')"
-                                                                    {{ $issue->processstage == 'Actions Completed' ? 'disabled' : ''}}>
-                                                                <i class="fa fa-user-edit" style="font-size:10px;"></i> Responsibility change
-                                                            </button>
-                                                        @endif
-                                                        <!--// Review //-->
-                                                        @if($issue->processstage == 'Entry Under Review')
-                                                            <a href="{{url('/user/corrective/approve?val='.$rr)}}"
-                                                               class="dropdown-item" style=" font-size:10px;">
-                                                                <i class="fas fa-redo-alt" style="font-size:10px;"></i> Review
-                                                            </a>
-                                                        @endif
-                                                        <!--// Review Action //-->
-                                                        @if( $issue->processstage == 'Actions Proposed- Review Awaiting' && $issue->processstage != 'Entry Under Review')
-                                                            <a href="{{url('/user/corrective/reviewstatus?val='.$rr)}}"
-                                                               class="dropdown-item" style="font-size:10px;">
-                                                                <img src="{{ asset('images/icons/review.svg') }}"> Review Action
-                                                            </a>
-                                                        <!--// Closure Review //-->
-                                                        @elseif( $issue->processstage == 'Actions Completed' && $issue->processstage != 'Entry Under Review')
-                                                            <a href="{{url('/user/corrective/closure?val='.$rr)}}"
-                                                               class="dropdown-item" style="font-size:10px;">
-                                                                <i class="si si-close" style="font-size:10px;"></i> Closure Review
-                                                            </a>
-                                                        @endif
                                                         <!--// Add Investigation Report //-->
                                                         @if($issue->team_lead_id || count($issue->investigators) && $issue->processstage != 'Entry Under Review')
                                                             <button class="dropdown-item {{ in_array($issue->processstage, $investigation_array) || ($auth_email !== $team_leader_email && !in_array($auth_email, $investigation_team)) ? 'disabled-link' : ''}}"
@@ -848,14 +766,6 @@
                                                         onclick="showInvestigationModal('{{ $issue->id }}', '{{ route('corrective.investigation', $issue->id) }}')">
                                                         <i class="si si-plus" style="font-size:10px;"></i> Add Investigation Report
                                                     </button>
-                                                @endif
-                                                <!--// Resubmit Issue //-->
-                                                @if(Auth::user()->employeeid === $issue->postedby && $issue->processstage=='rejected' && $issue->processstage != 'Entry Under Review')
-                                                    <a onclick="cll('Are u sure to resubmit?')"
-                                                       href="{{url('/user/corrective/resubmit?val='.$rr)}}"
-                                                       class="dropdown-item" style="font-size:10px;">
-                                                        <i class="fas fa-paper-plane" style="font-size:10px;"></i> Resubmit Issue
-                                                    </a>
                                                 @endif
                                                 @if($issue->processstage != 'Entry Under Review')
                                                     @if($isEditOrEditAllAuthor)
@@ -875,7 +785,7 @@
                                                    @endif
                                                 @endif
                                             </div>
-                                            <a href="#" class="btn btn-sm btn-alt-primary btn-view-detail viewDetails"
+                                            <a aria-label="Quick view" href="{{ route('corrective.detail', $issue->id) }}" class="btn btn-sm btn-alt-primary btn-view-detail viewDetails register-view-button"
                                                data-route="{{ $issue->id }}">
                                                 <i class="far fa-eye text-center " style="font-size:10px;cursor:pointer"></i>
                                             </a>
@@ -905,7 +815,7 @@
 
         {{----------delete request button for doc controllers --}}
         <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.4.1/jquery.min.js"></script>
-        <script src="{{ asset('js/datatable_extension_corrective_open.js') }}"></script>
+        <script src="{{ versionedCache('js/datatable_extension_corrective_open.js') }}"></script>
         <script>
             function removehidecolumn(id){
                 $('#remove_column_id').val(id);
@@ -1229,7 +1139,7 @@
                             , 'team_members': team_members
                         },
                         beforeSend: function () {
-                            submitButton.html('<i class="fa fa-spinner fa-spin"></i> Submit');
+                            submitButton.prop('disabled', true).html('<i class="fa fa-spinner fa-spin" aria-hidden="true"></i> Saving…');
                         }
                         , success: function(response) {
                             error_investigation_selector.removeClass('d-block');
@@ -1241,13 +1151,11 @@
                             success_investigation_selector.removeClass('d-none');
                             success_investigation_selector.addClass('d-block');
 
-                            setTimeout(function() {
-                                submitButton.html('Submit');
-                                window.location.reload();
-                            }, 2000);
+                            submitButton.text('Saved');
+                            setTimeout(() => window.location.reload(), 900);
                         }
                         , error: function(err) {
-                            submitButton.html('Submit');
+                            submitButton.prop('disabled', false).text('Save changes');
                             if (err.status === 500) {
                                 error_investigation_selector.removeClass('d-none');
                                 error_investigation_selector.addClass('d-block');
@@ -1299,7 +1207,7 @@
                         'strict_ness':false
                     },
                     'type': {
-                        'options': "{{ $alltypenames }}",
+                        'options': @json($alltypenames),
                         'display_name': "Type",
                         'is_enable_remove': false,
                         'is_enable_filter': true,
@@ -1399,7 +1307,7 @@
                          'display_name': "Process Stage",
                          'is_enable_remove': false,
                          'is_enable_filter': true,
-                        'option': {'filter_postfix' : '_f'},
+                        'option': {'filter_postfix': '_f', 'labels': @json(\App\Helpers\CorrectiveStageLabel::LABELS)},
                         'strict_ness':false
                     },
                     'correction target date': {
@@ -1499,7 +1407,8 @@
                     let table = $('#tabledata').DataTable();
                     var columnIndex = table.column('#processstageshead').index();
                     let allProcessstages = "{{ $allpstages}}".split(',');
-                    let processstagesOptions = allProcessstages.map(processstages => `<option value="${processstages}">${processstages}</option>`).join('');
+                    const stageLabels = @json(\App\Helpers\CorrectiveStageLabel::LABELS);
+                    let processstagesOptions = allProcessstages.map(stage => new Option(stageLabels[stage] || stage, stage).outerHTML).join('');
                     let processstagesDropdown = $(`
                         <select class="headingselect text-center" style="border:none;-webkit-appearance: none;min-width:fit-content;background-color:#fff;font-weight:600 !important;" id="processstages_dropdown">
                             <option value="">Process&nbspStage&nbsp;&nbsp;&#9207;</option>
@@ -1529,59 +1438,7 @@
             let CSRF_TOKEN = $('meta[name="csrf-token"]').attr('content');
 
             function theAlert(id) {
-                let url = '{{ route("corrective.saveActionAttachment", ":id") }}';
-                url = url.replace(':id', id);
-                Swal.fire({
-                    title: 'Select files'
-                    , html: '<label>Action Files: </label><input type="file"  class="swal2-file" accept="image/*,.pdf,.doc,.docs,.xlsx,.xls,.csv" multiple>' +
-                        '<label>Issue Files: </label><input type="file"  class="swal2-file" accept="image/*,.pdf,.doc,.docs,.xlsx,.xls,.csv" multiple>'
-                    , showCancelButton: true
-                    , confirmButtonText: 'Upload'
-                    , onBeforeOpen: () => {
-                        $(".swal2-file").change(function() {
-                            var reader = new FileReader();
-                            reader.readAsDataURL(this.files);
-                        });
-                    }
-                }).then((file) => {
-                    if (file.value) {
-                        var formData = new FormData();
-                        var files = $('.swal2-file')[0].files;
-                        var issueFiles = $('.swal2-file')[1].files;
-                        $.each(files, function(i, x) {
-                            formData.append('fileToUpload[]', x);
-                        });
-                        $.each(issueFiles, function(i, x) {
-                            formData.append('fileToUpload1[]', x);
-                        });
-                        $.ajax({
-                            headers: {
-                                'X-CSRF-TOKEN': CSRF_TOKEN
-                            }
-                            , method: 'post'
-                            , url: url
-                            , data: formData
-                            , processData: false
-                            , contentType: false
-                            , success: function(resp) {
-                                Swal.fire({
-                                    title: 'Uploaded'
-                                    , text: 'Your files have been uploaded'
-                                    , icon: 'success'
-                                })
-                            }
-                            , error: function() {
-                                Swal.fire({
-                                    title: 'Oops'
-                                    , text: 'Something went wrong!'
-                                    , icon: 'error'
-                                })
-                            }
-                        })
-                    }
-                })
-
-
+                return window.openRecordAttachmentUpload('{{ route("corrective.saveActionAttachment", ":id") }}'.replace(':id', id));
             }
 
         </script>
@@ -1682,12 +1539,6 @@
 
             }
 
-            function respChange(id) {
-                let url = `{{url("/user/corrective/editresp?val=")}}` + id;
-                window.location.assign(url);
-
-            }
-
             function editItem(id) {
                 let url = `{{route('user.corrective.edit', ':id')}}`;
                 url = url.replace(':id', id);
@@ -1785,7 +1636,9 @@
 
         </script>
         <script>
-            $('body').on('click', '.btn-view-detail', function () {
+            $('body').on('click', '.btn-view-detail', function (event) {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
                 const id = $(this).attr('data-route');
                 $.ajax({
                     url : window.location.protocol + "//" + window.location.host+`/user/corrective/corrissues/${id}/show`,
@@ -1963,7 +1816,6 @@
         </div>
     </div>
     @endsection
-    @include('exporting.forcorrective')
 </body>
 </html>
 @endsection

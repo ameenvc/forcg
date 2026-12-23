@@ -30,6 +30,6 @@ class ContextClosed extends Mailable
      */
     public function build()
     {
-        return $this->markdown('emails.context.contextClosed');
+        return $this->subject('Change request closed')->markdown('emails.context.contextClosed');
     }
 }

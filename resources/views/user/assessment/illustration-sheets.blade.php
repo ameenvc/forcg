@@ -1,0 +1,1 @@
+style="@foreach(\App\Services\AssessmentIllustrations::ARTWORK_SHEETS as $sheet)--assessment-art-{{ $sheet }}:url('{{ route('assessment.illustration.sheet', ['sheet' => $sheet], false) }}');@endforeach"

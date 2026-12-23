@@ -1,62 +1,28 @@
-@extends('layouts.backend')
+@extends(request()->boolean('_dialog') ? 'layouts.module-dialog' : 'layouts.backend')
+@section('record-workflow-module', 'complaint')
+@section('record-workflow-title', 'Record rejection reason')
 @section('content')
-<!doctype html>
-<html lang="en">
-
-                <div class="bg-body-light">
-                    <div class="content content-full">
-                        <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center" style="height:0px;">
-
-                            <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
-                                <ol class="breadcrumb breadcrumb-alt">
-                                    <li class="breadcrumb-item">Customer Complaint</li>
-                                    <li class="breadcrumb-item" aria-current="page">
-                                        <a class="link-fx" href="">Disapprove</a>
-                                    </li>
-                                    <li class="breadcrumb-item" aria-current="page">
-                                        <a class="link-fx" href="/user/complaintmgmt">Back</a>
-                                    </li>
-                                </ol>
-                            </nav>
-                        </div>
-                    </div>
+<div class="content">
+    <div class="block block-rounded record-intake-card">
+        <div class="block-content block-content-full">
+            <form class="record-workflow-form risk-module-form" action="{{ route('complaintdissapprove') }}" method="post">
+                @if(request()->boolean('_dialog'))
+                    <input type="hidden" name="_dialog" value="1">
+                @endif
+                @csrf
+                <input type="hidden" name="id" value="{{ $id }}">
+                <div class="form-group">
+                    <label for="rejection-reason">Reason for rejection</label>
+                    <textarea id="rejection-reason" rows="5" class="form-control" name="reason" required></textarea>
                 </div>
-                <!-- END Hero -->
-
-                <!-- Page Content -->
-                <div class="content">
-
-
-                   <!-- Horizontal -->
-                    <div class="block block-rounded">
-
-                        <div class="block-content block-content-full">
-                            <div class="row">
-
-                                <div class="col-lg-11">
-<form action="{{route('complaintdissapprove')}}" method="post" >
-    {{ csrf_field() }}
-    {{-- <div class="jumbotron jumbotron-fluid"> --}}
-            <div class="container">
-              {{-- <p style="font-family:Arial;font-size:18px;margin-left:-20px" > - </p> --}}
-              <h2 class="display-5" style="font-family:Arial;margin-left:200px">Reason For Disapproving</h2>
-              <textarea rows="10"  class="form-control" name="reason" required></textarea>
-              <br>
-              <input type="hidden" name="id" value="{{$id}}">
-              <input type="submit" value="Disapprove" class="btn btn-primary"style="font-size:13px;height:35px;margin-left:79%;" onclick="return confirm('Are You Sure To Disapprove')">
-              <input type="reset" value="Reset"class="btn btn-primary"style="font-size:13px;height:35px;">
-            </div>
-        </form>
-
+                <div class="record-intake-actions">
+                    <button type="reset" class="btn btn-outline-primary">Reset</button>
+                    <button type="submit" class="btn btn-primary" onclick="return confirm('Are You Sure To Disapprove')">Disapprove</button>
+                </div>
+            </form>
+        </div>
     </div>
 </div>
-</div>
-</div>
-</main>
-</body>
-
-
-</html>
 <div class="modal fade" id="one-modal-apps" tabindex="-1" role="dialog" aria-labelledby="one-modal-apps" aria-hidden="true">
     <div class="modal-dialog modal-sm" role="document">
         <div class="modal-content">
@@ -161,8 +127,6 @@
 <!-- END Apps Modal -->
 
 
-</body>
-</html>
 @endsection
 
 

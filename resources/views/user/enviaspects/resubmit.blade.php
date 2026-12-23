@@ -1,5 +1,10 @@
 @extends('layouts.backend')
 @section('content')
+@include('user.assessment.header', [
+    'assessmentModule' => 'Environmental Aspects',
+    'assessmentTitle' => 'Resubmit assessment',
+    'assessmentIcon' => 'clipboard',
+])
 <!doctype html>
 <html lang="en">
 
@@ -27,7 +32,7 @@
     <!-- END Hero -->
 
     <!-- Page Content -->
-    <div class="content">
+    <div class="content assessment-workflow-page">
 
 
         <!-- Horizontal -->
@@ -38,20 +43,20 @@
 
                     <div class="col-lg-10">
                         <!-- Form Horizontal - Default Style -->
-                        <form class="mb-5" action="{{url('/user/enviaspects/resubmit')}}" method="POST" onsubmit="return validation()">
+                        <form class="mb-5 risk-module-form assessment-entry-form" action="{{url('/user/enviaspects/resubmit')}}" method="POST">
                             {{csrf_field()}}
 
-                            @if(count($errors) >0 )
-                            @foreach($errors->all() as $error)
-                            <div class='alert alert-warning'>
-                                {{ $error }}
-                            </div>
-                            @endforeach
-                            @endif
+                            @include('user.assessment.notices')
 
                             @if(count($data)>0)
 
                             @foreach($data as $dat)
+                            @if(filled($dat->proposechanges))
+                                <section class="alert alert-warning">
+                                    <h2 class="h6">Changes requested</h2>
+                                    <p class="mb-0">{{ $dat->proposechanges }}</p>
+                                </section>
+                            @endif
                             <input type="hidden" value="{{ $dat->department }}" id="department_val"/>
                             <input type="hidden" value="{{ $dat->area_id }}" id="area_id_val" />
 
@@ -109,7 +114,7 @@
                                 <label class="col-sm-12 col-form-label" style="font-size: 13px;" for="riskdri">Team</label>
                                 <div class="col-sm-12">
 
-                                    <select class="form-control" id="team" value="{{$dat->team}}" name="team[]" style="font-size: 13px;" required="">
+                                    <select data-people-select class="form-control" id="team" value="{{$dat->team}}" name="team[]" multiple style="font-size: 13px;" required="">
                                         @if(count($users)> 0 )
                                         <option selected> {{ $team }}</option>
                                         @foreach($users as $value)
@@ -125,7 +130,7 @@
                             <div class="form-group" style="display:inline-block;width:49%;">
                                 <label class="col-sm-12 col-form-label" style="font-size: 13px;" for="riskdri">Date</label>
                                 <div class="col-sm-12">
-                                    <input type="date" class="form-control" id="date" name="date" data-week-start="1" data-autoclose="true" style="font-size: 13px;" data-today-highlight="true" data-date-format="dd/mm/yy" placeholder="dd/mm/yy" value={{ $dat->date}}>
+                                    <input type="date" class="form-control" id="date" name="date" data-week-start="1" data-autoclose="true" style="font-size: 13px;" data-today-highlight="true" data-date-format="dd/mm/yy" placeholder="dd/mm/yy" value="{{ substr((string) $dat->date, 0, 10) }}">
                                 </div>
                             </div>
 
@@ -139,21 +144,21 @@
 
                             @if(count($data1)>0)
 
-                            <table class="table table-responsive table-bordered table-striped table-vcenter " id="dynamicTable">
+                            <table class=" assessment-form-matrix table table-responsive table-bordered table-striped table-vcenter " id="dynamicTable">
 
                                 <tr>
-                                    <th class="text-center" style="font-size:13px;width: 50px;text-transform:capitalize">Environmental&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp Aspects&nbsp&nbsp</th>
-                                    <th class="text-center" style="font-size:13px;width: 50px;text-transform:capitalize">Emergency/ &nbsp&nbsp&nbsp&nbsp&nbsp&nbspNon&nbsp&nbspEmergency&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp</th>
+                                    <th class="text-center" style="font-size:13px;width: 50px;text-transform:capitalize">{{ config('assessment_fields.labels.enviaspects') }}</th>
+                                    <th class="text-center" style="font-size:13px;width: 50px;text-transform:capitalize">{{ config('assessment_fields.labels.ER') }}</th>
                                     <th class="text-center" style="font-size:13px;width: 50px;text-transform:capitalize">Potential &nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbspEnvironmental&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp</th>
-                                    <th class="text-center" style="font-size:13px;width: 200px;text-transform:capitalize">Occurrence Probability (A)</th>
+                                    <th class="text-center" style="font-size:13px;width: 200px;text-transform:capitalize">{{ config('assessment_fields.labels.A') }}</th>
                                     <!-- <th class="text-center" style="font-size:13px;width: 200px;text-transform:capitalize">Frequency of Detection (B)</th> -->
-                                    <th class="text-center" style="font-size:13px;width: 200px;text-transform:capitalize">Nature of Consequence (B)</th>
-                                    <th class="text-center" style="font-size:13px;width: 200px;text-transform:capitalize">Legal/ Regulatory Requirement (C)</th>
-                                    <th class="text-center" style="font-size:13px;width: 200px;text-transform:capitalize">&nbsp&nbspQuantity&nbsp&nbsp (D)</th>
-                                    <th class="text-center" style="font-size:13px;width: 200px;text-transform:capitalize">Control&nbsp Measure&nbsp&nbsp&nbsp (E)</th>
+                                    <th class="text-center" style="font-size:13px;width: 200px;text-transform:capitalize">{{ config('assessment_fields.labels.B') }}</th>
+                                    <th class="text-center" style="font-size:13px;width: 200px;text-transform:capitalize">{{ config('assessment_fields.labels.C') }}</th>
+                                    <th class="text-center" style="font-size:13px;width: 200px;text-transform:capitalize">{{ config('assessment_fields.labels.D') }}</th>
+                                    <th class="text-center" style="font-size:13px;width: 200px;text-transform:capitalize">{{ config('assessment_fields.labels.E') }}</th>
                                     <th class="text-center" style="font-size:13px;width: 50px;text-transform:capitalize">Significance</th>
 
-                                    <th class="text-center" style="font-size:13px;width: 50px;text-transform:capitalize">&nbsp&nbsp&nbsp&nbspInitial&nbsp&nbsp&nbsp&nbspControl, If Any Required?</th>
+                                    <th class="text-center" style="font-size:13px;width: 50px;text-transform:capitalize">{{ config('assessment_fields.labels.control') }}</th>
                                     {{-- <th></th> --}}
 
                                 </tr>
@@ -299,7 +304,7 @@
 
                             <div class="form-group row">
                                 <div class="col-sm-8 ml-auto">
-                                    <button type="submit" class="btn btn-primary" style="font-size: 13px;margin-left:83%" onclick="return confirm('Do you want to proceed?')">Submit</button>
+                                    <button type="submit" class="btn btn-primary" onclick="return confirm('Do you want to proceed?')">Submit</button>
                                 </div>
                             </div>
                         </form>
@@ -368,7 +373,7 @@
         <!-- END Apps Modal -->
 
 </body>
-<script src="http://ajax.googleapis.com/ajax/libs/jquery/1.10.1/jquery.min.js"></script>
+<script src="{{ asset('js/jquery.min.js') }}"></script>
 <script>
     $(document).ready(function() {
         $("#otherunit").hide();
@@ -387,19 +392,7 @@
     });
 
 </script>
-<script>
-    function validation() {
 
-        if (document.getElementById('question').value == 'none') {
-            alert('Please select a review outcome option');
-            document.getElementById('question').focus();
-            return false;
-        }
-
-        // always return false to prevent form from submission.
-    }
-
-</script>
 
 </html>
 @endsection

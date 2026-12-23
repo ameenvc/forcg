@@ -1,215 +1,55 @@
 @extends('layouts.backend')
 @section('content')
-<!doctype html>
-<html lang="en">
-<body>
-    <!-- Hero -->
-    <div class="bg-body-light">
-        <div class="content content-full">
-            <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center" style="height:0px;">
-
-                <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
-                    <ol class="breadcrumb breadcrumb-alt">
-                        <li class="breadcrumb-item">Document Management</li>
-                        <li class="breadcrumb-item" aria-current="page">
-                            <a class="link-fx" href="">Add</a>
-                        </li>
-                        <li class="breadcrumb-item" aria-current="page">
-                            <a class="link-fx" href="{{ route('doc.home')}}">Back</a>
-                        </li>
-                    </ol>
-                </nav>
-            </div>
-        </div>
-    </div>
-    <!-- END Hero -->
-    <!-- Page Content -->
-    <div class="content">
-        <!-- Horizontal -->
-        <div class="block block-rounded">
-
-            <div class="block-content block-content-full">
-                <div class="row">
-                    <form class="mb-5" action="{{ route('doc.addmasterlist') }}" method="post" enctype="multipart/form-data">
-                        {{csrf_field()}}
-                    <div class="col-lg-10">
-
-                            @if(count($errors) >0 )
-                            @foreach($errors->all() as $error)
-                            <div class='alert alert-warning'>
-                                {{ $error }}
-                            </div>
-                            @endforeach
-                            @endif
-                            @if(Session::has('msg'))
-                            <div class="alert alert-primary">
-                                <a class="close" data-dismiss="alert">×</a>
-                                {!!Session::get('msg')!!}
-                            </div>
-                            @endif
-                            <div class="form-group" style="display:inline-block;width:70%;">
-                                <label class="col-sm-12 col-form-label" style="font-size: 13px;" for="department">Department<span class="text-danger">*</span></label>
-                                <div class="col-sm-12">
-                                    <div class="form-group" style="color:#666666;top:5px;">
-                                        <select class="js-select2 form-control" style="font-size: 13px;" id="department" name="department" required data-placeholder="Choose a Department">
-                                            <option value="">Choose a Department</option>
-                                            @if(count($departments)> 0 )
-                                            @foreach($departments as $value)
-                                            <!-- <option value=" {{$value->departmentname}}"> {{ $value->departmentname }}</option></br> -->
-                                            <option value="{{$value->id}}"> {{ $value->departmentname }}</option></br>
-                                            @endforeach
-                                            @endif
-                                        </select>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="form-group" style="display:inline-block;width:70%;margin-top:-30px;">
-                                <label class="col-sm-12 col-form-label" style="font-size: 13px;" for="type">Type<span class="text-danger">*</span></label>
-                                <div class="col-sm-12">
-                                    <div class="form-group" style="color:#666666;">
-                                        <select class="js-select2 form-control" style="font-size: 13px;" id="type" name="type" required data-placeholder="Choose Document Type">
-                                            <option value="">Choose Document Type</option>
-                                            @if(count($doctypes)> 0 )
-                                            @foreach($doctypes as $value)
-                                            <option value=" {{$value->id}}"> {{ $value->typename }}</option></br>
-                                            @endforeach
-                                            @endif
-                                        </select>
-                                        <!-- <div style="margin-left:560px;margin-top:-23px;FONT-SIZE:8px">MS.03.01</div> -->
-                                    </div>
-                                </div>
-                            </div>
-                    </div>
-
-                    <table class="table table-responsive table-bordered table-striped table-vcenter " id="newdynamicTable">
-                        <thead style="background-color:#FFFFFF">
-                            <tr>
-                                <th class="text-center" style="font-size:13px;width: 50px;text-transform:capitalize">&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbspDocument&nbspName&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp</th>
-                                <th class="text-center" style="font-size:13px;width: 50px;text-transform:capitalize">&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbspDocument&nbspNumber&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp</th>
-                                <th class="text-center" style="font-size:13px;width: 50px;text-transform:capitalize">&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbspLevel&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp</th>
-                                <th class="text-center" style="font-size:13px;width: 50px;text-transform:capitalize">&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbspRevision&nbspnumber&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp</th>
-                                <th class="text-center" style="font-size:13px;width: 50px;text-transform:capitalize">&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbspRevision&nbspdate&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp</th>
-
-                                <th></th>
-
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td><input type="text" style="font-size: 13px;" name="docu[0][docname]" placeholder="Enter document name" required="" class="form-control" /></td>
-                                <td><input type="text" style="font-size: 13px;" name="docu[0][docnumber]" placeholder="Enter document number" required="" class="form-control" /></td>
-                                <td><input type="number" style="font-size: 13px;" name="docu[0][level]" placeholder="Enter level" required="" class="form-control" /></td>
-                                <td><input type="number" style="font-size: 13px;" name="docu[0][revnumber]" placeholder="Enter revision number" required="" class="form-control" /></td>
-                                <td><input type="date" style="font-size: 13px;" name="docu[0][revdate]" required="" class="form-control" /></td>
-
-                                <td><button type="button" name="add" id="newadd" class="btn btn-sm btn-light" data-toggle="tooltip" title="Add more">
-                                        <i class="fa fa-fw fa-plus"></i>
-                                    </button>
-                                </td>
-                            </tr>
-
-                        </tbody>
-
-                    </table>
-                    <input type="hidden" value="{{auth::user()->employeeid}}" name="post">
-                </div>
-                <div>
-                    <button for="submittl" type="submit" onclick=" return confirm('Do you want to proceed?')" class="btn btn-primary" style="font-size:13px;margin-left:90%;">Submit</button>
-                </div>
-                </form>
-                <!-- END Form Horizontal - Default Style -->
-            </div>
-        </div>
-    </div>
-    </div>
-    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.4.1/jquery.min.js"></script>
-    <script type="text/javascript" src="{{ asset('js/document/addmaster_script.js') }}"></script>
-</body>
-<!-- Apps Modal -->
-<!-- Opens from the modal toggle button in the header -->
-<div class="modal fade" id="one-modal-apps" tabindex="-1" role="dialog" aria-labelledby="one-modal-apps" aria-hidden="true">
-    <div class="modal-dialog modal-sm" role="document">
-        <div class="modal-content">
-            <div class="block block-rounded block-themed block-transparent mb-0">
-                <div class="block-header bg-primary-dark">
-                    <h3 class="block-title">Options</h3>
-                    <div class="block-options">
-                        <button type="button" class="btn-block-option" data-dismiss="modal" aria-label="Close">
-                            <i class="si si-close"></i>
-                        </button>
-                    </div>
-                </div>
-                <div class="block-content block-content-full">
-                    <div class="row gutters-tiny">
-                        <div class="col-6">
-                            <!-- Products -->
-                            <a class="block block-rounded block-link-shadow bg-body" href="{{route('doc.home')}}">
-                                <div class="block-content text-center">
-                                    <i class="far fa-list-alt fa-2x text-primary"></i>
-                                    <p class="font-w600 font-size-sm  mt-2 mb-3">
-                                        Master List
-                                    </p>
-                                </div>
-                            </a>
-                            <!-- END Products -->
-                        </div>
-                        <div class="col-6">
-                            <!-- Sales -->
-
-                            <a class="block block-rounded block-link-shadow bg-body mb-0" href="{{ route('doc.register')}}">
-                                <div class="block-content text-center">
-                                    <i class="fa fa-file-upload fa-2x text-primary"></i>
-                                    <p class="font-w600 font-size-sm mt-2 mb-3">
-                                        DAR&nbspRegister
-                                    </p>
-                                </div>
-                            </a>
-                            <!-- END Sales -->
-                        </div>
-                        <div class="col-6">
-                            {{-- <br> --}}
-                            <!-- Payments -->
-                            <a class="block block-rounded block-link-shadow bg-body mb-1" href="{{ route('doc.history')}}">
-                                <div class="block-content text-center">
-                                    <i class="fa fa-history fa-2x text-primary"></i>
-                                    <p class="font-w600 font-size-sm  mt-2 mb-3">
-                                        History
-                                    </p>
-                                </div>
-                            </a>
-                            <!-- END Payments -->
-                        </div>
-                        <div class="col-6">
-
-                            <!-- Payments -->
-                            <a class="block block-rounded block-link-shadow bg-body mb-2" href="{{ route('doc.explorer')}}">
-                                <div class="block-content text-center">
-                                    <i class="fa fa-folder-open fa-2x text-primary"></i>
-                                    <p class="font-w600 font-size-sm mt-2 mb-3">
-                                        Explorer
-                                    </p>
-                                </div>
-                            </a>
-                            <!-- END Payments -->
-                        </div>
-                        <div class="col-6">
-
-                            <!-- Payments -->
-                            <a class="block block-rounded block-link-shadow bg-body mb-0" href='{{ route('doc.analysis')}}'>
-                                <div class="block-content text-center">
-                                    <i class="fas fa-chart-bar fa-2x text-primary"></i>
-                                    <p class="font-w600 font-size-sm mt-2 mb-0">
-                                        Analysis
-                                    </p>
-                                </div>
-                            </a>
-                            <!-- END Payments -->
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
+<div class="content risk-module-page document-workspace document-form-page" data-document-page="addmaster">
+@include('user.document.shared.header',['documentTitle'=>'Add documents'])
+<form class="risk-module-form document-module-form document-request-form" action="{{ route('doc.addmasterlist') }}" method="post" enctype="multipart/form-data" data-document-request-form>
+@csrf
+@if($errors->any())
+<div class="alert alert-danger" role="alert"><strong>Check the document information.</strong><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
+@endif
+@if(session('msg'))
+<div class="alert alert-success" role="status">{{ session('msg') }}</div>
+@endif
+<section class="cgbod-form-section document-form-section">
+@include('shared.forms.section-heading',['number'=>'01','headingId'=>'master-context','title'=>'Set the context','description'=>'Choose the department and type shared by these documents. Required fields are marked with an asterisk.'])
+<div class="document-form-grid">
+<div class="form-group"><label for="department">Department <span class="text-danger">*</span></label><select class="form-control js-select2" id="department" name="department" required data-placeholder="Choose department"><option value="">Choose department</option>
+@foreach($departments as $option)
+<option value="{{ $option->id }}" {{ (string)old('department')===(string)$option->id?'selected':'' }}>{{ $option->departmentname }}</option>
+@endforeach
+</select></div>
+<div class="form-group"><label for="type">Document type <span class="text-danger">*</span></label><select class="form-control js-select2" id="type" name="type" required data-placeholder="Choose document type"><option value="">Choose document type</option>
+@foreach($doctypes as $option)
+<option value="{{ $option->id }}" {{ (string)old('type')===(string)$option->id?'selected':'' }}>{{ $option->typename }}</option>
+@endforeach
+</select></div>
+</div></section>
+<section class="cgbod-form-section document-form-section">
+@include('shared.forms.section-heading',['number'=>'02','headingId'=>'master-documents','title'=>'Document details','description'=>'Add each document with its current reference and revision information.'])
+<div data-document-request-rows>
+@foreach(old('docu',[['docname'=>'','docnumber'=>'','level'=>'','revnumber'=>'','revdate'=>'']]) as $index=>$document)
+<fieldset class="document-request-item"><legend>Document {{ $loop->iteration }}</legend><div class="document-form-grid">
+<div class="form-group"><label for="master-docname-{{ $index }}">Document name <span class="text-danger">*</span></label><input class="form-control" type="text" id="master-docname-{{ $index }}" name="docu[{{ $index }}][docname]" value="{{ $document['docname']??'' }}" maxlength="255" required></div>
+<div class="form-group"><label for="master-docnumber-{{ $index }}">Document number <span class="text-danger">*</span></label><input class="form-control" type="text" id="master-docnumber-{{ $index }}" name="docu[{{ $index }}][docnumber]" value="{{ $document['docnumber']??'' }}" maxlength="255" required></div>
+<div class="form-group"><label for="master-level-{{ $index }}">Level <span class="text-danger">*</span></label><input class="form-control" type="number" id="master-level-{{ $index }}" name="docu[{{ $index }}][level]" value="{{ $document['level']??'' }}" min="0" step="1" required></div>
+<div class="form-group"><label for="master-revnumber-{{ $index }}">Revision number <span class="text-danger">*</span></label><input class="form-control" type="number" id="master-revnumber-{{ $index }}" name="docu[{{ $index }}][revnumber]" value="{{ $document['revnumber']??'' }}" min="0" step="1" required></div>
+<div class="form-group"><label for="master-revdate-{{ $index }}">Revision date <span class="text-danger">*</span></label><input class="form-control" type="date" id="master-revdate-{{ $index }}" name="docu[{{ $index }}][revdate]" value="{{ $document['revdate']??'' }}"  required></div>
+@if($issuedMetadataAvailable)
+<div class="form-group">
+    <label for="master-effective-date-{{ $index }}">Effective date</label>
+    <input class="form-control" type="date" id="master-effective-date-{{ $index }}" name="docu[{{ $index }}][effective_date]" value="{{ $document['effective_date'] ?? '' }}">
 </div>
-</html>
+<div class="form-group">
+    <label for="master-issued-file-{{ $index }}">Issued document file</label>
+    <input class="form-control" type="file" id="master-issued-file-{{ $index }}" name="docu[{{ $index }}][issued_file]" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.png,.jpg,.jpeg" aria-describedby="master-issued-file-help">
+</div>
+@endif
+</div><button type="button" class="btn document-secondary" data-document-remove-row {{ $loop->first?'hidden':'' }}>Remove document</button></fieldset>
+@endforeach
+</div><button type="button" class="btn document-secondary" data-document-add-row>@include('user.audit.shared.icon',['auditIcon'=>'plus']) Add another document</button>
+<small class="document-field-help">Add up to 100 documents at a time.</small>
+@if($issuedMetadataAvailable)<small class="document-field-help" id="master-issued-file-help">Attach the issued copy. Maximum 20 MB per file.</small>@endif
+</section>
+<div class="document-form-actions"><a class="btn document-secondary" href="{{ route('doc.home') }}">Cancel</a><button type="submit" class="btn document-primary">Save documents</button></div>
+</form></div>
 @endsection

@@ -55,6 +55,7 @@ class InternalauditController extends Controller
     public function __construct()
     {
         $this->middleware(['auth:web,admin', 'mfa']);
+        $this->middleware(\App\Http\Middleware\AuditLegacyConditions::class);
     }
 
     /**
@@ -65,9 +66,9 @@ class InternalauditController extends Controller
 
     public function addaudit()
     {
-        $standards = Standards::all();
+        $standards = app(\App\Services\StandardsRegister::class)->choices();
         //$users = DB::table('users')->get();
-        $users = User::where('approved',true)->get();
+        $users = User::where('approved', true)->get();
         $controllers = DB::table('internalaudits')->get();
         $representatives = DB::table('representatives')->get();
 
@@ -116,20 +117,20 @@ class InternalauditController extends Controller
         $divisions_id_array = Division::where('department_id', $dept_id)->pluck('id')->toArray();
         $areas_id_array = Area::whereIn('division_id', $divisions_id_array)->pluck('id')->toArray();
         $checklist_ids = AuditChecklistPoints::select('checklist_id')
-                                      ->distinct()
-                                      ->where('department_id', $dept_id)
-                                      ->pluck('checklist_id')
-                                      ->toArray();
+            ->distinct()
+            ->where('department_id', $dept_id)
+            ->pluck('checklist_id')
+            ->toArray();
         $checklists = AuditChecklist::where('department_id', $dept_id)
-                                    ->whereIn('id',$checklist_ids)
-                                    ->where('is_deleted',false)
-                                    ->get();
+            ->whereIn('id', $checklist_ids)
+            ->where('is_deleted', false)
+            ->get();
         return response()->json([
             'status' => 200,
             'divisions' => $divisions,
             'isoclauses' => $isoclauses,
             'hodname' => $hodname,
-            'checklists'=>$checklists
+            'checklists' => $checklists
         ]);
     }
     public function selectdivisionareadetails(Request $request)
@@ -137,31 +138,31 @@ class InternalauditController extends Controller
         $divisionid = $request->input('division_id_value');
         $divisionid = array_map('intval', $divisionid);
         $area = Area::whereIn('division_id', $divisionid)->get();
-        $dept_details = Division::whereIn('id',$divisionid)->pluck('department_id')->toArray();
+        $dept_details = Division::whereIn('id', $divisionid)->pluck('department_id')->toArray();
         $checklists_id_depts = AuditChecklistPoints::select('checklist_id')
-                                                    ->distinct()
-                                                    ->where('department_id', $dept_details[0])
-                                                    ->pluck('checklist_id')
-                                                    ->toArray();
+            ->distinct()
+            ->where('department_id', $dept_details[0])
+            ->pluck('checklist_id')
+            ->toArray();
         $checklists_depts = AuditChecklist::where('department_id', $dept_details[0])
-                                           ->whereIn('id',$checklists_id_depts)
-                                           ->where('is_deleted',false)
-                                           ->get();
+            ->whereIn('id', $checklists_id_depts)
+            ->where('is_deleted', false)
+            ->get();
         $checklists_id_divisions = AuditChecklistPoints::select('checklist_id')
-                                                        ->distinct()
-                                                        ->whereIn('division_id', $divisionid)
-                                                        ->pluck('checklist_id')
-                                                        ->toArray();
+            ->distinct()
+            ->whereIn('division_id', $divisionid)
+            ->pluck('checklist_id')
+            ->toArray();
         $checklists_divisions = AuditChecklist::whereIn('division_id', $divisionid)
-                                                ->whereIn('id',$checklists_id_divisions)
-                                                ->where('is_deleted',false)
-                                                ->get();
+            ->whereIn('id', $checklists_id_divisions)
+            ->where('is_deleted', false)
+            ->get();
         $checklists = $checklists_depts->merge($checklists_divisions);
 
         return response()->json([
             'status' => 200,
             'area' => $area,
-            'checklists'=>$checklists
+            'checklists' => $checklists
         ]);
     }
     public function selectareachecklistdetails(Request $request)
@@ -169,40 +170,40 @@ class InternalauditController extends Controller
         $areaid = $request->input('area_id_value');
         $areaid = array_map('intval', $areaid);
         $checklists_id_areas = AuditChecklistPoints::select('checklist_id')
-                                                        ->distinct()
-                                                        ->whereIn('area_id', $areaid)
-                                                        ->pluck('checklist_id')
-                                                        ->toArray();
+            ->distinct()
+            ->whereIn('area_id', $areaid)
+            ->pluck('checklist_id')
+            ->toArray();
         $checklists_areas = AuditChecklist::whereIn('area_id', $areaid)
-                                            ->whereIn('id',$checklists_id_areas)
-                                            ->where('is_deleted',false)
-                                            ->get();
-        $division_ids = Area::whereIn('id',$areaid)->pluck('division_id')->toArray();
+            ->whereIn('id', $checklists_id_areas)
+            ->where('is_deleted', false)
+            ->get();
+        $division_ids = Area::whereIn('id', $areaid)->pluck('division_id')->toArray();
         $checklists_id_divisions = AuditChecklistPoints::select('checklist_id')
-                                                        ->distinct()
-                                                        ->whereIn('division_id', $division_ids)
-                                                        ->pluck('checklist_id')
-                                                        ->toArray();
+            ->distinct()
+            ->whereIn('division_id', $division_ids)
+            ->pluck('checklist_id')
+            ->toArray();
         $checklist_divisions = AuditChecklist::whereIn('division_id', $division_ids)
-                                                ->whereIn('id',$checklists_id_divisions)
-                                                ->where('is_deleted',false)
-                                                ->get();
+            ->whereIn('id', $checklists_id_divisions)
+            ->where('is_deleted', false)
+            ->get();
 
-        $department_id = Division::whereIn('id',$division_ids)->pluck('department_id')->toArray();
+        $department_id = Division::whereIn('id', $division_ids)->pluck('department_id')->toArray();
         $checklists_id_depts = AuditChecklistPoints::select('checklist_id')
-                                                    ->distinct()
-                                                    ->where('department_id', $department_id[0])
-                                                    ->pluck('checklist_id')
-                                                    ->toArray();
+            ->distinct()
+            ->where('department_id', $department_id[0])
+            ->pluck('checklist_id')
+            ->toArray();
         $checklists_depts = AuditChecklist::where('department_id', $department_id[0])
-                                           ->whereIn('id',$checklists_id_depts)
-                                           ->where('is_deleted',false)
-                                           ->get();
+            ->whereIn('id', $checklists_id_depts)
+            ->where('is_deleted', false)
+            ->get();
         $checklists = $checklists_depts->merge($checklist_divisions)->merge($checklists_areas);
 
         return response()->json([
             'status' => 200,
-            'checklists'=>$checklists
+            'checklists' => $checklists
         ]);
     }
 
@@ -258,7 +259,7 @@ class InternalauditController extends Controller
             if ($scope == null) {
                 $sco = "null";
             } else {
-                $checkbox1 = $_POST['scope'];
+                $checkbox1 = $req->input('scope',[]);
                 $sco = "";
                 foreach ($checkbox1 as $chk1) {
                     $sco .= $chk1 . ",";
@@ -373,58 +374,73 @@ class InternalauditController extends Controller
             $recent_id = $audit_data->id;
             DB::table('audit')->where('id', $recent_id)->update($data3);
 
-        //storing data in divisions, area and checklist table
-           if ($req->division != null) {
-              //$division_list [] = $req->division;
-              foreach($req->division as $item){
-                  $divisions_data = new AuditScheduleDivision;
-                  $divisions_data->audit_id = $audit_data->id;
-                  $divisions_data->division_id = $item;
-                  $divisions_data->save();
-              }
-           }
-
-           if ($req->area != null) {
-            foreach($req->area as $item){
-                $area_data = new AuditScheduleArea;
-                $area_data->audit_id = $audit_data->id;
-                $area_data->area_id = $item;
-                $area_data->save();
+            //storing data in divisions, area and checklist table
+            if ($req->division != null) {
+                //$division_list [] = $req->division;
+                foreach ($req->division as $item) {
+                    $divisions_data = new AuditScheduleDivision;
+                    $divisions_data->audit_id = $audit_data->id;
+                    $divisions_data->division_id = $item;
+                    $divisions_data->save();
+                }
             }
-         }
 
-         if ($req->checklist != null) {
-            foreach($req->checklist as $item){
-                $checklist_data = new AuditScheduleChecklist;
-                $checklist_data->audit_id = $audit_data->id;
-                $checklist_data->checklist_id = $item;
-                $checklist_data->save();
+            if ($req->area != null) {
+                foreach ($req->area as $item) {
+                    $area_data = new AuditScheduleArea;
+                    $area_data->audit_id = $audit_data->id;
+                    $area_data->area_id = $item;
+                    $area_data->save();
+                }
             }
-         }
+
+            if ($req->checklist != null) {
+                foreach ($req->checklist as $item) {
+                    $checklist_data = new AuditScheduleChecklist;
+                    $checklist_data->audit_id = $audit_data->id;
+                    $checklist_data->checklist_id = $item;
+                    $checklist_data->save();
+                }
+            }
 
 
             $maildata = array(
-                'count' => $count, 'department' => $departmentname, 'hod' => $hodemail, 'scope' => $sco,
-                'auditors' => $aud, 'email' => $mail, 'contact' => $con, 'time' => $time,
-                'date' => $from_date, 'year' => $year, 'enddate' => $to_date, 'focus' => $focu, 'quarter' => $quarter, 'budgeted' => $budgeted,
+                'id' => $recent_id,
+                'count' => $count,
+                'department' => $departmentname,
+                'hod' => $hodemail,
+                'scope' => $sco,
+                'auditors' => $aud,
+                'email' => $mail,
+                'contact' => $con,
+                'time' => $time,
+                'date' => $from_date,
+                'year' => $year,
+                'enddate' => $to_date,
+                'focus' => $focu,
+                'quarter' => $quarter,
+                'budgeted' => $budgeted,
                 'app_url' => $app_url,
                 'aud_id' => $aud_id,
                 'current_year' => date('Y'),
                 //'company' => $company,
-                'status' => 'Planned', 'planned' => 'YES', 'created_at' => Carbon::now()->format('Y-m-d H:i:s'), 'updated_at' => Carbon::now()->format('Y-m-d H:i:s'),
+                'status' => 'Planned',
+                'planned' => 'YES',
+                'created_at' => Carbon::now()->format('Y-m-d H:i:s'),
+                'updated_at' => Carbon::now()->format('Y-m-d H:i:s'),
             );
 
 
             //mail to hod
             $hod = DB::table('departments')->where('id', $department)->pluck('hod');
-            Mail::to($hod)->send(new Addinternalaudit($maildata));
+            \App\Services\ModuleMailer::send($hod,new Addinternalaudit($maildata),'auditmanagement');
 
             foreach ($mails as $email) {
-                Mail::to($email)->send(new Auditschedule($maildata));
+                \App\Services\ModuleMailer::send($email,new Auditschedule($maildata),'auditmanagement');
             }
             //sending mail to auditees
             foreach ($auditees_emails as $auditees_email) {
-                Mail::to($auditees_email)->send(new Auditschedule($maildata));
+                \App\Services\ModuleMailer::send($auditees_email,new Auditschedule($maildata),'auditmanagement');
             }
 
             //inserting values to activity table
@@ -434,7 +450,7 @@ class InternalauditController extends Controller
             $datas = array('name' => Auth::user()->name, 'email' => Auth::user()->email, 'date' => $date->format('Y-m-d'), 'time' => $date->format('H:i:s'), 'activity' => $activity, 'type' => 'user', 'created_at' => Carbon::now()->format('Y-m-d H:i:s'), 'updated_at' => Carbon::now()->format('Y-m-d H:i:s'));
             DB::table('viewactivity')->insert($datas);
             //end of superadmin code
-            Session::flash('msg', "Audit sent for approval Successfully");
+            Session::flash('msg', "Audit schedule sent for approval successfully");
 
             //below code is related to superadmin
             $models = DB::table('modenadisable')->First();
@@ -446,38 +462,38 @@ class InternalauditController extends Controller
     {
         $models = DB::table('modenadisable')->First();
         $audit_record = Audit::find($id);
-        if($audit_record){
-            $division_lists = AuditScheduleDivision::where('audit_id',$id)->get();
-            $area_lists = AuditScheduleArea::where('audit_id',$id)->get();
+        if ($audit_record) {
+            $division_lists = AuditScheduleDivision::where('audit_id', $id)->get();
+            $area_lists = AuditScheduleArea::where('audit_id', $id)->get();
             //$audit_schedule_checklists = AuditScheduleChecklist::where('audit_id',$id)->pluck('checklist_id')->toArray();
-            $audit_schedule_created_checklists = AuditScheduleChecklist::where('audit_id',$id)->pluck('checklist_id')->toArray();
-            $audit_record_checklists = AuditChecklistNewRecord::where('audit_schedule_id',$id)->pluck('checklist_id')->toArray();
-            if(count($audit_schedule_created_checklists)){
+            $audit_schedule_created_checklists = AuditScheduleChecklist::where('audit_id', $id)->pluck('checklist_id')->toArray();
+            $audit_record_checklists = AuditChecklistNewRecord::where('audit_schedule_id', $id)->pluck('checklist_id')->toArray();
+            if (count($audit_schedule_created_checklists)) {
                 $audit_schedule_checklists = $audit_schedule_created_checklists;
-            }else{
+            } else {
                 $audit_schedule_checklists = $audit_record_checklists;
             }
-            $divisions_connected = Division::where('department_id',$audit_record->department)->get();
-            $divisions_connected_ids = Division::where('department_id',$audit_record->department)->pluck('id')->toArray();
-            $areas_connected = Area::whereIn('division_id',$divisions_connected_ids)->get();
-            $areas_connected_ids = Area::whereIn('division_id',$divisions_connected_ids)->pluck('id')->toArray();
-            if(count($division_lists) ==0 && count($area_lists)==0 || $audit_record->division_id ==Null && $audit_record->area_id==Null){
-                $total_checklists_combined = AuditChecklist::where('department_id',$audit_record->department)->get();
+            $divisions_connected = Division::where('department_id', $audit_record->department)->get();
+            $divisions_connected_ids = Division::where('department_id', $audit_record->department)->pluck('id')->toArray();
+            $areas_connected = Area::whereIn('division_id', $divisions_connected_ids)->get();
+            $areas_connected_ids = Area::whereIn('division_id', $divisions_connected_ids)->pluck('id')->toArray();
+            if (count($division_lists) == 0 && count($area_lists) == 0 || $audit_record->division_id == Null && $audit_record->area_id == Null) {
+                $total_checklists_combined = AuditChecklist::where('department_id', $audit_record->department)->get();
             }
-            if(count($division_lists) > 0 && count($area_lists)==0 || $audit_record->division_id !=Null && $audit_record->area_id==Null){
-                if($audit_record->division_id !=Null){
-                    $total_checklists_combined = AuditChecklist::where('division_id',$audit_record->division_id)->get();
-                }else{
-                    $division_list_ids = AuditScheduleDivision::where('audit_id',$id)->pluck('division_id')->toArray();
-                    $total_checklists_combined = AuditChecklist::whereIn('division_id',$division_list_ids)->get();
+            if (count($division_lists) > 0 && count($area_lists) == 0 || $audit_record->division_id != Null && $audit_record->area_id == Null) {
+                if ($audit_record->division_id != Null) {
+                    $total_checklists_combined = AuditChecklist::where('division_id', $audit_record->division_id)->get();
+                } else {
+                    $division_list_ids = AuditScheduleDivision::where('audit_id', $id)->pluck('division_id')->toArray();
+                    $total_checklists_combined = AuditChecklist::whereIn('division_id', $division_list_ids)->get();
                 }
             }
-            if(count($division_lists) > 0 && count($area_lists)>0 || $audit_record->division_id !=Null && $audit_record->area_id!=Null){
-                if($audit_record->area_id !=Null){
-                    $total_checklists_combined = AuditChecklist::where('area_id',$audit_record->area_id)->get();
-                }else{
-                    $area_list_ids = AuditScheduleArea::where('audit_id',$id)->pluck('area_id')->toArray();
-                    $total_checklists_combined = AuditChecklist::whereIn('area_id',$area_list_ids)->get();
+            if (count($division_lists) > 0 && count($area_lists) > 0 || $audit_record->division_id != Null && $audit_record->area_id != Null) {
+                if ($audit_record->area_id != Null) {
+                    $total_checklists_combined = AuditChecklist::where('area_id', $audit_record->area_id)->get();
+                } else {
+                    $area_list_ids = AuditScheduleArea::where('audit_id', $id)->pluck('area_id')->toArray();
+                    $total_checklists_combined = AuditChecklist::whereIn('area_id', $area_list_ids)->get();
                 }
             }
             //$total_checklist_dept = AuditChecklist::where('department_id',$audit_record->department)->get();
@@ -489,14 +505,13 @@ class InternalauditController extends Controller
             });
 
             return view('user.internalaudit.linkchecklist')
-                                            ->with('audit_record',$audit_record)
-                                            ->with('division_lists',$division_lists)
-                                            ->with('area_lists',$area_lists)
-                                            ->with('audit_schedule_checklists',$audit_schedule_checklists)
-                                            ->with('total_checklists',$total_checklists)
-                                            ->with('model', $models);
-        }
-        else{
+                ->with('audit_record', $audit_record)
+                ->with('division_lists', $division_lists)
+                ->with('area_lists', $area_lists)
+                ->with('audit_schedule_checklists', $audit_schedule_checklists)
+                ->with('total_checklists', $total_checklists)
+                ->with('model', $models);
+        } else {
             return redirect()->back()->with('model', $models);
         }
     }
@@ -504,52 +519,52 @@ class InternalauditController extends Controller
     {
         $models = DB::table('modenadisable')->First();
         $audit_record = Audit::find($id);
-        if($audit_record){
-            $division_lists = AuditScheduleDivision::where('audit_id',$id)->get();
-            $area_lists = AuditScheduleArea::where('audit_id',$id)->get();
-            $audit_schedule_created_checklists = AuditScheduleChecklist::where('audit_id',$id)->pluck('checklist_id')->toArray();
-            $audit_record_checklists = AuditChecklistNewRecord::where('audit_schedule_id',$id)->pluck('checklist_id')->toArray();
-            if(count($audit_schedule_created_checklists)){
+        if ($audit_record) {
+            $division_lists = AuditScheduleDivision::where('audit_id', $id)->get();
+            $area_lists = AuditScheduleArea::where('audit_id', $id)->get();
+            $audit_schedule_created_checklists = AuditScheduleChecklist::where('audit_id', $id)->pluck('checklist_id')->toArray();
+            $audit_record_checklists = AuditChecklistNewRecord::where('audit_schedule_id', $id)->pluck('checklist_id')->toArray();
+            if (count($audit_schedule_created_checklists)) {
                 $audit_schedule_checklists = $audit_schedule_created_checklists;
-            }else{
+            } else {
                 $audit_schedule_checklists = $audit_record_checklists;
             }
-            $divisions_connected = Division::where('department_id',$audit_record->department)->get();
-            $divisions_connected_ids = Division::where('department_id',$audit_record->department)->pluck('id')->toArray();
-            $areas_connected = Area::whereIn('division_id',$divisions_connected_ids)->get();
-            $areas_connected_ids = Area::whereIn('division_id',$divisions_connected_ids)->pluck('id')->toArray();
-            if(count($division_lists) ==0 && count($area_lists)==0 || $audit_record->division_id ==Null && $audit_record->area_id==Null){
-                $total_checklists_combined = AuditChecklist::where('department_id',$audit_record->department)->notDeleted()->get();
+            $divisions_connected = Division::where('department_id', $audit_record->department)->get();
+            $divisions_connected_ids = Division::where('department_id', $audit_record->department)->pluck('id')->toArray();
+            $areas_connected = Area::whereIn('division_id', $divisions_connected_ids)->get();
+            $areas_connected_ids = Area::whereIn('division_id', $divisions_connected_ids)->pluck('id')->toArray();
+            if (count($division_lists) == 0 && count($area_lists) == 0 || $audit_record->division_id == Null && $audit_record->area_id == Null) {
+                $total_checklists_combined = AuditChecklist::where('department_id', $audit_record->department)->notDeleted()->get();
             }
-            if(count($division_lists) > 0 && count($area_lists)==0 || $audit_record->division_id !=Null && $audit_record->area_id==Null){
-                if($audit_record->division_id !=Null){
-                    $dept_id = Division::where('id',$audit_record->division_id)->value('department_id');
-                    $dept_checklist = AuditChecklist::where('department_id',$dept_id)->notDeleted()->get();
-                    $division_checklist = AuditChecklist::where('division_id',$audit_record->division_id)->notDeleted()->get();
+            if (count($division_lists) > 0 && count($area_lists) == 0 || $audit_record->division_id != Null && $audit_record->area_id == Null) {
+                if ($audit_record->division_id != Null) {
+                    $dept_id = Division::where('id', $audit_record->division_id)->value('department_id');
+                    $dept_checklist = AuditChecklist::where('department_id', $dept_id)->notDeleted()->get();
+                    $division_checklist = AuditChecklist::where('division_id', $audit_record->division_id)->notDeleted()->get();
                     $total_checklists_combined = $dept_checklist->merge($division_checklist);
-                }else{
-                    $division_list_ids = AuditScheduleDivision::where('audit_id',$id)->pluck('division_id')->toArray();
-                    $division_checklist = AuditChecklist::whereIn('division_id',$division_list_ids)->notDeleted()->get();
-                    $dept_ids = Division::whereIn('id',$division_list_ids)->pluck('department_id')->toArray();
-                    $dept_checklist = AuditChecklist::where('department_id',$dept_ids[0])->notDeleted()->get();
+                } else {
+                    $division_list_ids = AuditScheduleDivision::where('audit_id', $id)->pluck('division_id')->toArray();
+                    $division_checklist = AuditChecklist::whereIn('division_id', $division_list_ids)->notDeleted()->get();
+                    $dept_ids = Division::whereIn('id', $division_list_ids)->pluck('department_id')->toArray();
+                    $dept_checklist = AuditChecklist::where('department_id', $dept_ids[0])->notDeleted()->get();
                     $total_checklists_combined = $dept_checklist->merge($division_checklist);
                 }
             }
-            if(count($division_lists) > 0 && count($area_lists)>0 || $audit_record->division_id !=Null && $audit_record->area_id!=Null){
-                if($audit_record->area_id !=Null){
-                    $division_ids = Area::where('id',$audit_record->area_id)->value('division_id');
+            if (count($division_lists) > 0 && count($area_lists) > 0 || $audit_record->division_id != Null && $audit_record->area_id != Null) {
+                if ($audit_record->area_id != Null) {
+                    $division_ids = Area::where('id', $audit_record->area_id)->value('division_id');
                     $checklist_divisions = AuditChecklist::where('division_id', $division_ids)->notDeleted()->get();
-                    $dept_id = Division::where('id',$division_ids)->value('department_id');
-                    $checklists_depts = AuditChecklist::where('department_id',$dept_id)->notDeleted()->get();
-                    $checklists_areas = AuditChecklist::where('area_id',$audit_record->area_id)->notDeleted()->get();
+                    $dept_id = Division::where('id', $division_ids)->value('department_id');
+                    $checklists_depts = AuditChecklist::where('department_id', $dept_id)->notDeleted()->get();
+                    $checklists_areas = AuditChecklist::where('area_id', $audit_record->area_id)->notDeleted()->get();
                     $total_checklists_combined = $checklists_depts->merge($checklist_divisions)->merge($checklists_areas);
-                }else{
-                    $area_list_ids = AuditScheduleArea::where('audit_id',$id)->pluck('area_id')->toArray();
-                    $checklists_areas = AuditChecklist::whereIn('area_id',$area_list_ids)->notDeleted()->get();
-                    $division_ids = Area::whereIn('id',$area_list_ids)->pluck('division_id')->toArray();
+                } else {
+                    $area_list_ids = AuditScheduleArea::where('audit_id', $id)->pluck('area_id')->toArray();
+                    $checklists_areas = AuditChecklist::whereIn('area_id', $area_list_ids)->notDeleted()->get();
+                    $division_ids = Area::whereIn('id', $area_list_ids)->pluck('division_id')->toArray();
                     $checklist_divisions = AuditChecklist::whereIn('division_id', $division_ids)->notDeleted()->get();
-                    $dept_ids = Division::whereIn('id',$division_ids)->pluck('department_id')->toArray();
-                    $checklists_depts = AuditChecklist::where('department_id',$dept_ids[0])->notDeleted()->get();
+                    $dept_ids = Division::whereIn('id', $division_ids)->pluck('department_id')->toArray();
+                    $checklists_depts = AuditChecklist::where('department_id', $dept_ids[0])->notDeleted()->get();
                     $total_checklists_combined = $checklists_depts->merge($checklist_divisions)->merge($checklists_areas);
                 }
             }
@@ -560,7 +575,7 @@ class InternalauditController extends Controller
 
             $checklist_ids_with_points = AuditChecklistPoints::whereIn('checklist_id', $total_checklists_combined->pluck('id'))->pluck('checklist_id')->unique()->toArray();
 
-            $totalcombined = $total_checklists_combined->filter(function($checklist_item) use ($checklist_ids_with_points) {
+            $totalcombined = $total_checklists_combined->filter(function ($checklist_item) use ($checklist_ids_with_points) {
                 return in_array($checklist_item->id, $checklist_ids_with_points);
             });
 
@@ -570,21 +585,20 @@ class InternalauditController extends Controller
 
 
             $records = AuditChecklistNewRecord::where('audit_schedule_id', $id)->get();
-            $checklist_created = AuditScheduleChecklist::where('audit_id',$id)->get();
+            $checklist_created = AuditScheduleChecklist::where('audit_id', $id)->get();
 
-             return view('user.internalaudit.linkchecklist')
-                                            ->with('audit_record',$audit_record)
-                                            ->with('division_lists',$division_lists)
-                                            ->with('area_lists',$area_lists)
-                                            ->with('audit_schedule_checklists',$audit_schedule_checklists)
-                                            ->with('total_checklists',$total_checklists)
-                                            ->with('records',$records)
-                                            ->with('checklist_created',$checklist_created)
-                                            ->with('audit_id',$id)
-                                            ->with('total_checklists_combined',$total_checklists_combined)
-                                            ->with('model', $models);
-        }
-        else{
+            return view('user.internalaudit.linkchecklist')
+                ->with('audit_record', $audit_record)
+                ->with('division_lists', $division_lists)
+                ->with('area_lists', $area_lists)
+                ->with('audit_schedule_checklists', $audit_schedule_checklists)
+                ->with('total_checklists', $total_checklists)
+                ->with('records', $records)
+                ->with('checklist_created', $checklist_created)
+                ->with('audit_id', $id)
+                ->with('total_checklists_combined', $total_checklists_combined)
+                ->with('model', $models);
+        } else {
             return redirect()->back()->with('model', $models);
         }
     }
@@ -592,11 +606,11 @@ class InternalauditController extends Controller
     {
         $models = DB::table('modenadisable')->First();
         $audit_id = $request->audit_id;
-        foreach($request->checklist as $item){
-            $checklist_exists = AuditScheduleChecklist::where('audit_id',$audit_id)
-                                                        ->where('checklist_id',$item)
-                                                        ->first();
-            if(!$checklist_exists){
+        foreach ($request->checklist as $item) {
+            $checklist_exists = AuditScheduleChecklist::where('audit_id', $audit_id)
+                ->where('checklist_id', $item)
+                ->first();
+            if (!$checklist_exists) {
                 $checklist_data = new AuditScheduleChecklist;
                 $checklist_data->audit_id = $audit_id;
                 $checklist_data->checklist_id = $item;
@@ -605,22 +619,22 @@ class InternalauditController extends Controller
         }
         return response()->json([
             'status' => 200,
-            ]);
+        ]);
     }
-    public function deletelinkchecklist($checklistid,$auditid)
+    public function deletelinkchecklist($checklistid, $auditid)
     {
-        if($auditid && $checklistid){
-            AuditScheduleChecklist::where('audit_id',$auditid)->where('checklist_id',$checklistid)->delete();
-            $main_record = AuditChecklistNewRecord::where('audit_schedule_id',$auditid)->where('checklist_id',$checklistid)->first();
-            if($main_record){
-                AuditChecklistNewRecord::where('audit_schedule_id',$auditid)->where('checklist_id',$checklistid)->delete();
-                AuditChecklistNewRecordDetail::where('audit_id',$auditid)->where('checklist_id',$checklistid)->delete();
+        if ($auditid && $checklistid) {
+            AuditScheduleChecklist::where('audit_id', $auditid)->where('checklist_id', $checklistid)->delete();
+            $main_record = AuditChecklistNewRecord::where('audit_schedule_id', $auditid)->where('checklist_id', $checklistid)->first();
+            if ($main_record) {
+                AuditChecklistNewRecord::where('audit_schedule_id', $auditid)->where('checklist_id', $checklistid)->delete();
+                AuditChecklistNewRecordDetail::where('audit_id', $auditid)->where('checklist_id', $checklistid)->delete();
             }
-            return redirect()->route('user.internalaudit.linkchecklist',['id'=> $auditid ])
-                                                    ->with('msg', 'Checklist unlinked successfully');
-        }else{
-            return redirect()->route('user.internalaudit.linkchecklist',['id'=> $auditid ])
-                                                    ->with('error', 'Failed to unlink checklist');
+            return redirect()->route('audit.record', ['id' => $auditid])
+                ->with('msg', 'Checklist unlinked successfully');
+        } else {
+            return redirect()->route('audit.record', ['id' => $auditid])
+                ->with('error', 'Failed to unlink checklist');
         }
     }
     public function folder()
@@ -698,7 +712,7 @@ class InternalauditController extends Controller
         $data = Audit::with('departmentObj')
             ->where('year', $year)
             ->wherein('status', array('Planned', 'Rejected', 'Accepted', 'Completed'))
-        // ->where('archived',"NO")
+            // ->where('archived',"NO")
             ->orderby('id', 'DESC')
             ->get();
         //  dd($data);
@@ -747,7 +761,7 @@ class InternalauditController extends Controller
         $data4 = DB::table('audit')
             ->where('status', '=', 'Permanently closed')->orderby('id', 'DESC')->get();
 
-//        $issuedepts = Audit::groupBy('department')->pluck('department')->toArray();
+        //        $issuedepts = Audit::groupBy('department')->pluck('department')->toArray();
 //        $departmentnames = array();
 //        foreach ($issuedepts as $issuedept) {
 //            $dept_names = DB::table('departments')->where('id', $issuedept)->value('departmentname');
@@ -792,11 +806,24 @@ class InternalauditController extends Controller
 
         $models = DB::table('modenadisable')->First();
         return view('user.internalaudit.auditschedule', compact(
-            'data', 'data4', 'data3', 'departments',
-            'auditors', 'mrs', 'archive', 'mrs_list', 'data1', 'data2',
-            'allquarters', 'alldeptnames', 'allpstages', 'allauditors',
-            'auditorList', 'auditorForFilters', 'auditeesForFilters'
-            ))->withZ($z)->with('model', $models);
+            'data',
+            'data4',
+            'data3',
+            'departments',
+            'auditors',
+            'mrs',
+            'archive',
+            'mrs_list',
+            'data1',
+            'data2',
+            'allquarters',
+            'alldeptnames',
+            'allpstages',
+            'allauditors',
+            'auditorList',
+            'auditorForFilters',
+            'auditeesForFilters'
+        ))->withZ($z)->with('model', $models);
     }
 
     /**
@@ -903,7 +930,9 @@ class InternalauditController extends Controller
                 'scope' => $sco,
                 // 'auditors'=>$aud,'email'=>$mail,'contact'=>$contac,
                 'time' => $time,
-                'date' => $now, 'enddate' => $enddate, 'focus' => $focu,
+                'date' => $now,
+                'enddate' => $enddate,
+                'focus' => $focu,
             );
             //    dd($data);
 
@@ -968,8 +997,11 @@ class InternalauditController extends Controller
                 $auditors = $dat->email;
 
                 $data = array(
-                    'department' => $department, 'scope' => $scope,
-                    'date' => $from, 'enddate' => $to, 'status' => $status,
+                    'department' => $department,
+                    'scope' => $scope,
+                    'date' => $from,
+                    'enddate' => $to,
+                    'status' => $status,
                 );
                 $aud = explode(',', $auditors);
                 foreach ($aud as $email) {
@@ -978,6 +1010,7 @@ class InternalauditController extends Controller
                 }
             }
 
+            Session::flash('msgSuccess', "Audit schedule accepted successfully");
             //below code related to superadmin
             $models = DB::table('modenadisable')->First();
             return redirect()->back()->with('model', $models);
@@ -1018,6 +1051,7 @@ class InternalauditController extends Controller
 
         //below code related to superadmin
         $models = DB::table('modenadisable')->First();
+        Session::flash('errmsg', "Audit schedule was not accepted.");
         //return redirect()->back()->with('model', $models);
         return redirect('/user/internalaudit/auditschedule/' . $year)->with('model', $models);
     }
@@ -1084,7 +1118,10 @@ class InternalauditController extends Controller
             $time = $req->input('time');
             $data = array(
                 'status' => $status,
-                'date' => $now, 'enddate' => $enddate, 'time' => $time, 'quarter' => $quarter,
+                'date' => $now,
+                'enddate' => $enddate,
+                'time' => $time,
+                'quarter' => $quarter,
             );
 
             DB::table('audit')
@@ -1161,6 +1198,7 @@ class InternalauditController extends Controller
         $mrs = DB::table('representatives')->pluck('email');
 
         $data1 = Auditor::with('user')->get();
+        $auditorActivity=app(\App\Services\AuditorActivity::class)->forAuditors($data1);
 
         $data2 = DB::table('auditors')
             ->join('multiple', 'auditors.id', '=', 'multiple.id')
@@ -1189,19 +1227,19 @@ class InternalauditController extends Controller
 
         $z = $list->unique(); //below code related to superadmin
         $models = DB::table('modenadisable')->First();
-        return view('user.internalaudit.auditorslist', compact('mrs'))->with('z', $z)->with('data1', $data1)->with('data2', $data2)->with('model', $models);
+        return view('user.internalaudit.auditorslist', compact('mrs','auditorActivity'))->with('z', $z)->with('data1', $data1)->with('data2', $data2)->with('model', $models);
     }
 
     public function downloading(Request $req)
     {
         $data = DB::table('multiple')
-        // ->select('multiple.certificate')
+            // ->select('multiple.certificate')
             ->orderby('id', 'ASC')
             ->get();
         // dd($data);
         //below code related to superadmin
         $models = DB::table('modenadisable')->First();
-        return view('user.internalaudit.downloading')->with('data', $data)->with('model', $models);
+        return redirect()->route('internalaudit.auditorslist');
     }
 
     /**
@@ -1224,7 +1262,7 @@ class InternalauditController extends Controller
     public function addauditors()
     {
         //$users = DB::table('users')->get();
-        $users = User::where('approved',true)->get();
+        $users = User::where('approved', true)->get();
         $controllers = DB::table('internalaudits')->get();
         $representatives = DB::table('representatives')->get();
 
@@ -1355,7 +1393,7 @@ class InternalauditController extends Controller
     public function editauditor()
     {
         //$users = DB::table('users')->get();
-        $users = User::where('approved',true)->get();
+        $users = User::where('approved', true)->get();
         $dept = DB::table('departments')->pluck('hod');
         $auditors = DB::table('auditors')->get();
         $aud = DB::table('auditors')->pluck('email');
@@ -1751,7 +1789,7 @@ class InternalauditController extends Controller
         }
         $auditors = Auditor::get();
         $users = User::where('approved', 1)->where('is_email_verified', 1)->get();
-        $standards = Standards::all();
+        $standards = app(\App\Services\StandardsRegister::class)->choices();
         $models = DB::table('modenadisable')->First();
 
         return view('user/internalaudit/editrequest')->withData($data)->with('id', $id)->with('auditors', $auditors)->with('users', $users)->with('standards', $standards)->with('model', $models);
@@ -2004,130 +2042,8 @@ class InternalauditController extends Controller
 
     public function analysisfilter(Request $req)
     {
-
-
-        $audits = DB::table('audit')->get();
-        $inputyear = null;
-
-        $inputyear = $req->input('year');
-
-
-        $names = DB::select("select code from departments order by departmentname ASC");
-        $x = [];
-        foreach ($names as $key) {
-            array_push($x, $key->code);
-        }
-        $chart = new AuditAnalysis;
-        $chart->title("Total NC status in $inputyear Audit");
-        $chart->labels($x);
-        $num = DB::select("select s.id,r.high AS number
-                                        FROM  audit AS r right JOIN departments AS s
-                                        ON r.department= s.id
-                                        and
-                                         observations='YES'and year=$inputyear
-                                        order by s.departmentname ASC
-                                      ");
-        //  dd($num);
-        $num1 = DB::select("select s.id,r.moderate AS number
-                        FROM  audit AS r right JOIN departments AS s
-                        ON r.department= s.id
-                        and
-                         observations='YES'and year=$inputyear
-                        order by s.departmentname ASC
-                      ");
-        //  dd($num1);
-        $num2 = DB::select("select s.id, r.low AS number
-                        FROM  audit AS r right JOIN departments AS s
-                        ON r.department= s.id
-                        and
-                         observations='YES'and year=$inputyear
-                        order by s.departmentname ASC
-                      ");
-        $a = [];
-        foreach ($num as $key) {
-            array_push($a, $key->number);
-        }
-
-        $b = [];
-        foreach ($num1 as $key) {
-            array_push($b, $key->number);
-        }
-        $c = [];
-        foreach ($num2 as $key) {
-            array_push($c, $key->number);
-        }
-        //   dd($a);
-        $chart->dataset('High', 'bar', $a)->backgroundcolor('#f7533e')->color('#f7533e');
-        // dd($chart);
-        $chart->dataset('Moderate', 'bar', $b)->backgroundcolor('orange')->color('orange');
-        $chart->dataset('Low', 'bar', $c)->backgroundcolor('#a6ff00')->color('#a6ff00');
-        $chart->height(400);
-        // }
-        //     }
-        // }
-        $processes = DB::select("select year from years order by id ASC");
-        // dd($processes);
-        $process = [];
-        foreach ($processes as $key) {
-            array_push($process, $key->year);
-        }
-
-        $completed = DB::select("select s.year,COUNT(r.completed)AS number
-                        FROM  audit AS r
-                        right JOIN years AS s
-                        ON r.year= s.year
-                        and  r.completed='YES'
-                        group by s.year
-                        order by s.year ASC
-                    ");
-
-        // dd($completed);
-        $planned = DB::select("select s.year,COUNT(r.planned)AS number
-                            FROM  audit AS r
-                            right JOIN years AS s
-                            ON r.year= s.year
-                            and r.planned='YES'
-                            group by s.year
-                            order by s.year ASC
-                        ");
-        //  dd($planned);
-        $closed = DB::select("select s.year,COUNT(r.status)AS number
-                         FROM  audit AS r
-                         right JOIN years AS s
-                         ON r.year= s.year
-                         and r.status='Permanently closed'
-                         group by s.year
-                         order by s.year ASC
-     ");
-        //   dd($closed);
-        $closep = [];
-        foreach ($closed as $key) {
-            array_push($closep, $key->number);
-        }
-        $comp = [];
-        foreach ($completed as $key) {
-            array_push($comp, $key->number);
-        }
-        $plan = [];
-        foreach ($planned as $key) {
-            array_push($plan, $key->number);
-        }
-
-        $chart4 = new AuditAnalysis;
-        $chart4->title("Completed Audit-Planned Wise");
-        $chart4->labels($process);
-        $chart4->dataset('Planned', 'bar', $plan)->backgroundcolor('#a6ff00')->color('#a6ff00');
-        $chart4->dataset('Completed', 'bar', $comp)->backgroundcolor('yellow')->color('yellow');
-        $chart4->height(400);
-
-        $chart5 = new AuditAnalysis;
-        $chart5->title("Closed Audit-Completed Wise");
-        $chart5->labels($process);
-        $chart5->dataset('Completed', 'bar', $comp)->backgroundcolor('yellow')->color('yellow');
-        $chart5->dataset('Closed', 'bar', $closep)->backgroundcolor('#2887ed')->color('#2887ed');
-        $chart5->height(400);
-        $models = DB::table('modenadisable')->First();
-        return view('user.internalaudit.analysis', compact('chart', 'chart4', 'chart5'))->with('model', $models);
+        $filters=$req->validate(['year'=>'nullable|integer|between:1900,9998']);
+        return redirect()->route('audit.analysis',array_merge(['year'=>''],$filters));
     }
 
     public function checklistlibrary()
@@ -2517,17 +2433,17 @@ class InternalauditController extends Controller
             $updatedby_id = Auth::user()->id;
         }
         $controller_id = $request->checklist_controller_id_value;
-        if($request->checklist_controller_value=="department"){
+        if ($request->checklist_controller_value == "department") {
             $checklistdeptexists = AuditChecklist::where('department_id', $controller_id)
-                                                ->where('checklist_name', $name)
-                                                ->where('id','!=',$checkid)
-                                                ->get();
-            if(count($checklistdeptexists) > 0){
+                ->where('checklist_name', $name)
+                ->where('id', '!=', $checkid)
+                ->get();
+            if (count($checklistdeptexists) > 0) {
                 return response()->json([
                     'status' => 403,
                     'chkerrmsg' => 'This checklist already exists for this department',
                 ]);
-            }else{
+            } else {
                 $data = array(
                     'checklist_name' => $name,
                     'updated_by_user_id' => $updatedby_id,
@@ -2539,17 +2455,17 @@ class InternalauditController extends Controller
                 ]);
             }
         }
-        if($request->checklist_controller_value=="division"){
+        if ($request->checklist_controller_value == "division") {
             $checklistdivisionexists = AuditChecklist::where('division_id', $controller_id)
-                                                    ->where('checklist_name', $name)
-                                                    ->where('id','!=',$checkid)
-                                                    ->get();
-            if(count($checklistdivisionexists) > 0){
+                ->where('checklist_name', $name)
+                ->where('id', '!=', $checkid)
+                ->get();
+            if (count($checklistdivisionexists) > 0) {
                 return response()->json([
                     'status' => 403,
                     'chkerrmsg' => 'This checklist already exists for this division',
                 ]);
-            }else{
+            } else {
                 $data = array(
                     'checklist_name' => $name,
                     'updated_by_user_id' => $updatedby_id,
@@ -2561,17 +2477,17 @@ class InternalauditController extends Controller
                 ]);
             }
         }
-        if($request->checklist_controller_value=="area"){
+        if ($request->checklist_controller_value == "area") {
             $checklistareaexists = AuditChecklist::where('area_id', $controller_id)
-                                                ->where('checklist_name', $name)
-                                                ->where('id','!=',$checkid)
-                                                ->get();
-            if(count($checklistareaexists) > 0){
+                ->where('checklist_name', $name)
+                ->where('id', '!=', $checkid)
+                ->get();
+            if (count($checklistareaexists) > 0) {
                 return response()->json([
                     'status' => 403,
                     'chkerrmsg' => 'This checklist already exists for this subdivision',
                 ]);
-            }else{
+            } else {
                 $data = array(
                     'checklist_name' => $name,
                     'updated_by_user_id' => $updatedby_id,
@@ -2644,7 +2560,7 @@ class InternalauditController extends Controller
                     }
 
                     $emaildata = array_merge($maildata, $residedata);
-                    Mail::to($approver_details_email)->send(new AuditChecklistRemovelRequest($emaildata));
+                    \App\Services\ModuleMailer::send($approver_details_email,new AuditChecklistRemovelRequest($emaildata),'auditmanagement');
                 }
 
                 $userdatas = EmailNotificationsUserDetails::where('notification_id', $emails->id)->get();
@@ -2677,7 +2593,7 @@ class InternalauditController extends Controller
                         }
 
                         $emaildata = array_merge($maildata, $residedata);
-                        Mail::to($email)->send(new AuditChecklistRemovelRequest($emaildata));
+                        \App\Services\ModuleMailer::send($email,new AuditChecklistRemovelRequest($emaildata),'auditmanagement');
                     }
                 }
 
@@ -2774,7 +2690,7 @@ class InternalauditController extends Controller
                     'departmentname' => $request->department,
                     'suggestions' => $request->suggest_improvements,
                 );
-                Mail::to($auditor->email)->send(new AuditChecklistSuggestImprovements($emaildata));
+                \App\Services\ModuleMailer::send($auditor->email,new AuditChecklistSuggestImprovements($emaildata),'auditmanagement');
             }
 
             $userdatas = EmailNotificationsUserDetails::where('notification_id', $emails->id)->get();
@@ -2794,7 +2710,7 @@ class InternalauditController extends Controller
                         'departmentname' => $request->department,
                         'suggestions' => $request->suggest_improvements,
                     );
-                    Mail::to($email)->send(new AuditChecklistSuggestImprovements($emaildata));
+                    \App\Services\ModuleMailer::send($email,new AuditChecklistSuggestImprovements($emaildata),'auditmanagement');
                 }
             }
 
@@ -2892,7 +2808,7 @@ class InternalauditController extends Controller
                     $titles = DB::table('audit_checklist_titles')
                         ->where('audit_checklist_titles.title', 'like', '%' . $srch_val . '%')
                         ->where('checklist_id', $id)
-                    //->select('audit_checklist_titles.*')
+                        //->select('audit_checklist_titles.*')
                         ->get();
                     $points = AuditChecklistPoints::where('checklist_id', $id)->get();
                     $pointsearch = 0;
@@ -3025,6 +2941,7 @@ class InternalauditController extends Controller
     {
         $checklist = AuditChecklist::where('id', $id)->first();
         $titles = AuditChecklistTitles::where('checklist_id', $id)->get();
+        if ($titles->isEmpty()) return redirect()->route('audit.checklist.action', [$id, 'add_section'])->with('msg', 'First, add a section to group your checklist questions. Then add questions to that section.');
         $models = DB::table('modenadisable')->First();
         return view('user.internalaudit.addchecklistpoints')
             ->with('model', $models)
@@ -3050,7 +2967,7 @@ class InternalauditController extends Controller
                     ->withErrors($validation)
                     ->withInput($request->all());
             }
-            for ($i = 0; $i < count($request->doc); $i++) {
+            foreach ($request->doc as $document) {
                 $checklist_id = AuditChecklistTitles::where('id', $title_id)->value('checklist_id');
                 if ($request->department != null) {
                     $department_id = AuditChecklistTitles::where('id', $title_id)->value('department_id');
@@ -3081,7 +2998,7 @@ class InternalauditController extends Controller
                 }
 
                 DB::table('audit_checklist_points')->insert([
-                    'points' => $request->doc[$i]['point'],
+                    'points' => $document['point'],
                     'purpose' => $purpose,
                     'items_verified' => $items_verified,
                     'checklist_title_id' => $title_id,
@@ -3294,7 +3211,7 @@ class InternalauditController extends Controller
 
     }
 
-//checklist create new record
+    //checklist create new record
     // public function checklistnewrecordregister($id)
     // {
     //     $models = DB::table('modenadisable')->First();
@@ -3344,64 +3261,64 @@ class InternalauditController extends Controller
             $listing_name = DB::table('departments')->where('id', $checklist->department_id)->value('departmentname');
             $listing_font = 'text-primary';
             $audits = DB::table('audit')->where('department', $checklist->department_id)
-                        ->where(function ($query) {
-                            $query->whereNull('division_id')
-                                  ->orWhere('division_id', 0);
-                        })
-                        ->where(function ($query) {
-                            $query->whereNull('area_id')
-                                ->orWhere('area_id', 0);
-                        })
-                        ->where('status', '!=', 'Completed')
-                        ->where('email', 'like', '%' . Auth::user()->email . '%')
-                        ->get();
+                ->where(function ($query) {
+                    $query->whereNull('division_id')
+                        ->orWhere('division_id', 0);
+                })
+                ->where(function ($query) {
+                    $query->whereNull('area_id')
+                        ->orWhere('area_id', 0);
+                })
+                ->where('status', '!=', 'Completed')
+                ->where('email', 'like', '%' . Auth::user()->email . '%')
+                ->get();
         }
         if ($checklist->division_id != null) {
             $listing_name = Division::where('id', $checklist->division_id)->value('name');
             $listing_font = 'text-secondary';
-            $audit_division = AuditScheduleDivision::where('division_id',$checklist->division_id)->get();
-            if(count($audit_division)>0){
-                $audit_ids = AuditScheduleDivision::whereIn('division_id',[$checklist->division_id])->pluck('audit_id')->toArray();
-                $audits_1= DB::table('audit')->whereIn('id', $audit_ids)
-                                            ->where('status', '!=', 'Completed')
-                                            ->where('email', 'like', '%' . Auth::user()->email . '%')
-                                            ->get();
+            $audit_division = AuditScheduleDivision::where('division_id', $checklist->division_id)->get();
+            if (count($audit_division) > 0) {
+                $audit_ids = AuditScheduleDivision::whereIn('division_id', [$checklist->division_id])->pluck('audit_id')->toArray();
+                $audits_1 = DB::table('audit')->whereIn('id', $audit_ids)
+                    ->where('status', '!=', 'Completed')
+                    ->where('email', 'like', '%' . Auth::user()->email . '%')
+                    ->get();
 
                 $audits_2 = DB::table('audit')->where('division_id', $checklist->division_id)
-                                ->wherenull('area_id')
-                                ->where('status', '!=', 'Completed')
-                                ->where('email', 'like', '%' . Auth::user()->email . '%')
-                                ->get();
-                $audits =  $audits_1->merge($audits_2);
-            }else{
+                    ->wherenull('area_id')
+                    ->where('status', '!=', 'Completed')
+                    ->where('email', 'like', '%' . Auth::user()->email . '%')
+                    ->get();
+                $audits = $audits_1->merge($audits_2);
+            } else {
                 $audits = DB::table('audit')->where('division_id', $checklist->division_id)
-                ->wherenull('area_id')
-                ->where('status', '!=', 'Completed')
-                ->where('email', 'like', '%' . Auth::user()->email . '%')
-                ->get();
+                    ->wherenull('area_id')
+                    ->where('status', '!=', 'Completed')
+                    ->where('email', 'like', '%' . Auth::user()->email . '%')
+                    ->get();
             }
         }
 
         if ($checklist->area_id != null) {
             $listing_name = Area::where('id', $checklist->area_id)->value('name');
             $listing_font = 'text-danger';
-            $audit_areas = AuditScheduleArea::where('area_id',$checklist->area_id)->get();
-            if(count($audit_areas)>0){
-                $audit_ids = AuditScheduleArea::whereIn('area_id',[$checklist->area_id])->pluck('audit_id')->toArray();
-                $audits_3  = DB::table('audit')->whereIn('id', $audit_ids)
-                                              ->where('status', '!=', 'Completed')
-                                              ->where('email', 'like', '%' . Auth::user()->email . '%')
-                                              ->get();
+            $audit_areas = AuditScheduleArea::where('area_id', $checklist->area_id)->get();
+            if (count($audit_areas) > 0) {
+                $audit_ids = AuditScheduleArea::whereIn('area_id', [$checklist->area_id])->pluck('audit_id')->toArray();
+                $audits_3 = DB::table('audit')->whereIn('id', $audit_ids)
+                    ->where('status', '!=', 'Completed')
+                    ->where('email', 'like', '%' . Auth::user()->email . '%')
+                    ->get();
                 $audits_4 = DB::table('audit')->where('area_id', $checklist->area_id)
-                                              ->where('status', '!=', 'Completed')
-                                              ->where('email', 'like', '%' . Auth::user()->email . '%')
-                                              ->get();
+                    ->where('status', '!=', 'Completed')
+                    ->where('email', 'like', '%' . Auth::user()->email . '%')
+                    ->get();
                 $audits = $audits_3->merge($audits_4);
-            }else{
+            } else {
                 $audits = DB::table('audit')->where('area_id', $checklist->area_id)
-                ->where('status', '!=', 'Completed')
-                ->where('email', 'like', '%' . Auth::user()->email . '%')
-                ->get();
+                    ->where('status', '!=', 'Completed')
+                    ->where('email', 'like', '%' . Auth::user()->email . '%')
+                    ->get();
             }
 
         }
@@ -3459,7 +3376,7 @@ class InternalauditController extends Controller
         }
 
         // $auditchecklistid = $audits->aud_id . "/" . $checklist_count . "-" . $count . '/' . $audits->year;
-        $auditchecklistid = $audits->aud_id . "/" .$id.'/'. $checklist_count . "-" . $count . '/' . $audits->year;
+        $auditchecklistid = $audits->aud_id . "/" . $id . '/' . $checklist_count . "-" . $count . '/' . $audits->year;
         $auditchecklistidyear = $auditchecklistid . '/' . $auditid;
         return view('user.internalaudit.checklistcreatenewrecord')
             ->with('model', $models)
@@ -3479,6 +3396,7 @@ class InternalauditController extends Controller
 
     public function insertchecklistnewrecord(Request $request)
     {
+        $request->validate(['points_id'=>'required|array|min:1','points_id.*'=>'required|integer|exists:audit_checklist_points,id','conformance'=>'required|array','conformance.*'=>'nullable|integer|exists:audit_checklist_conformances,id']);
         $checklistmainid = $request->checklistmainid;
         $audit_id = $request->audit_id;
         if ($request->departmentid != null) {
@@ -3587,7 +3505,8 @@ class InternalauditController extends Controller
                         ->where('audit_checklist_id_year', $request->audit_checklist_id_year)
                         ->where('points_id', $request->points_id[$key])
                         ->where('added_by', null)
-                        ->update(['added_by' => $addedby_userid,
+                        ->update([
+                            'added_by' => $addedby_userid,
                             'updated_at' => Carbon::now()->format('Y-m-d H:i:s'),
                         ]);
 
@@ -3604,7 +3523,8 @@ class InternalauditController extends Controller
             ->where('conformance_id', '!=', null)
             ->get();
 
-        $totalpoints = $request->totalpoints;
+        $totalpoints = DB::table('audit_checklist_new_record_details')->where('audit_checklist_id_year',$request->audit_checklist_id_year)->where('is_deleted',0)->count();
+        if(!$totalpoints)throw \Illuminate\Validation\ValidationException::withMessages(['points_id'=>'Add checkpoints before saving an audit execution.']);
         $completedpoints = count($pointscalculate);
         $remainingqns = $totalpoints - $completedpoints;
         $completed_percentage = round(($completedpoints / $totalpoints) * 100);
@@ -3625,7 +3545,7 @@ class InternalauditController extends Controller
             'area_id' => $area_id,
             'audit_checklist_id' => $request->audtchecklistid,
             'audit_checklist_id_year' => $request->audit_checklist_id_year,
-            'total_checklist_qns' => $request->totalpoints,
+            'total_checklist_qns' => $totalpoints,
             'completed_qns' => $completedpoints,
             'remaining_qns' => $remainingqns,
             'completed_percentage' => $completed_percentage,
@@ -3655,6 +3575,7 @@ class InternalauditController extends Controller
             ->value('id');
 
         $models = DB::table('modenadisable')->First();
+        Session::flash('msgInfo', 'Checklist updated successfully');
         return redirect('user/internalaudit/checklistnewrecordsdisplay/' . $detailsid)
             ->with('model', $models);
 
@@ -3687,7 +3608,7 @@ class InternalauditController extends Controller
             DB::table('audit_checklist_new_record_file_details')->insert($data1);
         }
 
-        $file_values = DB::table('audit_checklist_new_record_file_details')->where('record_details_id',$record_details_id)->get();
+        $file_values = DB::table('audit_checklist_new_record_file_details')->where('record_details_id', $record_details_id)->get();
 
         return response()->json([
             'status' => 200,
@@ -3728,7 +3649,7 @@ class InternalauditController extends Controller
         session()->flash('msg', 'Attachments deleted successfully.');
         return response()->json([
             'status' => 200,
-            'data'=>$detailsid,
+            'data' => $detailsid,
             'redirect' => url('user/internalaudit/checklistnewrecordsdisplay/' . $detailsid)
         ]);
     }
@@ -3781,7 +3702,7 @@ class InternalauditController extends Controller
             ->with('deletedpoints', $deletedpoints);
     }
 
-//delete checklistnewrecord
+    //delete checklistnewrecord
     public function deletechecklistnewrecords()
     {
         if (isset($_GET['val'])) {
@@ -3883,7 +3804,7 @@ class InternalauditController extends Controller
 
     }
 
-//move checklistnewrecord
+    //move checklistnewrecord
     public function movechecklistnewrecords()
     {
         if (isset($_GET['val'])) {
@@ -3956,7 +3877,7 @@ class InternalauditController extends Controller
         }
     }
 
-//save checklistreport to pdf
+    //save checklistreport to pdf
     public function savechecklistreportpdf()
     {
         if (isset($_GET['val'])) {
@@ -3999,147 +3920,33 @@ class InternalauditController extends Controller
         }
     }
 
-//edit checklist new records
+    //edit checklist new records
     public function checklistnewrecordsedit($id)
     {
-        $data = AuditChecklistNewRecord::where('id', $id)->first();
-        $audits = DB::table('audit')->where('id', $data->audit_schedule_id)->first();
-        $auditorlists = explode(',', $audits->email);
-        $pointstitle = DB::table('audit_checklist_new_record_details')
-            ->select('title_name')
-            ->where('audit_checklist_id_year', $data->audit_checklist_id_year)
-            ->where('is_deleted', 0)
-            ->distinct()
-            ->get();
-
-        $titles = AuditChecklistTitles::where('checklist_id', $data->checklist_id)->get();
-        $checklist = AuditChecklist::where('id', $data->checklist_id)->first();
-        if ($checklist->department_id != null) {
-            $listing_name = DB::table('departments')->where('id', $checklist->department_id)->value('departmentname');
-            $category = 'Department';
-        }
-        if ($checklist->division_id != null) {
-            $listing_name = Division::where('id', $checklist->division_id)->value('name');
-            $category = 'Division';
-        }
-        if ($checklist->area_id != null) {
-            $listing_name = Area::where('id', $checklist->area_id)->value('name');
-            $category = 'Subdivision';
-        }
-        $models = DB::table('modenadisable')->First();
-        $conformance = AuditChecklistConformance::all();
-        return view('user.internalaudit.editchecklistnewrecords')
-            ->with('model', $models)
-            ->with('audits', $audits)
-            ->with('data', $data)
-            ->with('listing_name', $listing_name)
-            ->with('category', $category)
-            ->with('auditorlists', $auditorlists)
-            ->with('pointstitle', $pointstitle)
-            ->with('titles', $titles)
-            ->with('checklist', $checklist)
-            ->with('conformance', $conformance);
+        return app(\App\Http\Controllers\AuditExecutionController::class)->edit(request(),$id);
     }
 
     public function updatechecklistnewrecords(Request $request)
     {
-        $checklistmainid = $request->checklistmainid;
-        $audit_id = $request->audit_id;
-        $mainrecordid = $request->mainrecordid;
-
-        foreach ($request->points_id as $key => $value) {
-            if (empty($request->pointsname[$key])) {
-                $pointsname = null;
-            } else {
-                $pointsname = $request->pointsname[$key];
+        app(\App\Services\AuditModuleAccess::class)->enabled();
+        $input=$request->validate(['return_to'=>'nullable|in:worksheet','mainrecordid'=>'required|integer|min:1','points_id'=>'required|array|min:1|max:1000','points_id.*'=>'required|integer|distinct','items_verified_new'=>'required|array','items_verified_new.*'=>'nullable|string|max:65435','conformance'=>'required|array','conformance.*'=>'nullable|integer|exists:audit_checklist_conformances,id','remarks'=>'required|array','remarks.*'=>'nullable|string|max:65435','answer_row_count'=>'nullable|integer|min:1','_record_version'=>'nullable|string|size:64']);
+        $count=count($input['points_id']);foreach(['items_verified_new','conformance','remarks'] as $field)if(count($input[$field])!==$count)throw \Illuminate\Validation\ValidationException::withMessages([$field=>'The submitted answer rows are incomplete. Your changes were not saved. Reload the form and save a smaller set of answers.']);
+        if(isset($input['answer_row_count'])&&(int)$input['answer_row_count']!==$count)throw \Illuminate\Validation\ValidationException::withMessages(['points_id'=>'The browser could not submit every checkpoint. No changes were saved.']);
+        DB::transaction(function()use($input){
+            $record=DB::table('audit_checklist_new_records')->where('id',$input['mainrecordid'])->lockForUpdate()->first();abort_unless($record,404);
+            $audit=DB::table('audit')->where('id',$record->audit_schedule_id)->first();abort_unless($audit,404);
+            $access=app(\App\Services\AuditModuleAccess::class);abort_unless($access->record($audit)&&(Auth::guard('admin')->check()||\Illuminate\Support\Facades\Gate::allows('audit-checklist-records-edit')),403);
+            abort_if(($audit->archived??'NO')==='YES'||in_array($audit->status,['Completed','Permanently closed'],true),409,'This audit is complete, closed or archived. Its answers are read-only. Ask the audit coordinator about a controlled amendment.');
+            abort_unless($audit->status==='Accepted',409,'Accept the audit schedule before entering answers.');
+            if(!empty($input['_record_version'])&&!hash_equals(app(\App\Services\ModuleRecordVersion::class)->token($record),$input['_record_version'])){
+                $latest=DB::table('audit_checklist_new_record_details')->where('audit_checklist_id_year',$record->audit_checklist_id_year)->whereIn('points_id',$input['points_id'])->get()->keyBy('points_id');$submitted=[];foreach($input['points_id'] as $index=>$id){if(!isset($latest[$id]))continue;$row=$latest[$id];$submitted[]=['question'=>$row->pointsname,'evidence'=>$input['items_verified_new'][$index],'remarks'=>$input['remarks'][$index],'current_evidence'=>$row->items_verified_records,'current_remarks'=>$row->remarks,'result'=>$input['conformance'][$index],'current_result'=>$row->conformance_id];}$model=DB::table('modenadisable')->first();$conformances=DB::table('audit_checklist_conformances')->pluck('stage','id');throw new \Illuminate\Http\Exceptions\HttpResponseException(response()->view('user.audit.conflict',compact('record','submitted','model','conformances'),409));
             }
-
-            if (empty($request->purpose[$key])) {
-                $purpose = null;
-            } else {
-                $purpose = $request->purpose[$key];
-            }
-
-            if (empty($request->items_verified[$key])) {
-                $items_verified = null;
-            } else {
-                $items_verified = $request->items_verified[$key];
-            }
-
-            if (empty($request->items_verified_new[$key])) {
-                $item = null;
-            } else {
-                $item = $request->items_verified_new[$key];
-            }
-
-            if (empty($request->conformance[$key])) {
-                $conformance = null;
-            } else {
-                $conformance = $request->conformance[$key];
-            }
-
-            if (empty($request->remarks[$key])) {
-                $remarks = null;
-            } else {
-                $remarks = $request->remarks[$key];
-            }
-
-            $data = array(
-                'items_verified_records' => $item,
-                'conformance_id' => $conformance,
-                'remarks' => $remarks,
-                'pointsname' => $pointsname,
-                'items_verified' => $items_verified,
-                'purpose' => $purpose,
-                'updated_by' => $request->updatedby_userid,
-                'record_updated_date' => Carbon::now()->format('Y-m-d'),
-                'updated_at' => Carbon::now()->format('Y-m-d H:i:s'),
-            );
-
-            DB::table('audit_checklist_new_record_details')
-                ->where('audit_checklist_id_year', $request->audtchecklistidyear)
-                ->where('points_id', $request->points_id[$key])
-                ->update($data);
-
-        }
-
-        //updating data in audit_checklist_new_records table
-        $pointscalculate = DB::table('audit_checklist_new_record_details')
-            ->where('audit_checklist_id_year', $request->audtchecklistidyear)
-            ->where('conformance_id', '!=', null)
-            ->get();
-
-        $totalpoints = $request->totalpoints;
-        $completedpoints = count($pointscalculate);
-        $remainingqns = $totalpoints - $completedpoints;
-        $completed_percentage = round(($completedpoints / $totalpoints) * 100);
-
-        if ($totalpoints == $completedpoints) {
-            $record_completion_status = 'Completed';
-        } else {
-            $record_completion_status = 'Pending';
-        }
-
-        $status = $completed_percentage . '%';
-
-        $data2 = array(
-            'total_checklist_qns' => $request->totalpoints,
-            'completed_qns' => $completedpoints,
-            'remaining_qns' => $remainingqns,
-            'completed_percentage' => $completed_percentage,
-            'completed_status' => $status,
-            'record_updated_date' => date('Y-m-d'),
-            'record_status' => $record_completion_status,
-            'updated_at' => Carbon::now()->format('Y-m-d H:i:s'),
-        );
-
-        DB::table('audit_checklist_new_records')->where('id', $request->mainrecordid)->update($data2);
-
-        $models = DB::table('modenadisable')->First();
-        return redirect('user/internalaudit/checklistnewrecordsdisplay/' . $request->mainrecordid)
-            ->with('msg', 'Record Updated successfully')
-            ->with('model', $models);
-
+            $rows=DB::table('audit_checklist_new_record_details')->where('audit_checklist_id_year',$record->audit_checklist_id_year)->where('is_deleted',0)->whereIn('points_id',$input['points_id'])->lockForUpdate()->get();abort_unless($rows->count()==count($input['points_id']),422,'Choose checkpoints belonging to this execution.');
+            foreach($input['points_id'] as $index=>$id){$row=$rows->firstWhere('points_id',$id);DB::table('audit_checklist_new_record_details')->where('id',$row->id)->update(['items_verified_records'=>$input['items_verified_new'][$index],'conformance_id'=>$input['conformance'][$index],'remarks'=>$input['remarks'][$index],'updated_by'=>Auth::id(),'record_updated_date'=>now()->toDateString(),'updated_at'=>now()]);}
+            $progress=app(\App\Services\AuditChecklistProgress::class)->forRecord($record);DB::table('audit_checklist_new_records')->where('id',$record->id)->update(['total_checklist_qns'=>$progress['total'],'completed_qns'=>$progress['answered'],'remaining_qns'=>$progress['total']-$progress['answered'],'completed_percentage'=>$progress['percentage'],'completed_status'=>$progress['percentage'].'%','record_status'=>$progress['total']&&$progress['total']===$progress['answered']?'Completed':'Pending','record_updated_date'=>now()->toDateString(),'updated_at'=>now()]);
+        });
+        if(($input['return_to']??'')==='worksheet')return redirect(route('checklistnewrecordsedit',$input['mainrecordid']).'#next-unanswered')->with('msg','Draft saved. Unanswered checkpoints remain pending.');
+        return redirect()->route('checklistnewrecordsdisplay',$input['mainrecordid'])->with('msg','Checkpoint answers saved. Unanswered checkpoints remain pending.');
     }
 
     public function reschedule($id)
@@ -4148,7 +3955,7 @@ class InternalauditController extends Controller
         $models = DB::table('modenadisable')->First();
         $auditorList = $this->getAuditorList();
 
-        if ($audit->status != 'Accepted' || !in_array(auth()->user()->email, $auditorList)) {
+        if (!in_array($audit->status, ['Accepted', 'Rejected']) || !in_array(auth()->user()->email, $auditorList)) {
             return redirect()->route('user.internalaudit.auditschedule', ['year' => date("Y")])->with('model', $models);
         }
         return view('user.internalaudit.reschedule')
@@ -4160,7 +3967,7 @@ class InternalauditController extends Controller
     public function rescheduleRecord($id, Request $req)
     {
         $validator = Validator::make($req->all(), [
-            'date' =>'required|before:enddate',
+            'date' => 'required|before:enddate',
             'enddate' => 'required',
             'time' => 'required'
         ], [
@@ -4177,7 +3984,7 @@ class InternalauditController extends Controller
             $audit = Audit::findOrFail($id);
             $models = DB::table('modenadisable')->First();
             $auditorList = $this->getAuditorList();
-            if ($audit->status != 'Accepted' || !in_array(auth()->user()->email, $auditorList)) {
+            if (in_array($audit->status, ['accepted', 'rejected']) || !in_array(auth()->user()->email, $auditorList)) {
                 return redirect()->route('user.internalaudit.auditschedule', ['year' => date("Y")])->with('model', $models);
             }
             $startDate = $req->input('date');
@@ -4200,12 +4007,15 @@ class InternalauditController extends Controller
             $time = $req->input('time');
             $data = array(
                 'status' => 'Planned',
-                'date' => $startDate, 'enddate' => $endDate, 'time' => $time, 'quarter' => $quarter,
+                'date' => $startDate,
+                'enddate' => $endDate,
+                'time' => $time,
+                'quarter' => $quarter,
             );
 
             $audit->update($data);
 
-            \Illuminate\Support\Facades\Session::flash('msg', "Reschedule successfully");
+            \Illuminate\Support\Facades\Session::flash('msg', "Audit schedule updated successfully.");
             return redirect()->route('user.internalaudit.auditschedule', ['year' => date("Y")])->with('model', $models);
         }
     }

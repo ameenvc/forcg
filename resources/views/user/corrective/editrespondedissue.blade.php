@@ -1,4 +1,6 @@
 @extends('layouts.multiselect')
+@section('record-workflow-module', 'corrective')
+@section('record-workflow-title', 'Edit response')
 @section('content')
 <!doctype html>
 <html lang="en">
@@ -76,24 +78,7 @@
 
 
         <!-- Horizontal -->
-        <div class="block block-rounded" style="box-shadow: 0px 0px 15px;background-color: #ffffff;">
-            <nav aria-label="breadcrumb" style="display: flex; justify-content: space-between; background: #f6f7f9;">
-                <ol class="breadcrumb">
-                    <li class="breadcrumb-item font-w700">
-                        <a href="/user/corrective/corrissues" class="text-black">
-                            NCR & Corrective Actions
-                        </a>
-                    </li>
-                    <li class="breadcrumb-item" aria-current="page">
-                        Edit
-                    </li>
-                </ol>
-                {{-- <ol class="breadcrumb">
-                    <li class="breadcrumb-item">
-                        <a href="/user/corrective/corrissues">Corrective Management</a>
-                    </li>
-                </ol> --}}
-            </nav>
+        <div class="block block-rounded record-intake-card">
 
             <div class="block-content block-content-full">
                 <div class="row">
@@ -107,7 +92,7 @@
                     @endforeach
                     @endif --}}
                     @include('sweet::alert')
-                    <form class="mb-5" action="{{route ('user.corrective.updaterespondedissue')}}" enctype="multipart/form-data" method="post" files="true">
+                    <form class="record-workflow-form risk-module-form mb-5" action="{{route ('user.corrective.updaterespondedissue')}}" enctype="multipart/form-data" method="post" files="true">
                         {{csrf_field()}}
                         @if(count($data)>0)
                         @foreach($data as $dat)
@@ -317,7 +302,7 @@
                                                     @endif
                                                 </td>
                                                 <td class="td-class px-1">
-                                                    <input type="date" id="target_date{{ $dat->id }}" value="{{ $dat->correction_target_date }}" name="correction_target_date" class="js-datepicker form-control" style="font-size:13px;" data-week-start="1" data-autoclose="true" data-today-highlight="true" placeholder="dd/mm/yy" data-date-format="dd/mm/yy" />
+                                                    <input type="date" id="target_date{{ $dat->id }}" value="{{ $dat->correction_target_date }}" name="correction_target_date" class="form-control" style="font-size:13px;" data-week-start="1" data-autoclose="true" data-today-highlight="true" placeholder="dd/mm/yy" data-date-format="dd/mm/yy" />
                                                 </td>
                                             </tr>
                                         </tbody>
@@ -385,7 +370,7 @@
                                                                 @endif
                                                             @endif
                                                     </select>
-                                                    <select class="form-control mt-2" name="responsibility[]" style="font-size:13px;" required="true" placeholder="Choose Responsibility">
+                                                    <select data-people-select class="form-control mt-2" name="responsibility[]" style="font-size:13px;" required="true" placeholder="Choose Responsibility">
                                                         <option value="0" selected style="font-size:13px;">Choose Responsibility</option>
                                                         @if(count($users)> 0 )
                                                         @foreach($users as $item)
@@ -396,7 +381,7 @@
                                                 </td>
 
                                                 <td class="td-class">
-                                                    <input type="date" id="target_date{{ $count - 1}}{{ $dat->id }}" class="js-datepicker form-control" name="target_date[]" style="font-size:13px;" data-week-start="1" data-autoclose="true" data-today-highlight="true" placeholder="dd/mm/yy" data-date-format="dd/mm/yy" value="{{ isset($target_date[$count - 1]) ?  $target_date[$count - 1] : ''}}" />
+                                                    <input type="date" id="target_date{{ $count - 1}}{{ $dat->id }}" class="form-control" name="target_date[]" style="font-size:13px;" data-week-start="1" data-autoclose="true" data-today-highlight="true" placeholder="dd/mm/yy" data-date-format="dd/mm/yy" value="{{ isset($target_date[$count - 1]) ?  $target_date[$count - 1] : ''}}" />
                                                 </td>
                                                 @if($count === 1)
                                                 <td class="td-class">
@@ -446,8 +431,8 @@
                             <div class="form-group col-sm-6" id="attachmentsDiv">
                                 <label class="col-sm-12 col-form-label" for="download" style="font-size:13px;">Attached file</label>
                                 <div class="col-sm-12">
-                                    <button type="button" class="btn btn-primary btn-small" style="font-size:12px;width: 150px;" data-toggle="modal" data-id="{{ $dat->id }}" data-target="#viewModal{{$dat->id}}"><strong>Attachments&nbsp(Issues)</strong> </button>
-                                    <button type="button" class="btn btn-primary btn-small" style="font-size:12px;width: 157px;" data-toggle="modal" data-id="" data-target="#viewModal"><strong>Attachments&nbsp(Actions)</strong> </button>
+                                    <button type="button" class="btn btn-outline-primary record-attachment-button" data-toggle="modal" data-id="{{ $dat->id }}" data-target="#viewModal{{$dat->id}}">View issue attachments</button>
+                                    <button type="button" class="btn btn-outline-primary record-attachment-button" data-toggle="modal" data-id="" data-target="#viewModal">View action attachments</button>
                                     <div id="viewModal{{$dat->id}}" class="modal fadebd-example-modal-lg" tabindex="-1" role="dialog" aria-hidden="false">
                                         <div class="modal-dialog modal-lg">
                                             <div class="modal-content">
@@ -476,7 +461,7 @@
                                                                 <td style="font-size:10px;">{{ $sno=$sno+1}}</td>
                                                                 <td style="font-size:12px;">{{ $value1}}</td>
                                                                 <td>
-                                                                    <a style="font-size:11px;" class="btn btn-success" href="{{asset("storage/issue_files/".$value1)}}" download="{{$value1}}">Download</a>
+                                                                    <a style="font-size:11px;" class="btn btn-success" href="{{asset("storage/issue_files/" . rawurlencode($value1))}}" download="{{$value1}}">Download</a>
                                                                     @if(Gate::allows('delete-corrective') || Gate::allows('delete-all') || in_array(Auth::user()->email,$issue_reviewers) || $dat->postedby==Auth::user()->employeeid)
                                                                     <button class="btn btn-secondary remove-issue-attachment" data-filename="{{ $value1 }}" style="font-size:11px;">Remove</button>
                                                                     @endif
@@ -507,7 +492,7 @@
                                 </div>
                             </div>
 
-                            {{-- <button type="button" class="btn btn-primary btn-small" style="font-size:12px;width: 157px;" data-toggle="modal" data-id="" data-target="#viewModal"><strong>Attachments&nbsp(Actions)</strong> </button> --}}
+                            {{-- <button type="button" class="btn btn-outline-primary record-attachment-button" data-toggle="modal" data-id="" data-target="#viewModal">View action attachments</button> --}}
                             <div id="viewModal" class="modal fadebd-example-modal-lg" tabindex="-1" role="dialog" aria-hidden="false">
                                 <div class="modal-dialog modal-lg">
                                     <div class="modal-content">
@@ -536,7 +521,7 @@
                                                         <td style="font-size:10px;">{{ $n=$n+1}}</td>
                                                         <td style="font-size:12px;">{{ $value2}}</td>
                                                         <td>
-                                                            <a style="font-size:11px;" class="btn btn-success" href="{{asset("storage/issue_files/".$value2)}}" download="{{$value2}}">Download</a>
+                                                            <a style="font-size:11px;" class="btn btn-success" href="{{asset("storage/issue_files/" . rawurlencode($value2))}}" download="{{$value2}}">Download</a>
                                                             @if(Gate::allows('delete-corrective') || Gate::allows('delete-all') || in_array(Auth::user()->email,$issue_reviewers) || $dat->postedby==Auth::user()->employeeid)
                                                             <button class="btn btn-secondary remove-action-attachment" data-filename="{{ $value2 }}" style="font-size:11px;">Remove</button>
                                                             @endif
@@ -564,7 +549,7 @@
                             </div>
 
                             <div class="form-group col-sm-12">
-                                <label class="col-sm-12 col-form-label" for="action_file" style="font-size:13px;">Attach action files(avoid '#' and '&' in file names)</label>
+                                <label class="col-sm-12 col-form-label" for="action_file" style="font-size:13px;">Attach action files</label>
                                 <div class="col-sm-12">
                                     <input type="file" class="form-control" id="action_file" style="font-size: 13px;" name="action_file[]" multiple>
                                 </div>
@@ -612,7 +597,7 @@
                              <div class="form-group moc-detail d-none col-sm-4">
                                 <label class="col-sm-12 col-form-label" style="font-size:13px;">Review Authority <span class="text-danger">*</span></label>
                                 <div class="col-sm-12">
-                                    <select class="js-select2 form-control" name="reviewAuthority" id="reviewAuthority"  style="font-size:13px;width:100%;" data-placeholder="Choose Review Authority">
+                                    <select data-people-select class="js-select2 form-control" name="reviewAuthority" id="reviewAuthority"  style="font-size:13px;width:100%;" data-placeholder="Choose Review Authority">
                                         <option value=""></option>
                                         @if(count($reviewers)>0)
                                         @foreach($reviewers as $reviewer)
@@ -625,7 +610,7 @@
                             <div class="form-group moc-detail d-none col-sm-4">
                                 <label class="col-sm-12 col-form-label" style="font-size:13px;">Approve Authority <span class="text-danger">*</span></label>
                                 <div class="col-sm-12">
-                                    <select class="js-select2 form-control" name="approveAuthority" id="approveAuthority"  style="font-size:13px;width:100%;" data-placeholder="Choose Approve Authority">
+                                    <select data-people-select class="js-select2 form-control" name="approveAuthority" id="approveAuthority"  style="font-size:13px;width:100%;" data-placeholder="Choose Approve Authority">
                                         <option value=""></option>
                                         @if(count($approvers)>0)
                                         @foreach($approvers as $approver)
@@ -644,8 +629,8 @@
                             </div>
                         </div>
                         <div class="row">
-                            <div class="form-group col-sm-12 text-right">
-                                <button type="submit" for="submit" class="btn btn-primary" data-toggle="click-ripple" style="font-size:13px;margin-left:88%;" onclick="updatePropose()">Update</button>
+                            <div class="record-intake-actions col-12">
+                                <button type="submit" class="btn btn-primary" data-toggle="click-ripple" onclick="updatePropose()">Update</button>
                             </div>
                         </div>
                         @endforeach
@@ -866,14 +851,14 @@
                     ` + departments_text +
             `
                 </select>
-                 <select class="form-control mt-2" name="responsibility[]" id="responsibility${counter - 2}${id}" style="font-size:13px;" required="true" placeholder="Choose Responsibility">
+                 <select data-people-select class="form-control mt-2" name="responsibility[]" id="responsibility${counter - 2}${id}" style="font-size:13px;" required="true" placeholder="Choose Responsibility">
                      <option value="0" selected style="font-size:13px;">Choose Responsibility</option>
                      ` + users_text +
             `
                  </select>
             </td>
             <td>
-                <input type="date" class="js-datepicker form-control" style="font-size:13px;" name="target_date[]" id="target_date${counter - 2}${id}" data-week-start="1" data-autoclose="true" data-today-highlight="true" data-date-format="dd/mm/yy" placeholder="dd/mm/yy">
+                <input type="date" class="form-control" style="font-size:13px;" name="target_date[]" id="target_date${counter - 2}${id}" data-week-start="1" data-autoclose="true" data-today-highlight="true" data-date-format="dd/mm/yy" placeholder="dd/mm/yy">
             </td>
 
             <td class="text-center"><button type="button" name="remove" class="btn btn-sm btn-light" data-toggle="tooltip" title="Remove" onclick="remove_tr(${id},${counter})">

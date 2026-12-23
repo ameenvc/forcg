@@ -12,11 +12,14 @@
 <div class="content rh-workspace risk-module-page" id="risk-history-workspace">
     <header class="rh-header">
         <div class="rh-topline"><a href="{{ route('risk.index') }}" class="rh-back"><i class="fa fa-arrow-left mr-1" aria-hidden="true"></i>Risk register</a><div class="rh-header-actions"><button type="button" class="btn rh-button" onclick="window.print()"><i class="fa fa-print mr-1" aria-hidden="true"></i>Print</button><a class="btn rh-button rh-primary" href="{{ route('risk.detail', $riskdata->Rid) }}">Open risk <i class="fa fa-arrow-right ml-1" aria-hidden="true"></i></a></div></div>
-        <div class="rh-title"><span class="rh-icon" aria-hidden="true"><i class="fa fa-history"></i></span><div><h1>Risk history</h1></div></div>
+        <div class="rh-title"><span class="rh-icon" aria-hidden="true"><i class="fa fa-history"></i></span><div>
+@include('shared.forms.module-label',['moduleName'=>'Risk management'])
+<h1>Risk history</h1></div></div>
         <div class="rh-record"><span class="rh-id">{{ $riskdata->grp_id }}</span><strong>{{ $riskdata->riskname }}</strong></div>
         <dl class="rh-summary"><div><dt>Risk group</dt><dd>{{ $riskdata->riskgroup ?: 'Not assigned' }}</dd></div><div><dt>Risk area</dt><dd>{{ $riskdata->department->departmentname ?? 'Not assigned' }}</dd></div><div><dt>Current rating</dt><dd><span class="rh-badge rh-tone-{{ $toneFor($riskdata->rank) }}">{{ $riskdata->rank ?: 'Unassessed' }}</span></dd></div><div><dt>History entries</dt><dd>{{ $riskhistory->count() }}</dd></div></dl>
         <details class="rh-description"><summary>Current risk description</summary><p>{{ strip_tags($riskdata->riskdec ?: 'No description has been recorded.') }}</p></details>
     </header>
+@include('user.risks.section-navigation')
     <section class="rh-history" aria-labelledby="rh-history-heading">
         <div class="rh-section-heading"><div><h2 id="rh-history-heading">Recorded activity</h2><p>Times shown in {{ config('app.timezone', 'UTC') }}. Current risk information appears above.</p></div></div>
         @if($riskhistory->count())
@@ -52,6 +55,6 @@
         <div class="rh-empty" id="history-no-matches" hidden><i class="fa fa-search" aria-hidden="true"></i><h3>No matching history</h3><p>Try another search or clear the event filter.</p></div>
         @else<div class="rh-empty"><i class="fa fa-history" aria-hidden="true"></i><h3>No history recorded yet</h3><p>This risk's reviews and assessment changes will appear here when recorded.</p><a href="{{ route('risk.detail', $riskdata->Rid) }}" class="rh-back">View current risk</a></div>@endif
     </section>
-    <div class="modal fade rh-navigation-modal" id="one-modal-apps" tabindex="-1" role="dialog" aria-labelledby="history-module-navigation" aria-hidden="true"><div class="modal-dialog" role="document"><div class="modal-content"><div class="modal-header"><h2 class="modal-title" id="history-module-navigation">Risk module</h2><button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button></div><div class="modal-body rh-module-links"><a href="{{ route('risk.index') }}"><i class="fa fa-list-alt mr-2" aria-hidden="true"></i>Register</a><a href="{{ route('risk.closedrisks') }}"><i class="fa fa-check-circle mr-2" aria-hidden="true"></i>Closed risks</a><a href="{{ route('risk.analysis') }}"><i class="fa fa-chart-pie mr-2" aria-hidden="true"></i>Analysis</a></div></div></div></div>
+    <div class="modal fade rh-navigation-modal" id="one-modal-apps" tabindex="-1" role="dialog" aria-labelledby="history-module-navigation" aria-hidden="true"><div class="modal-dialog" role="document"><div class="modal-content"><div class="modal-header"><h2 class="modal-title" id="history-module-navigation">Risk module</h2><button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button></div><div class="modal-body rh-module-links"><a href="{{ route('risk.index') }}"><i class="fa fa-list-alt mr-2" aria-hidden="true"></i>Register</a><a href="{{ route('risk.closedrisks') }}"><i class="fa fa-check-circle mr-2" aria-hidden="true"></i>Closed risks</a><a href="{{ route('risk.analysis') }}"><i class="fa fa-chart-pie mr-2" aria-hidden="true"></i>Risk Overview</a></div></div></div></div>
 </div>
 @endsection

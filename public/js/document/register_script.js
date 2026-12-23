@@ -1,7 +1,7 @@
 $("#del").on('click', function () {
     var dataArr = new Array();
-    if ($('input:checkbox:checked').length > 0) {
-        $('input:checkbox:checked').each(function () {
+    if ($('.document-workspace table input[name="id[]"]:checked').length > 0) {
+        $('.document-workspace table input[name="id[]"]:checked').each(function () {
             dataArr.push($(this).attr('id'));
             $.ajax({
                 type: 'get',

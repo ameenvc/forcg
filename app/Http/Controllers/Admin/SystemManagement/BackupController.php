@@ -238,6 +238,8 @@ class BackupController extends Controller
         $queryTables = mysqli_query($con, 'SHOW TABLES');
 
         if (!$queryTables) {
+            mysqli_close($con);
+
             throw new \Exception(
                 'Unable to get database tables: ' . mysqli_error($con)
             );
@@ -259,7 +261,8 @@ class BackupController extends Controller
 
         $content =
             "SET SQL_MODE = \"NO_AUTO_VALUE_ON_ZERO\";\r\n" .
-            "SET time_zone = \"+00:00\";\r\n\r\n" .
+            "SET time_zone = \"+00:00\";\r\n" .
+            "SET FOREIGN_KEY_CHECKS=0;\r\n\r\n" .
 
             "/*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;\r\n" .
             "/*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;\r\n" .
@@ -285,6 +288,8 @@ class BackupController extends Controller
             );
 
             if (!$res) {
+                mysqli_close($con);
+
                 throw new \Exception(
                     'Unable to get structure for table ' .
                     $table .
@@ -297,6 +302,7 @@ class BackupController extends Controller
 
             $createTable = $tableData[1];
 
+            // Add IF NOT EXISTS
             $createTable = str_ireplace(
                 'CREATE TABLE `',
                 'CREATE TABLE IF NOT EXISTS `',
@@ -317,6 +323,8 @@ class BackupController extends Controller
             );
 
             if (!$result) {
+                mysqli_close($con);
+
                 throw new \Exception(
                     'Unable to read table ' .
                     $table .
@@ -330,8 +338,12 @@ class BackupController extends Controller
 
             while ($row = mysqli_fetch_row($result)) {
 
+                /*
+                * Start a new INSERT statement every 100 rows
+                */
                 if ($st_counter % 100 == 0) {
 
+                    // Close previous INSERT statement
                     if ($st_counter > 0) {
                         $content .= ";";
                     }
@@ -342,8 +354,18 @@ class BackupController extends Controller
                         "` VALUES";
                 }
 
+                /*
+                * Add comma between rows
+                */
+                if ($st_counter > 0 && $st_counter % 100 != 0) {
+                    $content .= ",";
+                }
+
                 $content .= "\r\n(";
 
+                /*
+                * Add column values
+                */
                 for ($j = 0; $j < $fields_amount; $j++) {
 
                     if ($row[$j] === null) {
@@ -352,17 +374,22 @@ class BackupController extends Controller
 
                     } else {
 
-                        $value = addslashes($row[$j]);
-
-                        $value = str_replace(
-                            "\n",
-                            "\\n",
-                            $value
+                        /*
+                        * IMPORTANT:
+                        * Use mysqli_real_escape_string()
+                        * instead of addslashes()
+                        */
+                        $value = mysqli_real_escape_string(
+                            $con,
+                            $row[$j]
                         );
 
-                        $content .= '"' . $value . '"';
+                        $content .= "'" . $value . "'";
                     }
 
+                    /*
+                    * Add comma between columns
+                    */
                     if ($j < ($fields_amount - 1)) {
                         $content .= ",";
                     }
@@ -373,6 +400,9 @@ class BackupController extends Controller
                 $st_counter++;
             }
 
+            /*
+            * Close the final INSERT statement
+            */
             if ($st_counter > 0) {
                 $content .= ";";
             }
@@ -380,7 +410,12 @@ class BackupController extends Controller
             $content .= "\r\n\r\n";
         }
 
+        /*
+        * Restore MySQL settings
+        */
         $content .=
+            "\r\nSET FOREIGN_KEY_CHECKS=1;\r\n" .
+
             "/*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;\r\n" .
             "/*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;\r\n" .
             "/*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;";

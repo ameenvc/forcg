@@ -1,17 +1,14 @@
 @extends('layouts.backend')
-@section('exportadd')
-<div class="input-group input-group-sm">
-    <a href="" class="btn btn-sm btn-dual" style="margin-left:0px;" onclick="return fnCovertTable('print')">
-        <i class="fa fa-print  fa-1x" style="color:grey"></i>
-    </a>
-</div>
-@endsection
+
 @section('content')
+<div class="content risk-module-page document-workspace" data-document-page="procedures_draft">
+@include('user.document.shared.header',['documentTitle'=>'Draft details'])
+
 <!doctype html>
 <html lang="en">
 
 <head>
-    <link href="https://cdn.jsdelivr.net/npm/summernote@0.8.18/dist/summernote-bs4.min.css" rel="stylesheet">
+    <link href="{{ versionedCache('js/plugins/summernote/summernote-bs4.min.css') }}" rel="stylesheet">
     <script async charset="utf-8" src="//cdn.embedly.com/widgets/platform.js"></script>
     <style>
     .rich_text_container img {
@@ -130,10 +127,9 @@
         border-left: 3px solid #3366CC;
     }
     </style>
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-    <script src="{{ asset('js/plugins/ckeditor5-classic/build/ckeditor.js') }}"></script>
-    <script src="https://ckeditor.com/apps/ckfinder/3.5.0/ckfinder.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/summernote@0.8.18/dist/summernote-bs4.min.js"></script>
+
+    <script src="{{ versionedCache('js/plugins/summernote/summernote-bs4.min.js') }}"></script>
+    <script src="{{ asset('js/document-editor-typography.js') }}?v={{ sha1_file(public_path('js/document-editor-typography.js')) }}"></script>
     <script src="{{ asset('js/document/editor.js') }}"></script>
     <script>
         const createEditor = (containerId) => {
@@ -156,28 +152,16 @@
         </div> 
         <!-- Discussion -->
         <div class="block block-rounded">          
-            <div class="block-header block-header-default">
-                <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center">
-                    <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
-                        <ol class="breadcrumb breadcrumb-alt">
-                            <li class="breadcrumb-item">
-                                <a class="link-fx btn btn-sm btn-alt-primary" href="{{ route('doc.document_draft')}}"><i style="font-size:1.3em;color: #3366CC;" class="fa fa-2x fa-arrow-left"></i></a>
-                            </li>
-                        </ol>
-                    </nav>
-                </div>
-                <h3 class="block-title text-center" style="font-size:1.1em;color: #3366CC;word-wrap: break-word;padding-left:10%;padding-right:10%;">{{$docname->document_name}}  </h3>
+            <div class="block-header block-header-default procedure-document-heading">
+@include('user.document.shared.procedure-heading')
                 <div class="block-options" >
                     <div class="input-group input-group-sm" style="font-size:1em;">
                         <button type="button" class="btn btn-sm btn-alt-primary mr-1 btn-drag-drop"
                                 title="Drag and drop mode"
                                 data-toggle="tooltip">
                                 <i class="fa fa-hand-pointer"></i></button>
-                        <a href="{{route('doc.exportdocumentdraftreportpdf',['id'=>$docname->id])}}" class="btn btn-sm btn-alt-primary mr-1 pdf-export-btn"
-                            data-toggle="tooltip"  title="Export to Pdf" onclick="return handlePdfExport(event)">
-                                <i class="fa fa-file-export fa-1x" style="color:#3366CC;"></i>
-                        </a>                                 
-                        <button type="button" class="btn btn-sm btn-alt-primary" data-toggle="block-option" data-action="fullscreen_toggle"></button>
+
+
                     </div>
                     
                 </div>
@@ -231,7 +215,7 @@
                                             <div class="media-body">
                                                 <a class="font-w600" href="javascript:void(0)">
                                                     @if($comment->user)
-                                                    {{ ucfirst($comment->user->name) }}
+                                                    {{ ucfirst($comment->user->name) }} @include('shared.people.badges', ['badgeEmployeeId' => $comment->user->id])
                                                     @elseif($comment->admin)
                                                     {{ ucfirst($comment->admin->name) }}
                                                     @endif
@@ -264,7 +248,7 @@
                                                     <div class="media-body">
                                                         <a class="font-w600" href="javascript:void(0)">
                                                             @if($reply->user)
-                                                            {{ ucfirst($reply->user->name)}}
+                                                            {{ ucfirst($reply->user->name)}} @include('shared.people.badges', ['badgeEmployeeId' => $reply->user->id])
                                                             @elseif($reply->admin)
                                                             {{ ucfirst($reply->admin->name) }}
                                                             @endif
@@ -287,8 +271,8 @@
                                     @endif
                                 @endif
                             @endforeach
-                        
-                        <form id='comment_form' method="post" action="{{ route('documentdraftcomment.store') }}"
+
+                        <form data-document-comment-form id='comment_form' method="post" action="{{ route('documentdraftcomment.store') }}"
                             enctype="multipart/form-data">
                             <div class="form-group" id="comment_div">
                                 <div class="input-group">
@@ -316,7 +300,7 @@
 
                             });
                         </script>
-                        <form id='reply_form' method="post" action="{{ route('documentdraftcomment.store') }}"
+                        <form data-document-comment-form id='reply_form' method="post" action="{{ route('documentdraftcomment.store') }}"
                             enctype="multipart/form-data" class="d-none">
                             <div class="form-group" id="reply_div">
                                 <div class="input-group">
@@ -518,11 +502,11 @@
                             <div class="col-6">
                                 <!-- Payments -->
                                 <a class="block block-rounded block-link-shadow bg-body mb-2"
-                                    href="{{ route('doc.explorer')}}">
+                                    href="{{ route('doc.files')}}">
                                     <div class="block-content text-center">
                                         <i class="fa fa-folder-open fa-2x text-primary"></i>
                                         <p class="font-w600 font-size-sm mt-2 mb-3">
-                                            Explorer
+                                            Document files
                                         </p>
                                     </div>
                                 </a>
@@ -589,7 +573,7 @@
             let document_id = "{{ $doc->id }}";
             let store_comment_url = "{{ route('documentdraftcomment.store') }}";
             reply_comment_id.value = null;
-            $("form#comment_form").submit(function(e) {
+            $("form#comment_form").off("submit.documentComment").on("submit.documentComment",function(e) {
                 e.preventDefault();
                 console.log("in comment form: ");
                 $.ajax({
@@ -629,7 +613,7 @@
             let document_id = "{{ $doc->id }}";
             let store_comment_url = "{{ route('documentdraftcomment.store') }}";
             console.log($('#comment_id').val());
-            $("form#reply_form").submit(function(e) {
+            $("form#reply_form").off("submit.documentReply").on("submit.documentReply",function(e) {
                 e.preventDefault();
                 console.log("in reply form: " + $('#comment_id').val());
                 $.ajax({
@@ -808,40 +792,39 @@
             const overlay = document.getElementById('pdfExportOverlay');
             overlay.style.display = 'flex';
             
-            let attempts = 0;
-            const maxAttempts = 300;
-            
-            const checkDownloadStatus = setInterval(function() {
-                attempts++;
-                
-                fetch('{{ route("doc.checkPdfDownloadStatus") }}', {
-                    method: 'GET',
-                    headers: {
-                        'X-Requested-With': 'XMLHttpRequest',
-                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
-                    },
-                    credentials: 'same-origin'
-                })
-                .then(response => response.json())
-                .then(data => {
-                    if (!data.in_progress || attempts >= maxAttempts) {
-                        clearInterval(checkDownloadStatus);
-                        overlay.style.display = 'none';
-                        
-                        if (attempts >= maxAttempts) {
-                            console.warn('PDF download check timed out after 5 minutes');
-                        }
-                    }
-                })
-                .catch(error => {
-                    console.error('Error checking PDF download status:', error);
-                    if (attempts >= 10) {
-                        clearInterval(checkDownloadStatus);
-                        overlay.style.display = 'none';
-                    }
-                });
+            let failures = 0;
+            let pending = false;
+            let finished = false;
+            const controller = new AbortController();
+            function finish() {
+                finished = true;
+                clearInterval(checkDownloadStatus);
+                clearTimeout(deadline);
+                controller.abort();
+                overlay.style.display = 'none';
+            }
+
+            const deadline = setTimeout(finish, 300000);
+            const checkDownloadStatus = setInterval(async function() {
+                if (pending || finished) return;
+                pending = true;
+                try {
+                    const response = await fetch('{{ route("doc.checkPdfDownloadStatus") }}', {
+                        headers: {'X-Requested-With': 'XMLHttpRequest'},
+                        credentials: 'same-origin',
+                        signal: controller.signal
+                    });
+                    if (!response.ok) throw new Error('PDF status request failed');
+                    const data = await response.json();
+                    if (!data.in_progress) finish();
+                    else failures = 0;
+                } catch (error) {
+                    if (!finished && ++failures >= 10) finish();
+                } finally {
+                    pending = false;
+                }
             }, 1000);
-            
+
             return true;
         }
     </script>
@@ -859,4 +842,6 @@
 </body>
 
 </html>
+
+</div>
 @endsection

@@ -54,14 +54,10 @@ p { margin:0 0 8px; word-wrap:break-word; }
     $displayDate = function ($value) { if (!$value) return 'Not set'; try { return \Carbon\Carbon::parse($value)->format('d M Y'); } catch (\Exception $exception) { return 'Not set'; } };
     $completed = $risk->mitigations->filter(function ($action) { return (int) $action->progress >= 100 || $action->status === config('constants.risk_management.mitigation.closed'); })->count();
     $values = ['Low'=>1,'Moderate'=>2,'High'=>3];
-    $logo = null;
-    if (isset($clientDetails) && $clientDetails && $clientDetails->client_logo) {
-        $path = public_path('storage/clientlogos/'.basename($clientDetails->client_logo));
-        if (is_file($path)) { $info = @getimagesize($path); if ($info && in_array($info['mime'], ['image/png','image/jpeg'])) $logo = 'data:'.$info['mime'].';base64,'.base64_encode(file_get_contents($path)); }
-    }
 @endphp
 <div class="footer"><span>Enterprise risk management · {{ $risk->grp_id }}</span><span class="footer-right">Page <span class="page-number"></span></span></div>
-<table class="report-header"><tr><td>@if($logo)<img class="logo" src="{{ $logo }}" alt="Company logo">@else<span class="company">{{ $clientDetails->company_name ?? 'Enterprise risk management' }}</span>@endif</td><td style="text-align:right"><span class="company">Risk assessment report</span><br><span class="meta">Exported {{ now()->format('d M Y') }}</span></td></tr></table>
+@include('exporting.brand-header')
+<p style="text-align:right;font-weight:bold;">Risk assessment report</p>
 <div class="record-id">{{ $risk->grp_id }} <span class="badge {{ $toneFor($risk->rank) }}">{{ $risk->rank ?: 'Unassessed' }}</span></div>
 <h1 class="title">{{ $risk->riskname }}</h1>
 <div class="context">{{ $risk->riskgroup ?: 'Group not assigned' }} · {{ $risk->department->departmentname ?? 'Department not assigned' }} @if($risk->division) · {{ $risk->division->name }} @endif @if($risk->area) · {{ $risk->area->name }} @endif</div>

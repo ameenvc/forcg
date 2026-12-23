@@ -1,121 +1,22 @@
-<div id="viewModal{{$mitigation->id}}"
-     class="modal fadebd-example-modal-lg modal-detail-mitigation"
-     tabindex="-1" role="dialog" aria-hidden="false">
-    <div class="modal-dialog modal-lg">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h2 class="modal-title">Detailed View</h2>
-            </div>
-            <table class="table table-striped text-left">
-                <tr>
-                    <th style="width:200px">Action&nbspID</th>
-                    <td>{{ $mitigation->action_id }}</td>
-                </tr>
-                <tr>
-                    <th>Owner</th>
-                    <td>{{ $mitigation->user ? $mitigation->user->name : '' }}</td>
-                </tr>
-                <tr>
-                    <th>Profile Picture</th>
-                    <td>
-                        @if($mitigation->user)
-                            <img src="{{ $mitigation->user->avatar_path }}"
-                                 class="avatar"
-                                 alt="{{ $mitigation->user->name }}">
-                        @else
-                            <img src="{{ asset('/images/avatar10.jpg') }}"
-                                 class="avatar"
-                                 alt="No-avatar">
-                        @endif
-                    </td>
-                </tr>
-                <tr>
-                    <th>Department</th>
-                    <td>{{ $mitigation->department ? $mitigation->department->departmentname : '-'}}</td>
-                </tr>
-                <tr>
-                    <th>Action name</th>
-                    <td>{{ $mitigation->action_name }}</td>
-                </tr>
-                <tr>
-                    <th>Action description</th>
-                    <td>{!! nl2br(strip_tags($mitigation->action_description)) !!}</td>
-                </tr>
-                <tr>
-                    <th>Priority Level</th>
-                    <td>
-                        @if($mitigation->priority_level == 'high')
-                            <span class="text-danger font-w700">High</span>
-                        @elseif($mitigation->priority_level == 'medium')
-                            <span class="text-warning font-w700">Medium</span>
-                        @elseif($mitigation->priority_level == 'low')
-                            <span class="text-success font-w700">Low</span>
-                        @endif
-                    </td>
-                </tr>
-                <tr>
-                    <th>Link other risks</th>
-                    <td>
-                        @if($mitigation->link_other_risk)
-                            @php
-                                $linkOtherRisk = json_decode($mitigation->link_other_risk, true);
-                                $linkOtherRisk = is_array($linkOtherRisk) ? $linkOtherRisk : [];
-                                $riskIds = array_keys($linkOtherRisk);
-                                $nonDeletedRiskIds = $existingLinkedRiskIds ?? App\Risk::withTrashed()->whereIn('Rid', $riskIds)->pluck('Rid')->toArray();
-                            @endphp
-                            @if(is_array($linkOtherRisk) || is_object($linkOtherRisk))
-                                @foreach($linkOtherRisk as $riskId => $riskItem)
-                                    @if(in_array($riskId, $nonDeletedRiskIds))
-                                    <span class="badge badge-info">{{ $riskItem }}</span>
-                                    @endif
-                                @endforeach
-                            @endif
-                        @endif
-                    </td>
-                </tr>
-                <tr>
-                    <th>DueDate</th>
-                    <td>
-                        {{ date("d/m/Y", strtotime($mitigation->due_date)) }}
-                    </td>
-                </tr>
-                <tr>
-                    <th>Status</th>
-                    <td>
-                        <div class="w-25">
-                            @include('user.risks.mitigation._status')
-                        </div>
-                    </td>
-                </tr>
-                <tr>
-                    <th>Resource required</th>
-                    <td>
-                        {{ $mitigation->resource_required }}
-                    </td>
-                </tr>
-
-                <tr>
-                    <th>Cost estimate</th>
-                    <td>{{ $mitigation->cost_estimate }}</td>
-                </tr>
-                <tr>
-                    <th>Attachments</th>
-                    <td>
-                        <button type="button"
-                                class="btn btn-secondary btn-small"
-                                style="font-size:13px;width: 250px;"
-                                data-toggle="modal"
-                                data-target="#viewModalAttachment{{ $mitigation->id }}">
-                            <strong>View Attachments</strong>
-                        </button>
-                    </td>
-                </tr>
-            </table>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-primary" style="font-size:11px;" data-dismiss="modal">Close
-                </button>
-            </div>
-        </div>
-    </div>
+@include('shared.forms.risk-assets')
+@include('shared.forms.quick-view-assets')
+@php
+    $relatedRisks = json_decode($mitigation->link_other_risk ?: '[]', true);
+    $relatedRisks = is_array($relatedRisks) ? $relatedRisks : [];
+    unset($relatedRisks[$mitigation->risk_id]);
+@endphp
+<div id="viewModal{{ $mitigation->id }}" class="risk-module-form modal fade modal-detail-mitigation risk-quick-view" tabindex="-1" role="dialog" aria-labelledby="mitigation-detail-title-{{ $mitigation->id }}" aria-hidden="true">
+<div class="modal-dialog modal-lg" role="document"><div class="modal-content">
+<div class="modal-header"><div><span class="risk-detail-eyebrow">MITIGATION ACTION · {{ $mitigation->action_id }}</span><h2 class="modal-title" id="mitigation-detail-title-{{ $mitigation->id }}">{{ $mitigation->action_name }}</h2></div><button type="button" class="close" data-dismiss="modal" aria-label="Close mitigation details"><span aria-hidden="true">&times;</span></button></div>
+<div class="modal-body rq-body">
+    <section class="rq-section"><h3>Accountability &amp; timeline</h3><dl class="rq-facts rq-two"><div><dt>Action owner</dt><dd>{{ optional($mitigation->user)->name ?: 'Not assigned' }}</dd></div><div><dt>Responsible department</dt><dd>{{ optional($mitigation->department)->departmentname ?: 'Not assigned' }}</dd></div><div><dt>Priority</dt><dd><span class="rq-tone-{{ ['high'=>'high','medium'=>'moderate','low'=>'low'][strtolower($mitigation->priority_level ?? '')] ?? 'neutral' }}">{{ ucfirst($mitigation->priority_level) }}</span></dd></div><div><dt>Target completion</dt><dd>{{ $mitigation->due_date ? date('d M Y', strtotime($mitigation->due_date)) : 'Not recorded' }}</dd></div></dl></section>
+    <section class="rq-section"><h3>Implementation progress</h3>@include('user.risks.mitigation._status')</section>
+    <section class="rq-section"><h3>Implementation plan &amp; completion criteria</h3><p class="rq-prose">{{ strip_tags($mitigation->action_description ?? '') ?: 'Not recorded' }}</p></section>
+    @if($mitigation->risk ?? null)<section class="rq-section"><h3>Primary risk</h3>@if($mitigation->risk->deleted_at ?? null)<span>{{ $mitigation->risk->grp_id }} · {{ $mitigation->risk->riskname }} (Deleted)</span>@else<a href="{{ route('risk.detail', $mitigation->risk->Rid) }}">{{ $mitigation->risk->grp_id }} · {{ $mitigation->risk->riskname }}</a>@endif</section>@endif
+    @if($relatedRisks)<section class="rq-section"><h3>Other affected risks</h3><div class="rq-tags">@foreach($relatedRisks as $label)<span>{{ $label }}</span>@endforeach</div></section>@endif
+    @if($mitigation->closure_review_notes ?? null)<section class="rq-section"><h3>Effectiveness review &amp; evidence</h3><p class="rq-prose rf-evidence-notes">{{ $mitigation->closure_review_notes }}</p></section>@endif
+    <section class="rq-section"><h3>Resources &amp; cost</h3><dl class="rq-facts rq-two"><div><dt>Resources needed</dt><dd>{{ $mitigation->resource_required ?: 'Not recorded' }}</dd></div><div><dt>Estimated cost</dt><dd>{{ $mitigation->cost_estimate ?? 'Not recorded' }}</dd></div></dl></section>
+    @if($mitigation->attachments->count())<section class="rq-section"><h3>Supporting attachments</h3><div class="rq-tags">@foreach($mitigation->attachments as $attachment)<a href="{{ asset('storage/mitigation/' . rawurlencode($attachment->attachment)) }}" download><i class="fa fa-download" aria-hidden="true"></i> {{ $attachment->attachment }}</a>@endforeach</div></section>@endif
 </div>
-@include('user.risks.mitigation._mitigation_attachment')
+<div class="modal-footer rq-footer"><button type="button" class="btn rq-button rq-close" data-dismiss="modal">Close</button><a href="{{ route('mitigations.detail', $mitigation->id) }}" class="btn rq-button rq-primary">Open full details <i class="fa fa-arrow-right" aria-hidden="true"></i></a></div>
+</div></div></div>

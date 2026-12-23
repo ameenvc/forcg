@@ -1,38 +1,42 @@
 @extends('pages.datatables')
-@section('exportadd')
-<div class="input-group input-group-sm">
-    <a href="" class="btn btn-sm btn-dual" style="margin-left:0px;" onclick="return fnCovertTable('print')">
 
-        <i class="fa fa-print  fa-1x" style="color:grey"></i>
+@section('content')
+<div class="content risk-module-page audit-workspace risk-form-page" data-audit-legacy="closedissue">
+@include('user.audit.shared.legacy',['auditLegacyView'=>'user.action.closedissue'])
+<div class="audit-page-tools" aria-label="Audit page actions"><div class="audit-tools-group" data-audit-tools="exportadd">
+<div class="input-group input-group-sm">
+    <a href="" class="btn btn-sm btn-dual" onclick="return fnCovertTable('print')">
+
+        <i class="fa fa-print  fa-1x"></i>
 
     </a>
 </div>
 <div class="input-group input-group-sm">
-    <button type="button" class=" btn-sm btn-dual btn btn-default dropdown-toggle mr-0 mb-0" style="margin-left:8px; " data-toggle="dropdown">
-        <i class="fa fa-file-export fa-1x" style="color:grey;"></i>
+    <button type="button" class=" btn-sm btn-dual btn btn-default dropdown-toggle mr-0 mb-0" data-toggle="dropdown">
+        <i class="fa fa-file-export fa-1x"></i>
     </button>
-    <ul class="dropdown-menu" role="menu" style="min-width:10px;text-align:center;">
+    <ul class="dropdown-menu" role="menu">
         <li>
             <!--change route as below-->
-            <form method="post" action="{{url('/user/convert/file/'.'tvalue2')}}" style="margin-bottom: 0px">
+            <form  class="" method="post" action="{{url('/user/convert/file/'.'tvalue2')}}">
                 @csrf
 
-                <button title="Pdf" onclick="return fnCovertTable('pdf')" style="width:50px;  font-size:10px;border:none;background-color:white;">Pdf</button>
+                <button title="Pdf" onclick="return fnCovertTable('pdf')">Pdf</button>
                 <!--change hidden input type id as below-->
                 <input type="hidden" id="tvalue2" name="tvalue2" />
             </form>
         </li>
-        <li><button title="Excel" onclick="fnCovertTable('excel')" style="width:50px;  font-size:10px;border:none;background-color:white;">Excel</button></li>
-        <li><button title="Word" onclick="fnCovertTable('word')" style="width:50px;  font-size:10px;border:none;background-color:white;">Word </button></li>
+        <li><button title="Excel" onclick="fnCovertTable('excel')">Excel</button></li>
+        <li><button title="Word" onclick="fnCovertTable('word')">Word </button></li>
     </ul>
 </div>
 
 
-@endsection
-@section('content')
-<!doctype html>
-<html lang="en">
-<head>
+</div></div>
+<div class="audit-legacy-content">
+
+
+
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <link rel="stylesheet" href="https://cdn.datatables.net/responsive/2.2.3/css/responsive.bootstrap.css">
@@ -40,12 +44,7 @@
     <link rel="stylesheet" href="{{ asset('css/workflow.css') }}">
     <link rel="stylesheet" href="{{ asset('css/register_filter.css') }}">
 
-    <style>
-        body {
-            overflow-y: hidden;
-        }
-
-        .status {
+    <style>.audit-legacy-content .status{
             display: inline-block;
             padding: 7px 5px 5px 7px;
             font-weight: 600;
@@ -55,74 +54,49 @@
             vertical-align: baseline;
             border-radius: 0.25rem;
             transition: color 0.15s ease-in-out, background-color 0.15s ease-in-out, border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
-        }
-
-        .headingselect {
-            white-space: break-spaces;
-            line-height: 1rem;
-        }
-
-        .header {
-            margin-left: 7%;
-            margin-bottom: -3.6%;
-        }
-        
-        .status-blue{
+        }.audit-legacy-content .status-blue{
             color: #25499c;
             background-color: #d9e2f6;
             border-color: #d9e2f6;
-        }
-
-        .status-red{
+        }.audit-legacy-content .status-red{
             color: #af1e1e;
             background-color: #f8d4d4;
             border-color: #fbeaea;
-        }
-        .status-warning{
+        }.audit-legacy-content .status-warning{
             color: #af6f1e;
             background-color: #fbdece;
             border-color: #fbf4ea;
-        }
-        .status-secondary{
+        }.audit-legacy-content .status-secondary{
             color: #343a40;
             background-color: #E5E4E2;
             border-color: #edf0f2;
-        }
-        .status-success{
+        }.audit-legacy-content .status-success{
             color: #176044;
             background-color: #e0edcf;
             border-color: #bff0dd;
-        }
-        .status-flat{
+        }.audit-legacy-content .status-flat{
             color: #44b3ab;
             background-color: #e0edcf;
             border-color: #bff0dd;
-        }
-        .breadcrumb > li + li:before {
+        }.audit-legacy-content .breadcrumb > li + li:before{
             display: none !important;
-        }
-        .breadcrumb {
+        }.audit-legacy-content .breadcrumb{
             font-size: 15px;
             padding: 0.75rem 1.25rem;
             background: #F6F7F9;
             border-bottom-right-radius: 0;
             border-bottom-left-radius: 0;
-        }
-        .breadcrumb li:first-child {
+        }.audit-legacy-content .breadcrumb li:first-child{
             font-size: 1rem;
             text-transform: uppercase;
-        }
-        .breadcrumb li:last-child {
+        }.audit-legacy-content .breadcrumb li:last-child{
             font-size: 1rem;
             color: gray;
-        }
-        .scrollable {
+        }.audit-legacy-content .scrollable{
             height: 500px !important;
             overflow-x: scroll;
             overflow-y: scroll;
-        }
-        /*---------- arrow css ends -----------*/
-        #dropdownMenucol {
+        }.audit-legacy-content #dropdownMenucol{
             display: none;
             position: absolute;
             z-index: 1000;
@@ -132,36 +106,28 @@
             border: none;
             box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
             border-radius: .2rem;
-        }
-        #dropdownMenucol li {
+        }.audit-legacy-content #dropdownMenucol li{
             padding: 5px 10px;
-        }
-        #dropdownMenucol li a {
+        }.audit-legacy-content #dropdownMenucol li a{
             text-decoration: none;
             color: black;
             display: block;
-        }
-        #dropdownMenucol li a:hover {
+        }.audit-legacy-content #dropdownMenucol li a:hover{
             background-color: #f0f0f0;
-        }
-        .btn-configure-table {
+        }.audit-legacy-content .btn-configure-table{
             border-radius: 50%;
             background: white;
             border: 2px solid;
-        }
-        .btn-configure-table:hover {
+        }.audit-legacy-content .btn-configure-table:hover{
             background: #0a0a0a;
             border: 2px solid white;
-        }
-        .dragging {
+        }.audit-legacy-content .dragging{
             opacity: 0.5;
-            background-color: #f0f0f0; /* Light gray background when dragging */
-            border: 2px solid #aaa; /* Border to indicate dragging */
-        }
-        td.titleheading {
+            background-color: #f0f0f0;
+            border: 2px solid #aaa;
+        }.audit-legacy-content td.titleheading{
             cursor: move;
-        }
-        .freezeheading {
+        }.audit-legacy-content .freezeheading{
             font-size: 10px;
             text-transform: capitalize;
             position: sticky !important;
@@ -170,22 +136,17 @@
             z-index: 100;
             border-top: 1px solid #e1e6e9 !important;
             box-shadow: 1px 1px 1px #e1e6e9;
-        }
-        table.dataTable {
+        }.audit-legacy-content table.dataTable{
             border-collapse: separate !important;
-        }
-        .nested {
+        }.audit-legacy-content .nested{
             display: none;
             padding-left: 20px;
-        }
-        .filter-container {
+        }.audit-legacy-content .filter-container{
             background-color: #fff;
-        }
-        .filter-header {
+        }.audit-legacy-content .filter-header{
             cursor: pointer;
             font-size: 10px;
-        }
-        .filter-content {
+        }.audit-legacy-content .filter-content{
             display: none;
             position: absolute;
             background: white;
@@ -194,8 +155,7 @@
             box-shadow: 2px 2px 2px #e1e6e9;
             max-height: 200px;
             overflow: scroll;
-        }
-        .date-filter {
+        }.audit-legacy-content .date-filter{
             padding: 5px 5px;
             cursor: pointer;
             text-align: left;
@@ -204,72 +164,52 @@
             display: flex;
             justify-content: flex-start;
             align-items: center;
-        }
-        .date-filter.month {
+        }.audit-legacy-content .date-filter.month{
             padding: 5px 15px;
             border-left: 1px dashed;
-        }
-        .date-filter.day {
+        }.audit-legacy-content .date-filter.day{
             padding: 5px 30px;
             border-left: 1px dashed;
-        }
-        .date-filter.month::before,.date-filter.day::before {
+        }.audit-legacy-content .date-filter.month::before,.audit-legacy-content .date-filter.day::before{
             content: " ";
             border-bottom: 1px dashed black;
             position: absolute;
             left: 0px;
             top: 12px;
-        }
-        .date-filter.month::before {
+        }.audit-legacy-content .date-filter.month::before{
             width: 15px;
-        }
-        .date-filter.day::before {
+        }.audit-legacy-content .date-filter.day::before{
             width: 29px;
-        }
-        .expand-icon {
+        }.audit-legacy-content .expand-icon{
             padding: 0.5px 5px;
             border: 1px solid #d9e2f6;
             margin-right: 2px;
             color: #24499c;
-        }
-        .nested {
+        }.audit-legacy-content .nested{
             display: none;
             padding-left: 15px;
-        }
-        .nested:not(.year) {
+        }.audit-legacy-content .nested:not(.year){
             border-left: 1px dashed;
-        }
-        .cke-filter {
+        }.audit-legacy-content .cke-filter{
             margin-right: 5px;
-        }
-        .dropdown-menu.show {
+        }.audit-legacy-content .dropdown-menu.show{
             max-height: 250px;
             overflow-y: scroll;
-        }
-        /* For WebKit browsers */
-        ::-webkit-scrollbar {
-            width: 8px; /* Width of the scrollbar */
+        }.audit-legacy-content ::-webkit-scrollbar{
+            width: 8px;
             height: 5px;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #888; /* Color of the scrollbar thumb */
-            border-radius: 10px; /* Rounded corners */
+        }.audit-legacy-content ::-webkit-scrollbar-thumb{
+            background: #888;
+            border-radius: 10px;
+        }.audit-legacy-content ::-webkit-scrollbar-track{
+            background: #f1f1f1;
+        }.audit-legacy-content ::-webkit-scrollbar-thumb:hover{
+            background: #555;
+        }.audit-legacy-content .scrollable{
+            scrollbar-width: thin;
         }
 
-        ::-webkit-scrollbar-track {
-            background: #f1f1f1; /* Background of the scrollbar track */
-        }
-
-        ::-webkit-scrollbar-thumb:hover {
-            background: #555; /* Color of the scrollbar thumb on hover */
-        }
-        /* For Firefox */
-        .scrollable {
-            scrollbar-width: thin; /* Makes scrollbar thin */
-        }
-        
-        @media (min-width: 760px) {
-        #tabledata_filter {
+        @media (min-width: 760px) {.audit-legacy-content #tabledata_filter{
             position: fixed !important;
             right: 70px !important;
             text-align: right !important;
@@ -277,9 +217,9 @@
     }
     </style>
 
-</head>
 
-<body>
+
+
     <?php
     $issues2=$issues=$issues3=[];
     ?>
@@ -287,18 +227,18 @@
 
     <!--Start of Change Log  -->
     <!-- Page Content -->
-        <div class="content" style="width:100%;">
+        <div class="content">
                 <div class="block-header block-header-default">
-                    <div class="block-options" style="margin-left:-25px; font-size: 1rem;">
-                            <span style="text-transform: uppercase;font-weight:bold" class="font-w700">
+                    <div class="block-options">
+                            <span class="font-w700">
                             Closed Issues</span>
-                        <span style="font-weight:normal;font-size:15px;color: gray;">
+                        <span>
                                 Audit Management </span>
                     </div>
                     <div>
-                        <table width="100%" style="padding-top:5px;padding-right:15px;">
+                        <table>
                             <tr>
-                                <td align="right">
+                                <td>
                                     <a href="#" class="btn btn-sm btn-alt-secondary btn-configure-table"
                                     data-toggle="dropdown"
                                     data-placement="top">
@@ -314,11 +254,11 @@
                                     <div class="dropdown-menu font-size-sm" aria-labelledby="dropdown-dropleft-outline-dark" id="dropdownMenu">
                                         @foreach($table_columns_non_active as $value)
                                             <a href="{{ route('audit.closed.register.table.column.activation',['id'=>$value->id]) }}"
-                                            class="dropdown-item text-dark" style="font-size:12px;"
-                                            id="table_column_value"><i class="si si-plus" style="font-size:12px;"></i>&nbsp;{{ucfirst($value->column_name)}}</a>
+                                            class="dropdown-item text-dark"
+                                            id="table_column_value"><i class="si si-plus"></i>&nbsp;{{ucfirst($value->column_name)}}</a>
                                         @endforeach
                                         @if($table_columns_names_enabled_by_user>0)
-                                            <a href="{{ route('audit.closed.register.table.column.defaultview') }}" class="btn btn-sm btn-alt-primary" style="font-size:12px;margin-top:10px;margin-left:25px;margin-bottom:10px;">
+                                            <a href="{{ route('audit.closed.register.table.column.defaultview') }}" class="btn btn-sm btn-alt-primary">
                                                 Reset to default table
                                             </a>
                                         @endif
@@ -331,7 +271,7 @@
 
             <!-- Dynamic Table Full -->
             <div class="block block-rounded">
-                <div class="block-content block-content-full">                 
+                <div class="block-content block-content-full">
                     <div class="scrollable" id="content">
                         <!-- DataTables init on table by adding .js-dataTable-full class, functionality is initialized in js/pages/be_tables_datatables.min.js which was auto compiled from _es6/pages/be_tables_datatables.js -->
                         <table class="table table-bordered table-striped table-vcenter js-dataTable-full" id="tabledata">
@@ -355,7 +295,7 @@
                                                 @if($value->is_dragdropable)data-column-id="{{ $value->id }}" @endif
                                                     @if($value->column_name == 'due date')style="min-width: 100px !important;" @endif
                                                     data-orderable="false">
-                                                    {{$value->column_name}}                                      
+                                                    {{$value->column_name}}
                                                 </td>
                                             @endif
                                         @endforeach
@@ -367,7 +307,7 @@
                                 @if(count($issues1))
                                 @foreach ($issues1 as $issue)
                                 @if($issue)
-                                @php 
+                                @php
                                     $rr = $issue->id;
                                     $date = $issue->duedate;
                                     $today = Date('Y-m-d');
@@ -387,92 +327,86 @@
                                     @foreach($table_columns_active as $value)
                                         @switch($value->column_name)
                                             @case('slno')
-                                                <td class="text-center " style="font-size:10px;">{{ $no = $no + 1 }}</td>
+                                                <td class="text-center ">{{ $no = $no + 1 }}</td>
                                                 @break
                                             @case('id')
-                                                <td class="d-none d-sm-table-cell" style="font-size:10px;">
+                                                <td class="d-none d-sm-table-cell">
                                                     @if ($issue->status == 'open' && $today > $date)
                                                         <span class="status status-red" data-toggle="popover"
-                                                            style="font-size:10px;"
                                                             data-placement="right" data-content="Due">
                                                             {{ $issue->issueid }}
                                                         </span>
                                                     @else
-                                                        <span class="status status-success" style="font-size:10px;">
+                                                        <span class="status status-success">
                                                             {{ $issue->issueid }}
                                                         </span>
                                                     @endif
                                                 </td>
                                                 @break
                                             @case('title')
-                                                <td class=" font-w600 " style="font-size:10px;">
+                                                <td class=" font-w600 ">
                                                     <a href="{{ route('user.actionsystem.detailopen', $issue->id) }}">{{ $issue->title }}</a>
                                                 </td>
                                                 @break
                                             @case('type')
-                                                <td class="text-center" style="font-size:10px;">
-                                                    @if ($issueType)
-                                                    <span class="status"
-                                                        style="font-size:10px;color:{{ $issueType->text_color }};background-color:{{ $issueType->background_color }}">
-                                                        {{ $issueType->name }}
-                                                    </span>
-                                                    @endif
+                                                <td class="text-center">
+                                                    @include('user.audit.shared.type-badge',['badgeType'=>$issueType])
                                                 </td>
                                                 @break
                                             @case('department')
-                                                <td class="text-center" style="font-size:10px;">
+                                                <td class="text-center">
                                                     {{ $dept }}
                                                 </td>
                                                 @break
                                             @case('responsibility')
-                                                <td class="text-center" style="font-size:10px;">
+                                                <td class="text-center">
                                                     {{ $issue->responsible ? $issue->responsible->name : '-' }}
                                                     <div class="d-none">{{ $issue->responsible ? $issue->responsible->name . '_f' : '-' }}</div>
                                                 </td>
                                                 @break
                                             @case('due date')
-                                                <td class="text-center" style="font-size:10px;">
+                                                <td class="text-center">
                                                     {{ date('d-m-Y', strtotime($issue->duedate)) }}
                                                 </td>
                                                 @break
                                             @case('raisedby')
                                                 @if(in_array('raisedby',$table_columns_names_active))
-                                                    <td class="text-center" style="font-size:10px;">
+                                                    <td class="text-center">
                                                         {{$issue->postedBy ? $issue->postedBy->name : '-'}}
                                                     </td>
                                                 @endif
                                                 @break
                                             @case('division')
                                                 @if(in_array('division',$table_columns_names_active))
-                                                    <td class="text-center" style="font-size:10px;">
+                                                    <td class="text-center">
                                                         {{ $issue->division ? $issue->division->name : '-' }}
                                                     </td>
                                                 @endif
                                                 @break
                                             @case('subdivision')
                                                 @if(in_array('subdivision',$table_columns_names_active))
-                                                    <td class="text-center" style="font-size:10px;">
+                                                    <td class="text-center">
                                                         {{ $issue->area ? $issue->area->name : '-' }}
                                                     </td>
                                                 @endif
                                                 @break
                                             @case('email remainder for action')
                                                 @if(in_array('email remainder for action',$table_columns_names_active))
-                                                    <td class="text-center" style="font-size:10px;">
+                                                    <td class="text-center">
                                                         {{$issue->frequency ? $issue->frequency : '-'}}
                                                     </td>
                                                 @endif
                                                 @break
                                             @case('added date')
                                                 @if(in_array('added date',$table_columns_names_active))
-                                                    <td class="text-center" style="font-size:10px;">
+                                                    <td class="text-center">
                                                         {{ date('d-m-Y', strtotime($issue->created_at)) }}
                                                     </td>
                                                 @endif
                                                 @break
                                             @case('action reviewed by')
                                                 @if(in_array('action reviewed by',$table_columns_names_active))
-                                                    <td class="text-center" style="font-size:10px;">
+                                                    <td class="text-center">
                                                         {{$issue->reviewedBy ? $issue->reviewedBy->name : '-'}}
                                                         <div class="d-none">{{ $issue->reviewedBy ? $issue->reviewedBy->name . '_rw' : '-' }}</div>
                                                     </td>
@@ -480,14 +414,14 @@
                                                 @break
                                             @case('action reviewed date')
                                                 @if(in_array('action reviewed date',$table_columns_names_active))
-                                                    <td class="text-center" style="font-size:10px;">
+                                                    <td class="text-center">
                                                         {{ $issue->reviewed_by_date ? date('d-m-Y', strtotime($issue->reviewed_by_date)) : '' }}
                                                     </td>
                                                 @endif
                                                 @break
                                             @case('hOD reviewed by')
                                                 @if(in_array('hOD reviewed by',$table_columns_names_active))
-                                                    <td class="text-center" style="font-size:10px;">
+                                                    <td class="text-center">
                                                         {{ $issue->hodreviewedBy ? $issue->hodreviewedBy->name : '-'}}
                                                         <div class="d-none">{{ $issue->hodreviewedBy ? $issue->hodreviewedBy->name . '_hrw' : '-' }}</div>
                                                     </td>
@@ -495,14 +429,14 @@
                                                 @break
                                             @case('hOD reviewed date')
                                                 @if(in_array('hOD reviewed date',$table_columns_names_active))
-                                                    <td class="text-center" style="font-size:10px;">
+                                                    <td class="text-center">
                                                         {{ $issue->hod_reviewed_by_date ? date('d-m-Y', strtotime($issue->hod_reviewed_by_date)) : '' }}
                                                     </td>
                                                 @endif
                                                 @break
                                             @case('closure reviewed by')
                                                 @if(in_array('closure reviewed by',$table_columns_names_active))
-                                                    <td class="text-center" style="font-size:10px;">
+                                                    <td class="text-center">
                                                         {{ $issue->closedBy ? $issue->closedBy->name : '-'}}
                                                         <div class="d-none">{{ $issue->closedBy ? $issue->closedBy->name . '_cb' : '-' }}</div>
                                                     </td>
@@ -510,58 +444,40 @@
                                                 @break
                                             @case('closure reviewed date')
                                                 @if(in_array('closure reviewed date',$table_columns_names_active))
-                                                    <td class="text-center" style="font-size:10px;">
+                                                    <td class="text-center">
                                                         {{ $issue->closed ? date('d-m-Y', strtotime($issue->closed)) : '' }}
                                                     </td>
                                                 @endif
                                                 @break
                                             @case('process stage')
-                                                <td class="d-none d-sm-table-cell" style="font-size:10px;">
+                                                <td class="d-none d-sm-table-cell">
                                                     @if ($issue->status == 'closed' && $issue->closed <= $date)
-                                                     <span class="status status-success" style="font-size:10px;">Closed</span>
+                                                     <span class="status status-success">Closed</span>
                                                      <div class="d-none">{{ 'e_'. 'Closed'.'_f'  }}</div>
                                                     @elseif($issue->status == 'closed' && $issue->closed > $date)
-                                                    <span class="status status-warning" style="font-size:10px;">
+                                                    <span class="status status-warning">
                                                         Closed after due
                                                     </span>
                                                     <div class="d-none">{{ 'e_'. 'Closed after due'.'_f'  }}</div>
                                                     @else
-                                                    <span class="status status-blue" style="font-size:10px;">{{ $issue->status }}</span>
+                                                    <span class="status status-blue">{{ $issue->status }}</span>
                                                     @endif
                                                 </td>
                                                 @break
                                             @case('action status')
-                                                <td class="d-none d-sm-table-cell " style="font-size:10px;">
+                                                <td class="d-none d-sm-table-cell ">
                                                     @if($issue->processstage == "Awaiting actions" || $issue->processstage == 'HOD Review awaiting' || $issue->processstage == 'HOD Rejected')
-                                                        <div class="progress mb-1" style="height: 5px;">
-                                                            <div class="progress-bar bg-success" role="progressbar" style="width: 0%;" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
-                                                        </div>
-                                                        <p class="fs-xs fw-semibold mb-0">0%</p>
+                                                        @include('shared.module-progress', ['percent' => 0, 'label' => 'Action progress'])
                                                     @elseif($issue->impl_status=="Progress-25%" || $issue->processstage=="Action Reviewed, OK" && $issue->impl_status!="Partially Completed-50%" )
-                                                        <div class="progress mb-1" style="height: 5px;">
-                                                            <div class="progress-bar bg-success" role="progressbar" style="width: 25%;" aria-valuenow="25" aria-valuemin="0" aria-valuemax="100"></div>
-                                                        </div>
-                                                        <p class="fs-xs fw-semibold mb-0">25%</p>
+                                                        @include('shared.module-progress', ['percent' => 25, 'label' => 'Action progress'])
                                                     @elseif($issue->impl_status=="Partially Completed-50%")
-                                                        <div class="progress mb-1" style="height: 5px;">
-                                                            <div class="progress-bar bg-success" role="progressbar" style="width: 50%;" aria-valuenow="50" aria-valuemin="0" aria-valuemax="100"></div>
-                                                        </div>
-                                                        <p class="fs-xs fw-semibold mb-0">50%</p>
+                                                        @include('shared.module-progress', ['percent' => 50, 'label' => 'Action progress'])
                                                     @elseif($issue->impl_status=="Completed-100%")
-                                                        <div class="progress mb-1" style="height: 5px;">
-                                                            <div class="progress-bar bg-success" role="progressbar" style="width: 100%;" aria-valuenow="100" aria-valuemin="0" aria-valuemax="100"></div>
-                                                        </div>
-                                                        <p class="fs-xs fw-semibold mb-0">100%</p>
+                                                        @include('shared.module-progress', ['percent' => 100, 'label' => 'Action progress'])
                                                     @elseif($issue->processstage=="Action Reviewed, Not OK")
-                                                        <div class="progress mb-1" style="height: 5px;">
-                                                            <div class="progress-bar bg-success" role="progressbar" style="width: 10%;" aria-valuenow="10" aria-valuemin="0" aria-valuemax="100"></div>
-                                                        </div>
-                                                        <p class="fs-xs fw-semibold mb-0">10%</p>
+                                                        @include('shared.module-progress', ['percent' => 10, 'label' => 'Action progress'])
                                                     @elseif($issue->processstage=="Actions Proposed" && $issue->impl_status=="Not Started-0%")
-                                                        <div class="progress mb-1" style="height: 5px;">
-                                                            <div class="progress-bar bg-success" role="progressbar" style="width: 0%;" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
-                                                        </div>
-                                                        <p class="fs-xs fw-semibold mb-0">0%</p>
+                                                        @include('shared.module-progress', ['percent' => 0, 'label' => 'Action progress'])
                                                     @endif
                                                 </td>
                                                 @break
@@ -571,11 +487,11 @@
                                 @endforeach
                                     <!-- <div class="dropdown font-size-sm">
                                         <td class="font-w600 font-size-sm">
-                                            <button type="button" class="btn btn-primary dropdown-toggle" id="dropdown-default-primary" style="font-size:10px;" data-toggle="dropdown">Actions</button>
+                                            <button type="button" class="btn btn-primary dropdown-toggle" id="dropdown-default-primary" data-toggle="dropdown">Actions</button>
                                             <div class="dropdown-menu font-size-sm" aria-labelledby="dropdown-dropleft-outline-dark">
 
                                                 @if(in_array(Auth::user()->email,$mr) && $issue->processstage == "Accomplished")
-                                                <a href="{{url('/user/actionsystem/reopen?val='.$rr)}}" class="dropdown-item" style="font-size:10px;">Reopen</a>
+                                                <a href="{{url('/user/actionsystem/reopen?val='.$rr)}}" class="dropdown-item">Reopen</a>
                                                 @endif
                                             </div>
                                         </td>
@@ -583,19 +499,17 @@
                                     <td class="font-w600 font-size-sm">
                                         <div class="btn-group m-auto d-flex justify-content-center">
                                             <a href="#" class="btn btn-sm btn-alt-primary" data-toggle="dropdown" data-placement="top" title="Actions" id="drop{{$issue->id}}">
-                                                    <i class="fa fa-fw fa-ellipsis-v" style="font-size:10px;cursor:pointer"></i>
+                                                    <i class="fa fa-fw fa-ellipsis-v"></i>
                                             </a>
                                             <div class="dropdown-menu font-size-sm" aria-labelledby="dropdown-dropleft-outline-dark" id="dropdownMenu{{ $issue->id }}">
                                                 @if(in_array(Auth::user()->email,$mr) && $issue->processstage == "Accomplished")
-                                                  <a href="{{url('/user/actionsystem/reopen?val='.$rr)}}" class="dropdown-item" style="font-size:10px;">Reopen</a>
+                                                  <a href="{{url('/user/actionsystem/reopen?val='.$rr)}}" class="dropdown-item">Reopen</a>
                                                 @endif
                                             </div>
-                                            <a href="#" class="btn btn-sm btn-alt-primary" data-id="{{ $issue->id }}" data-toggle="modal" data-placement="top" title="View" data-target="#viewModalDetails{{ $issue->id}}">
-                                                <i class="far fa-eye text-center " style="font-size:10px;cursor:pointer" ></i>
-                                             </a>
+                                            <a class="btn register-view-button" href="{{ route('user.actionsystem.detailopen',$issue->id) }}" data-audit-preview title="View details" aria-label="View details"><i class="far fa-eye" aria-hidden="true"></i><span>View</span></a>
                                         </div>
-                                    
-                                       
+
+
                                         <div id="viewModalDetails{{ $issue->id }}" class="modal fadebd-example-modal-lg" tabindex="-1" role="dialog" aria-hidden="false">
                                             <div class="modal-dialog modal-lg">
                                                 <div class="modal-content">
@@ -604,7 +518,7 @@
                                                     </div>
                                                     <table class="table table-striped">
                                                         <tr>
-                                                            <th style="width:70px">Issue id</th>
+                                                            <th>Issue id</th>
                                                             <td>{{$issue->issueid}}</td>
                                                         </tr>
                                                         <!-- <tr>
@@ -624,7 +538,7 @@
                                                                 $type = App\Type::where('order', $issue->type)->first();
                                                                 $switch = $type ? 1 : 0;
                                                                 @endphp
-                                                                <span class="status" style="font-size:10px;color:{{ $switch ? $type->text_color : '#25499c'}};background-color:{{ $switch ? $type->background_color : '#d9e2f6'}}">{{ $switch ? $type->name : '' }}</span>
+                                                                <span class="status" style="color:{{ $switch ? $type->text_color : '#25499c'}};background-color:{{ $switch ? $type->background_color : '#d9e2f6'}}">{{ $switch ? $type->name : '' }}</span>
                                                             </td>
                                                         </tr>
 
@@ -669,7 +583,7 @@
                                                             <th>Attachments (issues)</th>
                                                             <td>
                                                                 <div class="col-sm-8">
-                                                                    <button type="button" class="btn btn-secondary btn-small" style="font-size:13px;width: 150px;" data-toggle="modal" data-id="{{ $issue->id }}" data-target="#viewModal4{{$issue->id}}"><strong>View Attachments</strong> </button>
+                                                                    <button type="button" class="btn btn-secondary btn-small" data-toggle="modal" data-id="{{ $issue->id }}" data-target="#viewModal4{{$issue->id}}"><strong>View Attachments</strong> </button>
                                                                     <div id="viewModal4{{$issue->id}}" class="modal fadebd-example-modal-lg" tabindex="-1" role="dialog" aria-hidden="false">
                                                                         <div class="modal-dialog modal-lg">
                                                                             <div class="modal-content">
@@ -677,15 +591,15 @@
                                                                                     <h3 class="modal-title">Attachments</h3>
                                                                                 </div>
                                                                                 @php
-                                                                                    $n = 0;                                               
+                                                                                    $n = 0;
                                                                                     $issuefiles = DB::table('multipleissues')
                                                                                                                 ->where('id', $issue->id)
                                                                                                                 ->whereNotNull('issue_file')
-                                                                                                                ->where('issue_file','!=','')                   
+                                                                                                                ->where('issue_file','!=','')
                                                                                                                 ->get();
                                                                                 @endphp
                                                                                 @if(count($issuefiles) > 0 )
-                                                                                <table class="table table-responsive table-hover table-bordered table-striped" style="font-size:100%;font-family: Arial, Helvetica, sans-serif">
+                                                                                <table class="table table-responsive table-hover table-bordered table-striped">
                                                                                     <div class="row justify-content-center">
                                                                                         <thead>
                                                                                             <tr class="table-secondary">
@@ -694,13 +608,13 @@
                                                                                                 <th></th>
                                                                                             </tr>
                                                                                         </thead>
-                                                                                        <?php $sno=0; ?>       
-                                                                                        @foreach($issuefiles as $value1)                                             
+                                                                                        <?php $sno=0; ?>
+                                                                                        @foreach($issuefiles as $value1)
                                                                                         <tbody>
                                                                                             <tr>
-                                                                                                <td style="font-size:10px;">{{ $sno=$sno+1}}</td>
-                                                                                                <td style="font-size:15px;width: 100%;">{{ $value1->issue_file}}</td>
-                                                                                                <td><a style="margin-left:70px;font-size:11px;width: 80px;" class="btn btn-success" href="{{asset("storage/issue_files/".$value1->issue_file)}}" download="{{$value1->issue_file}}">Download</a></td>
+                                                                                                <td>{{ $sno=$sno+1}}</td>
+                                                                                                <td>{{ $value1->issue_file}}</td>
+                                                                                                <td><a class="btn btn-success" href="{{asset("storage/issue_files/" . rawurlencode($value1->issue_file))}}" download="{{$value1->issue_file}}">Download</a></td>
                                                                                             </tr>
                                                                                         </tbody>
                                                                                         @endforeach
@@ -722,7 +636,7 @@
                                                             <th>Attachments (action)</th>
                                                             <td>
                                                                 <div class="col-sm-8">
-                                                                    <button type="button" class="btn btn-secondary btn-small" style="font-size:13px;width: 150px;" data-toggle="modal" data-id="{{ $issue->id }}" data-target="#viewModal6{{$issue->id}}"><strong>View Attachments</strong> </button>
+                                                                    <button type="button" class="btn btn-secondary btn-small" data-toggle="modal" data-id="{{ $issue->id }}" data-target="#viewModal6{{$issue->id}}"><strong>View Attachments</strong> </button>
                                                                     <div id="viewModal6{{$issue->id}}" class="modal fadebd-example-modal-lg" tabindex="-1" role="dialog" aria-hidden="false">
                                                                         <div class="modal-dialog modal-lg">
                                                                             <div class="modal-content">
@@ -737,7 +651,7 @@
                                                                                                         ->get();
                                                                                 @endphp
                                                                                 @if(count($actionfiles) > 0 )
-                                                                                <table class="table table-responsive table-hover table-bordered table-striped" style="font-size:100%;font-family: Arial, Helvetica, sans-serif">
+                                                                                <table class="table table-responsive table-hover table-bordered table-striped">
                                                                                     <div class="row justify-content-center">
                                                                                         <thead>
                                                                                             <tr class="table-secondary">
@@ -746,13 +660,13 @@
                                                                                                 <th></th>
                                                                                             </tr>
                                                                                         </thead>
-                                                                                        <?php $n=0; ?>                                
-                                                                                        @foreach($actionfiles as $value2)                                                                                  
+                                                                                        <?php $n=0; ?>
+                                                                                        @foreach($actionfiles as $value2)
                                                                                         <tbody>
                                                                                             <tr>
-                                                                                                <td style="font-size:10px;">{{ $n=$n+1}}</td>
-                                                                                                <td style="font-size:15px;width: 100%;">{{ $value2->action_file}}</td>
-                                                                                                <td><a style="margin-left:70px;font-size:11px;width: 80px;" class="btn btn-success" href="{{asset("storage/issue_files/".$value2->action_file)}}" download="{{$value2->action_file}}">Download</a></td>
+                                                                                                <td>{{ $n=$n+1}}</td>
+                                                                                                <td>{{ $value2->action_file}}</td>
+                                                                                                <td><a class="btn btn-success" href="{{asset("storage/issue_files/" . rawurlencode($value2->action_file))}}" download="{{$value2->action_file}}">Download</a></td>
                                                                                             </tr>
                                                                                         </tbody>
                                                                                         @endforeach
@@ -807,9 +721,9 @@
                                                         </tr> -->
                                                         <tr>
                                                         <th>Action Reviewed by & Date</th>
-                                                        <td style="font-weight:lighter;">
+                                                        <td>
                                                          @if($issue->reviewedby !=null)
-                                                           {{ $issue->reviewedBy ? $issue->reviewedBy->name : '--' }} ({{$issue->reviewedby}}) , 
+                                                           {{ $issue->reviewedBy ? $issue->reviewedBy->name : '--' }} ({{$issue->reviewedby}}) ,
                                                            {{$issue->reviewed_by_date ? date('d-m-Y', strtotime($issue->reviewed_by_date)) : ''}}
                                                          @else
                                                          --
@@ -818,10 +732,10 @@
                                                     </tr>
                                                     <tr>
                                                         <th>Hod Reviewed by & Date</th>
-                                                        <td style="font-weight:lighter;">
+                                                        <td>
                                                          @if($issue->hod_reviewed_by_date != NULL)
-                                                           {{ $issue->hodreviewedBy ? $issue->hodreviewedBy->name : '--' }} 
-                                                           ({{ $issue->hodreviewedBy?$issue->hodreviewedBy->employeeid:'--' }}) , 
+                                                           {{ $issue->hodreviewedBy ? $issue->hodreviewedBy->name : '--' }}
+                                                           ({{ $issue->hodreviewedBy?$issue->hodreviewedBy->employeeid:'--' }}) ,
                                                            {{$issue->hod_reviewed_by_date ? date('d-m-Y', strtotime($issue->hod_reviewed_by_date)) : ''}}
                                                          @else
                                                          --
@@ -830,9 +744,9 @@
                                                     </tr>
                                                     <tr>
                                                         <th>Issue Closed by & Date</th>
-                                                        <td style="font-weight:lighter;">
+                                                        <td>
                                                            @if($issue->closedby !=null)
-                                                            {{ $issue->closedBy ? $issue->closedBy->name : '-' }} 
+                                                            {{ $issue->closedBy ? $issue->closedBy->name : '-' }}
                                                             ({{ $issue->closedby}}) ,
                                                             {{ $issue->closed ?date('d-m-Y', strtotime($issue->closed)) : '' }}
                                                            @else
@@ -861,17 +775,17 @@
         </div>
     <!-- Column Header Dropdown Menu  starts-->
         <div id="dropdownMenucol">
-            <form id="remove_column_ajax" method="POST" enctype="multipart/form-data">
+            <form data-draft-module="audit" class="risk-module-form" id="remove_column_ajax" method="POST" enctype="multipart/form-data">
                 <input type="hidden" name="remove_column_id" id="remove_column_id"/>
 
-                <button type="submit" class="btn btn-sm btn-danger" style="font-size:10px;">
+                <button type="submit" class="btn btn-sm btn-danger">
                     <i class="fa fa-fw fa-times"></i> Remove field
                 </button>
             </form>
         </div>
-    <!-- Ends Column Header Dropdown Menu--> 
+    <!-- Ends Column Header Dropdown Menu-->
 
-    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.4.1/jquery.min.js"></script>
+
     <script>
         let CSRF_TOKEN = $('meta[name="csrf-token"]').attr('content');
 
@@ -1078,7 +992,7 @@
             }
         }
     </script>
-        
+
 
         <!-- Apps Modal -->
         <!-- Opens from the modal toggle button in the header -->
@@ -1100,7 +1014,7 @@
                                 <div class="col-6">
                                     <!-- Products -->
                                     <a class="block block-rounded block-link-shadow bg-body" href="/user/auditmgmt">
-                                        <div class="block-content text-center" style="height:130px">
+                                        <div class="block-content text-center">
                                             <i class="far fa-list-alt fa-2x text-primary"></i>
                                             <p class="font-w600 font-size-sm mt-2 mb-3">
                                                 Register
@@ -1112,7 +1026,7 @@
                                 <div class="col-6">
                                     <!-- Sales -->
                                     <a class="block block-rounded block-link-shadow bg-body mb-0" href="/user/actionsystem/folders">
-                                        <div class="block-content text-center" style="height:130px">
+                                        <div class="block-content text-center">
                                             <i class="fas fa-check-square fa-2x text-primary"></i>
                                             <p class="font-w600 font-size-sm mt-2 mb-3">
                                                 Closed Issues
@@ -1124,7 +1038,7 @@
                                 <div class="col-6">
                                     <!-- Sales -->
                                     <a class="block block-rounded block-link-shadow bg-body mb-0" href="/user/actionsystem/openissue">
-                                        <div class="block-content text-center" style="height:130px">
+                                        <div class="block-content text-center">
                                             <i class="fas fa-clone fa-2x text-primary"></i>
                                             <p class="font-w600 font-size-sm mt-2 mb-3">
                                                 My Open NCRs
@@ -1136,7 +1050,7 @@
                                 <div class="col-6">
                                     <!-- Sales -->
                                     <a class="block block-rounded block-link-shadow bg-body mb-2" href="/user/actionsystem/analysis">
-                                        <div class="block-content text-center" style="height:130px">
+                                        <div class="block-content text-center">
                                             <i class="fas fa-clone fa-2x text-primary"></i>
                                             <p class="font-w600 font-size-sm mt-2 mb-3">
                                                 Analysis
@@ -1150,7 +1064,7 @@
                                 <div class="col-6">
                                     <!-- Sales -->
                                     <a class="block block-rounded block-link-shadow bg-body mb-0" href='/user/internalaudit/analysis'>
-                                        <div class="block-content text-center" style="height:130px">
+                                        <div class="block-content text-center">
                                             <i class="fas fa-chart-bar fa-2x text-primary"></i>
                                             <p class="font-w600 font-size-sm mt-2 mb-3">
                                                 Audit Schedule Analysis
@@ -1184,6 +1098,8 @@
         </script>
         <!-- Page JS Plugins -->
         @include('exporting.foractionsystem')
-</body>
-</html>
+
+
+</div>
+</div>
 @endsection

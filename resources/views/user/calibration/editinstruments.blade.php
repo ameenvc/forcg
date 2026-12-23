@@ -1,28 +1,22 @@
 @extends('layouts.multiselect')
+@section('record-workflow-module', 'calibration')
+@section('record-workflow-title', 'Edit instrument')
+@section('exportadd')
+<a class="btn btn-outline-primary risk-header-button" href="/user/calibrationmgmt?tab={{ $cal->Type == 'internal' ? 'int' : 'ext' }}&rowId={{request()->get('val')}}">
+    <i class="fa fa-arrow-left" aria-hidden="true"></i> Back
+</a>
+@endsection
 @section('content')
 <!-- Page Content -->
 <div class="content" style="width:88%;">
     <!-- Horizontal -->
-    <div class="block block-rounded">
-        <div class="block-header">
-            <h3 class="block-title">Edit Instrument Details</h3>
-            <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb" style="margin-left:70px">
-                <ol class="breadcrumb breadcrumb-alt">
-
-                    <li class="breadcrumb-item" aria-current="page">
-
-                    </li>
-                    <li class="breadcrumb-item" aria-current="page">
-                        <a class="link-fx" href="/user/calibrationmgmt?tab={{ $cal->Type == 'internal' ? 'int' : 'ext' }}&rowId={{request()->get('val')}}">Back</a>
-                    </li>
-                </ol>
-            </nav>
-        </div>
+    <div class="block block-rounded record-intake-card">
         <div class="block-content block-content-full" style="width:90%;">
             <div class="row">
-                <div class="col-md-10">
+                <div class="col-12">
                     <!-- Form Horizontal - Default Style -->
-                    <form class="mb-5" method="post" action="{{url('/user/calibration/instupdate')}}" enctype="multipart/form-data" files="true">
+                    <form class="record-workflow-form risk-module-form mb-5" method="post" action="{{url('/user/calibration/instupdate')}}" enctype="multipart/form-data" files="true">
+                        @include('user.record-workflow.form-section', ['heading' => 'Instrument profile', 'description' => 'Update the instrument description, identification, and assigned location.'])
                         {{ csrf_field() }}
                     @if(count($errors)>0)
                         @foreach($errors->all() as $error)
@@ -41,10 +35,10 @@
                         @php
                             $status = $cal->Status;
                             $status_val = $status == null ? "Not Calibrated" : $cal->Status;
-                            $calibrationFieldRules = json_decode($cal->calibration_field_rules, true);
+                            $calibrationFieldRules = \App\Helpers\Calibration\CalibrationFormConfigurationHelper::fieldsForRecord($cal->calibration_field_rules);
                         @endphp
                         <div class="table-responsive">
-                            <table class="table table-bordered table-striped" style="margin-bottom:70px;" id="edit_instrument_table">
+                            <table class="table table-vcenter record-instrument-edit-table" id="edit_instrument_table">
                                 <thead></thead>
                                 <tbody class="sortable-field">
                                     @if ($calibrationFieldRules['Instrument_no']['enable_field'])
@@ -117,6 +111,9 @@
                                         <td class="col-sm-8">
                                             <select class="form-control" name="dept" style="font-size: 13px;" required="true">
                                                 <option value="" style="font-size: 13px;">choose Department</option>
+                                                @if($cal->Department !== null && !collect($dept)->contains('id', $cal->Department))
+                                                    <option value="{{ $cal->Department }}" selected>{{ $cal->departmentLabel() }} (existing assignment)</option>
+                                                @endif
                                                 @if(count($dept)> 0 )
                                                 @foreach($dept as $value)
                                                 <option value=" {{$value->id}}" <?php if($cal->Department == $value->id){ ?> selected="selected" <?php } ?>> {{ $value->departmentname}}</option></br>
@@ -128,12 +125,12 @@
                                     @if ($calibrationFieldRules['Holder']['enable_field'])
                                         <tr data-index="{{array_shift($defaultCountIndex)}}">
                                             <td class="col-sm-4">
-                                                <label class=" col-form-label" style="font-size: 13px;" for="type">{{ $calibrationFieldRules ? $calibrationFieldRules['Holder']['field_display_label'] : 'Instrument holder/location'}}
+                                                <label class=" col-form-label" style="font-size: 13px;" for="type">{{ $calibrationFieldRules ? $calibrationFieldRules['Holder']['field_display_label'] : 'Custodian or location'}}
                                                     @if ($calibrationFieldRules && $calibrationFieldRules['Holder']['field_is_mandatory']) <span style="color:red">*</span> @endif
                                                 </label>
                                             </td>
                                             <td class="col-sm-8">
-                                                <input type="text" class="form-control" style="font-size: 13px;" name="holder" value="{{$cal->Holder}}" placeholder="Enter {{ $calibrationFieldRules ? $calibrationFieldRules['Holder']['field_display_label'] : 'Instrument holder/location'}}">
+                                                <input type="text" class="form-control" style="font-size: 13px;" name="holder" value="{{$cal->Holder}}" placeholder="Enter {{ $calibrationFieldRules ? $calibrationFieldRules['Holder']['field_display_label'] : 'Custodian or location'}}">
                                             </td>
                                         </tr>
                                     @endif
@@ -141,12 +138,12 @@
                                     @if ($calibrationFieldRules['Capacity']['enable_field'])
                                         <tr data-index="{{array_shift($defaultCountIndex)}}">
                                             <td class="col-sm-4">
-                                                <label class=" col-form-label" style="font-size: 13px;" for="type">{{$calibrationFieldRules ? $calibrationFieldRules['Capacity']['field_display_label'] : 'Instrument capacity/range'}}
+                                                <label class=" col-form-label" style="font-size: 13px;" for="type">{{$calibrationFieldRules ? $calibrationFieldRules['Capacity']['field_display_label'] : 'Measuring range'}}
                                                     @if ($calibrationFieldRules && $calibrationFieldRules['Capacity']['field_is_mandatory']) <span style="color:red">*</span> @endif
                                                 </label>
                                             </td>
                                             <td class="col-sm-8">
-                                                <input type="text" class="form-control" style="font-size: 13px;" name="capacity" value="{{$cal->Capacity}}" placeholder="Enter {{$calibrationFieldRules ? $calibrationFieldRules['Capacity']['field_display_label'] : 'Instrument capacity/range'}}">
+                                                <input type="text" class="form-control" style="font-size: 13px;" name="capacity" value="{{$cal->Capacity}}" placeholder="Enter {{$calibrationFieldRules ? $calibrationFieldRules['Capacity']['field_display_label'] : 'Measuring range'}}">
                                             </td>
                                         </tr>
                                     @endif
@@ -174,7 +171,7 @@
                                     @endif
                                     <tr data-index="{{array_shift($defaultCountIndex)}}">
                                         <td class="col-sm-4">
-                                            <label class=" col-form-label" style="font-size: 13px;" for="type">Standard Edition</label>
+                                            <label class=" col-form-label" style="font-size: 13px;" for="type">Standard edition</label>
                                         </td>
                                         <td class="col-sm-8">
                                             <input type="text" class="form-control" style="font-size: 13px;" name="standard_edition" value="{{$cal->standard_edition}}">
@@ -183,7 +180,7 @@
 
                                     <tr data-index="{{array_shift($defaultCountIndex)}}">
                                         <td class="col-sm-4">
-                                            <label class=" col-form-label" style="font-size: 13px;" for="type">Acceptance Criteria</label>
+                                            <label class=" col-form-label" style="font-size: 13px;" for="type">Acceptance criteria</label>
                                         </td>
                                         <td class="col-sm-8">
                                             <input type="text" class="form-control" style="font-size: 13px;" name="acceptance_criteria" value="{{$cal->acceptance_criteria}}">
@@ -192,7 +189,7 @@
                                     @if(($cal->Type == "External") || ($cal->Type == "EXTERNAL") || ($cal->Type == "external"))
                                     <tr data-index="{{array_shift($defaultCountIndex)}}">
                                         <td class="col-sm-4">
-                                            <label class=" col-form-label" style="font-size: 13px;" for="number">Certficate Number</label>
+                                            <label class=" col-form-label" style="font-size: 13px;" for="number">Certificate number</label>
                                         </td>
                                         <td class="col-sm-8">
                                             <input type="text" class="form-control" style="font-size: 13px;" name="report_num_ext" value="{{$report_no_ext}}">
@@ -228,7 +225,7 @@
                                                 <tr>
                                                     <td style="font-size:11px;">#</td>
                                                     <td>
-                                                        <span style="font-size:11px;">Filename</span>
+                                                        <span style="font-size:11px;">File name</span>
                                                     </td>
                                                 </tr>
                                                 <?php
@@ -240,7 +237,7 @@
                                                     <td style="font-size:11px;">{{$sl++}}</td>
                                                     <td>
                                                         <span style="font-size:11px;">{{$file_value->Filename}} </span>
-                                                        <a style="font-size:11px;width: 80px;" class="text-primary" href="{{asset("storage/calibration/".$file_value->Filename)}}" download="{{$file_value->Filename}}">(Download) </a>
+                                                        <a style="font-size:11px;width: 80px;" class="text-primary" href="{{asset("storage/calibration/" . rawurlencode($file_value->Filename))}}" download="{{$file_value->Filename}}">(Download) </a>
                                                     </td>
                                                     <td>
                                                         <a href="{{url('/user/calibration/deleteexternalfiles/'.$file_value->id)}}" class="btn btn-sm btn-alt-danger" onclick="return confirm('Are you sure?')" style="font-size:10px" data-toggle="tooltip" title="Delete"><i class="fa fa-fw fa-times"></i></a>
@@ -257,7 +254,7 @@
                                     @endif
                                     <tr data-index="{{array_shift($defaultCountIndex)}}">
                                         <td class="col-sm-4">
-                                            <label class=" col-form-label" style="font-size: 13px;" for="type">Frequency</label>
+                                            <label class=" col-form-label" style="font-size: 13px;" for="type">Calibration frequency</label>
                                         </td>
                                         <td class="col-sm-8">
                                             <select class="form-control" name="freq" style="font-size: 13px;" required="true" id="frequency">
@@ -272,26 +269,26 @@
                                     </tr>
                                     <tr data-index="{{array_shift($defaultCountIndex)}}">
                                         <td class="col-sm-4">
-                                            <label class="col-form-label" style="font-size: 13px;" for="type">Date of First Use</label>
+                                            <label class="col-form-label" style="font-size: 13px;" for="type">First use date</label>
                                         </td>
                                         <td class="col-sm-8">
-                                            <input type="date" class="form-control" style="font-size: 13px;" name="date_of_first_use" placeholder="dd-mm-yyyy" value="{{$cal->date_of_first_use}}">
+                                            <input type="date" data-date-display="d-M-Y" class="form-control" style="font-size: 13px;" name="date_of_first_use" placeholder="dd-mm-yyyy" value="{{$cal->date_of_first_use}}">
                                         </td>
                                     </tr>
                                     <tr data-index="{{array_shift($defaultCountIndex)}}">
                                         <td class="col-sm-4">
-                                            <label class="col-form-label" style="font-size: 13px;" for="type">Date of Calibration</label>
+                                            <label class="col-form-label" style="font-size: 13px;" for="type">Calibration date</label>
                                         </td>
                                         <td class="col-sm-8">
-                                            <input type="date" id="date-of-calibration" class="form-control" style="font-size: 13px;" required name="caldt" placeholder="dd-mm-yyyy" value="{{$cal->dateofcal}}">
+                                            <input type="date" data-date-display="d-M-Y" id="date-of-calibration" class="form-control" style="font-size: 13px;" required name="caldt" placeholder="dd-mm-yyyy" value="{{$cal->dateofcal}}">
                                         </td>
                                     </tr>
                                     <tr data-index="{{array_shift($defaultCountIndex)}}" id='duedaterow'>
                                         <td class="col-sm-4">
-                                            <label class="col-form-label" style="font-size: 13px;" for="type">Due Date</label>
+                                            <label class="col-form-label" style="font-size: 13px;" for="type">Next calibration due</label>
                                         </td>
                                         <td class="col-sm-8">
-                                            <input type="date" id="due-date" class="form-control" style="font-size: 13px;" required name="duedat" placeholder="dd-mm-yyyy" value="{{$cal->Duedate}}">
+                                            <input type="date" data-date-display="d-M-Y" id="due-date" class="form-control" style="font-size: 13px;" required name="duedat" placeholder="dd-mm-yyyy" value="{{$cal->Duedate}}">
                                         </td>
                                     </tr>
 
@@ -301,10 +298,21 @@
                                 </tbody>
                             </table>
                         </div>
-                        <div class="row">
-                            <div class="form-group col-sm-12 text-center">
-                                <td><input type="submit" name="submit" class="btn btn-primary" style="font-size:12px;" value="Update"></td>
-                            </div>
+                        <section class="record-intake-group record-instrument-photo" aria-label="Instrument photo">
+                            @include('user.record-workflow.form-section', ['heading' => 'Instrument photo', 'description' => 'Add a photo that shows the instrument and its identification label.'])
+                            @if(!empty($cal->instrument_image_path))
+                                <img class="rq-instrument-image mb-3" src="{{ route('calibration.instrument.photo', $cal->id) }}"
+                                     alt="Current photo for instrument {{ $cal->Instrument_no }}">
+                            @endif
+                            <label class="col-form-label" for="instrument_image">{{ !empty($cal->instrument_image_path) ? 'Replace current photo' : 'Upload a photo' }}</label>
+                            <input type="file" id="instrument_image" name="instrument_image" class="form-control @error('instrument_image') is-invalid @enderror"
+                                   accept="image/jpeg,image/png,image/webp" aria-describedby="instrument-image-help">
+                            <small class="form-text text-muted" id="instrument-image-help">Optional. JPG, PNG, or WebP up to 5 MB.</small>
+                            @error('instrument_image')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                        </section>
+                        <div class="record-intake-actions">
+                            <a href="{{ route('operational.detail', ['module'=>'calibration', 'id'=>$cal->id]) }}" class="btn btn-outline-secondary">Cancel</a>
+                            <button type="submit" class="btn btn-primary">Save instrument</button>
                         </div>
                     </form>
                 </div>
@@ -334,7 +342,7 @@
                         <input type="hidden" name='calid' id="calid" value="<?php echo $cal->id; ?>">
 
                         <div class="form-group">
-                            <label class="col-form-label" style="font-size:12px;"> Attach files(avoid '#' and '&' in file names)</label>
+                            <label class="col-form-label" style="font-size:12px;"> Attach files</label>
 
                             <input type="file" style="font-size: 13px;" class="form-control" name="externalfiles[]" id="externalfiles" multiple>
                         </div>
@@ -370,33 +378,7 @@
         $('#edit_instrument_table tr:last').after($defaultRows); // insert after last row
         setFieldRequirements(initialType);
         $('.custom_field_select').select2();
-        var savedOrder = @json($savedOrder);
-
-        var $container = $('.sortable-field');
-        var $allFields = $container.children('tr');
-        // Map of index to element
-        var fieldMap = {};
-        $allFields.each(function () {
-            var index = $(this).data('index');
-            if (index !== undefined) {
-                fieldMap[index] = $(this);
-            }
-        });
-        // Remove all fields from container
-        $allFields.detach();
-        // Append elements in saved order
-        if (Array.isArray(savedOrder)) {
-            savedOrder.forEach(function (index) {
-                if (fieldMap[index]) {
-                    $container.append(fieldMap[index]);
-                    delete fieldMap[index];
-                }
-            });
-        }
-        // Append remaining fields (not in savedOrder)
-        $.each(fieldMap, function (index, $el) {
-            $container.append($el);
-        });
+        @include('user.calibration._field-order-script', ['fieldOrder' => $savedOrder, 'fieldSelector' => 'tr'])
     };
     $(document).on('change', '#type', function () {
         var selectedType = $(this).val();

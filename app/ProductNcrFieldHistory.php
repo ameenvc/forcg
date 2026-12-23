@@ -17,7 +17,7 @@ class ProductNcrFieldHistory extends Model
         'modifier',
         'modified_at'
     ];
-    protected $casts = ['deleted_at' => 'datetime'];
+    protected $casts = ['deleted_at' => 'datetime'];  
     public $timestamps = true;
     
     public function modifierDetails(){

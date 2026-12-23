@@ -3,6 +3,10 @@
 <!doctype html>
 <html lang="en">
 <body>
+<div class="content risk-module-page compliance-workspace">
+@include('shared.theme.assets')
+<link rel="stylesheet" href="{{ asset('css/compliance-workspace.css') }}?v={{ sha1_file(public_path('css/compliance-workspace.css')) }}">
+
 
 
     <!-- Hero -->
@@ -128,7 +132,7 @@
                             <div class="form-group" style="display:inline-block;width:49%;">
                                 <label class="col-sm-12 col-form-label" for="person_control" style="font-size:13px;">Person responsible for requirement/control</label>
                                 <div class="col-sm-12">
-                                    <select class="js-select2 form-control" id="sel_control" style="font-size:13px;" name="person_control[]" multiple>
+                                    <select data-people-select class="js-select2 form-control" id="sel_control" style="font-size:13px;" name="person_control[]" multiple>
                                         @if(count($users)> 0 )
                                         @foreach($users as $value)
                                         <option value=" {{$value->name}}" style="font-size:13px;"> {{ $value->name}}</option><br>
@@ -141,7 +145,7 @@
                             <div class="form-group" style="display:inline-block;width:49%;">
                                 <label class="col-sm-12 col-form-label" for="person_monitor" style="font-size:13px;">Person responsible for monitoring</label>
                                 <div class="col-sm-12">
-                                    <select class="js-select2 form-control" id="sel_monitor" style="font-size:13px;" name="person_monitor[]" multiple>
+                                    <select data-people-select class="js-select2 form-control" id="sel_monitor" style="font-size:13px;" name="person_monitor[]" multiple>
                                         @if(count($users)> 0 )
                                         @foreach($users as $value)
                                         <option value=" {{$value->name}}" style="font-size:13px;"> {{ $value->name}}</option><br>
@@ -249,6 +253,7 @@
     <!-- END Page Container -->
 
 
+</div>
 </body>
 
 </html>

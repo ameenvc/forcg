@@ -1,269 +1,122 @@
 @extends('admin.nav')
 
 @section('content')
-<!DOCTYPE html>
-<html lang="en">
-
-<head>
-    <style>
-        .circle-chart {
-            width: 100px;
-            height: 100px;
-            border-radius: 50%;
-            background-color: white;
-            /* Set the background color to white */
-        }
-    </style>
-</head>
-
-<body>
-    <main id="main-container" style="width: 100%;margin-top:-75px;">
-        <!-- Hero -->
-        <div class="bg-image overflow-hidden" style="background-image: url('{{asset('media/photos/photo3@2x.jpg')}}')">
-            <div class="bg-primary-dark-op">
-                <div class="content content-full">
-                    <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center py-2">
-                        <div class="flex-grow-1">
-                            <h1 class="fw-bold mb-1 text-white">Dashboard</h1>
-                            <h3 class="fs-base lh-base fw-medium text-muted mb-0">
-                                Welcome Administrator
-                            </h3>
-                        </div>
-                        <div class="flex-shrink-0 mt-3 mt-sm-0 ms-sm-3" aria-label="breadcrumb">
-                            <ol class="breadcrumb breadcrumb-alt">
-                                <li class="breadcrumb-item">
-                                    <a class="btn btn-primary px-4 py-2" href="{{ url('/user/dashboard') }}" data-toggle="click-ripple">User Access</a>
-                                </li>
-                            </ol>
-                        </div>
-                    </div>
-                </div>
-            </div>
+<link rel="stylesheet" href="{{ asset('css/admin-home.css') }}?v={{ filemtime(public_path('css/admin-home.css')) }}">
+@php
+    $metrics = [
+        ['Pending approvals', $pendingApproval, 'fa-user-clock', route('app.view'), 'Review requests'],
+        ['Approved users', $totalUsersCount, 'fa-users', route('admin.viewUsers'), 'Manage users'],
+        ['Employees', $totalEmployee, 'fa-id-card', url('/admin/employeelist'), 'Employee directory'],
+        ['Departments', $totalDepartments, 'fa-sitemap', url('/admin/viewDepartments'), 'Manage departments'],
+        ['Enabled modules', $enabledModules, 'fa-th-large', route('user.modules'), 'Browse modules'],
+    ];
+    $shortcuts = [
+        ['Users and access', 'Manage accounts and module access.', 'fa-users-cog', route('admin.viewUsers')],
+        ['Roles and permissions', 'Review role assignments.', 'fa-user-shield', url('/admin/manageRoles')],
+        ['Data integrations', 'Prepare external data connections when needed.', 'fa-plug', route('admin.data-integrations')],
+        ['Organisation profile', 'Manage organisation details.', 'fa-building', route('admin.organization-profile')],
+        ['Company branding', 'Manage the logo and company profile.', 'fa-palette', route('admin.client.profile')],
+    ];
+    $activity = [
+        ['Active in the last 30 days', $recentlyActive, 'recent'],
+        ['Last seen more than 30 days ago', $inactive, 'inactive'],
+        ['Never signed in', $neverSignedIn, 'new'],
+    ];
+    $departmentScale = max(1, $departmentRows->max('employees'), $departmentRows->max('users'));
+@endphp
+<div class="content risk-module-page admin-home">
+    <header class="admin-home-header">
+        <div>
+            <p class="admin-home-eyebrow">Administration</p>
+            <h1>Admin overview</h1>
+            @if($organization)<p>{{ $organization }}</p>@endif
         </div>
-        <!-- END Hero -->
-        <div class="content" style="width: 100%;">
-            <div class="row">
-                <div class="col-lg-3">
-                    <div class="row  flex-lg-column gap-3 justify-content-around mb-md-5">
-                        <!-- start -->
-                        <div class="col-lg-12 col-sm-6 ">
-                            <!-- Pending Orders -->
-                            <div class="block block-rounded d-flex flex-column h-100 ">
-                                <div class="block-content block-content-full flex-grow-1 d-flex justify-content-between align-items-center p-2">
-                                    <dl class="mb-0">
-                                        <dt class="fs-4 fw-bold">{{$totalUsersCount}}</dt>
-                                        <dd class="fs-sm fw-medium fs-sm fw-medium text-dark font-weight-bold mb-0">
-                                            Total Users
-                                        </dd>
-                                    </dl>
-                                    <div class="item item-rounded-lg bg-body-light" style="width:auto;height:auto; padding: 10px;border-radius:50%;">
-                                        <i class="far fa-gem fs-5 text-primary"></i>
-                                    </div>
-                                </div>
-                                <div class="bg-body-light rounded-bottom">
-                                    <a class="block-content block-content-full flex-grow-1 d-flex align-items-center justify-content-between p-2" href="{{ url('/admin/viewUsers') }}">
-                                        <span style="font-size: 13px;">View all users</span>
-                                        <i class="fa fa-arrow-alt-circle-right ms-1 opacity-25 fs-base"></i>
-                                    </a>
-                                </div>
-                            </div>
-                            <!-- END Pending Orders -->
-                        </div>
-                        <!-- end --><!-- start -->
-                        <div class="col-lg-12 col-sm-6 mt-1">
-                            <!-- Pending Orders -->
-                            <div class="block block-rounded d-flex flex-column h-100 ">
-                                <div class="block-content block-content-full flex-grow-1 d-flex justify-content-between align-items-center p-2">
-                                    <dl class="mb-0">
-                                        <dt class="fs-4 fw-bold">{{$pendingAprroval}}</dt>
-                                        <dd class="fs-sm fw-medium fs-sm fw-medium text-dark font-weight-bold mb-0">
-                                            Pending Approval
-                                        </dd>
-                                    </dl>
-                                    <div class="item item-rounded-lg bg-body-light" style="width:auto;height:auto; padding: 10px;border-radius:50%;">
-                                        <i class="far fa-gem fs-5 text-primary"></i>
-                                    </div>
-                                </div>
-                                <div class="bg-body-light rounded-bottom">
-                                    <a class="block-content block-content-full flex-grow-1 d-flex align-items-center justify-content-between p-2" href="{{ url('/user/approval') }}">
-                                        <span style="font-size: 13px;">View all pending</span>
-                                        <i class="fa fa-arrow-alt-circle-right ms-1 opacity-25 fs-base"></i>
-                                    </a>
-                                </div>
-                            </div>
-                            <!-- END Pending Orders -->
-                        </div>
-                        <!-- end --><!-- start -->
-                        <div class="col-lg-12 col-sm-6 mt-1">
-                            <!-- Pending Orders -->
-                            <div class="block block-rounded d-flex flex-column h-100 ">
-                                <div class="block-content block-content-full flex-grow-1 d-flex justify-content-between align-items-center p-2">
-                                    <dl class="mb-0">
-                                        <dt class="fs-4 fw-bold">{{$totalDepartments}}</dt>
-                                        <dd class="fs-sm fw-medium fs-sm fw-medium text-dark font-weight-bold mb-0">
-                                            Total Departments
-                                        </dd>
-                                    </dl>
-                                    <div class="item item-rounded-lg bg-body-light" style="width:auto;height:auto; padding: 10px;border-radius:50%;">
-                                        <i class="far fa-gem fs-5 text-primary"></i>
-                                    </div>
-                                </div>
-                                <div class="bg-body-light rounded-bottom">
-                                    <a class="block-content block-content-full flex-grow-1 d-flex align-items-center justify-content-between p-2" href="{{ url('/admin/viewDepartments') }}">
-                                        <span style="font-size: 13px;">View total departments</span>
-                                        <i class="fa fa-arrow-alt-circle-right ms-1 opacity-25 fs-base"></i>
-                                    </a>
-                                </div>
-                            </div>
-                            <!-- END Pending Orders -->
-                        </div>
-                        <!-- end --><!-- start -->
-                        <div class="col-lg-12 col-sm-6 mt-1">
-                            <!-- Pending Orders -->
-                            <div class="block block-rounded d-flex flex-column h-100 ">
-                                <div class="block-content block-content-full flex-grow-1 d-flex justify-content-between align-items-center p-2">
-                                    <dl class="mb-0">
-                                        <dt class="fs-4 fw-bold">{{$totalEmployee}}</dt>
-                                        <dd class="fs-sm fw-medium fs-sm fw-medium text-dark font-weight-bold mb-0">
-                                            Total Employees
-                                        </dd>
-                                    </dl>
-                                    <div class="item item-rounded-lg bg-body-light" style="width:auto;height:auto; padding: 10px;border-radius:50%;">
-                                        <i class="far fa-gem fs-5 text-primary"></i>
-                                    </div>
-                                </div>
-                                <div class="bg-body-light rounded-bottom">
-                                    <a class="block-content block-content-full flex-grow-1 d-flex align-items-center justify-content-between p-2" href="{{ url('/admin/employeelist') }}">
-                                        <span style="font-size: 13px;">View all employees</span>
-                                        <i class="fa fa-arrow-alt-circle-right ms-1 opacity-25 fs-base"></i>
-                                    </a>
-                                </div>
-                            </div>
-                            <!-- END Pending Orders -->
-                        </div>
-                        <!-- end --><!-- start -->
-                        <div class="col-lg-12 col-sm-6 mt-1">
-                            <!-- Pending Orders -->
-                            <div class="block block-rounded d-flex flex-column h-100">
-                                <div class="block-content block-content-full flex-grow-1 d-flex justify-content-between align-items-center p-2">
-                                    <dl class="mb-0">
-                                        <dt class="fs-4 fw-bold">{{$enabledModules}}</dt>
-                                        <dd class="fs-sm fw-medium fs-sm fw-medium text-dark font-weight-bold mb-0">
-                                            Enable Module
-                                        </dd>
-                                    </dl>
-                                    <div class="item item-rounded-lg bg-body-light" style="width:auto;height:auto; padding: 10px;border-radius:50%;">
-                                        <i class="far fa-gem fs-5 text-primary"></i>
-                                    </div>
-                                </div>
-                                <div class="bg-body-light rounded-bottom">
-                                    <a class="block-content block-content-full flex-grow-1 d-flex align-items-center justify-content-between p-2" href="{{ url('/user/home') }}">
-                                        <span style="font-size: 13px;">View enable modules</span>
-                                        <i class="fa fa-arrow-alt-circle-right ms-1 opacity-25 fs-base"></i>
-                                    </a>
-                                </div>
-                            </div>
-                            <!-- END Pending Orders -->
-                        </div>
-                        <!-- end -->
-                    </div>
-                </div>
-                <div class="col-lg-9">
-                    <!-- Bars Chart -->
+        <a class="btn btn-outline-primary" href="{{ route('user.successlogin') }}"><i class="fa fa-external-link-alt" aria-hidden="true"></i> User workspace</a>
+    </header>
 
-                    <div class="row">
-                        <div class="block-content block-content-full flex-grow-1 d-flex align-items-center">
-                            <div class="chartjs-size-monitor">
-                                <div class="chartjs-size-monitor-expand">
-                                    <div class=""></div>
-                                </div>
-                                <div class="chartjs-size-monitor-shrink">
-                                    <div class=""></div>
-                                </div>
-                            </div>
-                            <canvas class="js-chartjs-earnings chartjs-render-monitor" id="myChart" style="display: block; height: 382px; width: 765px;" width="1147" height="573"></canvas>
-                        </div>
-                    </div>
-                    <!-- END Bars Chart -->
-                    <div class="row">
-                        <div class="col-xl-2 col-sm-4 col-md-3">
-                            <div class="js-pie-chart pie-chart circle-chart" data-percent="{{$regularUserPer}}" data-line-width="3" data-size="100" data-bar-color="#fadb7d" data-track-color="#eeeeee">
-                                <span>{{$regularUserPer}}%</span>
-                            </div>
-                            <div style="font-size: 13px;" class="ml-2">Regular user</div>
-                        </div>
-                        <div class="col-xl-2 col-sm-4 col-md-3">
-                            <div class="js-pie-chart pie-chart circle-chart" data-percent="{{$neverVisitedUsersPer}}" data-line-width="3" data-size="100" data-bar-color="#fadb7d" data-track-color="#eeeeee">
-                                <span>{{$neverVisitedUsersPer}}%</span>
-                            </div>
-                            <div style="font-size: 13px;">Never Visited user</div>
-                        </div>
-                        <div class="col-xl-2 col-sm-4 col-md-3">
-                            <div class="js-pie-chart pie-chart circle-chart" data-percent="{{$onlineUsersPercentage}}" data-line-width="3" data-size="100" data-bar-color="#fadb7d" data-track-color="#eeeeee">
-                                <span>{{$onlineUsersPercentage}}%</span>
-                            </div>
-                            <div style="font-size: 13px;" class="ml-3">Online user</div>
-                        </div>
-                    </div>
-                </div>
+    <section class="admin-home-metrics" aria-label="Account and organisation totals">
+        @foreach ($metrics as $index => [$label, $count, $icon, $url, $link])
+            <a href="{{ $url }}" class="admin-home-metric" @if ($index === 0 && $count) data-attention @endif>
+                <i class="fa {{ $icon }}" aria-hidden="true"></i>
+                <span>{{ $label }}</span>
+                <strong>{{ number_format($count) }}</strong>
+                <small>{{ $link }} <span aria-hidden="true">→</span></small>
+            </a>
+        @endforeach
+    </section>
+
+    <div class="admin-home-grid">
+        <section class="admin-home-panel" aria-labelledby="admin-approvals-title">
+            <div class="admin-home-panel-heading">
+                <div><h2 id="admin-approvals-title">Approval queue</h2><p>Newest account requests</p></div>
+                <a href="{{ route('app.view') }}" class="btn btn-outline-primary btn-sm">View queue</a>
             </div>
-            <!-- Main Container -->
-        </div>
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.5.0/Chart.min.js"></script>
-        <script>
-            var process = <?php echo $process; ?>;
-            var depcode = <?php echo $depcode; ?>;
-            var users = <?php echo $users; ?>;
-            var employees = <?php echo $employees; ?>;
+            @forelse ($approvalQueue as $account)
+                <div class="admin-home-request">
+                    <span class="admin-home-request-icon"><i class="fa fa-user" aria-hidden="true"></i></span>
+                    <div><strong>{{ $account->name }}</strong><small>{{ $account->deptid ?: 'Department unassigned' }}</small></div>
+                    @if($account->created_at)<time datetime="{{ \Carbon\Carbon::parse($account->created_at)->toAtomString() }}">{{ \Carbon\Carbon::parse($account->created_at)->format('d M Y') }}</time>@endif
+                </div>
+            @empty
+                <p class="admin-home-empty"><i class="fa fa-check-circle" aria-hidden="true"></i> No accounts awaiting approval.</p>
+            @endforelse
+        </section>
 
-            var barChartData = {
-                labels: depcode,
-                datasets: [{
-                        label: 'Users',
-                        backgroundColor: "#3d8adc",
-                        data: users
-                    },
-                    {
-                        label: '# of employees',
-                        backgroundColor: "#686464",
-                        data: employees,
-                    }
-                ]
-            };
-            var ctx = document.getElementById("myChart").getContext("2d");
-            window.myBar = new Chart(ctx, {
-                type: 'bar',
-                data: barChartData,
-                options: {
-                    legend: {
-                        position: 'top',
-                    },
-                    responsive: true,
-                    scales: {
-                        xAxes: [{
-                            gridLines: {
-                                display: false
-                            },
-                        }],
-                        yAxes: [{
+        <section class="admin-home-panel" aria-labelledby="admin-activity-title">
+            <div class="admin-home-panel-heading">
+                <div><h2 id="admin-activity-title">Account activity</h2><p>Based on the last recorded sign-in or visit</p></div>
+            </div>
+            <dl class="admin-home-activity">
+                @foreach ($activity as [$label, $count, $tone])
+                    <div data-activity="{{ $tone }}">
+                        <dt>{{ $label }}</dt><dd>{{ number_format($count) }}</dd>
+                        <progress value="{{ $count }}" max="{{ max(1, $totalUsersCount) }}" aria-label="{{ $label }}"></progress>
+                    </div>
+                @endforeach
+            </dl>
+        </section>
+    </div>
 
-                            gridLines: {
-                                drawBorder: false
-                            },
-                        }],
-                    },
-                    interaction: {
-                        intersect: false,
-                    }
-                },
-            });
-        </script>
+    <div class="admin-home-grid">
+        <section class="admin-home-panel" aria-labelledby="admin-departments-title">
+            <div class="admin-home-panel-heading">
+                <div><h2 id="admin-departments-title">Department coverage</h2><p>Employee headcount and approved accounts</p></div>
+                <a href="{{ url('/admin/viewDepartments') }}" class="btn btn-outline-primary btn-sm">Departments</a>
+            </div>
+            @if ($departmentRows->isNotEmpty())
+                <div class="admin-home-table" tabindex="0" role="region" aria-label="Department coverage table">
+                    <table>
+                        <thead><tr><th scope="col">Department</th><th scope="col">Employees</th><th scope="col">Approved users</th></tr></thead>
+                        <tbody>
+                            @foreach ($departmentRows as $row)
+                                <tr>
+                                    <th scope="row">{{ $row['name'] }}</th>
+                                    @foreach (['employees', 'users'] as $column)
+                                        <td><strong>{{ number_format($row[$column]) }}</strong><progress max="{{ $departmentScale }}" value="{{ $row[$column] }}" aria-hidden="true"></progress></td>
+                                    @endforeach
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @else
+                <p class="admin-home-empty">No departments are configured.</p>
+            @endif
+        </section>
 
-    </main>
-    <!-- END Main Container -->
-</body>
+        <section class="admin-home-panel" aria-labelledby="admin-settings-title">
+            <div class="admin-home-panel-heading"><div><h2 id="admin-settings-title">Administration tools</h2></div></div>
+            <div class="admin-home-shortcuts">
+                @foreach ($shortcuts as [$label, $description, $icon, $url])
+                    <a href="{{ $url }}">
+                        <i class="fa {{ $icon }}" aria-hidden="true"></i>
+                        <span><strong>{{ $label }}</strong><small>{{ $description }}</small></span>
+                        <i class="fa fa-chevron-right" aria-hidden="true"></i>
+                    </a>
+                @endforeach
+            </div>
+        </section>
+    </div>
 
-</html>
-<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.4.1/jquery.min.js"></script>
-
+</div>
 @endsection

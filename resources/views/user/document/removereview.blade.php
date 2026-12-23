@@ -1,5 +1,9 @@
 @extends('layouts.backend')
 @section('content')
+<div class="content risk-module-page document-workspace" data-document-page="removereview">
+@include('user.document.shared.header',['documentTitle'=>'Review removal request'])
+@include('user.document.shared.request-workflow')
+
 <!doctype html>
 <html lang="en">
 <body>
@@ -50,6 +54,9 @@
                         @endif
                         @if(count($data)>0)
                         @foreach($data as $dat)
+                            @php
+                                $revision = $dat->approvedRevision();
+                            @endphp
                         <?php
                             $departmentname = DB::table('departments')->where('id',$dat->department)->value('departmentname');
                          ?>
@@ -88,21 +95,25 @@
                                 </div>
                             </div>
                             <div class="form-group" style="display:inline-block;width:49%;">
-                                <label class="col-sm-12 col-form-label" style="font-size: 13px;" for="revnumber">Revision number</label>
+                                <label class="col-sm-12 col-form-label" style="font-size: 13px;" for="revnumber">Current revision number</label>
                                 <div class="col-sm-12">
 
-                                    <input type="text" class="form-control" style="font-size: 13px;" id="revnumber" name="revnumber" value="{{$dat->ch_approved!='YES' ? $dat->revnumber : $dat->nrevnumber }}" Readonly="">
+                                    <input type="text" class="form-control" style="font-size: 13px;" id="revnumber" name="revnumber" value="{{ $revision['number'] ?? '—' }}" Readonly="">
                                 </div>
+                            </div>
+                            <div class="form-group" style="display:inline-block;width:49%;">
+                                <label for="erevdate">Current revision date</label>
+                                <input class="form-control" id="erevdate" value="{{ \App\Helpers\DocumentDate::display($revision['date']) }}" readonly>
                             </div>
                             <div class="form-group">
                                 <input type="hidden" name="posted" value="{{ $dat->id}}">
 
                             </div>
                             @php $rr=$dat->id;@endphp
-                            <div>
-                                <a href="{{ route('doc.approveremove', ['id' => $id])}}" class="btn btn-primary" style="font-size:13px;margin-left:75%;">Approve</a>
-                                <a href="{{ route('doc.disapproveremove', ['id' => $id])}}" class="btn btn-primary" style="font-size:13px;">Disapprove</a>
-                            </div>
+                            <div class="d-flex justify-content-end flex-wrap mt-3" role="group" aria-label="Review decision">
+                            <a href="{{ route('doc.disapproveremove', $id) }}" class="btn btn-outline-secondary mr-2">Disapprove</a>
+                            <a href="{{ route('doc.approveremove', $id) }}" class="btn btn-primary">Approve</a>
+                        </div>
                             @endforeach
                             @endif
                     </form>
@@ -167,11 +178,11 @@
                         <div class="col-6">
 
                             <!-- Payments -->
-                            <a class="block block-rounded block-link-shadow bg-body mb-2" href="{{ route('doc.explorer')}}">
+                            <a class="block block-rounded block-link-shadow bg-body mb-2" href="{{ route('doc.files')}}">
                                 <div class="block-content text-center">
                                     <i class="fa fa-folder-open fa-2x text-primary"></i>
                                     <p class="font-w600 font-size-sm mt-2 mb-3">
-                                        Explorer
+                                        Document files
                                     </p>
                                 </div>
                             </a>
@@ -197,4 +208,6 @@
     </div>
 </div>
 </html>
+
+</div>
 @endsection

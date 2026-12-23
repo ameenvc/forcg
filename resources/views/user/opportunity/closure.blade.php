@@ -1,4 +1,7 @@
 @extends('layouts.multiselect')
+@section('record-workflow-module', 'opportunity')
+@section('record-workflow-title', 'Review opportunity closure')
+@section('record-workflow-record', 'true')
 @section('content')
 <style>
     .breadcrumb>li+li:before {
@@ -18,23 +21,13 @@
 <!-- Page Content -->
 <div class="content">
 	<!-- Horizontal -->
-	<div class="block block-rounded">
-		<nav aria-label="breadcrumb" style="display: flex; justify-content: space-between; background: #f6f7f9;">
-			<ol class="breadcrumb">
-				<li class="breadcrumb-item font-w700">
-					<a href="{{ route('opportunity.oppindex') }}" class="text-black">
-						Opportunity
-					</a>
-				</li>
-				<li class="breadcrumb-item" aria-current="page">
-					Closure Review
-				</li>
-			</ol>
-		</nav>
+	<div class="block block-rounded record-intake-card">
 		<div class="block-content block-content-full">
 			<div class="row">
 				<div class="col-lg-12">
-					<form id="closureform" class="mb-5" action="{{ route('opportunity.closreviewopp_post')}}" method="post" onsubmit="return validateChips()">
+					<form id="closureform" class="record-workflow-form risk-module-form" action="{{ route('opportunity.closreviewopp_post')}}" method="post" onsubmit="return validateChips()">
+                        <p class="record-intake-hint">Review the outcome and supporting evidence before recording the closure decision.</p>
+                        @include('shared.forms.submission-errors')
 						{{ csrf_field() }}
 						@if(count($data)>0)
 						@foreach($data as $dat)
@@ -88,7 +81,7 @@
 							</div>
 							@if($dat->division)
 							<div class="form-group col-sm-4">
-								<label class="col-sm-12 col-form-label" style="font-size:13px;" for="division">Division</label>
+								<label class="col-sm-12 col-form-label" style="font-size:13px;" for="division">Responsible Division</label>
 								<div class="col-sm-12">
 										<input type="text" class="form-control" style="font-size: 13px;" value="{{$dat->division->name}}" readonly>
 								</div>
@@ -96,7 +89,7 @@
 							@endif
 							@if($dat->area)
 							<div class="form-group col-sm-4">
-								<label class="col-sm-12 col-form-label" style="font-size:13px;" for="department">Sub Division</label>
+								<label class="col-sm-12 col-form-label" style="font-size:13px;" for="department">Responsible Sub Division</label>
 								<div class="col-sm-12">
 										<input type="text" class="form-control" style="font-size: 13px;" value="{{$dat->area->name}}" readonly>
 								</div>
@@ -207,7 +200,7 @@
 																<tr>
 																	<td style="font-size:10px; ;">{{ $sno=$sno+1}}</td>
 																	<td style="font-size:15px;width: 100%;">{{ $value1}}</td>
-																	<td><a style="margin-left:70px;font-size:11px;width: 80px;" class="btn btn-success"  href="{{asset("storage/opportunity/".$value1)}}" download="{{$value1}}" >Download</a></td>
+																	<td><a style="margin-left:70px;font-size:11px;width: 80px;" class="btn btn-success"  href="{{asset("storage/opportunity/" . rawurlencode($value1))}}" download="{{$value1}}" >Download</a></td>
 																</tr>
 															</tbody>
 															@else
@@ -240,9 +233,12 @@
 								</div>
 							</div>
 							<input type="hidden" name="posted" value="{{ $dat->id}}">
-							<div class="col-sm-12 text-right pr-4">
-								<button type="submit" class="btn btn-outline-danger"style="font-size: 13px;" onclick="return confirm('Are you sure?')">Need More Action</button>
-								<button type="button" style="font-size: 13px;" class="btn btn-primary" onclick="changeFormActionAndSubmit('{{ route('opportunity.closeopp', ['id' => $id]) }}')">Close Opportunity</button>
+							<div class="col-12">
+							    <div class="record-intake-actions workflow-decision" role="group" aria-label="Closure review">
+							        <span class="workflow-decision-title">Closure review</span>
+							        <button type="submit" class="btn workflow-decision-button workflow-decision-button--secondary" onclick="return confirm('Are you sure?')">Request more action</button>
+							        <button type="button" class="btn workflow-decision-button workflow-decision-button--primary" onclick="changeFormActionAndSubmit('{{ route('opportunity.closeopp', ['id' => $id]) }}')">Close opportunity</button>
+							    </div>
 							</div>
 							</div>
 						@endforeach

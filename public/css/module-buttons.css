@@ -1,0 +1,53 @@
+/* Row icons follow the established record-ID appearance. ID typography and compact dimensions remain in record-references.css. */
+html body #main-container :is(.risk-module-page,.objective-workspace,.audit-workspace,.compliance-workspace,.document-workspace) :is(.document-icon-button,.register-view-button,.register-action-menu,.workflow-view-button,.module-row-icon,.compliance-row-icon,.objective-row-actions>.btn,.audit-row-actions>.audit-view-button,.audit-row-actions>.dropdown>button,.audit-row-actions>.btn,.audit-row-actions>a:has(>.audit-icon),.audit-workspace table [data-audit-preview]){border:1px solid var(--risk-line,#dce3f0)!important;border-radius:6px!important;background:linear-gradient(110deg,#eef4ff,#f5f0ff)!important;color:#4d59a6!important;box-shadow:none!important;transition:background .15s,border-color .15s}
+html body #main-container :is(.risk-module-page,.objective-workspace,.audit-workspace,.compliance-workspace,.document-workspace) :is(.document-icon-button,.register-view-button,.register-action-menu,.workflow-view-button,.module-row-icon,.compliance-row-icon,.objective-row-actions>.btn,.audit-row-actions>.audit-view-button,.audit-row-actions>.dropdown>button,.audit-row-actions>.btn,.audit-row-actions>a:has(>.audit-icon),.audit-workspace table [data-audit-preview]):hover{border-color:#929bdf!important;background:#ebedff!important;color:#3346a0!important}
+html body #main-container :is(.risk-module-page,.objective-workspace,.audit-workspace,.compliance-workspace,.document-workspace) :is(.document-icon-button,.register-view-button,.register-action-menu,.workflow-view-button,.module-row-icon,.compliance-row-icon,.objective-row-actions>.btn,.audit-row-actions>.audit-view-button,.audit-row-actions>.dropdown>button,.audit-row-actions>.btn,.audit-row-actions>a:has(>.audit-icon),.audit-workspace table [data-audit-preview]):focus-visible{outline:2px solid #6879dc!important;outline-offset:3px!important}
+html[data-risk-theme=dark] body #main-container :is(.risk-module-page,.objective-workspace,.audit-workspace,.compliance-workspace,.document-workspace) :is(.document-icon-button,.register-view-button,.register-action-menu,.workflow-view-button,.module-row-icon,.compliance-row-icon,.objective-row-actions>.btn,.audit-row-actions>.audit-view-button,.audit-row-actions>.dropdown>button,.audit-row-actions>.btn,.audit-row-actions>a:has(>.audit-icon),.audit-workspace table [data-audit-preview]){background:linear-gradient(110deg,#253a5b,#383051)!important;border-color:#465174!important;color:#c5cafa!important}
+html[data-risk-theme=dark] body #main-container :is(.risk-module-page,.objective-workspace,.audit-workspace,.compliance-workspace,.document-workspace) :is(.document-icon-button,.register-view-button,.register-action-menu,.workflow-view-button,.module-row-icon,.compliance-row-icon,.objective-row-actions>.btn,.audit-row-actions>.audit-view-button,.audit-row-actions>.dropdown>button,.audit-row-actions>.btn,.audit-row-actions>a:has(>.audit-icon),.audit-workspace table [data-audit-preview]):hover{background:#383b63!important;border-color:#929bdf!important;color:#e0e3ff!important}
+
+.workflow-decision.record-intake-actions {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    align-items: center;
+    padding: .875rem;
+    gap: .5rem;
+    margin: .75rem 0 1rem;
+    border: 1px solid var(--record-line, var(--app-line, #dce3f0));
+    border-radius: .625rem;
+    background: var(--record-surface, #fff);
+}
+.workflow-decision-title {
+    margin-inline-end: auto;
+    font-size: .875rem;
+    font-weight: 700;
+}
+.workflow-decision .workflow-decision-button {
+    padding: .5rem .875rem;
+    border: 1px solid transparent;
+    border-radius: .5rem;
+    font-size: .8125rem;
+    font-weight: 600;
+}
+.workflow-decision .workflow-decision-button--secondary {
+    background: #fff;
+    border-color: #cbd5e1;
+    color: #334155;
+}
+.workflow-decision .workflow-decision-button--secondary:hover { background: #e2e8f0; color: #1e293b; }
+.workflow-decision .workflow-decision-button--primary { background: #2449c7; color: #fff; }
+.workflow-decision .workflow-decision-button--primary:hover { background: #1939a5; color: #fff; }
+.workflow-decision-button:focus-visible { outline: 2px solid #5b82ff; outline-offset: 2px; }
+
+[data-risk-theme="dark"] .workflow-decision { --record-surface: #182338; }
+[data-risk-theme="dark"] .workflow-decision .workflow-decision-button--secondary { background: #1e293b; border-color: #64748b; color: #e2e8f0; }
+[data-risk-theme="dark"] .workflow-decision .workflow-decision-button--secondary:hover { background: #334155; }
+
+@media (max-width: 540px) {
+    .workflow-decision-title { flex-basis: 100%; }
+    .workflow-decision .workflow-decision-button { flex: 1 1 auto; }
+}
+
+@media print {
+    .workflow-decision { display: none !important; }
+}

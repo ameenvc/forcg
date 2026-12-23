@@ -11,6 +11,7 @@ function initTextField(textFieldId, required) {
         required: required,
         callbacks: {
             onChange: function(contents, $editable) {
+                $(textFieldId).val(contents);
                 $(`${textFieldId}-error`).hide();
             },
             onPaste: function(e) {

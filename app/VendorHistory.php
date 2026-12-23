@@ -10,6 +10,7 @@ class VendorHistory extends Model
 
     protected $fillable = [
         'vendor_id',
+        'evaluation_cycle_id',
         'evaluated_by',
         'approved_by',
         'approved_at',

@@ -1,0 +1,17 @@
+input[type="date"][hidden] { display: none !important; }
+.module-date-editor[readonly] { cursor: default; }
+.module-date-calendar { z-index: 1070; }
+[data-risk-theme="dark"] .module-date-calendar {
+    background: var(--app-surface, #1b2739);
+    box-shadow: 0 0 0 1px var(--app-line, #3c4c68), 0 8px 24px #0006;
+}
+[data-risk-theme="dark"] .module-date-calendar :is(.flatpickr-weekday, .flatpickr-month, .flatpickr-day:not(.selected, .prevMonthDay, .nextMonthDay, .flatpickr-disabled)) {
+    color: var(--app-ink, #e1e9f8);
+}
+[data-risk-theme="dark"] .module-date-calendar .flatpickr-day:not(.selected):hover {
+    background: var(--app-raised, #243249);
+    border-color: var(--app-line, #3c4c68);
+}
+[data-risk-theme="dark"] .module-date-calendar :is(.flatpickr-next-month, .flatpickr-prev-month) svg {
+    fill: var(--app-ink, #e1e9f8);
+}

@@ -7,8 +7,26 @@ use Illuminate\Database\Eloquent\Model;
 class IncidentReport extends Model
 {
     protected $table = 'incident_reports';
+    public function scopeInvestigationsInProgress($query)
+    {
+        if (\Illuminate\Support\Facades\Schema::hasColumn($this->table, 'archived_at')) {
+            $query->whereNull('archived_at');
+        }
+
+        return $query->where('investigation_status', 'Under Investigation')
+            ->where(function ($records) {
+                $records->whereNull('reviewed')->orWhereNotIn('reviewed', ['Closed', 'Withdrawn']);
+            });
+    }
+
+    public function scopeManagementDecision($query)
+    {
+        return $query->investigationsInProgress()
+            ->where('created_at', '<', today('Asia/Riyadh')->subDays(29)->toDateString());
+    }
+
     protected $fillable=[
-        'addedby','addeddate','department','area','report_no',
+        'addedby','addeddate','department','area','report_no','title',
         'incident_type','injuredperson','empid','injured_person_position',
         'injured_person_dept','injured_person_oth_name','injured_person_oth_empid',
         'injured_person_oth_position','injured_person_oth_dept','hospital',
@@ -62,6 +80,19 @@ class IncidentReport extends Model
     public function correctives()
     {
         return $this->hasMany(Corrective::class, 'incident_id', 'id');
+    }
+
+    public function canAddCorrective(?\Illuminate\Contracts\Auth\Authenticatable $user): bool
+    {
+        if (!$user || !$this->investigator || $this->reviewed === 'Closed') {
+            return false;
+        }
+
+        $team = array_map('trim', explode(',', (string) $this->investigator->tmembers));
+        $participants = array_merge([$this->reviewer_email, $this->approver_email, $this->investigator->tleader], $team);
+
+        return ($this->investigation_status !== null || $this->reviewed === 'Actions Open')
+            && in_array($user->email, $participants, true);
     }
 
     public function injuredPersonOthDepartment()

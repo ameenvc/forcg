@@ -40,7 +40,7 @@
         const term = get('mb-search').value.trim().toLocaleLowerCase(), module = get('mb-module').value;
         const matches = board.tasks.filter(task => (!module || task.module === module) && (kind === 'all' || task.kind === kind)
             && (filter === 'all' || filter === 'decisions' && task.kind !== 'action' || filter === 'overdue' && task.overdue || filter === 'due_soon' && task.due_soon)
-            && (!term || [task.title, task.reference, task.instruction, task.module_name, task.status].join(' ').toLocaleLowerCase().includes(term)));
+            && (!term || [task.title, task.reference, task.legacy_reference, task.instruction, task.module_name, task.status].join(' ').toLocaleLowerCase().includes(term)));
         page = Math.max(1, Math.min(page, Math.ceil(matches.length / pageSize) || 1));
         get('mb-tasks').replaceChildren(...matches.slice((page - 1) * pageSize, page * pageSize).map(taskRow));
         get('mb-empty').hidden = matches.length > 0;
@@ -69,6 +69,16 @@
     }
     function renderSummary() {
         root.querySelectorAll('[data-board-count]').forEach(node => { const key = node.dataset.boardCount; node.textContent = key === 'decisions' ? board.counts.review + board.counts.approval : board.counts[key]; });
+        if (board.on_time_streak) {
+            const streak = board.on_time_streak;
+            get('mb-streak-current').textContent = streak.current;
+            const progress = get('mb-streak-progress');
+            progress.setAttribute('aria-valuenow', Math.min(streak.current, streak.target));
+            Array.from(progress.children).forEach((flame, index) => {
+                flame.classList.toggle('is-earned', index < streak.current);
+            });
+            get('mb-streak-status').textContent = streak.earned ? 'Badge earned' : 'Badge at ' + streak.target;
+        }
         const score = board.score;
         get('mb-score-value').textContent = score.value === null ? '—' : score.value;
         get('mb-score-ring').style.setProperty('--mb-score', score.value || 0);
@@ -108,7 +118,11 @@
     get('mb-refresh').addEventListener('click', async () => {
         if (refreshing) return; refreshing = true; const button = get('mb-refresh'); button.disabled = true; button.setAttribute('aria-busy', 'true');
         const abort = new AbortController(), timeout = setTimeout(() => abort.abort(), 15000);
-        const feedback = get('mb-feedback'); feedback.hidden = false; feedback.textContent = 'Checking your latest work…';
+        const feedback = get('mb-feedback'), updatedLabel = get('mb-updated');
+        const previousLabel = updatedLabel.textContent;
+        feedback.hidden = true;
+        updatedLabel.textContent = 'Updating…';
+        updatedLabel.classList.add('module-refresh-indicator');
         try {
             const response = await fetch(root.dataset.refreshUrl, {credentials: 'same-origin', cache: 'no-store', signal: abort.signal, headers: {Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest'}});
             if (!response.ok || response.redirected || !(response.headers.get('content-type') || '').includes('application/json')) throw new Error('Board unavailable');
@@ -116,9 +130,9 @@
             if (!Array.isArray(updated.tasks) || !updated.counts || !updated.score || !Array.isArray(updated.modules) || !Array.isArray(updated.updates)) throw new Error('Unexpected response');
             board = updated; renderModules(); renderSummary(); renderTasks(); renderUpdates();
             get('mb-updated').textContent = 'Updated ' + new Intl.DateTimeFormat(undefined, {hour: 'numeric', minute: '2-digit', timeZone: board.timezone || 'UTC'}).format(new Date(board.updated_at));
-            feedback.textContent = 'Your board is up to date.';
-        } catch (error) { feedback.textContent = 'The board could not update. Your previous view is still shown. Try again, or reload if your session has expired.'; }
-        finally { clearTimeout(timeout); refreshing = false; button.disabled = false; button.removeAttribute('aria-busy'); }
+
+        } catch (error) { updatedLabel.textContent = previousLabel; feedback.hidden = false; feedback.textContent = 'The board could not update. Your previous view is still shown. Try again, or reload if your session has expired.'; }
+        finally { clearTimeout(timeout); refreshing = false; button.disabled = false; button.removeAttribute('aria-busy'); updatedLabel.classList.remove('module-refresh-indicator'); }
     });
     renderTasks();
 })();

@@ -1,8 +1,12 @@
-<table class="table table-bordered table-striped table-vcenter js-dataTable-full" id="tabledata-closed">
+@php
+    $canSelectCorrectiveRows = auth('admin')->check() || Gate::allows('select-register-records');
+@endphp
+<table class="table table-bordered table-striped table-vcenter js-dataTable-full record-register-table" id="tabledata-closed" data-selection-export-only>
     <thead>
         <tr style="position: sticky; top: -5px;z-index:100;">
             {{-- <td class="text-center titleheading" style="background-color:#fff;cursor:pointer;" draggable="false"></td> --}}
-            <td class="text-center titleheading" draggable="false" data-orderable="false" style="cursor:pointer;background-color:#fff;">Slno</td>
+            @if($canSelectCorrectiveRows)<td data-orderable="false" data-searchable="false"><span class="sr-only">Select record</span></td>@endif
+            <td class="text-center titleheading" draggable="false" data-orderable="false" style="cursor:pointer;background-color:#fff;" data-record-serial data-searchable="false">S.No</td>
             <td class="d-none"></td>
             <td class="text-center px-1 titleheading titleheading2" draggable="false" data-orderable="false" style="background-color:#fff;cursor:pointer;">Id</td> 
             <td class="text-center px-1 titleheading titleheading2" draggable="false" data-orderable="false" style="background-color:#fff;cursor:pointer;">Title</td>
@@ -54,7 +58,7 @@
             <td class="d-none" data-orderable="false" id="category-filter-global" data-column-name="category_filter">
                 Category Filter
             </td>
-            <td class="text-center px-1 freezelastcolumn" draggable="false" data-orderable="false" style="background-color:#fff !important;cursor:pointer;">
+            <td class="text-center px-1 freezelastcolumn" draggable="false" data-orderable="false">
                 Actions
             </td>
         </tr>
@@ -88,20 +92,19 @@
             $processFieldValues = $issue->processNcrFieldValueRelation->keyBy('field_name');
             $vendorFieldValues = $issue->vendorNcrFieldValueRelation->keyBy('field_name');
         @endphp
-        <tr>
+        <tr data-export-id="{{ $issue->id }}">
+            @if($canSelectCorrectiveRows)
+                <td><input class="checkbox" type="checkbox" id="closed-corrective-{{ $issue->id }}" name="id[]" value="{{ $issue->id }}" aria-label="Select {{ $issue->issueid }}"></td>
+            @endif
             {{-- <td class="text-center" style="font-size:10px;"><input class="checkbox" type="checkbox" id="{{ $issue->id}}" name="id[]"></td>                                 --}}
             <td class="text-center" style="font-size:10px;">{{ $loop->iteration}}</td>
             <td class="d-none">{{ $issue->id }}</td>                               
-            <td  style="font-size:12px;word-wrap: break-word;" class="text-center">
+            <td data-search="{{ $issue->issueid }} {{ $issue->legacy_reference ?? '' }}"  style="font-size:12px;word-wrap: break-word;" class="text-center">
                 @php
                     $target_date = $issue->correction_target_date ? $issue->correction_target_date : $today ;
 
                 @endphp
-                @if(($issue->status == 'open' || $issue->status == 'NULL')&& $today > $target_date)
-                <span class="status status-red" data-toggle="popover" data-placement="right" data-content="Due">{{$issue->issueid}}</span>
-                @else
-                <span class="status status-success">{{$issue->issueid}}</span>
-                @endif
+                @include('shared.record-reference', ['reference' => $issue->issueid, 'legacyReference' => $issue->legacy_reference ?? null, 'referenceUrl' => route('corrective.detail', $issue->id)])
             </td>
             @php
             $cat = $issue->cat ? $issue->cat->categoryname : '';
@@ -182,7 +185,7 @@
                             @if($issue->type=='' || $issue->type=='-')
                             <span class="status status-blue">-</span>
                             @elseif($issue->typ)
-                            <span style="font-size:10px;background-color:{{ $issue->typ->background_color }};color:{{ $issue->typ->text_color}}" class="badge-class">{{$issue->typ ? $issue->typ->name : ''}}</span>
+                            @include('user.corrective._type-chip', ['correctiveType' => $issue->typ])
                             @else
                             <span class="status status-blue"></span>
                             @endif
@@ -572,23 +575,13 @@
                     @break
                 @endswitch
             @endforeach
-            <td style="font-size:13px;" class="text-center px-1">
-                @if($issue->status == 'closed' && $issue->closed <= $issue->correction_target_date) 
-                    <span class="status status-success">{{ucfirst($issue->status)}}</span>
-                @elseif($issue->status == 'closed' && $issue->closed > $issue->correction_target_date)
-                    <?php $issue->status='Closed After Due' ?>
-                    <span class="status status-warning">{{$issue->status}}</span>
-                @else
-                    <span class="status status-blue">{{ucfirst($issue->status)}}</span>
-                @endif
-                <div class="d-none">{{ $issue->status ? 'e_'. $issue->status . '_f' : '-' }}</div>
+            <td class="corrective-stage-cell">
+                @include('user.corrective._detail-stage', ['corrective' => $issue])
+                <div class="d-none">{{ $issue->status ? 'e_' . ucwords(\App\Helpers\CorrectiveStageLabel::closureFilter($issue->status, $issue->closed, $issue->correction_target_date)) . '_f' : '-' }}</div>
             </td>
             <td style="font-size:10px;" class="text-center px-1">
                 {{-- @if($issue->processstage=="Awaiting actions") --}}
-                <div class="progress mb-1" style="height: 5px;">
-                    <div class="progress-bar bg-success" role="progressbar" style="width: {{ $issue->average_percent }}%;" aria-valuenow="{{ $issue->average_percent }}" aria-valuemin="0" aria-valuemax="100"></div>
-                </div>
-                <p class="fs-xs fw-semibold mb-0">{{ $issue->average_percent }}%</p>
+                @include('shared.module-progress', ['percent' => $issue->average_percent ?? 0, 'label' => 'Action progress'])
 
             </td>
             <td class="text-center d-none">
@@ -598,7 +591,7 @@
             </td>
             <td class="font-w600 font-size-sm text-center freezelastcolumn">
                 <div class="btn-group m-auto d-flex justify-content-center">
-                    <a href="#" class="btn btn-sm btn-alt-primary" data-toggle="dropdown" data-placement="top" title="Actions" id="drop{{$issue->id}}">
+                    <a href="#" class="btn btn-sm btn-alt-primary register-action-menu" data-toggle="dropdown" data-display="static" data-placement="top" title="Actions" aria-label="Actions" id="drop{{$issue->id}}">
                         <i class="fa fa-fw fa-ellipsis-v" style="font-size:10px;cursor:pointer"></i>
                     </a>
                     <div class="dropdown-menu font-size-sm" aria-labelledby="dropdown-dropleft-outline-dark" id="dropdownMenu{{ $issue->id }}">
@@ -606,7 +599,7 @@
                         <a href="{{ route('user.corrective.reopen', ['id' => $issue->id])}}" class="dropdown-item" style="font-size:10px;">Reopen</a>
                         @endif
                     </div>
-                    <a href="#" class="btn btn-sm btn-alt-primary btn-view-detail viewDetails"
+                    <a aria-label="Quick view" href="{{ route('corrective.detail', $issue->id) }}" class="btn btn-sm btn-alt-primary btn-view-detail viewDetails register-view-button"
                         data-route="{{ $issue->id }}">
                         <i class="far fa-eye text-center " style="font-size:10px;cursor:pointer"></i>
                     </a>
@@ -644,7 +637,7 @@
                 'strict_ness':false
             },
             'type': {
-                'options': "{{ $alltypenames }}",
+                'options': @json($alltypenames),
                 'display_name': "Type",
                 'is_enable_remove': false,
                 'is_enable_filter': true,
@@ -1059,11 +1052,11 @@
             });
             var columnIndex = table.column('#statusselectdata').index();
             let allProcessstages = "{{ $allpstages}}".split(',');
-            let processstagesOptions = allProcessstages.map(processstages => `<option value="${processstages}">${processstages}</option>`).join('');
+            let processstagesOptions = allProcessstages.map(stage => new Option(stage.toLowerCase() === 'closed after due' ? 'Closed after due date' : 'Closed', stage).outerHTML).join('');
             let dropdownId = tableId + "_statusselectdata_dropdown";
             let processstagesDropdown = $(`
                 <select class="headingselect text-center" style="border:none;-webkit-appearance: none;min-width:fit-content;background-color:#fff;font-weight:600 !important;" id="${dropdownId}">
-                    <option value="">Process&nbspStage&nbsp;&nbsp;&#9207;</option>
+                    <option value="">Closure&nbsp;status&nbsp;&nbsp;&#9207;</option>
                     ${processstagesOptions}
                 </select>
             `);
@@ -1080,7 +1073,7 @@
                     $(this).removeClass('text-primary');
                     $(this).val('');
                 }
-                firstOption.html('Process&nbspStage&nbsp;&nbsp;&#9207;');
+                firstOption.html('Closure&nbsp;status&nbsp;&nbsp;&#9207;');
             });
             function applyRadioFilter(selectedValue) {
                 if (selectedValue) {

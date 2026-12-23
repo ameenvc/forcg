@@ -1,4 +1,4 @@
-@component('mail::message')
+@component('mail::message', ['workflowModule' => 'hse'])
 Module: HSE Observations
 AN ISSUE BELONGING TO YOUR DEPARTMENT IS RESUBMITTED.
 

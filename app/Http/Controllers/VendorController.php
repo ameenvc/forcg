@@ -20,6 +20,8 @@ use App\Http\Requests\Vendor\RequestEvaluationRequest;
 use App\Http\Requests\Vendor\ReviewRequest;
 use App\Mail\RequestEvaluation;
 use App\Mail\VendorReview;
+use App\Services\VendorRegister;
+use App\Services\VendorWorkflow;
 //use App\Type;
 use App\ModenaDisable;
 use App\Standards;
@@ -36,8 +38,8 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\Validator;
 
@@ -67,307 +69,240 @@ class VendorController extends Controller
     //add vendor
     public function addvendor()
     {
-        //$departments = Departments::all();
-        $hods = DB::table('departments')->pluck('hod')->unique()->toArray();
-        $sa = DB::table('supplierapprovers')->pluck('email');
-        $certificateStandard = Standards::where('name', '!=', 'Not certified')->get();
-        $countries = Country::all();
-
-        // below code related to superadmin
-        $models = DB::table('modenadisable')->first();
-
-        return view('user.vendor.addvendor') /*->withDepartments($departments)*/
-            ->withHods($hods)
-            ->with('model', $models)
-            ->with('certificateStandard', $certificateStandard)
-            ->with('countries', $countries)->with('sa', $sa);
+        \Illuminate\Support\Facades\Gate::authorize('vendor-create-records');
+        return view('user.vendor.addvendor', [
+            'model' => DB::table('modenadisable')->first(),
+            'certificateStandard' => Standards::where('name', '!=', 'Not certified')->orderBy('name')->get(),
+            'countries' => Country::orderBy('country_name')->get(),
+            'canSetIdentity' => auth('admin')->check() && \Illuminate\Support\Facades\Schema::hasColumn('vendor', 'vendor_account_number'),
+        ]);
     }
 
-    public function insertvendor(InsertRequest $req)
+    public function insertvendor(InsertRequest $request)
     {
-        $vendorname = $req->input('vendorname');
-        $vendorgroup = $req->input('vendorgroup');
-        $vendorscope = $req->input('vendorscope');
-        $vendoraddress = $req->input('vendoradd');
-        $vendorloc = $req->input('vendorloc');
-        $vendoremail = $req->input('vendoremail');
-        $vendorcontact = $req->input('vendorcontact');
-        $vendorbasis_add = $req->input('vendorbasis_add');
-        if ($vendorbasis_add == null) {
-            $chk = "null";
-        } else {
-            $checkbox1 = $_POST['vendorbasis_add'];
-            $chk = "";
-            foreach ($checkbox1 as $chk1) {
-                $chk .= $chk1 . ",";
-            }
-        }
-        $vendoriso = $req->input('vendor_iso');
-        $vendoryoe = $req->input('vendor_yoe')!='0' ? $req->input('vendor_yoe') : null;
-        $vendorcomments = $req->input('vendorcomments');
-        $vendortrial = $req->input('vendor_trial');
-        if ($vendortrial == "no") {
-            $vendor_trial = "No";
-        } else {
-            $vendor_trial = "Yes";
-        }
-        $vendorapprove = $req->input('vendorappr');
-        $vendorbasis_appr = $req->input('vendorbasis_appr');
-        if ($vendorbasis_appr == null) {
-            $chkappr = "null";
-        } else {
-            $checkbox1 = $_POST['vendorbasis_appr'];
-            $chkappr = "";
-            foreach ($checkbox1 as $chk1) {
-                $chkappr .= $chk1 . ",";
-            }
-        }
-        $vendortype = $req->input('vendortype');
-        $vendoroutcome = $req->input('vendoroutcome');
-        if ($vendortrial == "yes") {
-            $vendorout = $vendoroutcome;
+        \Illuminate\Support\Facades\Gate::authorize('vendor-create-records');
+        $data = $request->validated();
+        return DB::transaction(function () use ($data) {
+            $new = $data['vendorgroup'] === 'New';
+            $trial = $new && $data['vendor_trial'] === 'yes';
+            $workflow = app(\App\Services\VendorWorkflow::class);
+            $vendor = new Vendor([
+                'vendor_name' => $data['vendorname'], 'vendor_group' => $data['vendorgroup'],
+                'scope' => $data['vendorscope'], 'country_id' => $data['vendoradd'],
+                'location' => $data['vendorloc'], 'contact' => $data['vendorcontact'], 'email' => $data['vendoremail'],
+                'Yoe' => (int) ($data['vendor_yoe'] ?? 0) ?: null,
+                'comments' => $data['vendorcomments'] ?? null, 'comments_of_added_person' => $data['vendorcomments'] ?? null,
+                'trial_order' => $new ? $data['vendor_trial'] : null,
+                'outcome' => $trial ? $data['vendoroutcome'] : null,
+                'approved_date' => $new ? null : $data['vendorappr'],
+                'basis_approval' => $new ? null : implode(',', $data['vendorbasis_appr']),
+                'Basis_addition' => $new ? implode(',', $data['vendorbasis_add']) : null,
+                'vendor_type' => $data['vendortype'], 'eval' => $data['vendor_eval'], 'status' => $new ? 'under_review' : 'approved',
+                'created_at' => now(), 'due_date' => null,
+                'added_by' => $workflow->actorReference(),
+            ] + \Illuminate\Support\Arr::only($data, ['vendor_account_number', 'vendor_legal_entity']));
+            $vendor->forceFill([
+                'contact_name' => $data['contact_name'] ?? null,
+                'prior_approval_reference' => $new ? null : $data['prior_approval_reference'],
+                'trial_order_reference' => $trial ? ($data['trial_order_reference'] ?? null) : null,
+            ])->save();
 
-        } else {
-            $vendorout = " ";
-        }
-        if ($vendorgroup == "Existing") {
-            $chkbasis = " ";
-            $vntrial = " ";
-            $vnout = " ";
-            $venchkappr = $chkappr;
-        } else if ($vendorgroup == "New") {
-            $chkbasis = $chk;
-            $vntrial = $vendortrial;
-            $vnout = $vendorout;
-            $venchkappr = " ";
-        }
-        $vendoreval = $req->input('vendor_eval');
-        $vendor_status = $vendorgroup == 'New' ? "under_review" : "approved";
-        $created_date = date('d-m-Y h:i:s A', time());
-        $posted_id = Auth::user()->employeeid;
+            if ($data['has_certificate'] === 'yes') $vendor->standards()->sync($data['vendor_iso']);
 
-        $c = date('Y-m-d');
+            ViewActivity::insert([
+                'name' => Auth::user()->name, 'email' => Auth::user()->email,
+                'date' => now()->toDateString(), 'time' => now()->format('H:i:s'),
+                'activity' => $new
+                    ? 'Submitted vendor VEN'.$vendor->id.' for review · '.$vendor->vendor_name
+                    : 'Registered existing vendor VEN'.$vendor->id.' using prior approval · '.$vendor->vendor_name,
+                'type' => auth('admin')->check() ? 'admin' : 'user',
+            ]);
 
-        if ($vendoreval == "one_year") {
-            $due = Carbon::createFromFormat('Y-m-d', $c)->addYear(1);
-        } else if ($vendoreval == "two_year") {
-            $due = Carbon::createFromFormat('Y-m-d', $c)->addYear(2);
-        } else if ($vendoreval == "three_year") {
-            $due = Carbon::createFromFormat('Y-m-d', $c)->addYear(3);
-        } else if ($vendoreval == "four_year") {
-            $due = Carbon::createFromFormat('Y-m-d', $c)->addYear(4);
-        } else if ($vendoreval == "five_year") {
-            $due = Carbon::createFromFormat('Y-m-d', $c)->addYear(5);
-        } else if ($vendoreval == "quarterly") {
-            $d = strtotime("+3 months", strtotime($c));
-            $due = date("Y-m-d", $d);
-        } else if ($vendoreval == "half_year") {
-            $d = strtotime("+6 months", strtotime($c));
-            $due = date("Y-m-d", $d);
-        } else if ($vendoreval == "one_half_year") {
-            $y = Carbon::createFromFormat('Y-m-d', $c)->addYear(1);
-            $d = strtotime("+6 months", strtotime($y));
-            $due = date("Y-m-d", $d);
-        }
+            return redirect()->route('vendor.index')->with('msg', $new
+                ? 'Vendor submitted for review.'
+                : 'Existing vendor registered and ready for evaluation.');
+        });
+    }
 
-        $data = array('vendor_name' => $vendorname, 'vendor_group' => $vendorgroup, 'scope' => $vendorscope, 'country_id' => $vendoraddress,
-                      'location' => $vendorloc, 'contact' => $vendorcontact, 'email' => $vendoremail, 'Basis_addition' => $chkbasis,
-                      'Yoe' => $vendoryoe, 'comments' => $vendorcomments, 'comments_of_added_person' => $vendorcomments, 'trial_order' => $vntrial, 'approved_date' => $vendorapprove, 'basis_approval' => $venchkappr, 'vendor_type' => $vendortype, 'outcome' => $vntrial == 'yes' ? $vnout : null, 'eval' => $vendoreval, 'status' => $vendor_status,
-                      'created_at' => $created_date, 'due_date' => $due, 'added_by' => $posted_id);
-        $vendor = Vendor::create($data);
-        if ($vendoriso) {
-            foreach ($vendoriso as $v_iso) {
-                $vendor_standard_data[] = [
-                    'vendors_id' => $vendor->id,
-                    'standards_id' => $v_iso,
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ];
-            }
-            VendorStandard::insert($vendor_standard_data);
-        }
+    public function approvalQueue(Request $request, VendorRegister $register, VendorWorkflow $workflow)
+    {
+        $admin = Auth::guard('admin')->check();
+        $canReview = $admin || Gate::allows('review-vendor');
+        $canApprove = $admin || Gate::allows('approve-vendor');
+        abort_unless($canReview || $canApprove, 403);
 
-        Session::flash('msg', "Vendor added successfully");
-        //inserting values to activity table
-        $activity = "Inserted new vendor with Name  " . $vendorname . " and with group as " . $vendorgroup;
-        $date = Carbon::now()->toDateTimeString();
-        $date = Carbon::parse($date);
-        $datas = array('name' => Auth::user()->name, 'email' => Auth::user()->email, 'date' => $date->format('Y-m-d'), 'time' => $date->format('H:i:s'), 'activity' => $activity, 'type' => 'user');
-        DB::table('viewactivity')->insert($datas);
-        //superadmin code ends
-        return redirect()->back();
+        $filters = $request->validate([
+            'q' => 'nullable|string|max:200',
+            'approval' => 'nullable|in:under_review,awaiting_approval',
+        ]);
+        $stages = array_filter([
+            'under_review' => $canReview ? 'Under review' : null,
+            'awaiting_approval' => $canApprove ? 'Awaiting approval' : null,
+        ]);
+        $vendors = $register->approvalsQuery($filters, $canReview, $canApprove, $workflow->actorReference())
+            ->paginate(25)->appends($filters);
 
+        return view('user.vendor.approval-queue', compact('vendors', 'workflow', 'stages', 'filters') + [
+            'model' => ModenaDisable::first(),
+        ]);
     }
 
     public function reviewvendor(int $id)
     {
         $vendor = Vendor::where('is_deleted', false)->findOrFail($id);
-        $hods = DB::table('departments')->pluck('hod')->unique()->toArray();
-        $sa = DB::table('supplierapprovers')->pluck('email');
-        $vendor_standards_array = [];
-        $isNotCertified = !count($vendor->standards);
-        foreach ($vendor->standards as $s) {
-            $vendor_standards_array[] = $s->id;
-        }
-
-        $certificateStandard = Standards::where('name', '!=', 'Not certified')->get();
-        $basis_approvals = explode(',', $vendor->basis_approval);
-        $basis_approvals = array_filter($basis_approvals);
-
-        $basis_additions = explode(',', $vendor->Basis_addition);
-        $basis_additions = array_filter($basis_additions);
-
-        $countries = Country::all();
-
-        // below code related to superadmin
-        $models = DB::table('modenadisable')->first();
-
-        //return view('user.vendor.review') /*->withDepartments($departments)*/->withHods($hods)->with('model', $models)->with('sa', $sa);
-        return view('user.vendor.review')->with([
-            'hods' => $hods,
-            'model' => $models,
-            'vendor' => $vendor,
-            'certificateStandard' => $certificateStandard,
-            'isNotCertified' => $isNotCertified,
-            'countries' => $countries,
-            'vendor_standards_array' => $vendor_standards_array,
-            'basis_approvals' => $basis_approvals,
-            'basis_additions' => $basis_additions,
-            'sa' => $sa,
-        ]);
+        abort_unless(app(\App\Services\VendorWorkflow::class)->allows($vendor, 'review'), 403);
+        return $this->vendorForm($vendor, false, true);
     }
 
     public function review(ReviewRequest $request)
     {
-        $data = $request->validated();
-        $name = $request->input('vendorname');
-        $id = $request->input('vendor_id');
-        $iso = $request->input('vendor_iso');
-        $vendor = Vendor::where('is_deleted', false)->findOrFail($id);
-        Vendor::where('is_deleted', false)->where('id', $data['vendor_id'])->update([
-            'vendor_name' => $data['vendorname'],
-            'scope' => $data['vendorscope'],
-            'country_id' => $data['vendoradd'],
-            'location' => $data['vendorloc'],
-            'email' => $data['vendoremail'],
-            'contact' => $data['vendorcontact'],
-            'Yoe' => $data['vendor_yoe']!='0' ? $data['vendor_yoe'] : null,
-            'comments' => isset($data['vendorcomments']) ? $data['vendorcomments'] : null,
-            'comments_of_reviewed_person' => isset($data['vendorcomments']) ? $data['vendorcomments'] : null,
-            'vendor_type' => $data['vendortype'],
-            'eval' => $data['vendor_eval'],
-            'trial_order' => isset($data['vendor_trial']) ? $data['vendor_trial'] : null,
-            'outcome' => isset($data['vendoroutcome']) && $data['vendor_trial'] == 'yes' ? $data['vendoroutcome'] : null,
-            'reviewed_at' => now(),
-            'reviewed_by' => Auth::user()->employeeid,
-            'status' => 'awaiting_approval',
-            'approved_date' => $vendor->vendor_group == 'Existing' ? $data['vendorappr'] : date('Y-m-d'),
-            'Basis_addition' => isset($data['vendorbasis_add']) ? implode(',', $data['vendorbasis_add']) : null,
-            'basis_approval' => isset($data['vendorbasis_appr']) ? implode(',', $data['vendorbasis_appr']) : null,
-        ]);
-        $data_to_insert_vendor_standards = [];
-        if ($iso) {
-            foreach ($iso as $item) {
-                $data_to_insert_vendor_standards[] = $item;
+        return DB::transaction(function () use ($request) {
+            $data = $request->validated();
+            $name = $request->input('vendorname');
+            $id = $request->input('vendor_id');
+            $iso = $request->input('vendor_iso');
+            $vendor = Vendor::where('is_deleted', false)->lockForUpdate()->findOrFail($id);
+            abort_unless(app(\App\Services\VendorWorkflow::class)->allows($vendor, 'review'), 403);
+            $supporting = \Illuminate\Support\Arr::only($data, ['contact_name', 'prior_approval_reference', 'trial_order_reference']);
+            if (auth('admin')->check() && \Illuminate\Support\Facades\Schema::hasColumn('vendor', 'vendor_account_number')) {
+                $identity = \Illuminate\Support\Arr::only($data, ['vendor_account_number', 'vendor_legal_entity']);
+                if (count($identity) === 2 && filled($identity['vendor_account_number'])) {
+                    abort_if(Vendor::where('id', '!=', $vendor->id)->where($identity)->exists(), 409, 'Another vendor already uses that identity.');
+                }
+                $supporting += $identity;
             }
-        }
-        $vendor->standards()->sync($data_to_insert_vendor_standards);
+            Vendor::where('is_deleted', false)->where('id', $data['vendor_id'])->update($supporting + [
+                'vendor_name' => $data['vendorname'],
+                'scope' => $data['vendorscope'],
+                'country_id' => $data['vendoradd'],
+                'location' => $data['vendorloc'],
+                'email' => $data['vendoremail'],
+                'contact' => $data['vendorcontact'],
+                'Yoe' => ($data['vendor_yoe'] ?? null)!='0' ? ($data['vendor_yoe'] ?? null) : null,
+                'comments' => isset($data['vendorcomments']) ? $data['vendorcomments'] : null,
+                'comments_of_reviewed_person' => isset($data['vendorcomments']) ? $data['vendorcomments'] : null,
+                'vendor_type' => $data['vendortype'],
+                'eval' => $data['vendor_eval'],
+                'trial_order' => isset($data['vendor_trial']) ? $data['vendor_trial'] : null,
+                'outcome' => isset($data['vendoroutcome']) && $data['vendor_trial'] == 'yes' ? $data['vendoroutcome'] : null,
+                'reviewed_at' => now(),
+                'reviewed_by' => app(\App\Services\VendorWorkflow::class)->actorReference(),
+                'status' => 'awaiting_approval',
+                'approved_date' => $vendor->vendor_group == 'Existing' ? ($data['vendorappr'] ?? $vendor->approved_date) : date('Y-m-d'),
+                'Basis_addition' => isset($data['vendorbasis_add']) ? implode(',', $data['vendorbasis_add']) : null,
+                'basis_approval' => isset($data['vendorbasis_appr']) ? implode(',', $data['vendorbasis_appr']) : null,
+            ]);
+            $data_to_insert_vendor_standards = [];
+            if ($iso) {
+                foreach ($iso as $item) {
+                    $data_to_insert_vendor_standards[] = $item;
+                }
+            }
+            $vendor->standards()->sync($data_to_insert_vendor_standards);
 
-        Session::flash('msg', "Vendor reviewed successfully");
-        //inserting values to activity table
-        $activity = "Vendor with Name  " . $name . " and with id as " . $id . " is reviewed.";
-        $date = Carbon::now()->toDateTimeString();
-        $date = Carbon::parse($date);
-        $datas = array('name' => Auth::user()->name, 'email' => Auth::user()->email, 'date' => $date->format('Y-m-d'), 'time' => $date->format('H:i:s'), 'activity' => $activity, 'type' => 'user');
-        ViewActivity::insert($datas);
-        //superadmin code ends
+            Session::flash('msg', "Vendor reviewed successfully");
+            //inserting values to activity table
+            $activity = "Vendor with Name  " . $name . " and with id as " . $id . " is reviewed.";
+            $date = Carbon::now()->toDateTimeString();
+            $date = Carbon::parse($date);
+            $datas = array('name' => Auth::user()->name, 'email' => Auth::user()->email, 'date' => $date->format('Y-m-d'), 'time' => $date->format('H:i:s'), 'activity' => $activity, 'type' => 'user');
+            ViewActivity::insert($datas);
+            //superadmin code ends
 
-        return redirect()->back();
+            return redirect()->route('vendor.my-evaluations');
+        });
     }
 
     public function approvevendor(int $id)
     {
-        $vendor = Vendor::where('is_deleted', false)->findOrFail($id);
-        $hods = DB::table('departments')->pluck('hod')->unique()->toArray();
-        $sa = DB::table('supplierapprovers')->pluck('email');
-        $basis_approvals = explode(',', $vendor->basis_approval);
-        $basis_approvals = array_filter($basis_approvals);
+        $vendor = Vendor::where('is_deleted', false)->with('standards')->findOrFail($id);
+        abort_unless(app(VendorWorkflow::class)->allows($vendor, 'approve'), 403);
 
-        $basis_additions = explode(',', $vendor->Basis_addition);
-        $basis_additions = array_filter($basis_additions);
-
-        $vendor_standards_array = [];
-        $isNotCertified = !count($vendor->standards);
-        foreach ($vendor->standards as $s) {
-            $vendor_standards_array[] = $s->id;
-        }
-
-        $certificateStandard = Standards::where('name', '!=', 'Not certified')->get();
-        $countries = Country::all();
-
-        // below code related to superadmin
-        $models = DB::table('modenadisable')->first();
-
-        return view('user.vendor.approve')->with([
-            'hods' => $hods,
-            'model' => $models,
-            'vendor' => $vendor,
-            'countries' => $countries,
-            'basis_approvals' => $basis_approvals,
-            'basis_additions' => $basis_additions,
-            'certificateStandard' => $certificateStandard,
-            'isNotCertified' => $isNotCertified,
-            'vendor_standards_array' => $vendor_standards_array,
-            'sa' => $sa,
-        ]);
+        return $this->vendorForm($vendor, true);
     }
 
     public function approve(ApproveRequest $request)
     {
-        $data = $request->validated();
-        $name = $request->input('vendorname');
-        $id = $request->input('vendor_id');
-        $vendor = Vendor::where('is_deleted', false)->findOrFail($id);
-        $iso = $request->input('vendor_iso');
-        Vendor::where('is_deleted', false)->where('id', $data['vendor_id'])->update([
-            'vendor_name' => $data['vendorname'],
-            'scope' => $data['vendorscope'],
-            'country_id' => $data['vendoradd'],
-            'location' => $data['vendorloc'],
-            'email' => $data['vendoremail'],
-            'contact' => $data['vendorcontact'],
-            'Yoe' => $data['vendor_yoe']!=0 ? $data['vendor_yoe'] : null,
-            'comments' => isset($data['vendorcomments']) ? $data['vendorcomments'] : null,
-            'comments_of_approved_person' => isset($data['vendorcomments']) ? $data['vendorcomments'] : null,
-            'vendor_type' => $data['vendortype'],
-            'eval' => $data['vendor_eval'],
-            'trial_order' => isset($data['vendor_trial']) ? $data['vendor_trial'] : null,
-            'outcome' => isset($data['vendoroutcome']) && $data['vendor_trial'] == 'yes' ? $data['vendoroutcome'] : null,
-            'approved_at' => now(),
-            'approved_by' => Auth::user()->employeeid,
-            'status' => 'approved',
-            'approved_date' => $vendor->vendor_group == 'Existing' ? $data['vendorappr'] : date('Y-m-d'),
-            'Basis_addition' => isset($data['vendorbasis_add']) ? implode(',', $data['vendorbasis_add']) : null,
-            'basis_approval' => isset($data['vendorbasis_appr']) ? implode(',', $data['vendorbasis_appr']) : null,
-        ]);
-        $data_to_insert_vendor_standards = [];
-        if ($iso) {
-            foreach ($iso as $item) {
-                $data_to_insert_vendor_standards[] = $item;
+        return DB::transaction(function () use ($request) {
+            $data = $request->validated();
+            $name = $request->input('vendorname');
+            $id = $request->input('vendor_id');
+            $vendor = Vendor::where('is_deleted', false)->lockForUpdate()->findOrFail($id);
+            abort_unless(app(\App\Services\VendorWorkflow::class)->allows($vendor, 'approve'), 403);
+            if ($vendor->vendor_group === 'Existing') {
+                $request->validate([
+                    'vendorappr' => 'required|date|before_or_equal:today',
+                    'vendorbasis_appr' => 'required|array|min:1',
+                ]);
+            } elseif ($vendor->vendor_group === 'New') {
+                $request->validate(['vendor_trial' => 'required|in:yes,no']);
             }
-        }
-        $vendor->standards()->sync($data_to_insert_vendor_standards);
+            $iso = $data['has_certificate'] === 'yes' ? $data['vendor_iso'] : [];
+            Vendor::where('is_deleted', false)->where('id', $data['vendor_id'])->update(\Illuminate\Support\Arr::only($data, ['contact_name', 'prior_approval_reference', 'trial_order_reference']) + [
+                'vendor_name' => $data['vendorname'],
+                'scope' => $data['vendorscope'],
+                'country_id' => $data['vendoradd'],
+                'location' => $data['vendorloc'],
+                'email' => $data['vendoremail'],
+                'contact' => $data['vendorcontact'],
+                'Yoe' => ($data['vendor_yoe'] ?? null)!=0 ? ($data['vendor_yoe'] ?? null) : null,
+                'comments' => isset($data['vendorcomments']) ? $data['vendorcomments'] : null,
+                'comments_of_approved_person' => isset($data['vendorcomments']) ? $data['vendorcomments'] : null,
+                'vendor_type' => $data['vendortype'],
+                'eval' => $data['vendor_eval'],
+                'due_date' => null,
+                'trial_order' => isset($data['vendor_trial']) ? $data['vendor_trial'] : null,
+                'outcome' => isset($data['vendoroutcome']) && ($data['vendor_trial'] ?? null) === 'yes' ? $data['vendoroutcome'] : null,
+                'approved_at' => now(),
+                'approved_by' => app(\App\Services\VendorWorkflow::class)->actorReference(),
+                'status' => 'approved',
+                'approved_date' => $vendor->vendor_group == 'Existing' ? ($data['vendorappr'] ?? $vendor->approved_date) : date('Y-m-d'),
+                'Basis_addition' => isset($data['vendorbasis_add']) ? implode(',', $data['vendorbasis_add']) : null,
+                'basis_approval' => isset($data['vendorbasis_appr']) ? implode(',', $data['vendorbasis_appr']) : null,
+            ]);
+            $data_to_insert_vendor_standards = [];
+            if ($iso) {
+                foreach ($iso as $item) {
+                    $data_to_insert_vendor_standards[] = $item;
+                }
+            }
+            $vendor->standards()->sync($data_to_insert_vendor_standards);
 
-        Session::flash('msg', "Vendor approved successfully");
-        //inserting values to activity table
-        $activity = "Vendor with Name  " . $name . " and with id as " . $id . " is approved.";
-        $date = Carbon::now()->toDateTimeString();
-        $date = Carbon::parse($date);
-        $datas = array('name' => Auth::user()->name, 'email' => Auth::user()->email, 'date' => $date->format('Y-m-d'), 'time' => $date->format('H:i:s'), 'activity' => $activity, 'type' => 'user');
-        ViewActivity::insert($datas);
-        //superadmin code ends
+            Session::flash('msg', "Vendor approved successfully");
+            //inserting values to activity table
+            $activity = "Vendor with Name  " . $name . " and with id as " . $id . " is approved.";
+            $date = Carbon::now()->toDateTimeString();
+            $date = Carbon::parse($date);
+            $datas = array('name' => Auth::user()->name, 'email' => Auth::user()->email, 'date' => $date->format('Y-m-d'), 'time' => $date->format('H:i:s'), 'activity' => $activity, 'type' => 'user');
+            ViewActivity::insert($datas);
+            //superadmin code ends
 
-        return redirect()->back();
+            return redirect()->route('vendor.my-evaluations');
+        });
+    }
+
+    public function returnForChanges(Request $request, int $id)
+    {
+        $input = $request->validate(['reason' => 'required|string|max:1000']);
+        DB::transaction(function () use ($id, $input) {
+            $vendor = Vendor::where('is_deleted', false)->lockForUpdate()->findOrFail($id);
+            $workflow = app(\App\Services\VendorWorkflow::class);
+            abort_unless($workflow->allows($vendor, 'review') || $workflow->allows($vendor, 'approve'), 403);
+            $vendor->forceFill([
+                'status' => 'changes_requested', 'reviewed_at' => null, 'reviewed_by' => null,
+                'comments' => $input['reason'],
+            ])->save();
+            $now = now();
+            ViewActivity::insert([
+                'name' => Auth::user()->name, 'email' => Auth::user()->email,
+                'date' => $now->toDateString(), 'time' => $now->format('H:i:s'),
+                'activity' => 'Returned vendor VEN'.$id.' for changes · '.$input['reason'],
+                'type' => Auth::guard('admin')->check() ? 'admin' : 'user',
+                'created_at' => $now, 'updated_at' => $now,
+            ]);
+        });
+
+        return redirect()->route('vendor.my-evaluations')->with('msg', 'Vendor returned for changes.');
     }
 
     //status
@@ -412,50 +347,64 @@ class VendorController extends Controller
 
     // }
 
-    public static function Neartoevaluate($d)
-    {
-        $today = date("Y-m-d");
-        $z = date('Y-m-d', strtotime($d . ' - 1 months'));
-        $e = 'Near To Evaluation';
-        if ($today == $z) {
-            DB::update('update vendor set status=:estatus where due_date=:ddd', ['estatus' => $e, 'ddd' => $d]);
-        }
-
-    }
-
-    public static function Dueevaluation($d)
-    {
-        $today = date("Y-m-d");
-        $e = 'Due Evaluation';
-
-        if ($d == $today) {
-            DB::update('update vendor set status=:estatus where due_date=:ddd', ['estatus' => $e, 'ddd' => $d]);
-        }
-    }
-
     //vendor register
-    public function register()
+    private function registerFilters(Request $request): array
     {
-        //below is superadmin related code
-        $vendormanagement = DB::table('modpageload')->where('id', 1)->get();
-        if (sizeof($vendormanagement) == 0) {
-            DB::table('modpageload')->insert(['id' => 1, 'correctiveaction' => 0, 'riskmanagement' => 0, 'objectives' => 0, 'opportunity' => 0, 'compliance' => 0, 'enviaspects' => 0, 'auditmanagement' => 0, 'ohsrisk' => 0, 'documentmanagement' => 0, 'contextmanagement' => 1, 'complaintmanagement' => 0]);
-        } else {
-            $vendormanagement = DB::table('modpageload')->where('id', 1)->First();
-            $vendormanagement->vendormanagement = $vendormanagement->vendormanagement + 1;
-            DB::table('modpageload')->update(['vendormanagement' => $vendormanagement->vendormanagement]);
+        $filters = $request->validate([
+            'q' => 'nullable|string|max:120',
+            'rows' => 'nullable|integer|in:25,50,75,100',
+            'type' => 'nullable|string|max:50',
+            'group' => 'nullable|in:New,Existing',
+            'due_by' => 'nullable|date_format:Y-m-d',
+            'due_date' => 'nullable|date_format:Y-m-d',
+            'due_period' => ['nullable', 'regex:/^[1-9][0-9]{3}(?:-(?:0[1-9]|1[0-2]))?$/D'],
+            'frequency' => 'nullable|in:'.implode(',', array_keys(\App\Services\VendorWorkflow::evaluationFrequencies())),
+            'approval' => 'nullable|in:approved,pending,under_review,awaiting_approval,changes_requested,unknown',
+            'evaluation' => 'nullable|in:overdue,due_today,due_soon,evaluated,scheduled,not_scheduled',
+        ]);
+        $options = app(\App\Services\VendorRegister::class)->evaluationFilters(($filters['approval'] ?? 'approved') !== 'approved');
+        foreach ($options as $key => $choices) {
+            $filters += $request->validate([$key => ['nullable', \Illuminate\Validation\Rule::in(array_keys($choices))]]);
         }
+        $filters['approval'] = $filters['approval'] ?? 'approved';
+        if ($filters['approval'] !== 'approved') {
+            unset($filters['due_by'], $filters['due_date'], $filters['due_period'], $filters['frequency'], $filters['evaluation']);
+        }
+
+        return $filters;
+    }
+
+    public function register(Request $request)
+    {
+        $filters = $this->registerFilters($request);
+        //below is superadmin related code
+        app(\App\Services\PageLoadCounter::class)->record('vendormanagement');
         // superadmin code ends
 
         $departments = DB::table('departments')->get();
-        $per1 = DB::table('vendorresult')->where('id', 1)->get();
-        $per2 = DB::table('vendorresult')->where('id', 2)->get();
-        $per3 = DB::table('vendorresult')->where('id', 3)->get();
-        $data = Vendor::where('is_deleted', false)->orderBy('approved_at', 'asc')
-            ->orderBy('reviewed_at', 'asc')
+        $results = DB::table('vendorresult')->get();
+        $per1 = $results->where('id', 1)->values();
+        $per2 = $results->where('id', 2)->values();
+        $per3 = $results->where('id', 3)->values();
+        $resultComments = $results->groupBy(function ($result) { return mb_strtolower((string) $result->result); })
+            ->map(function ($matches) { return $matches->first()->comment; });
+        $register = app(\App\Services\VendorRegister::class);
+        $typeCounts = $register->query(\Illuminate\Support\Arr::except($filters, ['type']))
+            ->select('vendor_type')->selectRaw('COUNT(*) as total')->groupBy('vendor_type')->pluck('total', 'vendor_type');
+        $page = $register->query($filters);
+        if ($page->getConnection()->getDriverName() === 'mysql') {
+            $page->orderByRaw("CASE WHEN SUBSTRING(created_at, 3, 1) = '-' THEN
+                STR_TO_DATE(created_at, '%d-%m-%Y %h:%i:%s %p') ELSE created_at END DESC");
+        } else {
+            $page->orderByDesc('created_at');
+        }
+        $page = $page->orderByDesc('id')
             ->with(['standards', 'requestEvaluatedByUser', 'endUser', 'systemAndCompliance', 'supplyChainRepresentative'])
-            ->get();
-        $vendor_ids = Vendor::where('is_deleted', false)->pluck('id')->toArray();
+            ->paginate((int) ($filters['rows'] ?? 25))->appends($filters);
+        $data = $page->getCollection();
+        $vendor_ids = $data->pluck('id')->all();
+        $latestEvaluations = app(\App\Services\VendorEvaluationSummary::class)->forVendors($vendor_ids);
+        foreach ($data as $vendor) $vendor->latest_evaluation_date = $latestEvaluations[$vendor->id]->evaluation_date ?? null;
         $vendor_ids = implode(',', $vendor_ids);
         $sa = DB::table('supplierapprovers')->pluck('email')->toArray();
         $hse = DB::table('hses')->get();
@@ -465,7 +414,7 @@ class VendorController extends Controller
         $mr = DB::table('representatives')->pluck('email');
         $md = DB::table('managements')->pluck('email');
         $hseeval = DB::table('vendorevaluation')->pluck('hse_name', 'id');
-        $users = DB::table('users')->select('name', 'id')->get();
+        $users = DB::table('users')->whereNull('deleted_at')->orderBy('name')->get(['id', 'name']);
 
         $addition_array_to_show = [];
         for ($i = 0; $i < count($data); $i++) {
@@ -531,10 +480,10 @@ class VendorController extends Controller
         $last_evaluation_colors = [];
         $last_evaluation_comments = [];
         for ($i = 0; $i < count($data); $i++) {
-            if (count($data[$i]->histories) > 0) {
-                $max_evaluation_date = max($data[$i]->histories->pluck('evaluation_date')->toArray());
-                $vendor_history = VendorHistory::where('evaluation_date', $max_evaluation_date)->first();
-                $last_evaluation_statuses[$i] = VendorHistory::where('evaluation_date', $max_evaluation_date)->value('status');
+            $evaluation = $latestEvaluations[$data[$i]->id] ?? null;
+            if ($evaluation) {
+                $last_evaluation_statuses[$i] = $evaluation->status;
+                $last_evaluation_colors[$i] = null;
                 switch ($last_evaluation_statuses[$i]) {
                     case 'poor':
                         $last_evaluation_statuses[$i] = 'Poor';
@@ -557,7 +506,7 @@ class VendorController extends Controller
                         $last_evaluation_colors[$i] = 'badge-excellent';
                         break;
                 }
-                $last_evaluation_comments[$i] = Vendorresult::where('result', $last_evaluation_statuses[$i])->value('comment');
+                $last_evaluation_comments[$i] = ($resultComments[mb_strtolower((string) $last_evaluation_statuses[$i])] ?? null);
                 $data[$i]->last_evaluation_status = $last_evaluation_statuses[$i];
                 $data[$i]->last_evaluation_comment = $last_evaluation_comments[$i];
                 $data[$i]->last_evaluation_color = $last_evaluation_colors[$i];
@@ -602,7 +551,15 @@ class VendorController extends Controller
         $models = DB::table('modenadisable')->first();
 
         return view('user.vendor.reg')->with('model', $models)
+            ->with('page', $page)->with('filters', $filters)->with('typeCounts', $typeCounts)
+            ->with('dueDates', $filters['approval'] === 'approved' ? $register->dueDates($filters) : [])
+            ->with('vendorTypes', Vendor::where('is_deleted', false)->whereNotNull('vendor_type')->distinct()->orderBy('vendor_type')->pluck('vendor_type'))
             ->with('data', $data)
+            ->with('approvalCoverage', app(\App\Services\VendorWorkflow::class)->canRequestEvaluation()
+                ? app(\App\Services\VendorEvaluationCycles::class)->approvalCoverage() : [])
+            ->with('rubricReadiness', app(\App\Services\VendorWorkflow::class)->canRequestEvaluation()
+                ? app(\App\Services\VendorEvaluationCycles::class)->rubricReadiness() : [])
+            ->with('vendorProgress', $register->progress($data))
             /*->with('frequency_days', $frequency_days)*/->with('vendor_ids', $vendor_ids)
             ->with('hseeval', $hseeval)
             ->with('sa', $sa)
@@ -619,145 +576,137 @@ class VendorController extends Controller
             ->with('users', $users);
     }
     //edit vendor
-    public function editvendor()
+    public function editvendor(Request $request)
     {
-        if (isset($_GET['val'])) {
-            $vid = $_GET['val'];
-            $data = Vendor::where('is_deleted', false)->where('id', $vid)->firstOrFail();
-            $mn = DB::table('departments')->get();
-            $certificateStandard = Standards::where('name', '!=', 'Not certified')->get();
-            $eval_value = "";
-            $vendor_standards_array = [];
-            $isNotCertified = !count($data->standards);
-            foreach ($data->standards as $s) {
-                $vendor_standards_array[] = $s->id;
-            }
+        $id = $request->validate(['val' => 'required|integer'])['val'];
+        $vendor = Vendor::where('is_deleted', false)->with('standards')->findOrFail($id);
+        abort_unless(app(VendorWorkflow::class)->allows($vendor, 'edit'), 403);
 
-            $countries = Country::all();
+        return $this->vendorForm($vendor);
+    }
 
-            $models = DB::table('modenadisable')->first();
+    private function vendorForm(Vendor $vendor, bool $approving = false, bool $reviewing = false)
+    {
+        $standards = $vendor->standards->where('name', '!=', 'Not certified')->pluck('id')->all();
+        $approvedDate = $vendor->approved_date ? strtotime($vendor->approved_date) : false;
 
-            return view('user/vendor/editvendor')
-                ->withData($data)->with('mn', $mn)
-                ->with('countries', $countries)
-                ->with('id', $vid)
-                ->with('vendor_standards_array', $vendor_standards_array)
-                ->with('certificateStandard', $certificateStandard)
-                ->with('isNotCertified', $isNotCertified)
-                ->with('eval_value', $eval_value)->with('model', $models);
-        }
-        return 0;
+        return view($approving ? 'user.vendor.approve' : 'user.vendor.editvendor', [
+            'reviewing' => $reviewing,
+            'showIdentity' => \Illuminate\Support\Facades\Schema::hasColumn('vendor', 'vendor_account_number'),
+            'approving' => $approving,
+            'editVendor' => $vendor,
+            'model' => ModenaDisable::first(),
+            'countries' => Country::orderBy('country_name')->get(),
+            'certificateStandard' => Standards::where('name', '!=', 'Not certified')->orderBy('name')->get(),
+            'canSetIdentity' => auth('admin')->check() && \Illuminate\Support\Facades\Schema::hasColumn('vendor', 'vendor_account_number'),
+            'formValues' => [
+                'vendorname' => $vendor->vendor_name,
+                'vendorgroup' => $vendor->vendor_group,
+                'vendorscope' => $vendor->scope,
+                'vendoradd' => $vendor->country_id,
+                'vendorloc' => $vendor->location,
+                'vendoremail' => $vendor->email,
+                'contact_name' => $vendor->contact_name,
+                'vendorcontact' => $vendor->contact,
+                'vendor_yoe' => $vendor->Yoe,
+                'vendortype' => $vendor->vendor_type,
+                'vendor_eval' => $vendor->eval,
+                'has_certificate' => $standards ? 'yes' : 'no',
+                'vendor_iso' => $standards,
+                'vendorappr' => $approvedDate !== false ? date('Y-m-d', $approvedDate) : null,
+                'prior_approval_reference' => $vendor->prior_approval_reference,
+                'vendorbasis_appr' => explode(',', (string) $vendor->basis_approval),
+                'vendor_trial' => $vendor->trial_order,
+                'vendoroutcome' => $vendor->outcome,
+                'trial_order_reference' => $vendor->trial_order_reference,
+                'vendorbasis_add' => explode(',', (string) $vendor->Basis_addition),
+                'vendor_account_number' => $vendor->vendor_account_number,
+                'vendor_legal_entity' => $vendor->vendor_legal_entity,
+                'vendorcomments' => $approving ? null : $vendor->comments_of_added_person,
+            ],
+        ]);
     }
 
     public function updatevendor(EditRequest $req)
     {
-        $id = $req->input('vendor_id');
-        $vendor = Vendor::where('is_deleted', false)->find($id);
-        $vendorname = $req->input('vendorname');
-        $vendorgroup = $req->input('vendorgroup');
-        $scope = $req->input('vendorscope');
-        $adress = $req->input('vendoradd');
-        $location = $req->input('vendorloc');
-        $email = $req->input('vendoremail');
-        $contact = $req->input('vendorcontact');
-        $iso = $req->input('vendor_iso');
-        $yoe = $req->input('vendor_yoe')!='0' ? $req->input('vendor_yoe') : null;
-        $type = $req->input('vendortype');
-        $addb = $req->input('vendorbasis_add');
-        if ($addb == null) {
-            $chkb = null;
-        } else {
-            $checkbox1 = $_POST['vendorbasis_add'];
-            $chkb = "";
-            foreach ($checkbox1 as $chk1) {
-                $chkb .= $chk1 . ",";
-            }
-        }
-        $trial = $req->input('vendor_trial');
-        $outcome = $req->input('vendoroutcome');
-        $apprb = $req->input('vendorbasis_appr');
-        if ($apprb == null) {
-            $chkap = null;
-        } else {
-            $checkbox1 = $_POST['vendorbasis_appr'];
-            $chkap = "";
-            foreach ($checkbox1 as $chk1) {
-                $chkap .= $chk1 . ",";
-            }
-        }
-        $apprdate = $req->input('vendor_appr');
-        if ($trial == "no") {
-            $out = null;
-        } else {
-            $out = $outcome;
-        }
-        $c = date('Y-m-d');
-        $eval = $req->input('eval_hidden');
+        return DB::transaction(function () use ($req) {
+            $id = $req->input('vendor_id');
+            $vendor = Vendor::where('is_deleted', false)->lockForUpdate()->findOrFail($id);
+            abort_unless(app(\App\Services\VendorWorkflow::class)->allows($vendor, 'edit'), 403);
+            $vendorname = $req->input('vendorname');
+            $vendorgroup = $vendor->vendor_group;
+            $scope = $req->input('vendorscope');
+            $adress = $req->input('vendoradd');
+            $location = $req->input('vendorloc');
+            $email = $req->input('vendoremail');
+            $contact = $req->input('vendorcontact');
+            $iso = $req->input('has_certificate') === 'yes' ? $req->input('vendor_iso', []) : [];
+            $yoe = $req->input('vendor_yoe')!='0' ? $req->input('vendor_yoe') : null;
+            $type = $req->input('vendortype');
+            $chkb = $vendorgroup === 'New' && $req->has('vendorbasis_add')
+                ? implode(',', $req->input('vendorbasis_add') ?? []) : $vendor->Basis_addition;
+            $trial = $vendorgroup === 'New' ? $req->input('vendor_trial', $vendor->trial_order) : $vendor->trial_order;
+            $out = $vendorgroup === 'New'
+                ? ($trial === 'yes' ? $req->input('vendoroutcome', $vendor->outcome) : null)
+                : $vendor->outcome;
+            $chkap = $vendorgroup === 'Existing' && $req->has('vendorbasis_appr')
+                ? implode(',', $req->input('vendorbasis_appr') ?? []) : $vendor->basis_approval;
+            $apprdate = $vendorgroup === 'Existing'
+                ? $req->input('vendorappr', $vendor->approved_date) : $vendor->approved_date;
+            $eval = $req->input('vendor_eval');
+            $hasApprovedEvaluation = (bool) app(\App\Services\VendorEvaluationSummary::class)->firstApprovalDates([$vendor->id]);
+            $dued = $hasApprovedEvaluation ? app(VendorWorkflow::class)->nextEvaluationDate($eval) : null;
 
-        if ($eval == "one_year") {
-            $dued = Carbon::createFromFormat('Y-m-d', $c)->addYear(1);
-        } else if ($eval == "two_year") {
-            $dued = Carbon::createFromFormat('Y-m-d', $c)->addYear(2);
-        } else if ($eval == "three_year") {
-            $dued = Carbon::createFromFormat('Y-m-d', $c)->addYear(3);
-        } else if ($eval == "four_year") {
-            $dued = Carbon::createFromFormat('Y-m-d', $c)->addYear(4);
-        } else if ($eval == "five_year") {
-            $dued = Carbon::createFromFormat('Y-m-d', $c)->addYear(5);
-        } else if ($eval == "quarterly") {
-            $d = strtotime("+3 months", strtotime($c));
-            $dued = date("Y-m-d", $d);
-        } else if ($eval == "half_year") {
-            $d = strtotime("+6 months", strtotime($c));
-            $dued = date("Y-m-d", $d);
-        } else if ($eval == "one_half_year") {
-            $y = Carbon::createFromFormat('Y-m-d', $c)->addYear(1);
-            $d = strtotime("+6 months", strtotime($y));
-            $dued = date("Y-m-d", $d);
-        }
+            if ((int) $vendor->id === (int) $id) {
+                Vendor::where('is_deleted', false)->where('id', $id)->update([
+                    'comments_of_added_person' => $req->input('vendorcomments', $vendor->comments_of_added_person),
+                    'contact_name' => $req->input('contact_name', $vendor->contact_name),
+                    'prior_approval_reference' => $vendorgroup === 'Existing' ? $req->input('prior_approval_reference', $vendor->prior_approval_reference) : $vendor->prior_approval_reference,
+                    'trial_order_reference' => $vendorgroup === 'New' && $trial === 'yes' ? $req->input('trial_order_reference', $vendor->trial_order_reference) : $vendor->trial_order_reference,
+                    'vendor_name' => $vendorname,
+                    'scope' => $scope,
+                    'country_id' => $adress,
+                    'location' => $location,
+                    'email' => $email,
+                    'contact' => $contact,
+                    'Basis_addition' => $chkb,
+                    'Yoe' => $yoe,
+                    'trial_order' => $trial,
+                    'approved_date' => $apprdate,
+                    'basis_approval' => $chkap,
+                    'vendor_type' => $type,
+                    'outcome' => $out,
+                    'eval' => $req->input('vendor_eval'),
+                    'due_date' => $req->input('vendor_eval') !== $vendor->eval ? $dued : $vendor->due_date,
+                    'status' => $vendor->status === 'changes_requested' ? 'under_review' : $vendor->status,
+                ] + \Illuminate\Support\Arr::only($req->validated(), ['vendor_account_number', 'vendor_legal_entity']));
+                $data_to_insert_vendor_standards = [];
 
-        if ($vendor->id == $id || $vendor == null) {
-            Vendor::where('is_deleted', false)->where('id', $id)->update([
-                'vendor_name' => $vendorname,
-                'vendor_group' => $vendorgroup,
-                'scope' => $scope,
-                'country_id' => $adress,
-                'location' => $location,
-                'email' => $email,
-                'contact' => $contact,
-                'Basis_addition' => $chkb,
-                'Yoe' => $yoe,
-                'trial_order' => $trial,
-                'approved_date' => $apprdate,
-                'basis_approval' => $chkap,
-                'vendor_type' => $type,
-                'outcome' => $out,
-                'eval' => $req->input('vendor_eval'),
-                'due_date' => $dued,
-            ]);
-            $data_to_insert_vendor_standards = [];
-
-            if ($iso) {
-                foreach ($iso as $item) {
-                    $data_to_insert_vendor_standards[] = $item;
+                if ($iso) {
+                    foreach ($iso as $item) {
+                        $data_to_insert_vendor_standards[] = $item;
+                    }
                 }
+                $vendor->standards()->sync($data_to_insert_vendor_standards);
+
+                //return redirect('/user/vendormgmt');
             }
-            $vendor->standards()->sync($data_to_insert_vendor_standards);
+            // else {
 
-            //return redirect('/user/vendormgmt');
-        }
-        // else {
-
-        //     return redirect('/user/vendormgmt');
-        // }
-        return redirect('/user/vendormgmt');
+            //     return redirect('/user/vendormgmt');
+            // }
+            return redirect()->route('vendor.index')->with('msg', 'Vendor changes saved.');
+        });
     }
 
 //for selecting proc by vendor evaluator
     public function procrole(Request $req)
     {
         $id = $req->input('id');
-        $proc = $req->input('proc');
+        abort_unless(app(\App\Services\VendorWorkflow::class)->canRequestEvaluation(), 403);
+        Vendor::where('is_deleted', false)->findOrFail($id);
+        $this->requireLegacyEvaluation((int) $id);
+        $proc = $req->validate(['proc' => 'required|email|exists:users,email'])['proc'];
         $vendorid = DB::table('vendorevaluation')->where('vid', $id)->value('vid');
         $due_date = Vendor::where('is_deleted', false)->where('id', $id)->value('due_date');
         if ($vendorid == null) {
@@ -770,7 +719,7 @@ class VendorController extends Controller
                 'duedate' => $due_date,
             );
 
-            Mail::to($proc)->send(new VendorReview($data));
+            \App\Services\ModuleMailer::sendAfterSave($proc, new VendorReview($data), 'vendor');
             return redirect('/user/vendormgmt');
         } else {
             DB::update('update vendorevaluation set proc_name=:p where vid = :id', ['p' => $proc, 'id' => $id]);
@@ -779,14 +728,14 @@ class VendorController extends Controller
                 'duedate' => $due_date,
             );
 
-            Mail::to($proc)->send(new VendorReview($data));
+            \App\Services\ModuleMailer::sendAfterSave($proc, new VendorReview($data), 'vendor');
             return redirect('/user/vendormgmt');
         }
 
     }
 
     //for product reevaluation
-    public function peval(int $history_id = null, string $reviewed = null)
+    public function peval(?int $history_id = null, ?string $reviewed = null)
     {
         if (isset($_GET['val'])) {
             $vid = $_GET['val'];
@@ -1008,6 +957,17 @@ class VendorController extends Controller
         $data['score'] = $score_of_all;
 
         $id = $request->input('id');
+        if (in_array($reviewed, ['under_review', 'reviewed'], true)) {
+            $this->requireLegacyEvaluation((int) $id);
+            $permission = $reviewed === 'reviewed' ? 'approve-vendor' : 'review-vendor';
+            abort_unless($history_id && (auth('admin')->check() || \Illuminate\Support\Facades\Gate::allows($permission)), 403);
+        } else {
+            $this->authorizeLegacyEvaluation((int) $id, 'proc_name');
+        }
+        Vendor::where('is_deleted', false)->findOrFail($id);
+        if ($history_id !== null && $history_id !== '') {
+            VendorHistory::where('vendor_id', $id)->where('is_deleted', false)->findOrFail($history_id);
+        }
         $type = $request->input('type');
 
         $vendor_details_count = DB::table('vendordetails')->count();
@@ -1084,6 +1044,7 @@ class VendorController extends Controller
         $status = BaseController::calculateStatus($score_of_all);
 
         if ($switch) {
+            $this->requireLegacyEvaluation((int) $id);
 
             $vendor = Vendor::where('is_deleted', false)->where('id', $id)->firstOrFail();
             $frequency_days = null;
@@ -1178,6 +1139,10 @@ class VendorController extends Controller
                 Vendor::where('id', $id)->update([
                     'due_date' => date('Y-m-d', strtotime(now() . $frequency_days)),
                 ]);
+                $cycleId = app(\App\Services\VendorEvaluationCycles::class)->activeId((int) $id);
+                if ($cycleId !== null) {
+                    $arrayToInsertOrUpdateVendorHistory['evaluation_cycle_id'] = $cycleId;
+                }
                 VendorHistory::create($arrayToInsertOrUpdateVendorHistory);
             }
 
@@ -1213,6 +1178,8 @@ class VendorController extends Controller
     public function evalhse(Request $request)
     {
         $id = $request->input('id');
+        $this->authorizeLegacyEvaluation((int) $id, 'hse_name');
+        $this->requireLegacyEvaluation((int) $id);
         $type = $request->input('type');
         $vid = DB::select('select * from vendorevaluation where vid = :id', ['id' => $id]);
         $due_date = Vendor::where('is_deleted', false)->where('id', $id)->value('due_date');
@@ -1294,7 +1261,7 @@ class VendorController extends Controller
                     'duedate' => $due_date,
                 );
 
-                Mail::to($endusername)->send(new VendorReview($data));
+                \App\Services\ModuleMailer::sendAfterSave($endusername, new VendorReview($data), 'vendor');
                 return redirect('/user/vendormgmt');
 
             } else {
@@ -1310,6 +1277,8 @@ class VendorController extends Controller
     public function evalenduser(Request $request)
     {
         $id = $request->input('id');
+        $this->authorizeLegacyEvaluation((int) $id, 'enduser_name');
+        $this->requireLegacyEvaluation((int) $id);
         $vid = DB::select('select * from vendorevaluation where vid = :id', ['id' => $id]);
         $eval_date = date('Y-m-d H:i:s', time());
         $fdate = date("F Y", strtotime($eval_date));
@@ -1392,7 +1361,7 @@ class VendorController extends Controller
         $res = $s2 - $q1 - $q2 - $q3;
         $result = $res + $proc_tot + $hse_tot;
 //calculating percentage by dividing total max score with total given checked score.
-        if ($overall_score == 0) {
+        if ($overall_score == 0 || $result <= 0) {
             $per = 0;
         } else {
             $per = ($overall_score / $result) * 100;
@@ -1423,242 +1392,283 @@ class VendorController extends Controller
     }
 
     //vendor history
-    public function history()
+    public function history(Request $request)
     {
-        if (isset($_GET['val'])) {
-            $vid = $_GET['val'];
-            $data = VendorHistory::where('vendor_id', $vid)->get();
-            $vname = Vendor::where('is_deleted', false)->where('id', $vid)->pluck('vendor_name');
-            $vn = trim($vname, '[ ] " "');
-            $vgroup = Vendor::where('is_deleted', false)->where('id', $vid)->pluck('vendor_group');
-            $vg = trim($vgroup, '[ ] " "');
-            $createdat = Vendor::where('is_deleted', false)->where('id', $vid)->pluck('created_at');
-            $vcat = trim($createdat, '[ ] " "');
-            $createdby = Vendor::where('is_deleted', false)->where('id', $vid)->pluck('added_by');
-            $vcby = trim($createdby, '[ ] " "');
-            $vendor = Vendor::where('is_deleted', false)->findOrFail($vid);
+        $vendor = Vendor::where('is_deleted', false)->findOrFail((int) $request->query('val'));
 
-            $eval_end = $this->getVendorDetailRecords('End User');
-            $eval_proc = $this->getVendorDetailRecords('Procurement');
-            $eval_hse = $this->getVendorDetailRecords('HSE');
-
-            $models = DB::table('modenadisable')->first();
-
-            return view('user.vendor.history')->with([
-                'model' => $models,
-                'data' => $data,
-                'eval_end' => $eval_end,
-                'eval_hse' => $eval_hse,
-                'eval_proc' => $eval_proc,
-                'vid' => $vid,
-                'vname' => $vn,
+        if (!$request->boolean('legacy')) {
+            return view('user.vendor.completed-history', [
+                'model' => ModenaDisable::first(),
                 'vendor' => $vendor,
-                'created_at' => $vcat,
-                'createdby' => $vcby,
-                'vgroup' => $vg,
+                'evaluations' => $this->completedEvaluations($vendor),
             ]);
-
         }
+
+        return view('user.vendor.history', array_merge($this->evaluationRequestHistory($vendor->id), [
+            'model' => ModenaDisable::first(),
+            'data' => $vendor->histories()->where('is_deleted', false)
+                ->when($request->filled('evaluation'), fn ($query) => $query->whereKey((int) $request->query('evaluation')))
+                ->with(['evaluatedByUser', 'approvedByUser'])->orderByDesc('evaluation_date')->orderByDesc('id')->paginate(10),
+            'vendor' => $vendor,
+            'eval_end' => $this->getVendorDetailRecords('End User'),
+            'eval_proc' => $this->getVendorDetailRecords('Procurement'),
+            'eval_hse' => $this->getVendorDetailRecords('HSE'),
+        ]));
     }
 
-    public function search(Request $req)
+    private function evaluationRequestHistory(int $id, ?array $cycleNumbers = null): array
     {
-        $status = Vendor::where('is_deleted', false)->get();
-        $departments = DB::table('departments')->get();
+        $cycles = \Illuminate\Support\Facades\Schema::hasTable('vendor_evaluation_cycles')
+            ? DB::table('vendor_evaluation_cycles')->where('vendor_id', $id)->orderByDesc('id')->limit(20)->get()
+            : collect();
+        $cycleDecisionsReady = \Illuminate\Support\Facades\Schema::hasTable('vendor_cycle_decisions');
+        $cycleDecisions = $cycleDecisionsReady ? DB::table('vendor_cycle_decisions')
+            ->whereIn('cycle_id', $cycles->pluck('id'))->get()->keyBy('cycle_id') : collect();
 
-//------------------search---------------
-        $departmentname = DB::table('departments')->pluck('departmentname');
-        $keyword = $req->input('keyword');
+        $cycleSubmissionCounts = $cycles->isNotEmpty() && \Illuminate\Support\Facades\Schema::hasTable('vendor_cycle_submissions')
+            ? DB::table('vendor_cycle_submissions')->whereIn('cycle_id', $cycles->pluck('id'))
+                ->groupBy('cycle_id')->select('cycle_id')->selectRaw('COUNT(DISTINCT role) AS total')
+                ->pluck('total', 'cycle_id')
+            : collect();
 
-        $data = DB::table('vendor')
-            ->where('is_deleted', false)
-            ->where(function ($query) use ($req) {
-                $query
+        $cycleNumbers = $cycleNumbers ?? ($cycles->isEmpty() ? [] : app(\App\Services\VendorEvaluationSummary::class)
+            ->history(Vendor::findOrFail($id))['cycleNumbers']);
 
-                    ->where('vendor_name', '=', $req->input('keyword'))
-                    ->orWhere('vendor_group', '=', $req->input('keyword'))
-                    ->orWhere('scope', '=', $req->input('keyword'))
-                    ->orWhere('country_id', '=', $req->input('keyword'))
-                    ->orWhere('location', '=', $req->input('keyword'))
-                    ->orWhere('Basis_Addition', '=', $req->input('keyword'))
-                    //->orWhere('Iso_standard', '=', $req->input('keyword'))
-                    ->orWhere('Yoe', '=', $req->input('keyword'))
-                    ->orWhere('vendor_type', '=', $req->input('keyword'))
-                    ->orWhere('eval', '=', $req->input('keyword'))
-                    ->orWhere('status', '=', $req->input('keyword'));
-
-            })
-            ->paginate(100)
-            ->setpath('');
-
-        $data->appends(array(
-            'department' => $req->input('keyword'),
-        ));
-
-        $models = DB::table('modenadisable')->First();
-        return view('user.vendor.register', compact('data', 'departments'))->with('model', $models);
+        return compact('cycles', 'cycleDecisionsReady', 'cycleDecisions', 'cycleSubmissionCounts', 'cycleNumbers');
     }
-    //filter
-    public function filtr(Request $req)
+
+    private function completedEvaluations(Vendor $vendor, $history = null)
     {
-        $data = Vendor::where('is_deleted', false)->where(function ($query) use ($req) {
-            $query->where('vendor_group', '!=', 'null')
-                ->where('vendor_group', '=', $req->input('purpose'))
-                ->whereIn('vendor_group', ['New', 'Existing']);
+        $history = $history ?? app(\App\Services\VendorEvaluationSummary::class)->history($vendor)['history'];
+        $page = \Illuminate\Pagination\LengthAwarePaginator::resolveCurrentPage('evaluations_page');
 
-        })
-            ->orwhere(function ($query1) use ($req) {
-                $query1->where('vendor_type', '!=', 'null')
-                    ->where('vendor_type', '=', $req->input('type'))
-                    ->whereIn('vendor_type', ['Critical', 'SemiCritical', 'Non critical']);
-            })
-            ->paginate(75)
-            ->setpath('');
-        $data->appends(array(
-            'vendor_group' => $req->input('purpose'),
-            'vendor_type' => $req->input('type'),
-        ));
+        return new \Illuminate\Pagination\LengthAwarePaginator(
+            $history->forPage($page, 10)->values(), $history->count(), 10, $page,
+            ['path' => request()->url(), 'pageName' => 'evaluations_page', 'query' => request()->except('evaluations_page'), 'fragment' => 'evaluation-history']
+        );
+    }
 
-        $models = DB::table('modenadisable')->First();
-        return view('user.vendor.reg')->with('model', $models)->with('data', $data);
+    public function search(Request $request)
+    {
+        return redirect()->route('vendor.index', ['q' => $request->input('keyword')]);
+    }
+
+    public function filtr(Request $request)
+    {
+        return redirect()->route('vendor.index', ['group' => $request->input('purpose'), 'type' => $request->input('type')]);
+    }
+
+    public function exportRegister(Request $request)
+    {
+        $filters = $this->registerFilters($request);
+        $register = app(\App\Services\VendorRegister::class);
+        $query = $register->query($filters);
+
+        $pendingList = $filters['approval'] !== 'approved';
+
+        return response()->streamDownload(function () use ($query, $register, $pendingList) {
+            $out = fopen('php://output', 'w');
+            $headers = ['Vendor ID', 'Vendor name', 'Vendor type'];
+            $headers = array_merge($headers, $pendingList ? ['Vendor group', 'Scope', 'Date added', 'Status'] :
+                ['Scope', 'Evaluation frequency', 'Status', 'Evaluation type', 'Roles submitted', 'Cycle due date', 'Next re-evaluation due', 'Last evaluation date']);
+            fputcsv($out, $headers);
+            $query->chunkById(250, function ($vendors) use ($out, $register, $pendingList) {
+                $latest = $pendingList ? [] : app(\App\Services\VendorEvaluationSummary::class)->forVendors($vendors->modelKeys());
+                $progress = $register->progress($vendors);
+                foreach ($vendors as $vendor) {
+                    $vendor->latest_evaluation_date = $latest[$vendor->id]->evaluation_date ?? null;
+                    $state = $progress[$vendor->id];
+                    $summary = $state['request'];
+                    $row = ['VEN'.$vendor->id, $vendor->vendor_name, $vendor->vendor_type];
+                    $row = array_merge($row, $pendingList ? [
+                        $vendor->vendor_group, $vendor->scope, \App\Helpers\SafetyDisplay::date($vendor->created_at), $state['status'],
+                    ] : [
+                        $vendor->scope, \App\Services\VendorWorkflow::evaluationFrequencyLabel($vendor->eval),
+                        $state['status'], $state['evaluation_type'], $summary ? $summary['submitted'].'/'.$summary['required'] : '',
+                        $summary['due'] ?? '', $state['next_due'], $vendor->latest_evaluation_date,
+                    ]);
+                    fputcsv($out, array_map(function ($value) {
+                        $text = (string) $value;
+                        return preg_match('/^[\s]*[=+@-]/', $text) ? "'".$text : $text;
+                    }, $row));
+                }
+            });
+            fclose($out);
+        }, 'vendor-register.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     //delete request by mr
-    public function delete()
+    public function saveExternalIdentity(Request $request, int $id)
     {
-        if (isset($_GET['val'])) {
-            $id = $_GET['val'];
+        abort_unless(Auth::guard('admin')->check(), 403);
+        abort_unless(\Illuminate\Support\Facades\Schema::hasColumn('vendor', 'vendor_account_number'), 404);
+        $input = $request->validate(['vendor_account_number' => 'required|string|max:80', 'vendor_legal_entity' => 'required|string|max:80']);
+        $input = array_map(function ($value) { return strtoupper(trim($value)); }, $input);
+        $vendor = Vendor::where('is_deleted', false)->findOrFail($id);
+        abort_if(Vendor::where('id', '!=', $id)->where($input)->exists(), 409, 'Another vendor already uses that identity.');
+        $vendor->update($input);
+        return redirect()->route('vendor.detail', $id)->with('msg', 'Vendor identity saved.');
+    }
 
-            // inserting data to activities table
-            $name = Vendor::where('is_deleted', false)->where('id', $id)->pluck('vendor_name');
-            $activity = "A vendor entry is Removed with Name " . $name;
-            $date = Carbon::now()->toDateTimeString();
-            $date = Carbon::parse($date);
-            $datas = array('name' => Auth::user()->name, 'email' => Auth::user()->email, 'date' => $date->format('Y-m-d'), 'time' => $date->format('H:i:s'), 'activity' => $activity, 'type' => 'admin');
-            DB::table('viewactivity')->insert($datas);
+    public function quickView(int $id)
+    {
+        $vendor = Vendor::where('is_deleted', false)->with(['endUser', 'systemAndCompliance', 'supplyChainRepresentative'])->findOrFail($id);
+        $progress = app(\App\Services\VendorRegister::class)->progress($vendor->newCollection([$vendor]));
 
-            //DB::delete('delete from vendor where id = :vid', ['vid' => $id]);
-            Vendor::where('id', $id)->update([
-                'is_deleted' => 1,
+        return view('user.vendor.quick-view', [
+            'vendor' => $vendor, 'workflow' => app(\App\Services\VendorWorkflow::class),
+            'state' => $progress[$id],
+        ]);
+    }
+
+    public function detail(int $id)
+    {
+        $workflow = app(\App\Services\VendorWorkflow::class);
+        $vendor = Vendor::with([
+            'country', 'standards', 'reviewedByUser', 'approvedByUser',
+            'endUser', 'systemAndCompliance', 'supplyChainRepresentative',
+        ])->findOrFail($id);
+        abort_if($vendor->is_deleted && !$workflow->canArchive(), 404);
+
+        $latest = app(\App\Services\VendorEvaluationSummary::class)->forVendors([$id]);
+        $vendor->latest_evaluation_date = $latest[$id]->evaluation_date ?? null;
+        $evaluationHistory = app(\App\Services\VendorEvaluationSummary::class)->history($vendor);
+        $evaluations = $this->completedEvaluations($vendor, $evaluationHistory['history']);
+
+        $activity = DB::table('viewactivity')
+            ->where(function ($query) use ($id) {
+                $query->where('activity', 'like', 'Archived vendor VEN'.$id.' · %')
+                    ->orWhere('activity', 'like', 'Restored vendor VEN'.$id.' · %')
+                    ->orWhere('activity', 'like', 'Returned vendor VEN'.$id.' for changes · %')
+                    ->orWhere('activity', 'like', 'Reassigned evaluation for VEN'.$id.' · %')
+                    ->orWhere('activity', 'like', 'Restarted evaluation for VEN'.$id.' · %');
+            })
+            ->orderByDesc('date')->orderByDesc('time')->limit(20)->get();
+
+        return view('user.vendor.detail', array_merge($this->evaluationRequestHistory($id, $evaluationHistory['cycleNumbers']), [
+            'model' => ModenaDisable::first(),
+            'vendor' => $vendor,
+            'workflow' => $workflow,
+            'evaluationActions' => $vendor->is_deleted ? [] : app(\App\Services\VendorEvaluationCycles::class)->assignedActions([$id], $this->getCurrentUserId()),
+            'evaluations' => $evaluations,
+            'activity' => $activity,
+            'state' => app(VendorRegister::class)->progress($vendor->newCollection([$vendor]))[$id],
+            'vendorCorrectives' => app(\App\Services\VendorEvaluationCycles::class)->openCorrectives($vendor->id),
+        ]));
+    }
+
+    public function archived()
+    {
+        abort_unless(app(\App\Services\VendorWorkflow::class)->canArchive(), 403);
+
+        return view('user.vendor.archived', [
+            'model' => ModenaDisable::first(),
+            'vendors' => Vendor::where('is_deleted', true)->orderBy('vendor_name')->orderBy('id')->paginate(25),
+        ]);
+    }
+
+    public function manageArchive(Request $request, int $id)
+    {
+        abort_unless(app(\App\Services\VendorWorkflow::class)->canArchive(), 403);
+        $input = $request->validate([
+            'operation' => 'required|in:archive,restore',
+            'reason' => 'required|string|max:180',
+        ]);
+        $archive = $input['operation'] === 'archive';
+
+        DB::transaction(function () use ($id, $archive, $input) {
+            $vendor = Vendor::query()->lockForUpdate()->findOrFail($id);
+            abort_if((bool) $vendor->is_deleted === $archive, 409, 'This vendor status has already changed.');
+            $vendor->is_deleted = $archive;
+            $vendor->save();
+
+            $actor = Auth::user();
+            $now = now();
+            DB::table('viewactivity')->insert([
+                'name' => $actor->name,
+                'email' => $actor->email,
+                'date' => $now->toDateString(),
+                'time' => $now->format('H:i:s'),
+                'activity' => ($archive ? 'Archived' : 'Restored').' vendor VEN'.$vendor->id.' · '.$input['reason'],
+                'type' => Auth::guard('admin')->check() ? 'admin' : 'user',
+                'created_at' => $now,
+                'updated_at' => $now,
             ]);
-            $models = DB::table('modenadisable')->First();
+        });
 
-            return [
-                'data' => null,
-                'error' => null,
-            ];
-
-            //return redirect('/user/vendormgmt')->with('model', $models);
-        }}
+        return redirect()->route($archive ? 'vendor.index' : 'vendor.archived')
+            ->with('msg', $archive ? 'Vendor archived.' : 'Vendor restored.');
+    }
 
     //edit vendor by mr
-    public function editv()
+    public function editv(Request $request)
     {
-        $vendor_standards_array = [];
+        abort_unless(auth('admin')->check() || \Illuminate\Support\Facades\Gate::any(['edit-vendor', 'edit-all']), 403);
+        $ids = explode(',', (string) $request->query('val'));
+        abort_unless(count($ids) <= 100 && count($ids) === count(array_filter($ids, function ($id) {
+            return ctype_digit($id) && (int) $id > 0;
+        })), 422, 'Select up to 100 valid vendors.');
+        $ids = array_unique(array_map('intval', $ids));
+        $data = Vendor::where('is_deleted', false)->whereIn('id', $ids)->with('standards')->orderBy('id')->get();
+        abort_unless($data->count() === count($ids), 404);
 
-        if (isset($_GET['val'])) {
-            $id = $_GET['val'];
-            $id_array = $id;
-            $id = explode(',', $_GET['val']);
-
-            $standards = Standards::all();
-
-            $m = count($id);
-            $n = 0;
-            foreach ($id as $d) {
-                if ($n < $m) {
-                    $data[] = Vendor::where('is_deleted', false)->where('id', $d)->with('standards')->first();
-                }
-                $n = $n + 1;
-            }
-        }
-        $data_string = implode(',', $data);
-
-        $countries = Country::all();
-
-        $models = DB::table('modenadisable')->first();
-
-        return view('/user/vendor/editven')->withData($data)
-            ->with('id', $id)
-            ->with('id_array', $id_array)
-            ->with('standards', $standards)
-            ->with('data_string', $data_string)
-            ->with('countries', $countries)
-        //->with('vendor_standards_array', $vendor_standards_array)
-            ->with('model', $models);
+        return view('user.vendor.editven', [
+            'data' => $data, 'standards' => app(\App\Services\StandardsRegister::class)->all(),
+            'countries' => Country::all(), 'model' => DB::table('modenadisable')->first(),
+        ]);
     }
-    public function editven(Request $req)
+
+    public function editven(Request $request)
     {
-        $m = count($req->group);
-
-        $name = $req->input('vname');
-
-        $year = $req->input('year');
-        $type = $req->input('type');
-        $eval = $req->input('eval');
-        $scope = $req->input('scope');
-        $con = $req->input('contact');
-        $email = $req->input('email');
-        $add = $req->input('add');
-        $iso = $req->input('iso');
-        $sno = $req->input('sno');
-        $m = count($sno);
-        $n = 0;
-        foreach ($sno as $d) {
-            if ($n < $m) {
-                $data2[] = Vendor::where('is_deleted', false)->where('id', $d)->first();
-                $data_to_insert_vendor_standards[$d] = $req->input("iso" . $d);
+        abort_unless(auth('admin')->check() || \Illuminate\Support\Facades\Gate::any(['edit-vendor', 'edit-all']), 403);
+        $input = $request->validate([
+            'batch_complete' => 'required|in:1',
+            'vendors' => 'required|array|min:1|max:100',
+            'vendors.*.id' => 'required|integer|min:1|distinct',
+            'vendors.*.name' => 'required|string|max:255',
+            'vendors.*.year' => 'nullable|integer|min:0|max:'.now()->year,
+            'vendors.*.type' => 'required|in:critical,semi_critical,non_critical',
+            'vendors.*.frequency' => 'required|in:'.implode(',', array_keys(\App\Services\VendorWorkflow::EVALUATION_MONTHS)),
+            'vendors.*.scope' => 'nullable|string|max:255',
+            'vendors.*.country' => 'nullable|integer|exists:countries,id',
+            'vendors.*.email' => 'nullable|email|max:320',
+            'vendors.*.contact' => 'nullable|string|max:255',
+            'vendors.*.standards' => 'nullable|array',
+            'vendors.*.standards.*' => 'integer|exists:standards,id',
+        ], ['batch_complete.required' => 'The full batch did not arrive. Select fewer vendors and try again.']);
+        $rows = collect($input['vendors'])->keyBy('id');
+        DB::transaction(function () use ($rows) {
+            $vendors = Vendor::where('is_deleted', false)->whereIn('id', $rows->keys())
+                ->orderBy('id')->lockForUpdate()->get();
+            abort_unless($vendors->count() === $rows->count(), 409, 'A selected vendor is no longer available.');
+            $workflow = app(\App\Services\VendorWorkflow::class);
+            foreach ($vendors as $vendor) {
+                $row = $rows->get($vendor->id);
+                $due = $row['frequency'] === $vendor->eval
+                    ? $vendor->due_date : $workflow->nextEvaluationDate($row['frequency']);
+                $vendor->forceFill([
+                    'vendor_name' => $row['name'], 'Yoe' => (int) ($row['year'] ?? 0) ?: null,
+                    'vendor_type' => $row['type'], 'email' => $row['email'] ?? null,
+                    'eval' => $row['frequency'], 'due_date' => $due, 'scope' => $row['scope'] ?? null,
+                    'contact' => $row['contact'] ?? null, 'country_id' => $row['country'] ?? null,
+                ])->save();
+                $vendor->standards()->sync($row['standards'] ?? []);
+                ViewActivity::insert([
+                    'name' => Auth::user()->name, 'email' => Auth::user()->email,
+                    'date' => now()->toDateString(), 'time' => now()->format('H:i:s'),
+                    'activity' => 'Updated vendor VEN'.$vendor->id.' in bulk edit', 'type' => auth('admin')->check() ? 'admin' : 'user',
+                ]);
             }
-        }
+        });
 
-        foreach ($data2 as $dat) {
-            foreach ($sno as $s) {
-
-                if ($dat->id == $s && $n < $m) {
-
-                    $vendor = Vendor::where('is_deleted', false)->find($s);
-                    Vendor::where('is_deleted', false)->where('id', $s)
-                        ->update(array(
-                            'vendor_name' => $req->vname[$n],
-                            'Yoe' => $req->year[$n] != '0' ? $req->year[$n] : null,
-                            'vendor_type' => $req->type[$n],
-                            'email' => $req->email[$n],
-                            'eval' => $req->eval[$n],
-                            'scope' => $req->scope[$n],
-                            'contact' => $req->contact[$n],
-                            'country_id' => $req->add[$n],
-                        ));
-
-                    $vendor->standards()->sync($data_to_insert_vendor_standards[$s]);
-
-                    //insert data to activity table superadmin code
-                    $activity = "Vendor is  Edited and Updated with new Details  where  ID " . $s;
-                    $date = Carbon::now()->toDateTimeString();
-                    $date = Carbon::parse($date);
-                    $datas = array('name' => Auth::user()->name, 'email' => Auth::user()->email, 'date' => $date->format('Y-m-d'), 'time' => $date->format('H:i:s'), 'activity' => $activity, 'type' => 'user');
-                    DB::table('viewactivity')->insert($datas);
-                    //end of superadmin code
-                }
-            }
-            $n = $n + 1;
-        }
-        $models = DB::table('modenadisable')->first();
-
-        return redirect('/user/vendormgmt')->with('model', $models);
+        return redirect()->route('vendor.index')->with('msg', 'Vendor changes saved.');
     }
 
     //report
     public function report()
     {
         //below is superadmin related code
-        $vendormanagement = DB::table('modpageload')->where('id', 1)->get();
-        if (sizeof($vendormanagement) == 0) {
-            DB::table('modpageload')->insert(['id' => 1, 'correctiveaction' => 0, 'riskmanagement' => 0, 'objectives' => 0, 'opportunity' => 0, 'compliance' => 0, 'enviaspects' => 0, 'auditmanagement' => 0, 'ohsrisk' => 0, 'documentmanagement' => 0, 'contextmanagement' => 1, 'complaintmanagement' => 0]);
-        } else {
-            $vendormanagement = DB::table('modpageload')->where('id', 1)->First();
-            $vendormanagement->vendormanagement = $vendormanagement->vendormanagement + 1;
-            DB::table('modpageload')->update(['vendormanagement' => $vendormanagement->vendormanagement]);
-        }
+        app(\App\Services\PageLoadCounter::class)->record('vendormanagement');
         // superadmin code ends
 
         $departments = DB::table('departments')->get();
@@ -1708,10 +1718,110 @@ class VendorController extends Controller
     // analysis
     public function analysis()
     {
-        $model = ModenaDisable::first();
+        abort_unless(Auth::guard('admin')->check() || \Illuminate\Support\Facades\Gate::any(['vendor-analysis-page', 'enable-all']), 403);
+        $workflow = app(\App\Services\VendorWorkflow::class);
+        $approval = [];
+        $evaluation = [];
+        $types = [];
+        Vendor::where('is_deleted', false)->chunkById(250, function ($vendors) use ($workflow, &$approval, &$evaluation, &$types) {
+            $latest = app(\App\Services\VendorEvaluationSummary::class)->forVendors($vendors->modelKeys());
+            foreach ($vendors as $vendor) {
+                $vendor->latest_evaluation_date = $latest[$vendor->id]->evaluation_date ?? null;
+                $stage = ucfirst(str_replace('_', ' ', $workflow->approvalStatus($vendor)));
+                $status = $workflow->evaluationStatus($vendor);
+                $type = $vendor->vendor_type ? ucfirst(str_replace('_', ' ', $vendor->vendor_type)) : 'Unclassified';
+                $approval[$stage] = ($approval[$stage] ?? 0) + 1;
+                $evaluation[$status] = ($evaluation[$status] ?? 0) + 1;
+                $types[$type] = ($types[$type] ?? 0) + 1;
+            }
+        });
 
-        return view('user.vendor.analysis')->with([
-            'model' => $model,
+        return view('user.vendor.analysis', [
+            'model' => ModenaDisable::first(),
+            'approval' => $approval,
+            'evaluation' => $evaluation,
+            'types' => $types,
+        ]);
+    }
+
+    private function authorizeLegacyEvaluation(int $vendorId, string $assignment): void
+    {
+        Vendor::where('is_deleted', false)->findOrFail($vendorId);
+        $this->requireLegacyEvaluation($vendorId);
+        $email = DB::table('vendorevaluation')->where('vid', $vendorId)->value($assignment);
+        abort_unless(auth('admin')->check() || ($email && strcasecmp(trim($email), Auth::user()->email) === 0), 403);
+    }
+
+    private function requireLegacyEvaluation(int $vendorId): void
+    {
+        if (\Illuminate\Support\Facades\Schema::hasTable('vendor_cycle_submissions')) {
+            abort_if(app(\App\Services\VendorEvaluationCycles::class)->activeId($vendorId), 409,
+                'Use My evaluations to submit for the current request.');
+        }
+    }
+
+    public function evaluationQueue(Request $request)
+    {
+        $id = $this->getCurrentUserId();
+        $cycleService = app(\App\Services\VendorEvaluationCycles::class);
+        $cyclesReady = \Illuminate\Support\Facades\Schema::hasTable('vendor_evaluation_cycles')
+            && \Illuminate\Support\Facades\Schema::hasTable('vendor_cycle_submissions');
+
+        $vendors = Vendor::where('is_deleted', false)->where(function ($query) use ($id, $cycleService, $cyclesReady) {
+            if (!$id) {
+                $query->whereRaw('1 = 0');
+                return;
+            }
+            if ($cyclesReady) {
+                $query->whereExists(function ($active) use ($id, $cycleService) {
+                    $cycleService->assignedActiveQuery($id, $active)
+                        ->selectRaw('1')->whereColumn('active_cycle.vendor_id', 'vendor.id');
+                });
+            }
+            $query->orWhere(function ($legacy) use ($id, $cyclesReady) {
+                $legacy->whereNotNull('evaluation_requested_time')->where(function ($assigned) use ($id) {
+                    $assigned->where('end_user_id', $id)->orWhere('system_compliance_user_id', $id)
+                        ->orWhere('supply_chain_representative_user_id', $id);
+                });
+                if ($cyclesReady) {
+                    $legacy->whereNotExists(function ($active) {
+                        $active->selectRaw('1')->from('vendor_evaluation_cycles')
+                            ->whereColumn('vendor_id', 'vendor.id')->whereNull('superseded_at');
+                    });
+                }
+            });
+        })->orderByDesc('evaluation_requested_time')->orderByDesc('id')->paginate(25)->appends($request->query());
+
+        $cycles = $submissions = $decisions = collect();
+        if ($cyclesReady) {
+            $cycles = DB::table('vendor_evaluation_cycles')->whereIn('vendor_id', $vendors->getCollection()->modelKeys())
+                ->whereNull('superseded_at')->orderBy('id')->get()->keyBy('vendor_id');
+            $submissions = DB::table('vendor_cycle_submissions')->whereIn('cycle_id', $cycles->pluck('id'))
+                ->get()->groupBy('cycle_id');
+            if (\Illuminate\Support\Facades\Schema::hasTable('vendor_cycle_decisions')) {
+                $decisions = DB::table('vendor_cycle_decisions')->whereIn('cycle_id', $cycles->pluck('id'))->pluck('decision', 'cycle_id');
+            }
+        }
+
+        $admin = Auth::guard('admin')->check();
+        $canReviewVendors = $admin || Gate::allows('review-vendor');
+        $canApprove = $admin || Gate::allows('approve-vendor');
+        $workflow = app(VendorWorkflow::class);
+        $vendorApprovals = $canReviewVendors || $canApprove
+            ? app(VendorRegister::class)->approvalsQuery([], $canReviewVendors, $canApprove, $workflow->actorReference())
+                ->paginate(25, ['*'], 'vendor_approval_page')->appends($request->query())
+            : null;
+        $evaluationApprovals = $canApprove && $cyclesReady && \Illuminate\Support\Facades\Schema::hasTable('vendor_cycle_decisions')
+            ? $cycleService->approvalQueueQuery($id)
+                ->paginate(25, ['cycle.id', 'cycle.vendor_id', 'cycle.requested_at', 'vendor.vendor_name'], 'evaluation_approval_page')
+                ->appends($request->query())
+            : null;
+
+        return view('user.vendor.evaluation-queue', [
+            'model' => ModenaDisable::first(), 'vendors' => $vendors, 'accountId' => $id,
+            'cycles' => $cycles, 'submissions' => $submissions, 'decisions' => $decisions,
+            'firstApprovals' => app(\App\Services\VendorEvaluationSummary::class)->firstApprovalDates($vendors->getCollection()->modelKeys()),
+            'vendorApprovals' => $vendorApprovals, 'evaluationApprovals' => $evaluationApprovals, 'workflow' => $workflow,
         ]);
     }
 
@@ -1724,19 +1834,17 @@ class VendorController extends Controller
      */
     public function requestEvaluation(RequestEvaluationRequest $request): array
     {
-        $response = [];
+        abort_unless(\Illuminate\Support\Facades\Schema::hasColumn('vendor_evaluation_cycles', 'rubric_type')
+            && \Illuminate\Support\Facades\Schema::hasTable('vendor_cycle_decisions'), 503, 'Evaluation workflow setup is pending.');
+        $data = $request->validated();
+        $assignments = array_intersect_key($data, array_flip([
+            'end_user_id', 'system_compliance_user_id', 'supply_chain_representative_user_id',
+        ]));
+        $vendors = app(\App\Services\VendorEvaluationCycles::class)
+            ->request($data['vendor_ids'], $assignments, $this->getCurrentUserId() ?: null,
+                \Illuminate\Support\Arr::only($data, ['mode', 'reason', 'rubric_type', 'due_date']));
+
         try {
-            $vendorIds     = $request->get('vendor_ids');
-            $currentUserId = $this->getCurrentUserId();
-            DB::table('vendor')->whereIn('id', $vendorIds)
-                ->update([
-                    'evaluation_requested_by'             => $currentUserId,
-                    'evaluation_requested_time'           => now(),
-                    'end_user_id'                         => $request->get('end_user_id'),
-                    'system_compliance_user_id'           => $request->get('system_compliance_user_id'),
-                    'supply_chain_representative_user_id' => $request->get('supply_chain_representative_user_id'),
-                ]);
-            $vendors = Vendor::select('id', 'vendor_name')->whereIn('id', $vendorIds)->get();
             $appUrl = BaseController::addSlashToEndOfURL();
             $emailData = [];
 
@@ -1744,6 +1852,9 @@ class VendorController extends Controller
                 ->where('item', 'Request evaluation vendor')
                 ->where('is_blocked', false)
                 ->first();
+            if (!$emailNotification) {
+                return ['success' => true, 'message' => 'Evaluation requests saved. Email notifications are disabled.'];
+            }
             $emailNotificationUsers = EmailNotificationsUserDetails::where('notification_id', $emailNotification->id)->get();
             $recipientIds = [];
             if (count($emailNotificationUsers) > 0) {
@@ -1751,30 +1862,42 @@ class VendorController extends Controller
             }
             $emailData['app_url'] = $appUrl;
             $emailData['email_content'] = htmlspecialchars($emailNotification->email_content);
-            $recipientIds[] = $request->get('end_user_id');
-            $recipientIds[] = $request->get('system_compliance_user_id');
-            $recipientIds[] = $request->get('supply_chain_representative_user_id');
-            $recipients = User::whereIn('id', $recipientIds)->get();
+            $activeCycles = DB::table('vendor_evaluation_cycles')->whereIn('vendor_id', $vendors->modelKeys())
+                ->whereNull('superseded_at')->orderBy('id')->get()->keyBy('vendor_id');
+            $submitted = DB::table('vendor_cycle_submissions')->whereIn('cycle_id', $activeCycles->pluck('id'))
+                ->get(['cycle_id', 'role'])->groupBy('cycle_id');
+            $informationalRecipients = $data['mode'] === 'reassign' ? [] : $recipientIds;
 
             foreach ($vendors as $vendor) {
+                $cycle = $activeCycles->get($vendor->id);
+                if (!$cycle) {
+                    continue;
+                }
+                $pending = [];
+                foreach (VendorCycleController::ROLES as $role => [$field]) {
+                    if ($cycle->$field && !$submitted->get($cycle->id, collect())->contains('role', $role)) {
+                        $pending[(int) $cycle->$field][] = $role;
+                    }
+                }
+                $recipients = User::whereIn('id', array_merge($informationalRecipients, array_keys($pending)))->get();
                 $emailData['vendor_id'] = $vendor->id;
                 $emailData['vendor_name'] = $vendor->vendor_name;
-
+                $emailData['cycle_due_date'] = $cycle->due_date;
                 foreach ($recipients as $recipient) {
+                    $roles = $pending[$recipient->id] ?? [];
                     $emailData['name'] = $recipient->name;
-                    Mail::to($recipient)->send(new RequestEvaluation($emailData));
+                    $emailData['evaluation_links'] = \App\Services\VendorEvaluationReminder::roleLinks($cycle->id, $roles);
+                    $emailData['action_url'] = route('vendor.detail', $vendor->id);
+                    $emailData['action_label'] = 'Open vendor record';
+                    \App\Services\ModuleMailer::sendAfterSave($recipient, new RequestEvaluation($emailData), 'vendor');
                 }
             }
 
-            $response['success'] = true;
-            $response['message'] = 'Request evaluation successfully';
+            return ['success' => true, 'message' => 'Evaluation requests saved.'];
         } catch (\Exception $exception) {
             Log::error($exception);
-            $response['success'] = false;
-            $response['message'] = 'Request evaluation failure';
+            return ['success' => true, 'message' => 'Evaluation requests saved. A notification could not be processed.'];
         }
-
-        return $response;
     }
 
     /**
@@ -1782,18 +1905,11 @@ class VendorController extends Controller
      */
     protected function getCurrentUserId(): int
     {
-        $currentUser = auth()->user();
+        $actor = Auth::user();
 
-        $admin = Admin::where('id', $currentUser->id)->first();
-
-        if ($admin) {
-            $user = User::select('id')->where('email', '=', $admin->email)->first();
-            $userId = $user ? $user->id : 0;
-        } else {
-            $userId = $currentUser->id;
-        }
-
-        return $userId;
+        return Auth::guard('admin')->check()
+            ? (int) User::where('email', $actor->email)->value('id')
+            : (int) $actor->id;
     }
 
 }

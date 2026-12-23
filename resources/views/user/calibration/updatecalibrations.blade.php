@@ -1,4 +1,6 @@
 @extends('layouts.backend')
+@section('record-workflow-module', 'calibration')
+@section('record-workflow-title', 'Update calibration')
 @section('content')
 <!doctype html>
 <html lang="en">
@@ -6,24 +8,6 @@
     <body>
         
                 <!-- Hero -->
-                <div class="bg-body-light">
-                    <div class="content content-full">
-                        <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center"  style="height:0px;">
-                          
-                            <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
-                                <ol class="breadcrumb breadcrumb-alt">
-                                    <li class="breadcrumb-item">Calibration Management</li>
-                                    <li class="breadcrumb-item" aria-current="page">
-                                        <a class="link-fx" href="">Edit Details</a>
-                                    </li>
-                                    <li class="breadcrumb-item" aria-current="page">
-                                        <a class="link-fx" href="/user/calibrationmgmt">Back</a>
-                                    </li>
-                                </ol>
-                            </nav>
-                        </div>
-                    </div>
-                </div>
                 <!-- END Hero -->
 
                 <!-- Page Content -->
@@ -31,14 +15,15 @@
                   
 
                    <!-- Horizontal -->
-                    <div class="block block-rounded">
+                    <div class="block block-rounded record-intake-card">
                        
                         <div class="block-content block-content-full">
                             <div class="row">
                                 
                                 <div class="col-lg-10">
                                     <!-- Form Horizontal - Default Style -->
-                                    <form class="mb-5" action="{{url('user/calibration/update2')}}" onsubmit="return validation()" method="POST">
+                                    <form class="record-workflow-form risk-module-form mb-5" action="{{url('user/calibration/update2')}}" onsubmit="return validation()" method="POST">
+                                        @include('user.record-workflow.form-section', ['heading' => 'Calibration schedule', 'description' => 'Update the frequency and next due date for the selected instruments.'])
                                         {{csrf_field()}}
                                         @if(count($errors) >0 )
                                 @foreach($errors->all() as $error)
@@ -70,18 +55,18 @@
                          <tr>
 
                        {{--<th class="text-center" style="font-size:13px;width: 10px;text-transform:capitalize">&nbsp&nbsp&nbspid&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp</th>--}}
-                                 <th class="text-center" style="font-size:13px;width: 5px;text-transform:capitalize">Instrument No</th>
+                                 <th class="text-center" style="font-size:13px;width: 5px;text-transform:capitalize">Instrument number</th>
                          {{-- <th class="text-center" style="font-size:13px;width: 10px;text-transform:capitalize">Description</th> --}}
                                 <th class="text-center" style="font-size:13px;width: 10px;text-transform:capitalize">Department</th>
                                
                                
                                
-                                <th class="text-center" style="font-size:13px;width: 10px;text-transform:capitalize">Holder</th>
-                                <th class="text-center" style="font-size:13px;width: 10px;text-transform:capitalize">Capacity</th>
+                                <th class="text-center" style="font-size:13px;width: 10px;text-transform:capitalize">Custodian or location</th>
+                                <th class="text-center" style="font-size:13px;width: 10px;text-transform:capitalize">Measuring range</th>
                                 <th class="text-center" style="font-size:13px;width: 10px;text-transform:capitalize">Type</th>
-                                <th class="text-center" style="font-size:13px;width: 10px;text-transform:capitalize">Procedure</th>
+                                <th class="text-center" style="font-size:13px;width: 10px;text-transform:capitalize">Calibration procedure</th>
                                
-                                <th class="text-center" style="font-size:13px;width: 10px;text-transform:capitalize">Frequency</th>
+                                <th class="text-center" style="font-size:13px;width: 10px;text-transform:capitalize">Calibration frequency</th>
                               
                                 
                              
@@ -235,7 +220,7 @@
             <!-- END Apps Modal -->
        
     </body>
-    <script src="http://ajax.googleapis.com/ajax/libs/jquery/1.10.1/jquery.min.js"></script>
+    <script src="{{ asset('js/jquery.min.js') }}"></script>
     <script>
 $(document).ready(function(){
   $("#otherunit").hide();
@@ -271,7 +256,7 @@ function validation() {
 
 
     if(document.getElementById('department').value == 'none'){
-            alert('Choose a Department'); 
+            alert('Select a department');
             document.getElementById('department').focus();      
             return false;
          }
@@ -287,7 +272,7 @@ function validation() {
             return false;
          }
          else if(document.getElementById('frequency').value == 'none'){
-            alert('Choose Frequency'); 
+            alert('Select a calibration frequency.');
             document.getElementById('frequency').focus();      
             return false;
          }

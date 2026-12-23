@@ -1,5 +1,9 @@
 @extends('layouts.backend')
 @section('content')
+<div class="content risk-module-page document-workspace" data-document-page="masterreview">
+@include('user.document.shared.header',['documentTitle'=>'Review change request'])
+@include('user.document.shared.request-workflow')
+
 <!doctype html>
 <html lang="en">
 <body>
@@ -35,6 +39,7 @@
                 <div class="row">
                     <form class="mb-5" action="{{route('doc.approvemaster')}}" method="post">
                         {{ csrf_field() }}
+                            @foreach($errors->all() as $error)<p class="alert alert-danger">{{ $error }}</p>@endforeach
 
                         @if(count($errors) >0 )
                         @foreach($errors->all() as $error)
@@ -51,6 +56,9 @@
                         @endif
                         @if(count($data)>0)
                         @foreach($data as $dat)
+                            @php
+                                $revision = $dat->approvedRevision();
+                            @endphp
                          <?php
                             $departmentname = DB::table('departments')->where('id',$dat->department)->value('departmentname');
                          ?>
@@ -87,24 +95,28 @@
                                 </div>
                             </div>
                             <div class="form-group" style="display:inline-block;width:49%;">
-                                <label class="col-sm-12 col-form-label" style="font-size: 13px;" for="revnumber">Revision number</label>
+                                <label class="col-sm-12 col-form-label" style="font-size: 13px;" for="revnumber">Current revision number</label>
                                 <div class="col-sm-12">
 
-                                    <input type="text" class="form-control" style="font-size: 13px;" id="revnumber" name="revnumber" value="{{$dat->revnumber}}" Readonly="">
+                                    <input type="text" class="form-control" style="font-size: 13px;" id="revnumber" name="revnumber" value="{{ $revision['number'] ?? '—' }}" Readonly="">
                                 </div>
                             </div>
                             <div class="form-group" style="display:inline-block;width:49%;">
-                                <label class="col-sm-12 col-form-label" style="font-size: 13px;" for="erevdate">Revision date</label>
+                                <label class="col-sm-12 col-form-label" style="font-size: 13px;" for="erevdate">Current revision date</label>
                                 <div class="col-sm-12">
 
-                                    <input type="text" class="form-control" style="font-size: 13px;" id="erevdate" name="erevdate" value="{{$dat->erevdate}}" Readonly="">
+                                    <input type="text" class="form-control" style="font-size: 13px;" id="erevdate" name="erevdate" value="{{ \App\Helpers\DocumentDate::display($revision['date']) }}" Readonly="">
                                 </div>
                             </div>
 
+                            <div class="form-group" style="display:inline-block;width:49%;">
+                                <label for="new_revision_number">New revision number</label>
+                                <input class="form-control" type="number" id="new_revision_number" name="new_revision_number" min="0" step="1" required value="{{ old('new_revision_number', is_numeric($revision['number']) ? (int) $revision['number'] + 1 : 1) }}">
+                            </div>
                             <div class="form-group" style="display:inline-block;width:49%;">
                                 <label class="col-sm-12 col-form-label" style="font-size: 13px;" for="date">New revision date</label>
                                 <div class="col-sm-12">
-                                    <input type="date" class="js-datepicker form-control" style="font-size: 13px;" id="date" name="date" data-week-start="1" data-autoclose="true" data-today-highlight="true" data-date-format="dd/mm/yy" value="{{ $dat->nrevdate }}">
+                                    <input type="date" class="form-control" style="font-size: 13px;" id="date" name="date" required value="{{ old('date', now()->toDateString()) }}">
                                 </div>
                             </div>
                             <div class="form-group" style="display:inline-block;width:98.5%;">
@@ -126,10 +138,10 @@
 
                             </div>
                             @php $rr=$dat->id;@endphp
-                            <div>
-                                <button for="submittl" type="submit" onclick=" return confirm('Do you want to proceed?')" class="btn btn-primary" style="font-size:13px;margin-left:75%;">Approve</button>
-                                <a href="{{ route('doc.disapprovemaster', ['id' => $id])}}" class="btn btn-primary" style="font-size:13px;">Disapprove</a>
-
+                            <div class="record-intake-actions workflow-decision" role="group" aria-label="Document review">
+                                <span class="workflow-decision-title">Document review</span>
+                                <a href="{{ route('doc.disapprovemaster', ['id' => $id]) }}" class="btn workflow-decision-button workflow-decision-button--secondary">Request changes</a>
+                                <button for="submittl" type="submit" onclick="return confirm('Do you want to proceed?')" class="btn workflow-decision-button workflow-decision-button--primary">Approve document</button>
                             </div>
                             @endforeach
                             @endif
@@ -194,11 +206,11 @@
                         <div class="col-6">
 
                             <!-- Payments -->
-                            <a class="block block-rounded block-link-shadow bg-body mb-2" href="{{ route('doc.explorer')}}">
+                            <a class="block block-rounded block-link-shadow bg-body mb-2" href="{{ route('doc.files')}}">
                                 <div class="block-content text-center">
                                     <i class="fa fa-folder-open fa-2x text-primary"></i>
                                     <p class="font-w600 font-size-sm mt-2 mb-3">
-                                        Explorer
+                                        Document files
                                     </p>
                                 </div>
                             </a>
@@ -224,4 +236,6 @@
     </div>
 </div>
 </html>
+
+</div>
 @endsection

@@ -1,973 +1,215 @@
 @extends('pages.datatables')
-@section('exportadd')
-<div class="input-group input-group-sm">
-    <a href="" class="btn btn-sm btn-dual" style="margin-left:0px;" onclick="return fnCovertTable('print')">
 
-        <i class="fa fa-print  fa-1x" style="color:grey"></i>
-
-    </a>
-</div>
-<div class="input-group input-group-sm">
-    <button type="button" class=" btn-sm btn-dual btn btn-default dropdown-toggle mr-0 mb-0" style="margin-left:8px; " data-toggle="dropdown">
-        <i class="fa fa-file-export fa-1x" style="color:grey;"></i>
-    </button>
-    <ul class="dropdown-menu" role="menu" style="min-width:10px;text-align:center;">
-        <li>
-            <!--change route as below-->
-            <form method="post" action="{{ url('/user/convert/file/' . 'tvalue1') }}" style="margin-bottom: 0px">
-                @csrf
-
-                <button title="Pdf" onclick="return fnCovertTable('pdf')" style="width:50px;  font-size:10px;border:none;background-color:white;">Pdf</button>
-                <!--change hidden input type id as below-->
-                <input type="hidden" id="tvalue1" name="tvalue1" />
-            </form>
-        </li>
-        <li><button title="Excel" onclick="fnCovertTable('excel')" style="width:50px;  font-size:10px;border:none;background-color:white;">Excel </button></li>
-        <li><button title="Word" onclick="fnCovertTable('word')" style="width:50px;  font-size:10px;border:none;background-color:white;">Word </button></li>
-    </ul>
-</div>
-
-<div class="input-group input-group-sm">
-    <a type="button" href="{{ url('/user/vendor/addvendor') }}" class="btn btn-sm btn-dual" style="margin-left:8px;" style="">
-        <i class="fa fa-1x fa-plus" style="color:grey;"></i>
-    </a>
-</div>
-@endsection
 @section('content')
-<!doctype html>
-<html lang="en">
-
-<head>
-    <style>
-        body {
-            overflow-y: auto;
-        }
-
-        .popover {
-            background: #ffff00;
-        }
-
-        .bs-popover-right {
-            .arrow::after {
-                border-right-color: #ffff00;
-            }
-        }
-
-
-
-        .badge-poor {
-            background: #BF0A1E;
-        }
-
-        .badge-below-average {
-            background: #EF6B19;
-        }
-
-        .badge-fair {
-            background: #FDC40D;
-        }
-
-        .badge-good {
-            background: #89C32E;
-        }
-
-        .badge-excellent {
-            background: #1A8C37;
-        }
-
-        .label-invalid {
-            color: red;
-            font-size: 13px;
-        }
-        .btn-request-evaluation {
-            position: absolute;
-            right: 20rem;
-            z-index: 2;
-        }
-        .form-group {
-            margin-bottom: 1rem;
-        }
-        @media only screen and (min-width: 2020px) {
-            .btn-request-evaluation {
-                right: 28rem;
-            }
-        }
-        #DataTables_Table_0_wrapper .row:nth-child(2) .col-sm-12:first-child {
-            z-index: 3;
-        }
-    </style>
-
-</head>
-
-<body>
-
-    <input type="hidden" value="a1" id="tabselected">
-    <!-- Page Content -->
-
-    <div class="content" style="width:100%;">
-        <!-- Dynamic Table Full -->
-        <div class="block block-rounded" style="margin-left:-1%;">
-
-            <div class="block-content block-content-full">
-                <div style="overflow-x:hidden;overflow-y:auto;" id="content">
-                    <button class="btn btn-primary btn-sm btn-request-evaluation js-request-evaluation" disabled>Request Evaluation</button>
-                    <table class="move" width="15%" style="margin-left:670px">
-                        <tr>
-
-                            <th>
-                                <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
-                                    <ol class="breadcrumb breadcrumb-alt" style="margin-right:-200px;margin-bottom:-250px;">
-                                        <li class="breadcrumb-item" style="margin-left:-595px;margin-top:-8px">Vendor
-                                            Management</li>
-                                        <li class="breadcrumb-item" aria-current="page" style="margin-top:-8px">
-                                            <a class="link-fx" href="/user/vendormgmt">Register</a>
-                                        </li>
-                                    </ol>
-                                </nav>
-                            </th>
-                        </tr>
-                        <!-- DataTables init on table by adding .js-dataTable-full class, functionality is initialized in js/pages/be_tables_datatables.min.js which was auto compiled from _es6/pages/be_tables_datatables.js -->
-                        <table class="table table-bordered table-striped table-vcenter js-dataTable-full">
-                            <thead>
-                                <tr>
-                                    <th style="width: 5%;position:sticky;top:-1px"></th>
-                                    <th class="text-center" style="font-size:10px;text-transform:capitalize;position:sticky;top:-1px">S.No
-                                    </th>
-                                    <th class="text-center" style="font-size:10px;text-transform:capitalize;position:sticky;top:-1px">Vendor
-                                        &nbsp ID</th>
-                                    <th class="text-center" style="font-size:10px;text-transform:capitalize;position:sticky;top:-1px">Vendor
-                                        Name</th>
-                                    <th class="text-center" style="font-size:10px;text-transform:capitalize;position:sticky;top:-1px">Vendor
-                                        Type</th>
-                                    <th class="text-center" style="font-size:10px;text-transform:capitalize;position:sticky;top:-1px">
-                                        Frequency of Evaluation</th>
-                                    <th class="text-center" style="font-size:10px;text-transform:capitalize;position:sticky;top:-1px">Vendor
-                                        Status</th>
-                                    <th class="text-center" style="font-size:10px;text-transform:capitalize;position:sticky;top:-1px">Last
-                                        Evaluation Date</th>
-                                    <th class="text-center" style="font-size:10px;text-transform:capitalize;position:sticky;top:-1px">
-                                        Evaluation Result</th>
-                                    <th class="text-center" style="font-size:10px;text-transform:capitalize;position:sticky;top:-1px">Action
-                                        Comment</th>
-                                    <th class="d-none d-sm-table-cell text-center" style="font-size:10px;text-transform:capitalize;position:sticky;top:-1px;z-index: 1">Actions
-                                    </th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <?php $no = 0; ?>
-                                <?php $d = date('Y-m-d');
-                                    $t = date('Y-m-d', strtotime('-14 days'));
-                                    ?>
-                                @foreach ($data as $value)
-                                <?php $rr = $value->id; ?>
-                                <tr>
-                                    <td><input class="text-center font-size-sm js-vendor-item" type="checkbox" id="{{ $value->id }}" value="{{ $value->id }}" name="id[]"></td>
-                                    <td class="text-center " style="font-size:10px;height:30px;">{{ $no = $no + 1 }}
-                                    </td>
-
-                                    <td class="text-center " style="font-size:10px;">
-                                        @if($value->vendor_group == 'New')
-                                        @if ($value->reviewed_at == null)
-                                        <span class="badge badge-warning" data-toggle="popover" data-placement="right" data-content="awaiting review">VEN{{ $value->id }}</span>
-                                        @elseif($value->reviewed_at && $value->approved_at == null)
-                                        <span class="badge badge-primary" data-toggle="popover" data-placement="right" data-content="awaiting approval">VEN{{ $value->id }}</span>
-                                        @elseif($value->reviewed_at && $value->approved_at)
-                                        <span class="badge badge-success" data-toggle="popover" data-placement="right" data-content="approved">VEN{{ $value->id }}</span>
-                                        @endif
-                                        @else
-                                        <span class="badge badge-success" data-toggle="popover" data-placement="right" data-content="approved">VEN{{ $value->id }}</span>
-                                        @endif
-                                    </td>
-                                    <td class="text-center " style="font-size:10px;text-transform:capitalize">
-                                        {{ $value->vendor_name }}</td>
-                                    <td class="text-center " style="font-size:10px;">
-                                        @switch($value->vendor_type)
-                                        @case('critical')
-                                        Critical
-                                        @break
-
-                                        @case('semi_critical')
-                                        SemiCritical
-                                        @break
-
-                                        @case('non_critical')
-                                        Non critical
-                                        @break
-
-                                        @default
-                                        {{ $value->vendor_type }}
-                                        @break
-                                        @endswitch
-                                    </td>
-                                    <td class="text-center" style="font-size:10px;">
-                                        @switch($value->eval)
-                                        @case('quarterly')
-                                        Quarterly
-                                        @break
-
-                                        @case('half_year')
-                                        Half year
-                                        @break
-
-                                        @case('one_year')
-                                        One year
-                                        @break
-
-                                        @case('one_half_year')
-                                        1.5 year
-                                        @break
-
-                                        @case('two_year')
-                                        Two year
-                                        @break
-
-                                        @case('three_year')
-                                        Three year
-                                        @break
-
-                                        @case('four_year')
-                                        Four year
-                                        @break
-
-                                        @case('five_year')
-                                        Five year
-                                        @break
-
-                                        @default
-                                        {{ $value->eval }}
-                                        @break
-                                        @endswitch
-                                    </td>
-                                    @php
-                                    $q = $value->due_date;
-                                    $z = date('Y-m-d', strtotime($q . ' - 1 months'));
-
-                                    $last_evaluation_date = count($value->histories->pluck('evaluation_date')->toArray()) && max($value->histories->pluck('evaluation_date')->toArray()) != null ? date('Y-m-d',
-                                    strtotime(max($value->histories->pluck('evaluation_date')->toArray()))) : null;
-
-                                    $origin = new DateTime($q);
-                                    $target = new DateTime($d);
-                                    $days = abs(intval($origin->diff($target)->format('%R%a')));
-
-                                    @endphp
-
-                                    @switch($value->status)
-                                    @case('under_review')
-                                    <td class="d-none d-sm-table-cell" style="font-size:13px;"> <span class="badge badge-warning">Under Review</span></td>
-                                    @break
-                                    @case('awaiting_approval')
-                                    <td class="d-none d-sm-table-cell" style="font-size:13px;"> <span class="badge badge-primary">Awaiting approval</span></td>
-                                    @break
-                                    @case('approved')
-                                    @if ($last_evaluation_date)
-                                    @if($last_evaluation_date <= $d) <td class="d-none d-sm-table-cell" style="font-size:13px;"> <span class="badge badge-success">Evaluated</span></td>
-                                        @endif
-                                        @else
-                                        @if ($q < $d) <td class="d-none d-sm-table-cell" style="font-size:13px;"><span class="badge badge-danger">Evaluation Expired</span></td>
-                                            @elseif ($q >= $d && $days <=14) <td class="d-none d-sm-table-cell" style="font-size:13px;"> <span class="badge badge-warning">Near to evaluation</span></td>
-                                                @else
-                                                <td class="d-none d-sm-table-cell" style="font-size:13px;"> <span class="badge badge-success">Newly approved</span></td>
-                                                @endif
-                                                @endif
-                                                @break
-
-                                                @default
-
-                                                @endswitch
-
-                                                <td class="d-none d-sm-table-cell" style="font-size:10px;">
-                                                    <em class="text-muted">{{ $last_evaluation_date ? $last_evaluation_date : '-' }}</em>
-                                                </td>
-
-                                                <td class="d-sm-table-cell" style="font-size:10px;"><span class="badge {{ $data[$no - 1]->last_evaluation_color != null ? $data[$no - 1]->last_evaluation_color . ' text-white' : 'text-black' }}">{{
-                                                $data[$no - 1]->last_evaluation_status ? $data[$no -
-                                                1]->last_evaluation_status : '-' }}</span>
-                                                </td>
-                                                <td class="text-center " style="font-size:10px;">
-                                                    {{ $data[$no - 1]->last_evaluation_comment ? $data[$no -
-                                            1]->last_evaluation_comment : '' }}
-                                                </td>
-
-                                                <div class="dropdown font-size-sm">
-                                                    <td class="/*font-w600 font-size-sm*/">
-                                                        <div class="btn-group m-auto d-flex justify-content-center">
-                                                            <a href="#" class="btn btn-sm btn-alt-primary" data-toggle="dropdown" data-placement="top" title="Actions" id="drop{{ $rr }}">
-                                                                <i class="fa fa-fw fa-ellipsis-v" style="font-size:10px;cursor:pointer"></i>
-                                                            </a>
-                                                            <div class="dropdown-menu font-size-sm" aria-labelledby="dropdown-dropleft-outline-dark" id="dropdownMenu{{ $value->Oid }}">
-                                                                @if($value->status != 'under_review' && $value->status != 'awaiting_approval')
-                                                                <a href="{{ url('/user/vendor/peval?val=' . $rr) }}" class="dropdown-item" style="font-size:10px;">Evaluate
-                                                                    Vendor</a>
-                                                                <div class="dropdown-divider"></div>
-                                                                <a href="{{ url('/user/vendor/history?val=' . $rr) }}" class="dropdown-item" style="font-size:10px;">Evaluation
-                                                                    History</a>
-                                                                @endif
-
-                                                                {{-- @if (in_array(Auth::user()->email, $sa))
-                                                        @if($value->status != 'under_review' && $value->status != 'awaiting_approval')
-                                                            <div class="dropdown-divider"></div>
-                                                        @endif
-                                                        <a class="dropdown-item" style="font-size:10px;"
-                                                            data-toggle="modal" data-id="{{ $value->id }}"
-                                                                data-target="#viewrole{{ $value->id }}">Set
-                                                                Procurement</a>
-                                                                @endif --}}
-                                                                @if(/*in_array(Auth::user()->email, $sa) ||*/ ($value->status != 'under_review' && $value->status != 'awaiting_approval'))
-                                                                <div class="dropdown-divider"></div>
-                                                                @endif
-                                                                @if ($value->status != 'Evaluated')
-                                                                <a href="{{ url('/user/vendor/editvendor?val=' . $rr) }}" class="dropdown-item" style="font-size:10px;">Edit</a>
-                                                                @endif
-                                                                @if (Gate::allows('review-vendor') && $value->reviewed_at == null && $value->vendor_group == 'New')
-                                                                <div class="dropdown-divider"></div>
-                                                                <a href="{{ route('vendor.reviewvendor', ['id' => $rr]) }}" class="dropdown-item" style="font-size:10px;">Review</a>
-                                                                @endif
-                                                                @if (Gate::allows('approve-vendor') && $value->reviewed_at != null && $value->approved_at == null)
-                                                                <div class="dropdown-divider"></div>
-                                                                <a href="{{ route('vendor.approvevendor', ['id' => $rr]) }}" class=" dropdown-item" style="font-size:10px;">Approve</a>
-                                                                @endif
-
-                                                            </div>
-                                                            <a href="#" class="btn btn-sm btn-alt-primary" data-id="{{ $rr }}" data-toggle="tooltip" data-placement="top" title="View" onclick="ViewBtn({{ $rr }})">
-                                                                <i class="far fa-eye text-center " style="font-size:10px;cursor:pointer"></i>
-                                                            </a>
-                                                        </div>
-                                                        <div id="viewModal{{ $value->id }}" class="modal fadebd-example-modal-lg detail-modal" tabindex="-1" role="dialog" aria-hidden="false">
-                                                            <div class="modal-dialog modal-lg">
-                                                                <div class="modal-content">
-                                                                    <div class="modal-header">
-                                                                        <h2 class="modal-title">Detailed View</h2>
-                                                                    </div>
-                                                                    <table class="table table-striped">
-                                                                        <tr>
-                                                                            <th style="width:70px">Vendor id</th>
-                                                                            <td>{{ $value->id }}</td>
-                                                                        </tr>
-                                                                        <tr>
-                                                                            <th>Vendor name</th>
-                                                                            <td style="text-transform:capitalize">
-                                                                                {{ $value->vendor_name }}</td>
-                                                                        </tr>
-                                                                        <tr>
-                                                                            <th>Purpose of addition</th>
-                                                                            <td style="text-transform:capitalize">
-                                                                                {{ $value->vendor_group }}</td>
-                                                                        </tr>
-                                                                        @if ($value->vendor_group == 'Existing')
-                                                                        <tr>
-                                                                            <th> Approved date</th>
-                                                                            <td>{{ $value->approved_date }}</td>
-                                                                        </tr>
-                                                                        @endif
-                                                                        <tr>
-                                                                            <th>Scope of work/product/service</th>
-                                                                            <td style="text-transform:capitalize">
-                                                                                <?php echo nl2br($value->scope); ?>
-                                                                            </td>
-                                                                        </tr>
-                                                                        <tr>
-                                                                            <th>Country</th>
-                                                                            <td style="text-transform:capitalize">
-                                                                                {{ $value->country ? $value->country->country_name : '' }}
-                                                                            </td>
-                                                                        </tr>
-                                                                        <tr>
-                                                                            <th>Location</th>
-                                                                            <td style="text-transform:capitalize">
-                                                                                {{ $value->location }}</td>
-                                                                        </tr>
-                                                                        <tr>
-                                                                            <th>Contact</th>
-                                                                            <td style="text-transform:capitalize">
-                                                                                {{ $value->contact }}</td>
-                                                                        </tr>
-                                                                        @if ($value->vendor_group == 'New')
-                                                                        <tr>
-                                                                            <th>Addition of new vendor based on</th>
-                                                                            <td style="text-transform:capitalize">
-                                                                                {{ $addition_array_to_show[$no - 1] }}
-                                                                            </td>
-                                                                        </tr>
-                                                                        @endif
-                                                                        <tr>
-                                                                            <th>Certified iso standards</th>
-                                                                            <td style="text-transform:capitalize">
-                                                                                @if (count($value->standards) > 0)
-                                                                                    @php $i = 0; @endphp
-                                                                                    @foreach ($value->standards as $s)
-                                                                                    {{ $s->name }}@if ($i !=
-                                                                                    count($value->standards) - 1)
-                                                                                    ,
-                                                                                    @endif
-                                                                                    @php $i++; @endphp
-                                                                                    @endforeach
-                                                                                @else
-                                                                                    Not certified
-                                                                                @endif
-                                                                            </td>
-                                                                        </tr>
-                                                                        <tr>
-                                                                            <th>Year of establishment</th>
-                                                                            <td>{{ $value->Yoe }}</td>
-                                                                        </tr>
-                                                                        @if ($value->vendor_group == 'Existing')
-                                                                        <tr>
-                                                                            <th>Basis of approval</th>
-                                                                            <td style="text-transform:capitalize">
-                                                                                {{ $approval_array_to_show[$no - 1] }}</td>
-                                                                        </tr>
-                                                                        @endif
-                                                                        <tr>
-                                                                            <th>Vendor type</th>
-                                                                            <td style="text-transform:capitalize">
-                                                                                @switch($value->vendor_type)
-                                                                                @case('critical')
-                                                                                Critical
-                                                                                @break
-
-                                                                                @case('semi_critical')
-                                                                                SemiCritical
-                                                                                @break
-
-                                                                                @case('non_critical')
-                                                                                Non critical
-                                                                                @break
-
-                                                                                @default
-                                                                                {{ $value->vendor_type }}
-                                                                                @break
-                                                                                @endswitch
-                                                                            </td>
-                                                                        </tr>
-                                                                        <tr>
-                                                                            <th>Frequency of evaluation</th>
-                                                                            <td style="text-transform:capitalize">
-                                                                                @switch($value->eval)
-                                                                                @case('quarterly')
-                                                                                Quarterly
-                                                                                @break
-
-                                                                                @case('half_year')
-                                                                                Half year
-                                                                                @break
-
-                                                                                @case('one_year')
-                                                                                One year
-                                                                                @break
-
-                                                                                @case('one_half_year')
-                                                                                1.5 year
-                                                                                @break
-
-                                                                                @case('two_year')
-                                                                                Two year
-                                                                                @break
-
-                                                                                @case('three_year')
-                                                                                Three year
-                                                                                @break
-
-                                                                                @case('four_year')
-                                                                                Four year
-                                                                                @break
-
-                                                                                @case('five_year')
-                                                                                Five year
-                                                                                @break
-
-                                                                                @default
-                                                                                {{ $value->eval }}
-                                                                                @break
-                                                                                @endswitch
-                                                                            </td>
-                                                                        </tr>
-                                                                        <tr>
-                                                                            <th> Trial order made</th>
-                                                                            <td style="text-transform:capitalize">
-                                                                                {{ $value->trial_order == 'yes' ? 'Yes' : 'No'
-                                                                        }}
-                                                                            </td>
-                                                                        </tr>
-                                                                        @if ($value->trial_order == 'yes')
-                                                                        <tr>
-                                                                            <th> Outcome of trial order</th>
-                                                                            <td style="text-transform:capitalize">
-                                                                                @switch($value->outcome)
-                                                                                @case('good')
-                                                                                Good
-                                                                                @break
-
-                                                                                @case('satisfactory')
-                                                                                Satisfactory
-                                                                                @break
-
-                                                                                @case('poor')
-                                                                                Poor
-                                                                                @break
-
-                                                                                @default
-                                                                                {{ $value->outcome }}
-                                                                                @break
-                                                                                @endswitch
-                                                                            </td>
-                                                                        </tr>
-                                                                        @endif
-                                                                        <tr>
-                                                                            <th>Added by</th>
-                                                                            <td>{{ $value->added_by }}</td>
-                                                                        </tr>
-                                                                        <tr>
-                                                                            <th>Added date</th>
-                                                                            <td>{{ $value->created_at }}</td>
-                                                                        </tr>
-
-                                                                        <tr>
-                                                                            <th>Last Re-evaluated at</th>
-                                                                            <td>{{
-                                                                        count($value->histories->pluck('evaluation_date')->toArray())
-                                                                        ?
-                                                                        max($value->histories->pluck('evaluation_date')->toArray())
-                                                                        : '-' }}
-                                                                            </td>
-                                                                        </tr>
-                                                                        <tr>
-                                                                            <th>Comment by added person</th>
-                                                                            <td>{{ $value->comments_of_added_person }}</td>
-                                                                        </tr>
-                                                                        <tr>
-                                                                            <th>Comment by reviewed person</th>
-                                                                            <td>{{ $value->comments_of_reviewed_person }}</td>
-                                                                        </tr>
-                                                                        <tr>
-                                                                            <th>Comment by approved person</th>
-                                                                            <td>{{ $value->comments_of_approved_person }}</td>
-                                                                        </tr>
-
-                                                                        <tr>
-                                                                            <th>Percentage</th>
-                                                                            @if ($value->per !== null)
-                                                                            <td>{{ $value->per }}%</td>
-                                                                            @else
-                                                                            <td> </td>
-                                                                            @endif
-                                                                        </tr>
-                                                                        <tr>
-                                                                            <th>Evaluation Requested By</th>
-                                                                            <td>{{ $value->requestEvaluatedByUser ? $value->requestEvaluatedByUser->name : '' }}</td>
-                                                                        </tr>
-                                                                        <tr>
-                                                                            <th>Evaluation requested date & time</th>
-                                                                            <td>{{ $value->evaluation_requested_time ? $value->evaluation_requested_time : '' }}</td>
-                                                                        </tr>
-                                                                        <tr>
-                                                                            <th>End user</th>
-                                                                            <td>{{ $value->endUser ? $value->endUser->name : '' }}</td>
-                                                                        </tr>
-                                                                        <tr>
-                                                                            <th>System & compliance</th>
-                                                                            <td>{{ $value->systemAndCompliance ? $value->systemAndCompliance->name : '' }}</td>
-                                                                        </tr>
-                                                                        <tr>
-                                                                            <th>Supply chain Representative</th>
-                                                                            <td>{{ $value->supplyChainRepresentative ? $value->supplyChainRepresentative->name : '' }}</td>
-                                                                        </tr>
-                                                                    </table>
-                                                                    <div class="modal-footer">
-                                                                        <button type="button" class="btn btn-dark" data-dismiss="modal">Close</button>
-
-
-                                                                    </div>
-                                                                </div>
-                                                            </div>
-                                                        </div>
-                                                        <div id="viewrole{{ $value->id }}" class="modal fadebd-example-modal-lg" role="dialog" aria-hidden="false" tabindex="-1">
-                                                            <form name="form" class="mb-5" action="{{ url('/user/vendor/role') }}" method="POST">
-                                                                {{ csrf_field() }}
-                                                                <div class="modal-dialog">
-                                                                    <div class="modal-content">
-                                                                        <div class="modal-header">
-                                                                        </div>
-                                                                        <div class="block-content font-size-sm">
-
-                                                                            <label style="font-size:12px;">Please Select User
-                                                                                from Procurement for Reevaluation</label>
-                                                                            <select class="form-control" name="proc" id="proc" required="true" style="font-size: 13px;width:230px;">
-                                                                                @if (count($procrole) > 0)
-                                                                                <option value="0" selected="" disabled style="font-size:13px;">Select
-                                                                                </option>
-                                                                                @foreach ($procrole as $p)
-                                                                                <option value=" {{ $p->email }}">
-                                                                                    {{ $p->name }}</option></br>
-                                                                                @endforeach
-                                                                                @endif
-                                                                            </select>
-                                                                            <input type="hidden" name="id" id="id" value="{{ $value->id }}">
-
-                                                                        </div>
-                                                                        <div class="modal-footer">
-                                                                            <button type="submit" class="btn btn-dark style" style="font-size:10px;width: 60px;">Submit</button>
-                                                                            <button type="button" class="btn btn-dark" data-dismiss="modal" style="font-size:10px;width: 60px;">Close</button>
-                                                                        </div>
-                                                                    </div>
-                                                                </div>
-                                                            </form>
-                                                        </div>
-
-                                                    </td>
-                                                </div>
-
-                                </tr>
+@include('shared.forms.assets')
+<link rel="stylesheet" href="{{ asset('css/risk-tables.css') }}?v={{ filemtime(public_path('css/risk-tables.css')) }}">
+@php
+    $pendingList = ($filters['approval'] ?? 'approved') !== 'approved';
+    $workflow = app(\App\Services\VendorWorkflow::class);
+    $canArchive = $workflow->canArchive();
+    $canReviewEvaluation = (auth('admin')->check() || Gate::allows('approve-vendor')) && \Illuminate\Support\Facades\Schema::hasTable('vendor_cycle_decisions');
+    $canEdit = auth('admin')->check() || Gate::any(['edit-vendor', 'edit-all']);
+    $canRequestEvaluation = !$pendingList && $workflow->canRequestEvaluation();
+    $columns = ['number' => 'No.', 'type' => 'Vendor type'] + ($pendingList
+        ? ['group' => 'Vendor group', 'scope' => 'Scope', 'added' => 'Date added', 'status' => 'Status']
+        : ['frequency' => 'Evaluation frequency', 'status' => 'Status', 'evaluation_type' => 'Evaluation type',
+            'request_progress' => 'Submission progress', 'due' => 'Next re-evaluation due', 'last' => 'Last evaluation',
+            'result' => 'Evaluation result', 'notes' => 'Follow-up notes']);
+    $typeLabels = ['critical' => 'Critical', 'semi_critical' => 'Semi-critical', 'non_critical' => 'Non-critical'];
+    $typeTones = ['critical' => 'High', 'semi_critical' => 'Moderate', 'non_critical' => 'Low'];
+    $headerFilters = [
+        'type' => $vendorTypes->mapWithKeys(function ($type) use ($typeLabels) { return [$type => $typeLabels[$type] ?? $type]; }),
+        'group' => ['New' => 'New', 'Existing' => 'Existing'],
+        'frequency' => \App\Services\VendorWorkflow::evaluationFrequencies(),
+    ] + app(\App\Services\VendorRegister::class)->evaluationFilters($pendingList);
+    $hasFilters = (bool) array_filter(\Illuminate\Support\Arr::except($filters, ['rows', 'approval']));
+@endphp
+<div class="content cgbod-form risk-register risk-module-page vendor-risk-register" data-density="compact" data-vendor-register
+     data-edit-url="{{ route('vendor.editv') }}">
+    @include('user.vendor.workspace-header', ['vendorTitle' => $pendingList ? 'Vendors awaiting approval' : 'Vendor register', 'vendorRegister' => true])
+    <div class="block block-rounded risk-register-card">
+        <div class="block-content block-content-full">
+            @if(session('msg'))<p class="alert alert-success" role="status">{{ session('msg') }}</p>@endif
+            @if($errors->any())<p class="alert alert-danger" role="alert">{{ $errors->first() }}</p>@endif
+            <form id="vendor-register-filters" method="get" action="{{ route('vendor.index') }}">
+                @if(!empty($filters['approval']))<input type="hidden" name="approval" value="{{ $filters['approval'] }}">@endif
+                @foreach(['due_date', 'due_period', 'due_by'] as $dateKey)
+                    @if(filled($filters[$dateKey] ?? null))<input type="hidden" name="{{ $dateKey }}" value="{{ $filters[$dateKey] }}">@endif
+                @endforeach
+                <div class="register-toolbar">
+                    <label class="register-search">
+                        <i class="fa fa-search" aria-hidden="true"></i><span class="sr-only">Search vendors</span>
+                        <input type="search" name="q" value="{{ $filters['q'] ?? '' }}" maxlength="120" placeholder="Search vendors, IDs, or scope…" autocomplete="off">
+                    </label>
+                    <div class="register-toolbar-actions">
+                        <details class="register-menu"><summary class="register-toolbar-trigger">Columns <i class="fa fa-chevron-down ml-1" aria-hidden="true"></i></summary>
+                            <div class="register-menu-body module-column-choices">
+                                @foreach($columns as $key => $label)
+                                    <label><input type="checkbox" data-vendor-column="{{ $key }}" {{ $key === 'number' ? '' : 'checked' }}> {{ $label }}</label>
                                 @endforeach
-                            </tbody>
-                        </table>
+                            </div>
+                        </details>
+                        <details class="register-menu"><summary class="register-toolbar-trigger"><i class="fa fa-download mr-1" aria-hidden="true"></i>Export <i class="fa fa-chevron-down ml-1" aria-hidden="true"></i></summary>
+                            <div class="register-menu-body">
+                                <a href="{{ route('vendor.export-register', $filters) }}">All matching vendors (CSV)</a>
+                                @if($data->isNotEmpty())
+                                    <button class="dropdown-item" type="submit" form="vendor-page-pdf" onclick="return fnCovertTable('pdf')">This page (PDF)</button>
+                                    <button class="dropdown-item" type="button" onclick="fnCovertTable('excel')">This page (Excel)</button>
+                                    <button class="dropdown-item" type="button" onclick="fnCovertTable('word')">This page (Word)</button>
+                                    <button class="dropdown-item" type="button" onclick="fnCovertTable('print')">Print this page</button>
+                                @endif
+                            </div>
+                        </details>
+                    </div>
                 </div>
-            </div>
-        </div>
-        <!-- END Dynamic Table Full -->
-        {{-- ---------delete button for mr ---------- --}}
-        <script src="{{ asset('js/jquery.min.js') }}"></script>
-        <script>
-            function ViewBtn(id) {
-                $('#viewModal' + id).modal('show');
-                $('#DataTables_Table_0_wrapper .row:nth-child(2) .col-sm-12:first-child').css('z-index', 'initial');
-                $(this).on('hide.bs.modal', function(){
-                    $('#DataTables_Table_0_wrapper .row:nth-child(2) .col-sm-12:first-child').css('z-index', '3');
-                });
-            }
-            $(document).ready(function() {
-                let ids = "{{ $vendor_ids }}";
-                ids = ids.split(',');
-                for (var i = 0; i < ids.length; i++) {
-                    $('#drop' + ids[i]).tooltip();
-                }
-            });
-
-        </script>
-        <script>
-            $("#del").click(function() {
-                var dataArr = new Array();
-                if ($('input:checkbox:checked').length > 0) {
-                    $('input:checkbox:checked').each(function() {
-                        dataArr.push($(this).attr('id'));
-                        $.ajax({
-                            type: 'get'
-                            , url: "{{ route('vendor.deletevendor') }}" + "?val=" + $(this).attr('id')
-                            , success: function(response) {
-                                window.location.href = "{{ url('/user/vendormgmt') }}";
-                            }
-                            , error: function(errResponse) {
-                                console.log(errResponse);
-                            }
-                        });
-                    });
-
-                } else {
-                    alert('No Record Selected');
-                }
-            });
-
-            function autoResizeDiv(height) {
-                document.getElementById('content').style.height = (height) + 'px';
-            }
-            window.onresize = autoResizeDiv;
-            autoResizeDiv(window.innerHeight - 100);
-
-        </script>
-        {{-- ---------edit button for mr ---------- --}}
-
-        <script>
-            $("#edit").click(function() {
-                var dataArr = new Array();
-                var group = new Array();
-                var d;
-                var all;
-                if ($('input:checkbox:checked').length > 0) {
-                    $('input:checkbox:checked').each(function() {
-                        dataArr.push($(this).attr('id'));
-
-                        all = "" + dataArr;
-                        group.push(all); // push all checkbox values into an array
-
-                    });
-                    $.ajax({
-                        type: 'get'
-                        , url: "{{ route('vendor.editv') }}" + "?val=" + (all)
-                        , success: function(response) {
-
-                            window.location.href = "{{ route('vendor.editv') }}" + "?val=" + (all);
-
-                        }
-                        , error: function(errResponse) {
-                            alert(errResponse);
-                        }
-                    });
-
-                } else {
-                    alert('No Record Selected');
-                }
-            });
-
-        </script>
-
-    </div>
-    <!-- END Page Content -->
-    {{-- </main> --}}
-    <!-- END Main Container -->
-
-
-
-    <!-- END Footer -->
-
-    <!-- Apps Modal -->
-    <!-- Opens from the modal toggle button in the header -->
-    <div class="modal fade" id="one-modal-apps" tabindex="-1" role="dialog" aria-labelledby="one-modal-apps" aria-hidden="true">
-        <div class="modal-dialog modal-sm" role="document">
-            <div class="modal-content">
-                <div class="block block-rounded block-themed block-transparent mb-0">
-                    <div class="block-header bg-primary-dark">
-                        <h3 class="block-title">Options</h3>
-                        <div class="block-options">
-                            <button type="button" class="btn-block-option" data-dismiss="modal" aria-label="Close">
-                                <i class="si si-close"></i>
+                <div class="register-view-options">
+                    @if($canArchive)<a href="{{ route('vendor.archived') }}">Archived vendors</a>@endif
+                    <nav class="register-rating-tabs" aria-label="Vendor type filters">
+                        @foreach(['' => 'All types'] + $typeLabels as $key => $label)
+                            <button type="submit" class="register-summary-card" data-vendor-type="{{ $key }}"
+                                    data-tone="{{ $typeTones[$key] ?? 'all' }}" aria-pressed="{{ ($filters['type'] ?? '') === $key ? 'true' : 'false' }}">
+                                <span class="register-summary-label">{{ $label }}</span>
+                                <strong>{{ number_format($key === '' ? $typeCounts->sum() : $typeCounts->get($key, 0)) }}</strong>
                             </button>
-                        </div>
-                    </div>
-                    <div class="block-content block-content-full">
-                        <div class="row gutters-tiny">
-                            <!-- <div class="col-6">
-
-                                                <a class="block block-rounded block-link-shadow bg-body" href="{{ url('/user/vendor/addvendor') }}" >
-                                                    <div class="block-content text-center"style="height:130px" >
-                                                     <i class="fas fa-plus-circle fa-2x text-primary"></i>
-                                                        <p class="font-w600 font-size-sm mt-2 mb-4">
-                                                        Add Vendor
-                                                        </p>
-                                                    </div>
-                                                </a>
-
-                                            </div> -->
-                            <div class="col-6">
-                                <!-- Products -->
-                                <a class="block block-rounded block-link-shadow bg-body" href="/user/vendormgmt">
-                                    <div class="block-content text-center" style="height:130px">
-                                        <i class="far fa-list-alt fa-2x text-primary"></i>
-                                        <p class="font-w600 font-size-sm mt-2 mb-3">
-                                            Register
-                                        </p>
-                                    </div>
-                                </a>
-                                <!-- END Products -->
-                            </div>
-                            <div class="col-6">
-                                <!-- Products -->
-                                <a class="block block-rounded block-link-shadow bg-body" href="/user/vendor/report">
-                                    <div class="block-content text-center" style="height:130px">
-                                        <i class="fas fa-chart-bar fa-2x text-primary"></i>
-                                        <p class="font-w600 font-size-sm mt-2 mb-3">
-                                            Vendor report
-                                        </p>
-                                    </div>
-                                </a>
-                                <!-- END Products -->
-                            </div>
-
-
-                        </div>
-                    </div>
+                        @endforeach
+                    </nav>
+                    @if($hasFilters)<a href="{{ route('vendor.index', array_filter(['rows' => $page->perPage(), 'approval' => $filters['approval'] ?? null])) }}">Clear search &amp; filters</a>@endif
+                    <label class="ml-auto">Rows<select name="rows" data-vendor-rows>
+                        @foreach([25, 50, 75, 100] as $size)<option value="{{ $size }}" {{ $page->perPage() === $size ? 'selected' : '' }}>{{ $size }}</option>@endforeach
+                    </select></label>
                 </div>
+            </form>
+            <form id="vendor-page-pdf" method="post" action="{{ url('/user/convert/file/tvalue1') }}">
+                @csrf
+                <input type="hidden" id="tvalue1" name="tvalue1">
+            </form>
+            <div class="register-selection-bar module-standard-selection" data-vendor-selection hidden>
+                <strong data-vendor-selected-count aria-live="polite">0 selected</strong>
+                <button type="button" class="module-selection-clear" data-vendor-clear>Clear selection</button>
+                @if($canEdit || $canArchive || $canRequestEvaluation)
+                    @component('shared.record-management-menu')
+                        @if($canEdit)<button type="button" class="module-record-management-action" data-vendor-bulk-edit><i class="fa fa-edit" aria-hidden="true"></i> Edit</button>@endif
+                        @if($canArchive)<button type="button" class="module-record-management-action" data-vendor-archive><i class="fa fa-archive" aria-hidden="true"></i> Archive</button>@endif
+                        @if($canRequestEvaluation)<button type="button" class="module-record-management-action js-request-evaluation"><i class="fa fa-clipboard-list" aria-hidden="true"></i> Request evaluation</button>@endif
+                    @endcomponent
+                @endif
+            </div>
+            <div class="risk-table-scroll" tabindex="0" role="region" aria-label="Vendor register table">
+                <table id="tabledata" class="risk-module-table table table-vcenter risk-register-table">
+                    <thead><tr>
+                        <th scope="col"><input type="checkbox" data-vendor-select-page aria-label="Select all vendors on this page" @if($data->isEmpty()) disabled @endif></th>
+                        <th scope="col" data-vendor-cell="number" hidden>No.</th>
+                        <th scope="col" class="register-col-id">Vendor ID</th>
+                        <th scope="col">Vendor name</th>
+                        @foreach(\Illuminate\Support\Arr::except($columns, ['number']) as $key => $label)
+                            <th scope="col" data-vendor-cell="{{ $key }}" @if($key === 'number') hidden @endif>
+                                @if($key === 'due')
+                                    @include('user.vendor.due-date-filter', ['dueDates' => $dueDates ?? []])
+                                @elseif(isset($headerFilters[$key]))
+                                    <select name="{{ $key }}" form="vendor-register-filters" data-vendor-header-filter
+                                            class="register-header-filter{{ !empty($filters[$key]) ? ' is-filtered' : '' }}"
+                                            aria-label="Filter by {{ strtolower($label) }}">
+                                        <option value="">{{ $label }}</option>
+                                        @foreach($headerFilters[$key] as $value => $optionLabel)
+                                            <option value="{{ $value }}" @if(($filters[$key] ?? '') === (string) $value) selected @endif>{{ $optionLabel }}</option>
+                                        @endforeach
+                                    </select>
+                                @else
+                                    {{ $label }}
+                                @endif
+                            </th>
+                        @endforeach
+                        <th scope="col">Actions</th>
+                    </tr></thead>
+                    <tbody>
+                        @forelse($data as $vendor)
+                            @php
+                                $approval = $workflow->approvalStatus($vendor);
+                                $state = $vendorProgress[$vendor->id];
+                                $summary = $state['request'];
+                            @endphp
+                            <tr>
+                                <td><input type="checkbox" class="js-vendor-item" name="id[]" value="{{ $vendor->id }}" data-approved="{{ $approval === 'approved' && !in_array($summary['label'] ?? '', ['Awaiting evaluations', 'Awaiting approval'], true) ? 'true' : 'false' }}" aria-label="Select {{ $vendor->vendor_name }}"></td>
+                                <td data-vendor-cell="number" hidden>{{ $page->firstItem() + $loop->index }}</td>
+                                <td><a class="module-record-reference" href="{{ route('vendor.detail', $vendor->id) }}">VEN{{ $vendor->id }}</a></td>
+                                <td><a class="register-risk-name" href="{{ route('vendor.detail', $vendor->id) }}">{{ $vendor->vendor_name }}</a></td>
+                                <td data-vendor-cell="type">{{ $typeLabels[$vendor->vendor_type] ?? ($vendor->vendor_type ?: '—') }}</td>
+                                @if($pendingList)
+                                    <td data-vendor-cell="group">{{ $vendor->vendor_group ?: '—' }}</td>
+                                    <td data-vendor-cell="scope">{{ $vendor->scope ?: '—' }}</td>
+                                    <td data-vendor-cell="added">{{ \App\Helpers\SafetyDisplay::date($vendor->created_at) }}</td>
+                                @else
+                                <td data-vendor-cell="frequency">{{ \App\Services\VendorWorkflow::evaluationFrequencyLabel($vendor->eval) }}</td>
+                                @endif
+                                <td data-vendor-cell="status">
+                                    @include('shared.tables.workflow-status', ['stageMayWrap' => false, 'workflowStatus' => $state['status'], 'workflowTone' => $state['tone']])
+                                </td>
+                                @unless($pendingList)
+                                <td data-vendor-cell="evaluation_type">{{ $state['evaluation_type'] ?? '—' }}</td>
+                                <td data-vendor-cell="request_progress">
+                                    @if($summary)
+                                        <span class="d-block text-nowrap">{{ $summary['submitted'] }}/{{ $summary['required'] }} roles submitted</span>
+                                        @if($summary['due'])<small class="d-block">Due {{ \App\Helpers\SafetyDisplay::date($summary['due']) }}</small>@endif
+                                    @else
+                                        —
+                                    @endif
+                                </td>
+                                <td data-vendor-cell="due">{{ \App\Helpers\SafetyDisplay::date($state['next_due']) }}</td>
+                                <td data-vendor-cell="last">{{ $vendor->latest_evaluation_date ? date('d M Y', strtotime($vendor->latest_evaluation_date)) : '—' }}</td>
+                                <td data-vendor-cell="result"><span class="badge {{ $vendor->last_evaluation_color ? $vendor->last_evaluation_color.' vendor-evaluation-result' : '' }}">{{ $vendor->last_evaluation_status ?: '—' }}</span></td>
+                                <td data-vendor-cell="notes">{{ $vendor->last_evaluation_comment ?: '—' }}</td>
+                                @endunless
+                                <td class="register-row-actions">@include('user.vendor.register-row-actions')</td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="{{ count($columns) + 4 }}" class="text-center" data-vendor-empty>{{ $pendingList && !$hasFilters ? 'No vendors are awaiting approval.' : 'No vendors match these filters.' }}</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+            <div class="register-table-footer">
+                <span role="status">{{ $page->firstItem() ?? 0 }}–{{ $page->lastItem() ?? 0 }} of {{ number_format($page->total()) }} vendors</span>
+                @if($page->hasPages()){{ $page->links() }}@endif
             </div>
         </div>
     </div>
-
+</div>
+<input type="hidden" value="a1" id="tabselected">
     @include('exporting.forvendormanagement')
-    <!-- END Apps Modal -->
-
-    @section('sideitem')
-    {{-- @foreach ($mr as $mrs) --}}
-    {{-- @if (Auth::user()->email == $mrs) --}}
-    @if (Gate::allows('edit-vendor') || Gate::allows('edit-all'))
-    <div class="input-group input-group-sm ml-2">
-        <button type="button" style="margin-left:460px;" class="btn btn-sm btn-dual" id="edit" value=id[]>
-            <i class="fa fa-1x fa-edit" style="color:grey;"></i>
-        </button>
-    </div>
-    @endif
-    @if (Gate::allows('delete-vendor') || Gate::allows('delete-all'))
-    <div class="input-group input-group-sm ml-2">
-        <button type="button" class="btn btn-sm btn-dual" id="del" value=id[]>
-            <i class="fas fa-1x fa-trash" style="color:red;"></i>
-        </button>
-    </div>
-    @endif
-    {{-- @endif --}}
-    {{-- @endforeach --}}
-    @endsection
-
-    <!-- Request Evaluation -->
-    <div class="modal fade" id="requestEvaluationModal" tabindex="-1" role="dialog" aria-labelledby="requestEvaluationModalLabel" aria-hidden="true">
-        <div class="modal-dialog" role="document">
+    <dialog id="vendor-register-archive" class="module-selection-dialog" aria-labelledby="vendor-archive-title">
+        <h2 id="vendor-archive-title" class="h5">Archive vendor</h2>
+        <form>
+            <label for="vendor-archive-reason">Reason</label>
+            <textarea id="vendor-archive-reason" name="reason" class="form-control" rows="3" maxlength="180" required></textarea>
+            <div class="d-flex justify-content-end mt-3">
+                <button class="btn btn-outline-primary mr-2" type="button" data-vendor-cancel-archive>Cancel</button>
+                <button class="btn btn-danger" type="submit">Archive</button>
+            </div>
+        </form>
+    </dialog>
+    @include('shared.forms.quick-view-assets')
+    <div id="vendor-quick-view" class="modal fade risk-quick-view" tabindex="-1" role="dialog" aria-hidden="true" aria-labelledby="vendor-quick-title">
+        <div class="modal-dialog modal-lg" role="document">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="requestEvaluationModalLabel">Request Evaluation</h5>
-                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                        <span aria-hidden="true">&times;</span>
-                    </button>
-                </div>
-                <div class="flash-msg">
-                    <div class="label-invalid error-vendor_ids"></div>
-                </div>
-                <div class="form-group">
-                    <label class="col-sm-12 col-form-label" style="font-size: 13px;"
-                           for="end_user_id">End User <span class="text-danger">*</span></label>
-                    <div class="col-sm-12">
-                        <select class="form-control" name ="end_user_id"
-                                id="end_user_id" style="font-size: 13px;width:100%;" required>
-                            <option value="">Please select....</option>
-                            @if(count($users)>0)
-                                @foreach($users as $value)
-                                    <option value="{{$value->id}}"> {{$value->name}}</option>
-                                @endforeach
-                            @endif
-                        </select>
-                        <div class="label-invalid error-end_user_id"></div>
+                    <div>
+                        <span class="risk-detail-eyebrow">Vendor details</span>
+                        <h2 id="vendor-quick-title" class="modal-title">Vendor quick view</h2>
                     </div>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close vendor details"><span aria-hidden="true">&times;</span></button>
                 </div>
-                <div class="form-group">
-                    <label class="col-sm-12 col-form-label" style="font-size: 13px;"
-                           for="system_compliance_user_id">System & compliance <span class="text-danger">*</span></label>
-                    <div class="col-sm-12">
-                        <select class="form-control" name ="system_compliance_user_id" id="system_compliance_user_id"
-                                style="font-size: 13px;width:100%;" required>
-                            <option value="">Please select....</option>
-                            @if(count($users)>0)
-                                @foreach($users as $value)
-                                    <option value="{{$value->id}}"> {{$value->name}}</option>
-                                @endforeach
-                            @endif
-                        </select>
-                        <div class="label-invalid error-system_compliance_user_id"></div>
-                    </div>
-                </div>
-                <div class="form-group">
-                    <label class="col-sm-12 col-form-label" style="font-size: 13px;"
-                           for="supply_chain_representative_user_id">Supply chain Representative <span class="text-danger">*</span></label>
-                    <div class="col-sm-12">
-                        <select class="form-control" name ="supply_chain_representative_user_id"
-                                id="supply_chain_representative_user_id" style="font-size: 13px;width:100%;" required>
-                            <option value="">Please select....</option>
-                            @if(count($users)>0)
-                                @foreach($users as $value)
-                                    <option value="{{$value->id}}"> {{$value->name}}</option>
-                                @endforeach
-                            @endif
-                        </select>
-                        <div class="label-invalid error-supply_chain_representative_user_id"></div>
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal" style="font-size:12px">Close</button>
-                    <button type="button" class="btn btn-primary js-submit-request"
-                            data-route="{{ route('vendor.request.evaluation') }}"
-                            style="font-size:12px">
-                        Request Evaluation
-                    </button>
+                <div class="modal-body rq-body" data-vendor-preview aria-live="polite"></div>
+                <div class="modal-footer rq-footer">
+                    <span class="d-flex flex-wrap" data-vendor-preview-actions></span>
+                    <button type="button" class="btn rq-button rq-close" data-dismiss="modal">Close</button>
+                    <a class="btn rq-button rq-primary" data-vendor-open-full>Open full record <i class="fa fa-arrow-right" aria-hidden="true"></i></a>
                 </div>
             </div>
         </div>
-
     </div>
-</body>
-<!-- to display alert msg for reevaluate button -->
-<script>
-    var msg = '{{ Session::get('
-    alert ') }}';
-    var exist = '{{ Session::has('
-    alert ') }}';
-    if (exist) {
-        alert(msg);
-    }
-    $(function () {
-        $.ajaxSetup({
-            headers: {
-                'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
-            }
-        });
-        $(".js-vendor-item").change(function() {
-            let isEnableRequestEvaluation = false;
-            $(".js-vendor-item").each(function (key, item) {
-                if($(item).prop('checked') === true) {
-                    isEnableRequestEvaluation = true;
-                    return;
-                }
-            })
-
-            if(isEnableRequestEvaluation) {
-                $('.js-request-evaluation').prop('disabled', false)
-            } else {
-                $('.js-request-evaluation').prop('disabled', true)
-            }
-        });
-
-        $('.js-request-evaluation').click(function () {
-            if($('#requestEvaluationModal').length) {
-                $('#requestEvaluationModal').modal('show')
-            }
-        })
-        $('.js-submit-request').on('click', function () {
-            $('#requestEvaluationModal').find('.label-invalid').html('');
-            $('#requestEvaluationModal').find('.is-invalid').removeClass('is-invalid')
-            const url = $(this).attr('data-route');
-            const submitButton = $(this);
-            const vendorIds = [];
-            $(".js-vendor-item").each(function (key, item) {
-                if($(item).prop('checked') === true) {
-                    vendorIds.push($(item).val())
-                }
-            })
-            $.ajax({
-                url,
-                type: 'POST',
-                data: {
-                    'vendor_ids': vendorIds,
-                    'end_user_id': $('#end_user_id').find(":selected").val(),
-                    'system_compliance_user_id': $('#system_compliance_user_id').find(":selected").val(),
-                    'supply_chain_representative_user_id': $('#supply_chain_representative_user_id').find(":selected").val(),
-                },
-                beforeSend: function () {
-                    submitButton.html(`<span class="spinner mx-1"><i class="fa fa-spinner fa-spin"></i></span>Loading`)
-                },
-                success: function (data) {
-                    submitButton.html(`Request Evaluation`)
-                    if (data.success) {
-                        $('#requestEvaluationModal').find('.flash-msg')
-                            .html(`<div class="flash_message alert-success text-center py-1 my-0">${data.message}</div>`);
-                        setTimeout(function () {
-                            location.reload()
-                        }, 3000)
-                    } else {
-                        $('#requestEvaluationModal').find('.flash-msg')
-                            .html(`<div class="flash_message alert-danger text-center py-1 my-0">${data.message}</div>`)
-                    }
-                },
-                error: function (response) {
-                    submitButton.html(`Request Evaluation`)
-                    const status = response.status;
-                    const data = response.responseJSON;
-                    if (status === 422) {
-                        $.each(data.errors, function (field, object) {
-                            const errorString = object.join(',')
-                            $('.error-' + field).html(errorString)
-                            $('#' + field).addClass('is-invalid')
-                        })
-                    } else {
-                        $('#requestEvaluationModal').find('.flash-msg')
-                            .html(`<div class="flash_message alert-danger text-center py-1 my-0">${data.message}</div>`)
-                    }
-                }
-            })
-        })
-    })
-</script>
-
-</html>
+    <script defer src="{{ asset('js/vendor-quick-view.js') }}?v={{ filemtime(public_path('js/vendor-quick-view.js')) }}"></script>
+@if($canRequestEvaluation)
+    @include('user.vendor.request-evaluation-dialog')
+@endif
+<script defer src="{{ asset('js/vendor-register.js') }}?v={{ filemtime(public_path('js/vendor-register.js')) }}"></script>
 @endsection

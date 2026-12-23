@@ -1,4 +1,4 @@
-@component('mail::message')
+@component('mail::message', ['workflowModule' => 'vendormanagement'])
 Module: Vendor Management.
 
 A vendor is waiting for your evaluation.

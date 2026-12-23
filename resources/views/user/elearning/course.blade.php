@@ -1,5 +1,8 @@
 @extends('pages.datatables')
 @section('content')
+@if(Gate::allows('elearning-add-content') && app(\App\Services\CourseDelivery::class)->ready())
+    <div class="content"><a class="btn btn-outline-primary" href="{{ route('elearning.delivery.manage', $course->id) }}">Schedule lesson delivery</a></div>
+@endif
 <!doctype html>
 <html lang="en">
 <head>
@@ -94,7 +97,7 @@
                         @php
                         $i = 1;
                         $sum_of_topics = 0;
-                        $course_headings = App\CourseHeading::where('is_deleted', false)->where('courses_id', $id)->get();
+                        $course_headings = App\CourseHeading::where('is_deleted', false)->where('courses_id', $id)->orderBy('id')->get();
                         @endphp
                         @if(count($course_headings))
                         <div class="block block-rounded">
@@ -156,7 +159,7 @@
                                         </tr>
                                         @php
                                         $j = 1;
-                                        $course_heading_contents = App\CourseHeadingContent::where('is_deleted', false)->where('course_headings_id', $ch->id)->get();
+                                        $course_heading_contents = App\CourseHeadingContent::where('is_deleted', false)->where('course_headings_id', $ch->id)->orderBy('id')->get();
                                         $sum_of_topics += count($course_heading_contents);
                                         @endphp
                                         @if(count($course_heading_contents))
@@ -255,7 +258,7 @@
                                         <div class="media-body">
                                             <a class="font-w600" href="javascript:void(0)">
                                                 @if($comment->user)
-                                                {{ $comment->user->name}}
+                                                {{ $comment->user->name}} @include('shared.people.badges', ['badgeEmployeeId' => $comment->user->id])
                                                 @elseif($comment->admin)
                                                 {{ $comment->admin->name }}
                                                 @endif
@@ -277,7 +280,7 @@
                                                 <div class="media-body">
                                                     <a class="font-w600" href="javascript:void(0)">
                                                         @if($reply->user)
-                                                        {{ $reply->user->name}}
+                                                        {{ $reply->user->name}} @include('shared.people.badges', ['badgeEmployeeId' => $reply->user->id])
                                                         @elseif($reply->admin)
                                                         {{ $reply->admin->name }}
                                                         @endif
@@ -479,7 +482,7 @@
                                     @foreach($course_participants as $participant)
                                     <div class="py-3">
                                         <img class="img-avatar" src="{{ $participant->profile_picture ? '/storage/profile/' . $participant->profile_picture : asset('media/avatars/avatar1.jpg') }}" alt="">
-                                        <div class="mt-2 fw-semibold">{{ $participant->name }}</div>
+                                        <div class="mt-2 fw-semibold">{{ $participant->name }} @include('shared.people.badges', ['badgeEmployeeId' => $participant->id])</div>
                                     </div>
                                     @endforeach
                                 </div>

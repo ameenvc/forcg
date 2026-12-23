@@ -68,6 +68,8 @@ transition: color 0.15s ease-in-out, background-color 0.15s ease-in-out, border-
 </style>
 @endsection
 
+@section('record-workflow-module', 'corrective')
+@section('record-workflow-title', 'Corrective action analysis')
 @section('content')
 <div class="bg-body-light">
     <div class="content content-full">
@@ -134,7 +136,7 @@ transition: color 0.15s ease-in-out, background-color 0.15s ease-in-out, border-
                 <div class="block-content block-content-full flex-grow-1 d-flex justify-content-between align-items-center">
                     <dl class="mb-0">
                         @if($count)
-                        <a href="{{ route('corrective.viewlist', ['type' => $t->name])}}">
+                        <a href="{{ route('corrective.viewlist', ['type_order' => $t->order])}}">
                             <dt class="font-size-h2 font-w700">{{$count}}</dt>
                         </a>
                         @else
@@ -921,12 +923,6 @@ transition: color 0.15s ease-in-out, background-color 0.15s ease-in-out, border-
         var awaiting = <?php echo $awaiting; ?>;
         var trend = <?php echo $trend; ?>;
         var year = <?php echo $year; ?>;
-        var highd = <?php echo $highd; ?>;
-        var moderated = <?php echo $moderated; ?>;
-        var lowd = <?php echo $lowd; ?>;
-        var hightotal = <?php echo $hightotal; ?>;
-        var moderatetotal = <?php echo $moderatetotal; ?>;
-        var lowtotal = <?php echo $lowtotal; ?>;
         var zero = <?php echo $zero; ?>;
         var two = <?php echo $two; ?>;
         var five = <?php echo $five; ?>;
@@ -964,29 +960,8 @@ transition: color 0.15s ease-in-out, background-color 0.15s ease-in-out, border-
 
         }]
     };
-    var barChartData2 = {
-            labels: depcode,
-            datasets: [{
-                label: '{{ $types[0]->name }}',
-                backgroundColor: '{{ $types[0]->background_color }}',
-                stack: 'Stack 0',
-                data: highd
-            },
-
-            {
-                label: '{{ $types[1]->name }}',
-                backgroundColor: "{{ $types[1]->background_color }}",
-                data: moderated,
-                stack: 'Stack 0'
-            },
-
-            {
-                label: '{{ $types[2]->name }}',
-                backgroundColor: "{{ $types[2]->background_color }}",
-                data: lowd,
-                stack: 'Stack 0'
-            }]
-        };
+    const typeDatasets = @json($typeDatasets);
+    var barChartData2 = { labels: depcode, datasets: typeDatasets.map(({open, total, ...style}) => ({...style, data: open})) };
         var barChartData3 = {
             labels: depcode,
             datasets: [{
@@ -1032,29 +1007,7 @@ transition: color 0.15s ease-in-out, background-color 0.15s ease-in-out, border-
                 stack: 'Stack 0'
             }]
         };
-        var barChartData5 = {
-            labels: depcode,
-            datasets: [{
-                label: '{{ $types[0]->name }}',
-                backgroundColor: '{{ $types[0]->background_color }}',
-                stack: 'Stack 0',
-                data: hightotal
-            },
-
-            {
-                label: '{{ $types[1]->name }}',
-                backgroundColor: '{{ $types[1]->background_color }}',
-                data: moderatetotal,
-                stack: 'Stack 0'
-            },
-
-            {
-                label: '{{ $types[2]->name }}',
-                backgroundColor: '{{ $types[2]->background_color }}',
-                data: lowtotal,
-                stack: 'Stack 0'
-            }]
-        };
+        var barChartData5 = { labels: depcode, datasets: typeDatasets.map(({open, total, ...style}) => ({...style, data: total})) };
         var barChartData6= {
             labels: year,
             datasets: [{

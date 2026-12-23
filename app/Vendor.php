@@ -4,6 +4,7 @@ namespace App;
 
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
+use App\User;
 
 class Vendor extends Model
 {
@@ -11,6 +12,8 @@ class Vendor extends Model
 
     protected $fillable = [
         'vendor_name',
+        'vendor_account_number',
+        'vendor_legal_entity',
         'vendor_group',
         'email',
         'scope',
@@ -96,6 +99,42 @@ class Vendor extends Model
     public function supplyChainRepresentative()
     {
         return $this->belongsTo('App\User', 'supply_chain_representative_user_id', 'id');
+    }
+
+    public function getEndUserNamesAttribute()
+    {
+        if (empty($this->end_user_id)) {
+            return '';
+        }
+        $ids = array_filter(array_map('trim', explode(',', $this->end_user_id)));
+        if (empty($ids)) {
+            return '';
+        }
+        return User::whereIn('id', $ids)->pluck('name')->implode(', ');
+    }
+
+    public function getSystemComplianceNamesAttribute()
+    {
+        if (empty($this->system_compliance_user_id)) {
+            return '';
+        }
+        $ids = array_filter(array_map('trim', explode(',', $this->system_compliance_user_id)));
+        if (empty($ids)) {
+            return '';
+        }
+        return User::whereIn('id', $ids)->pluck('name')->implode(', ');
+    }
+
+    public function getSupplyChainNamesAttribute()
+    {
+        if (empty($this->supply_chain_representative_user_id)) {
+            return '';
+        }
+        $ids = array_filter(array_map('trim', explode(',', $this->supply_chain_representative_user_id)));
+        if (empty($ids)) {
+            return '';
+        }
+        return User::whereIn('id', $ids)->pluck('name')->implode(', ');
     }
 
     public function approvedByUser()

@@ -1,5 +1,6 @@
 @extends('layouts.multiselect')
 @section('content')
+@include('user.vendor.workspace-header', ['vendorTitle' => 'Supply chain evaluation'])
 <!doctype html>
 <html lang="en">
 <head>
@@ -42,7 +43,7 @@
                 <!--end of shift header to white background-->
                 @if(count($data)>0)
                 @foreach($data as $dat)
-                <form class="mb-5">
+                <form class="vendor-form-panel">
                     {{csrf_field()}}
 
 

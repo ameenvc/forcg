@@ -6,6 +6,8 @@
 @endphp
 <style>
     .text-center{ text-align: center }
+    .table2 th { color: #203451; background: #eef2ff; border-bottom: 2px solid #b9c8e6; padding: 7px 5px; }
+    .table2 td { color: #203451; border-bottom: 1px solid #dbe3f0; padding: 6px 5px; }
     .custom-badge{
         display:inline-block; font-size:9px !important;
         color:#555 !important;
@@ -127,7 +129,7 @@
 </style>
 
 @if (isset($data) && count($data) > 0)
-   <table class="table2" border='1' style='width: 100%; border-collapse:collapse;' bordercolor='black'  align='center'
+   <table class="table2" style='width: 100%; border-collapse:collapse;'  align='center'
            id="headerTableOpen">
         <thead>
             <tr>

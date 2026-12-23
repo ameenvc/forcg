@@ -16,7 +16,7 @@ class OpportunityExport implements FromCollection,WithHeadings, WithEvents
     public function __construct($commanData,$logoPath)
     {
         $this->data = $commanData['datas'];
-        $this->companyName = $commanData['clientDetails']->company_name;
+        $this->companyName = ($commanData['clientDetails']->company_name ?? '');
         $this->logoPath = $logoPath;
         $this->commanData = $commanData;
     }
@@ -85,7 +85,7 @@ class OpportunityExport implements FromCollection,WithHeadings, WithEvents
                     $drawing = new Drawing();
                     $drawing->setName('Logo');
                     $drawing->setPath($this->logoPath);
-                    $drawing->setHeight(40);
+                    $drawing->setWidthAndHeight(120,40);
                     $drawing->setCoordinates('A1');
                     $drawing->setOffsetX(5);
                     $drawing->setOffsetY(5);
@@ -100,10 +100,10 @@ class OpportunityExport implements FromCollection,WithHeadings, WithEvents
                 $lastColumn = Coordinate::stringFromColumnIndex($totalColumns);
 
                 $midStart = 4;
-                $midEnd = $totalColumns - 2;
+                $midEnd = max(7,$totalColumns) - 2;
 
-                $rightStart = $totalColumns - 1;
-                $rightEnd = $totalColumns;
+                $rightStart = max(7,$totalColumns) - 1;
+                $rightEnd = max(7,$totalColumns);
                 $progressStageColumn = Coordinate::stringFromColumnIndex($totalColumns - 1);
                 //  Merge cells
                 $sheet->mergeCells('A1:C2');

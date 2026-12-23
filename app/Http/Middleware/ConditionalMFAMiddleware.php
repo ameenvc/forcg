@@ -23,6 +23,9 @@ class ConditionalMFAMiddleware
         $mfa = AppConfiguration::where('meta_key', 'enable_mfa')->first();
         if ($mfa && $mfa->meta_value) {
             if (auth()->check() && empty(auth()->user()->google2fa_secret)) {
+                if ($request->isMethod('GET') && $request->routeIs('user.context.record', 'change-log.record') && !$request->boolean('preview')) {
+                    $request->session()->put('context.mfa_destination', $request->getRequestUri());
+                }
                 Session::flash('mfa_message', 'Your organization administrator has enabled multi-factor authentication (MFA). Please complete the setup below to continue.');
                 return redirect()->route('2fa.setupPage');
             }

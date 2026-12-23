@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
-    <title>Setilas - CGBOD</title>
-    <meta name="description" content="Setilas - CGBOD">
+    <title>Setilas - cgbod</title>
+    <meta name="description" content="Setilas - cgbod">
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
     <style>
         @font-face {
@@ -471,13 +471,9 @@
                         <span class="ml-2" style="display: inline-block; vertical-align: middle;font-size:10px;">#{{ $corrective->issueid }}</span>
                     </span>
                 </p>
-                @if(!($corrective->type=='-' || $corrective->type==''))
+                @if($corrective->typ)
                     <p class="m-0" style="margin-left: 20px; margin-bottom: 10px; font-weight: 500">
-                        <span class="badge badge-warning" style="margin-right: 5px;background-color:{{ $corrective->typ ? $corrective->typ->background_color :''}};
-                            color:{{ $corrective->typ ?  $corrective->typ->text_color : ''}};">
-                            <img src="{{ public_path('images/icons/type_' . ($corrective->typ ? $corrective->typ->order : '') . '.png') }}" alt="type_icon" style="width: 16px; display: inline-block; vertical-align: middle;">
-                            <span class="ml-2" style="display: inline-block; vertical-align: middle;font-size:10px;">{{ $corrective->typ ? $corrective->typ->name : '' }}</span>
-                        </span>
+                        @include('user.corrective.common.type-badge', ['recordType' => $corrective->typ, 'typeBadgeClass' => 'badge', 'typeBadgeStyle' => 'margin-right: 5px; font-size: 10px;'])
                     </p>
                 @endif
                 

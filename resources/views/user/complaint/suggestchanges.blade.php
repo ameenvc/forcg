@@ -1,4 +1,6 @@
-@extends('layouts.multiselect')
+@extends(request()->boolean('_dialog') ? 'layouts.module-dialog' : 'layouts.multiselect')
+@section('record-workflow-module', 'complaint')
+@section('record-workflow-title', 'Request changes')
 @section('content')
 <style>
     .td-class{
@@ -27,23 +29,15 @@
 <!-- Page Content -->
 <div class="content" style="width:100%;">
     <!-- Horizontal -->
-    <div class="block block-rounded" style="box-shadow: 0px 0px 15px;background-color: #ffffff;">
-        <nav aria-label="breadcrumb" style="display: flex; justify-content: space-between; background: #f6f7f9;">
-            <ol class="breadcrumb">
-                <li class="breadcrumb-item font-w700">
-                    <a href="/user/complaint/closure?val={{ $id }}" class="text-black">
-                        Customer Complaint
-                    </a>
-                </li>
-                <li class="breadcrumb-item" aria-current="page">
-                    Suggest Changes
-                </li>
-            </ol>
-        </nav>
+    <div class="block block-rounded record-intake-card">
+        <div class="record-form-back"><a href="{{ url('/user/complaint/closure').'?'.http_build_query(['val' => $id]) }}">Back to closure review</a></div>
         <div class="block-content block-content-full">
             <div class="row">
                 <div class="col-lg-12">
-                    <form class="mb-5" action="{{route('complaint.suggestchanges')}}" method="post" enctype="multipart/form-data">
+                    <form class="record-workflow-form risk-module-form mb-5" action="{{route('complaint.suggestchanges')}}" method="post" enctype="multipart/form-data">
+                        @if(request()->boolean('_dialog'))
+                            <input type="hidden" name="_dialog" value="1">
+                        @endif
 
                         {{csrf_field()}}
 
@@ -72,21 +66,23 @@
                             <input type="hidden" name="percent_status" value="{{$status}}">
                             <input type="hidden" name="rid" value="{{$rid}}">
                             <div class="form-group col-sm-12">
-                                <label class="col-sm-12 col-form-label" for="title" style="font-size: 24px;"><Strong>Suggest Changes</Strong> </label>
+                                <label class="col-sm-12 col-form-label" for="remarks">Requested changes</label>
                                 <div class="col-sm-12">
                                     <textarea name="remarks" id="remarks" cols="20" rows="7" class="form-control" style="font-size: 13px;"></textarea>
                                 </div>
                             </div>
                             <div class="form-group col-sm-12">
-                                <label class="col-sm-6 col-form-label" style="font-size: 13px;">Actions required to be modified again? <span class="text-danger">*</span>
-                                    <input style="margin-left:10px;" type="radio" value="yes" id="yes2"  name="action_modified" required><label style="font-size: 13px;">&nbsp;Yes</label>
-                                    <input style="margin-right:4px;margin-left:10px;" type="radio" value="no" id="no2"  name="action_modified"><label style="font-size: 13px;">No</label>
-                                </label>
-
+                                <fieldset>
+                                    <legend class="record-field-legend">Do the actions need to be revised? <span class="text-danger">*</span></legend>
+                                    <div class="record-field-options">
+                                        <label for="yes2"><input type="radio" id="yes2" name="action_modified" value="yes" required> Yes</label>
+                                        <label for="no2"><input type="radio" id="no2" name="action_modified" value="no"> No</label>
+                                    </div>
+                                </fieldset>
                             </div>
 
                         </div>
-                        <div class="col-sm-12 text-right">
+                        <div class="record-intake-actions">
                             <button type="submit" for="submit"  class="btn btn-primary" data-toggle="click-ripple"  onclick="return confirm('Are you sure to submit?')" style="font-size: 13px;" >Submit</button>
                         </div>
                     </form>

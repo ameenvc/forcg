@@ -1,30 +1,13 @@
 @extends('layouts.backend')
 @section('content')
-<!doctype html>
-<html lang="en">
+<div class="content risk-module-page compliance-workspace" data-compliance-page="legal">
 
-<!-- Hero -->
-<div class="bg-body-light">
-    <div class="content content-full">
-        <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center" style="height:0px;">
 
-            <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
-                <ol class="breadcrumb breadcrumb-alt">
-                    <li class="breadcrumb-item">Compliance Management</li>
-                    <li class="breadcrumb-item" aria-current="page">
-                        <a class="link-fx" href="">Reopen</a>
-                    </li>
-                    <li class="breadcrumb-item" aria-current="page">
-                        <a class="link-fx" href="/user/compliancemgmt">Back</a>
-                    </li>
-                </ol>
-            </nav>
-        </div>
-    </div>
-</div>
-<!-- END Hero -->
+
+
 
 <!-- Page Content -->
+@include('user.compliance.shared.header',['complianceTab'=>'legal','complianceTitle'=>'Reopen legal requirement','complianceSubtitle'=>'Review the recorded requirement and save the appropriate outcome.','complianceForm'=>true])
 <div class="content">
 
 
@@ -37,6 +20,7 @@
                 <div class="col-lg-10">
                     <!-- Form Horizontal - Default Style -->
                     <form class="mb-5" action="{{url('/user/compliance/reopen')}}" method="post">
+<h2 class="compliance-form-section-title">Record details</h2>
                         {{csrf_field()}}
                         @if(count($errors) >0 )
                         @foreach($errors->all() as $error)
@@ -45,19 +29,14 @@
                         </div>
                         @endforeach
                         @endif
-                        @if(Session::has('msg'))
-                        <div class="alert alert-primary">
-                            <a class="close" data-dismiss="alert">×</a>
-                            {!!Session::get('msg')!!}
-                        </div>
-                        @endif
+
                         @if(count($data)>0)
                         @foreach($data as $dat)
                         <input type="hidden" name="id" value="{{$dat->Cid}}">
                         <div class="form-group" style="display:inline-block;width:49%;">
                             <label class="col-sm-12 col-form-label" for="Complianceid" style="font-size:13px;">Compliance id</label>
                             <div class="col-sm-12">
-                                <input type="text" class="form-control" id="Complianceid" style="font-size:13px;" name="Complianceid" value="{{$dat->auth_id}}">
+                                <input type="text" class="form-control" id="Complianceid" style="font-size:13px;" name="Complianceid" value="{{ \App\Services\ComplianceWorkspace::legalReference($dat) }}">
                             </div>
                         </div>
 
@@ -243,7 +222,7 @@
         </div>
     </div>
 
-    </body>
+
 
     <script type="text/javascript">
         $(document).ready(function() {
@@ -255,5 +234,7 @@
 
     </script>
 
-</html>
+
+
+</div>
 @endsection

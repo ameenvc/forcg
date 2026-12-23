@@ -113,7 +113,7 @@
         <i class="drag-handle fa fa-grip-vertical"></i>
         <label class="col-sm-9 col-form-label pl-1" style="font-size: 12px;">Date of calibration <span style="color:red">*</span></label>
         <div class="col-sm-12"> 
-            <input type="date" class="form-control" style="font-size: 12px;" disabled>
+            <input type="date" data-date-display="d-M-Y" class="form-control" style="font-size: 12px;" disabled>
         </div>
     </div>  
     <div class="form-group col-sm-12" data-index="{{array_shift($field_index)}}">

@@ -1,4 +1,6 @@
-@extends('layouts.multiselect')
+@extends(request()->boolean('_dialog') ? 'layouts.module-dialog' : 'layouts.multiselect')
+@section('record-workflow-module', 'complaint')
+@section('record-workflow-title', 'Record review findings')
 @section('content')
 <style>
     .td-class{
@@ -28,25 +30,16 @@
 <!-- Page Content -->
 <div class="content" style="width:100%;">
     <!-- Horizontal -->
-    <div class="block block-rounded" style="box-shadow: 0px 0px 15px;background-color: #ffffff;">
-        <nav aria-label="breadcrumb" style="display: flex; justify-content: space-between; background: #f6f7f9;">
-            <ol class="breadcrumb">
-                <li class="breadcrumb-item font-w700">
-                    <a href="/user/complaintmgmt" class="text-black">
-                        Customer Complaint
-                    </a>
-                </li>
-                <li class="breadcrumb-item" aria-current="page">
-                    Review Not Ok
-                </li>
-            </ol>
-        </nav>
+    <div class="block block-rounded record-intake-card">
         <div class="block-content block-content-full">
             <div class="row">
                 <div class="col-lg-12">
-                    <form class="mb-5" action="{{url('user/complaint/reviewnotok')}}" method="post" enctype="multipart/form-data">
+                    <form class="record-workflow-form risk-module-form mb-5" action="{{url('user/complaint/reviewnotok')}}" method="post" enctype="multipart/form-data">
 
                         {{csrf_field()}}
+                        @if(request()->boolean('_dialog'))
+                            <input type="hidden" name="_dialog" value="1">
+                        @endif
 
                         @if(count($errors) >0 )
                         @foreach($errors->all() as $error)
@@ -72,7 +65,7 @@
                             <input type="hidden" class="form-control" id="compid" style="font-size: 13px;" name="compid" value="{{$id}}">
 
                             <div class="form-group col-sm-12">
-                                <label class="col-sm-12 col-form-label" for="title" style="font-size: 24px;"><Strong>Action Review Remarks</Strong> </label>
+                                <label class="col-sm-12 col-form-label" for="remarks">Action review remarks </label>
                                 <div class="col-sm-12">
                                     <textarea name="remarks" id="remarks" cols="20" rows="7" class="form-control" style="font-size: 13px;"></textarea>
                                 </div>

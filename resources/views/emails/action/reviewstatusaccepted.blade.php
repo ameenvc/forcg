@@ -1,4 +1,4 @@
-@component('mail::message')
+@component('mail::message', ['workflowModule' => 'auditmanagement'])
 Module: Audit Management.
 
 Proposed actions accepted by reviewer.
@@ -10,9 +10,6 @@ Please update the implementation status.
 Thanks,<br>
 {{ config('app.name') }}
 
-@component('mail::button', ['url' => $data['app_url'] . 'user/actionsystem/openissue' ])
-
-Update Percentage
-@endcomponent
+@include('emails.shared.record-link',['notificationModule'=>'finding'])
 
 @endcomponent

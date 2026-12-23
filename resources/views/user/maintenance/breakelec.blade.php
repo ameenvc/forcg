@@ -117,13 +117,13 @@
                                                            
                                         <td class="d-none d-sm-table-cell"style="font-size:12px;">
                                             @if($value->status=='Test Passed')
-                                                                            <span class="badge badge-success">{{$value->status}}</span>
+                                                                            @include('shared.tables.workflow-status', ['workflowStatus' => $value->status, 'workflowTone' => 'success'])
                                                                            @elseif($value->status=='Test Due')
-                                                                            <span class="badge badge-danger">{{$value->status}}</span>
+                                                                            @include('shared.tables.workflow-status', ['workflowStatus' => $value->status, 'workflowTone' => 'danger'])
                                                                             @elseif($value->status=='Test Failed')
-                                                                            <span class="badge badge-info">{{$value->status}}</span>
+                                                                            @include('shared.tables.workflow-status', ['workflowStatus' => $value->status, 'workflowTone' => 'active'])
                                                                             @elseif($value->status=='Time for Test')
-                                                                            <span class="badge badge-warning">{{$value->status}}</span>
+                                                                            @include('shared.tables.workflow-status', ['workflowStatus' => $value->status, 'workflowTone' => 'warning'])
                                                                             @endif
                                         </td>
                                         <td class="text-center "style="font-size:10px;width: 100px;">{{ $value->schedule}}</td>
@@ -176,13 +176,13 @@
                                                                         <th>Test status</th>
                                                                         <td>
                                                                             @if($value->status=='Test Passed')
-                                                                            <span class="badge badge-success">{{$value->status}}</span>
+                                                                            @include('shared.tables.workflow-status', ['workflowStatus' => $value->status, 'workflowTone' => 'success'])
                                                                            @elseif($value->status=='Test Due')
-                                                                            <span class="badge badge-danger">{{$value->status}}</span>
+                                                                            @include('shared.tables.workflow-status', ['workflowStatus' => $value->status, 'workflowTone' => 'danger'])
                                                                             @elseif($value->status=='Test Failed')
-                                                                            <span class="badge badge-info">{{$value->status}}</span>
+                                                                            @include('shared.tables.workflow-status', ['workflowStatus' => $value->status, 'workflowTone' => 'active'])
                                                                             @elseif($value->status=='Time for Test')
-                                                                            <span class="badge badge-warning">{{$value->status}}</span>
+                                                                            @include('shared.tables.workflow-status', ['workflowStatus' => $value->status, 'workflowTone' => 'warning'])
                                                                             @endif
                                                                         </td>
                                                                     </tr>   

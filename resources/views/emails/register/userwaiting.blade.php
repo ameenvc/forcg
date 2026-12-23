@@ -6,6 +6,10 @@ Username: <strong>{{$data->name}} </strong><br> employee id: <strong>{{$data->em
 
 
 
+@component('mail::button', ['url'=>route('app.view')])
+Review pending accounts
+@endcomponent
+
 Thanks,<br>
 {{ config('app.name') }}
 @endcomponent

@@ -1,8 +1,8 @@
-<table class="table table-bordered table-striped table-vcenter js-dataTable-full" id="tabledata_1">
+<table class="table table-bordered table-striped table-vcenter js-dataTable-full record-register-table" id="tabledata_1">
     <thead>
         <tr style="position: sticky; top: 0;z-index:5;">
             <td class="text-center px-1" data-orderable="false" style="background-color:#fff;"></td>
-            <td class="text-center titleheading px-1" style="background-color:#fff;font-size:10px;font-weight:bold !important;cursor:pointer;" draggable="false" data-orderable="false">S.No</td>
+            <td class="text-center titleheading px-1" style="background-color:#fff;font-size:10px;font-weight:bold !important;cursor:pointer;" draggable="false" data-orderable="false" data-record-serial data-searchable="false">S.No</td>
             <td class="text-center titleheading titleheading2 px-1" draggable="false" style="background-color:#fff;font-size:10px;font-weight:bold !important;cursor:pointer;" data-orderable="false">Complaint ID</td>
             <td class="text-center titleheading titleheading2 px-1" draggable="false" style="background-color:#fff;font-size:10px;font-weight:bold !important;cursor:pointer;" data-orderable="false">Title</td>
             <td data-column-name="type" data-orderable="false" id="types101" class="text-center titleheading titleheading2 px-1" style="background-color:#fff;font-size:10px;font-weight:bold !important;cursor:pointer;">Type</td>
@@ -46,7 +46,7 @@
                 <td><input class="text-center " style="font-size:10px;" type="checkbox" id="{{ $value->id}}" name="id[]"></td>
                 <td class="text-center px-1" style="font-size:10px;">{{ $no = $no + 1 }}</td>
                 <td class="text-center px-1" style="font-size:10px;">
-                    {{$value->trackno}}
+                    <a class="record-reference" href="{{ route('complaint.detail', $value->id) }}">{{$value->trackno}}</a>
                 </td>
                 <td class="text-center font-w600 px-1" style="font-size:10px;word-wrap: break-word;">
                     <a href="{{ route('complaint.detail', $value->id) }}"  data-toggle="tooltip" title="Click to view details" data-position="top">{{$value->title}}</a>
@@ -144,15 +144,12 @@
                     @endif
                 </td>
                 <td class="text-center px-1" style="font-size:10px;">
-                    <div class="progress mb-1" style="height: 5px;">
-                        <div class="progress-bar bg-success" role="progressbar" style="width: {{$value->average_percent}}%;" aria-valuenow="{{$value->average_percent}}" aria-valuemin="0" aria-valuemax="100"></div>
-                    </div>
-                    <p class="fs-xs fw-semibold mb-0">{{$value->average_percent}}%</p>
+                    @include('shared.module-progress', ['percent' => $value->average_percent ?? 0, 'label' => 'Action progress'])
                 </td>
                 <div class="dropdown font-size-sm">
                     <td>
                         <div class="btn-group m-auto d-flex justify-content-center">
-                            <a href="#" data-route="{{$value->id}}" class="btn btn-sm btn-alt-primary btn-view-detail" data-id="{{ $value->id }}" data-toggle="tooltip" data-placement="top" title="View">
+                            <a aria-label="Quick view" href="{{ route('complaint.detail', $value->id) }}" data-route="{{$value->id}}" class="btn btn-sm btn-alt-primary btn-view-detail register-view-button" data-id="{{ $value->id }}" data-toggle="tooltip" data-placement="top" title="Quick view">
                                 <i class="far fa-eye text-center " style="font-size:10px;cursor:pointer"></i>
                             </a>
                         </div>

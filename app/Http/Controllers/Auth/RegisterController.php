@@ -84,6 +84,13 @@ class RegisterController extends Controller
     {
         $request = app('request');
         $filename = null;
+        // Create profile folder if it doesn't exist
+        $profilePath = public_path('storage/profile');
+
+        if (!file_exists($profilePath)) {
+            mkdir($profilePath, 0755, true);
+        }
+        
         if ($request->hasfile('profile_pic')) {
             $avatar = $request->file('profile_pic');
             $filename = $data['employeeid'] . '.' . $avatar->getClientOriginalExtension();

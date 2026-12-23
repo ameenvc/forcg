@@ -44,7 +44,7 @@
             </nav>
         </div>
         <div class="block-content block-content-full" style="width:84%;">
-            <button class="btn btn-primary text-right ml-auto d-flex" style="font-size:10px" data-toggle="modal" data-target="#AddTypeModal" {{ count($types) < 3 ? '' : 'disabled'}}>Add</button>
+            <button class="btn btn-primary text-right ml-auto d-flex" style="font-size:10px" data-toggle="modal" data-target="#AddTypeModal">Add</button>
             <div id="AddTypeModal" class="modal fadebd-example-modal-lg" aria-labelledby="AddTypeModalLabel" tabindex="-1" role="dialog" aria-hidden="true">
                 <div class="modal-dialog modal-md" role="document">
                     <div class="modal-content">

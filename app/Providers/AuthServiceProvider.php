@@ -48,11 +48,10 @@ class AuthServiceProvider extends ServiceProvider
                  'edit-compliance','delete-compliance',
                  //'compliance-change-legal-responsibility',
                  'edit-complaint','delete-complaint',
-                 'edit-all','delete-all',
-                 'corrective-responsibility-change','hse-responsibility-change','nearmiss-responsibility-change',
+                 'edit-all','delete-all','select-register-records',
+                 'corrective-responsibility-change','corrective-add-attachment','corrective-change-investigation-team','hse-responsibility-change','nearmiss-responsibility-change',
                  'opportunity-responsibility-change','risk-change-riskowner', 'hse-observation-reviewer',
                  'ohsrisk-secondary-review','complaint-responsibility-change',
-                 'elearning-add-content',
                  'complaint-all-pages',
                  'compliance-all-pages',
                  'compliance-analysis-page',
@@ -89,6 +88,7 @@ class AuthServiceProvider extends ServiceProvider
                  'maintenance-all-pages',
                  'elearning-all-pages',
                  'context-all-pages',
+                 'change-log-all-pages',
                  'customer-all-pages',
                  'customer-analysis-page',
                  'emergency-all-pages',
@@ -99,19 +99,27 @@ class AuthServiceProvider extends ServiceProvider
                  'escalate-risk-button-access'
                 ];
 
+        $keys = array_merge($keys, array_keys(\App\Services\EnergyPermissions::all()));
         //if (Schema::hasTable('user_gates')) {
             foreach($keys as $key) {
                 Gate::define($key, function ($user) use($key) {
-                    $user = User::where('email', $user->email)->first();
-                    $gates = $user->gates()->where('key', $key)->where('users_id', $user->id)->get();
-                    return count($gates) > 0;
+                    return app(\App\Services\RequestPermissions::class)->allows($user, $key);
                 });
             }
         //}
+        Gate::define('vendor-create-records', function ($actor) {
+            return $actor instanceof \App\Admin || \App\Supplierapprovers::where('email', $actor->email)->exists();
+        });
+        Gate::define('customer-send-survey', function ($actor) {
+            return \App\Models\CustomerSurveyRequester::where('email', $actor->email)->exists();
+        });
+        Gate::define('elearning-add-content', function ($user) {
+            return $user instanceof \App\Admin || app(\App\Services\RequestPermissions::class)->allows($user, 'elearning-add-content');
+        });
         Gate::define('manage-risk-ai-knowledge', function ($user) {
             if ($user instanceof \App\Admin) return true;
             return $user instanceof User && \Illuminate\Support\Facades\Schema::hasTable('user_gates')
-                && $user->gates()->where('key', 'manage-risk-ai-knowledge')->exists();
+                && app(\App\Services\RequestPermissions::class)->allows($user, 'manage-risk-ai-knowledge');
         });
     }
 }

@@ -1,4 +1,6 @@
 @extends('layouts.backend')
+@section('record-workflow-module', 'corrective')
+@section('record-workflow-title', 'Verify effectiveness and review closure')
 @section('content')
 <!doctype html>
 <html lang="en">
@@ -109,20 +111,7 @@
     <div class="content">
 
         <!-- Horizontal -->
-        <div class="block block-rounded" style="box-shadow: 0px 0px 15px;background-color: #ffffff;">
-            <nav aria-label="breadcrumb" style="display: flex; justify-content: space-between; background: #f6f7f9;">
-                <ol class="breadcrumb">
-                    <li class="breadcrumb-item font-w700">
-                        <a href="/user/corrective/corrissues" class="text-black">
-                            NCR & Corrective Actions
-                        </a>
-                    </li>
-                    <li class="breadcrumb-item" aria-current="page">
-                        Closure Review
-                    </li>
-                </ol>
-                
-            </nav>
+        <div class="block block-rounded record-intake-card">
             <div class="block-content block-content-full space-y-3">
                 <nav class="d-flex flex-column flex-lg-row items-center justify-content-between gap-2">
                     <a href="javascript:void(0)" class="btn btn-lg btn-alt-secondary bg-transparent w-100 text-start fs-sm d-flex align-items-center justify-content-between gap-3">
@@ -190,7 +179,13 @@
                 <div class="row">
                     <div class="col-lg-12">
                         <!-- Form Horizontal - Default Style -->
-                        <form class="mb-5" enctype="multipart/form-data" files="true">
+                        <form class="record-workflow-form risk-module-form mb-5" enctype="multipart/form-data" files="true">
+                            @include('shared.forms.section-heading', [
+                                'number' => '01',
+                                'headingId' => 'record-review-form-heading',
+                                'title' => "Review implementation",
+                                'description' => "Check the saved progress before recording effectiveness and recurrence decisions below.",
+                            ])
                             {{csrf_field()}}
                             <input type="hidden" name="posted" value="{{Auth::user()->email}}">
                             <input type="hidden" name="postedby" value="{{Auth::user()->employeeid}}">
@@ -319,9 +314,9 @@
 
 
                                 <div class="form-group col-sm-12">
-                                    <div class="table-responsive ml-3 mt-4">
+                                    <div class="table-responsive corrective-action-work-scroll mt-3">
 
-                                        <table class="table table-bordered table-striped table-vcenter">
+                                        <table class="table table-bordered table-striped table-vcenter corrective-action-work-table">
                                             <thead class="bg-white">
                                                 <tr>
                                                     <th class="text-center titleheading" style="{{ $data->division==null && $data->area==null ? 'width: 50%': 'width: 25%' }}">Correction</th>
@@ -335,7 +330,6 @@
                                                     <th class="text-center titleheading" style="{{ $data->division==null && $data->area==null ? 'width: 19%': '' }}">Responsibility</th>
                                                     <th class="text-center titleheading" style="{{ $data->division==null && $data->area==null ? 'width: 10%': '' }}">Target Date</th>
                                                     <th class="text-center titleheading">Status</th>
-                                                    <th></th>
                                                 </tr>
                                             </thead>
                                             @php
@@ -381,24 +375,21 @@
                                                         <input class="form-control" style="font-size:13px;" value="{{ implode(',', $correction_resp_text_array) }}" readonly />
                                                     </td>
                                                     <td class="td-class px-1">
-                                                        <input type="date" id="target_date{{ $data->id }}" value="{{ $data->correction_target_date }}" name="correction_target_date" class="js-datepicker form-control" style="font-size:13px;" data-week-start="1" data-autoclose="true" data-today-highlight="true" placeholder="dd/mm/yy" data-date-format="dd/mm/yy" disabled />
+                                                        <time class="corrective-target-date">{{ \App\Helpers\SafetyDisplay::date($data->correction_target_date) }}</time>
                                                     </td>
-                                                    <input type="hidden" name="correction_status" id="cor_status_val{{ $data->id }}" value="{{ $data->correction_status }}" />
-                                                    <td class="td-class" id="corr_status{{ $data->id }}">{{ $data->correction_status ? $data->correction_status . '%' : 0 }}</td>
-                                                    <td>
-                                                        <a href="#" class="btn btn-sm btn-alt-primary" data-toggle="dropdown" id="dropdownChangeStatusCorr" style="border-radius: 0;" data-placement="top" data-toggle-second="tooltip" title="Click here to update status">
-                                                            <i class="fas fa-tasks" style="font-size:10px;cursor:pointer"></i>
+                                                    <td class="corrective-progress-cell"><input type="hidden" name="correction_status" id="cor_status_val{{ $data->id }}" value="{{ $data->correction_status }}" /><div class="corrective-progress-controls"><span id="corr_status{{ $data->id }}">{{ $data->correction_status ? $data->correction_status . '%' : 0 }}</span><div class="dropdown">
+                                                        <a href="#" class="btn btn-sm btn-alt-primary" data-toggle="dropdown" id="dropdownChangeStatusCorr{{ $data->id }}" data-placement="top" data-toggle-second="tooltip" title="Click here to update status">
+                                                            <i class="fas fa-tasks mr-1" aria-hidden="true"></i>Update status
                                                         </a>
-                                                        <div class="dropdown-menu font-size-sm" aria-labelledby="dropdown-dropleft-outline-dark" id="dropdownChangeStatusCorr">
-                                                            @foreach(config('constants.corrective_management.progresses') as $key => $progress)
+                                                        <div class="dropdown-menu font-size-sm" aria-labelledby="dropdownChangeStatusCorr{{ $data->id }}">
                                                             <input type="hidden" id="selected_status{{ $data->id }}" />
-                                                            <a href="javascript:void(0)" class="dropdown-item change-status" data-value="{{ $key }}" id="correction_status_{{ $data->id }}" style="font-size:10px;" onclick="changeCorrectionStatus('{{ $data->id }}', '{{ $key }}')">
+                                                            @foreach(config('constants.corrective_management.progresses') as $key => $progress)
+                                                            <a href="javascript:void(0)" class="dropdown-item change-status" data-value="{{ $key }}" style="font-size:10px;" onclick="changeCorrectionStatus('{{ $data->id }}', '{{ $key }}')">
                                                                 <span class="ml-1">{{ $progress }}</span>
                                                             </a>
                                                             @endforeach
 
-                                                        </div>
-                                                    </td>
+                                                        </div></div></div></td>
 
                                                 </tr>
                                             </tbody>
@@ -416,18 +407,17 @@
                                 @endphp
                                 @if($data->is_req_rc_analysis_management_review=="yes")
                                 <div class="form-group col-sm-12">
-                                    <div class="table-responsive ml-3 mt-4">
+                                    <div class="table-responsive corrective-action-work-scroll mt-3">
 
-                                        <table class="table table-bordered table-striped table-vcenter" id="root_cause_table{{ $data->id }}">
+                                        <table class="table table-bordered table-striped table-vcenter corrective-action-work-table" id="root_cause_table{{ $data->id }}">
                                             <thead class="bg-white">
                                                 <tr>
                                                     <th class="text-center titleheading">S #</th>
                                                     <th class="text-center titleheading" style="width:420px;">Root Cause</th>
                                                     <th class="text-center titleheading" style="width:420px;">Corrective Action</th>
-                                                    <th class="text-center titleheading" style="width:270px;">Responsibility</th>
-                                                    <th class="text-center titleheading">Target Date</th>
+                                                    <th class="text-center titleheading" style="width:270px;">Department and responsibility</th>
+                                                    <th class="text-center titleheading">Action target date</th>
                                                     <th class="text-center titleheading">Status</th>
-                                                    <th></th>
                                                 </tr>
                                             </thead>
                                             
@@ -467,7 +457,7 @@
                                                                 @endif
                                                             @endif
                                                         </select>
-                                                        <select data-foo="resp{{$data->id}}" class="form-control mt-2" name="responsibility[]" style="font-size:13px;" required="true" placeholder="Choose Responsibility">
+                                                        <select data-people-select data-foo="resp{{$data->id}}" class="form-control mt-2" name="responsibility[]" style="font-size:13px;" required="true" placeholder="Choose Responsibility">
                                                             <option value="0" disabled style="font-size:13px;">Choose Responsibility</option>
                                                             @if(count($users)> 0 )
                                                             @foreach($users as $item)
@@ -479,22 +469,20 @@
 
                                                     <td class="td-class">
                                                         <input type="hidden" class="form-control" style="font-size:13px;" value="{{ isset($target_date[$count - 1]) ? $target_date[$count - 1] : ''}}" name="target_date[]" />
-                                                        <input type="date" id="target_date{{ $count - 1}}{{ $data->id }}" class="js-datepicker form-control" style="font-size:13px;" data-week-start="1" data-autoclose="true" data-today-highlight="true" placeholder="dd/mm/yy" data-date-format="dd/mm/yy" value="{{ isset($target_date[$count - 1]) ? $target_date[$count - 1] : ''}}" disabled />
+                                                        <input type="date" id="target_date{{ $count - 1}}{{ $data->id }}" class="form-control" style="font-size:13px;" data-week-start="1" data-autoclose="true" data-today-highlight="true" placeholder="dd/mm/yy" data-date-format="dd/mm/yy" value="{{ isset($target_date[$count - 1]) ? $target_date[$count - 1] : ''}}" disabled />
                                                     </td>
-                                                    <td class="td-class" id="status{{ $data->id }}{{$count}}">{{ $data->percent_status && isset($percent_status[$count - 1]) ? $percent_status[$count - 1] . '%' : 0 }}</td>
-                                                    <td>
-                                                        <a href="#" class="btn btn-sm btn-alt-primary" data-toggle="dropdown" id="dropdownChangeStatus{{ $count }}" style="border-radius: 0;" data-placement="top" data-toggle-second="tooltip" title="Click here to update status">
-                                                            <i class="fas fa-tasks" style="font-size:10px;cursor:pointer"></i>
+                                                    <td class="corrective-progress-cell"><div class="corrective-progress-controls"><span id="status{{ $data->id }}{{$count}}">{{ $data->percent_status && isset($percent_status[$count - 1]) ? $percent_status[$count - 1] . '%' : 0 }}</span><div class="dropdown">
+                                                        <a href="#" class="btn btn-sm btn-alt-primary" data-toggle="dropdown" id="dropdownChangeStatus{{ $data->id }}-{{ $count }}" data-placement="top" data-toggle-second="tooltip" title="Click here to update status">
+                                                            <i class="fas fa-tasks mr-1" aria-hidden="true"></i>Update status
                                                         </a>
-                                                        <div class="dropdown-menu font-size-sm" aria-labelledby="dropdown-dropleft-outline-dark" id="dropdownChangeStatus{{ $count }}">
-                                                            @foreach(config('constants.corrective_management.progresses') as $key => $progress)
+                                                        <div class="dropdown-menu font-size-sm" aria-labelledby="dropdownChangeStatus{{ $data->id }}-{{ $count }}">
                                                             <input type="hidden" id="selected_status{{ $data->id }}{{ $count }}" />
+                                                            @foreach(config('constants.corrective_management.progresses') as $key => $progress)
                                                             <a href="javascript:void(0)" class="dropdown-item change-status" data-value="{{ $key }}" style="font-size:10px;" onclick="changeStatus('{{ $data->id }}', '{{ $key }}', '{{ $count }}')">
                                                                 <span class="ml-1">{{ $progress }}</span>
                                                             </a>
                                                             @endforeach
-                                                        </div>
-                                                    </td>
+                                                        </div></div></div></td>
 
                                                 </tr>
                                                 @php
@@ -510,8 +498,8 @@
                                 <div class="form-group col-sm-12">
                                     <label class="col-sm-4 col-form-label" for="download" style="font-size:13px;">Attached file</label>
                                     <div class="col-sm-8" id="attachmentsDiv">
-                                        <button type="button" class="btn btn-primary btn-small" style="font-size:12px;width: 150px;" data-toggle="modal" data-id="{{ $data->id }}" data-target="#viewModal{{$data->id}}"><strong>Attachments&nbsp(Issues)</strong> </button>
-                                        <button type="button" class="btn btn-primary btn-small" style="font-size:12px;width: 157px;" data-toggle="modal" data-id="" data-target="#viewModal"><strong>Attachments&nbsp(Actions)</strong> </button>
+                                        <button type="button" class="btn btn-outline-primary record-attachment-button" data-toggle="modal" data-id="{{ $data->id }}" data-target="#viewModal{{$data->id}}">View issue attachments</button>
+                                        <button type="button" class="btn btn-outline-primary record-attachment-button" data-toggle="modal" data-id="" data-target="#viewModal">View action attachments</button>
                                         <div id="viewModal{{$data->id}}" class="modal fadebd-example-modal-lg" tabindex="-1" role="dialog" aria-hidden="false">
                                             <div class="modal-dialog modal-lg">
                                                 <div class="modal-content">
@@ -539,7 +527,7 @@
                                                                 <tr>
                                                                     <td style="font-size:10px; ;">{{ $sno=$sno+1}}</td>
                                                                     <td style="font-size:12px;">{{ $value1}}</td>
-                                                                    <td><a style="font-size:11px;" class="btn btn-success" href="{{asset("storage/issue_files/".$value1)}}" download="{{$value1}}">Download</a>
+                                                                    <td><a style="font-size:11px;" class="btn btn-success" href="{{asset("storage/issue_files/" . rawurlencode($value1))}}" download="{{$value1}}">Download</a>
                                                                         @if(Gate::allows('delete-corrective') || Gate::allows('delete-all') || in_array(Auth::user()->email,$issue_reviewers) || $data->postedby==Auth::user()->employeeid)
                                                                         <button class="btn btn-secondary remove-issue-attachment" data-filename="{{ $value1 }}" style="font-size:11px;">Remove</button>
                                                                         @endif
@@ -597,7 +585,7 @@
                                                             <td style="font-size:10px; ;">{{ $n=$n+1}}</td>
                                                             <td style="font-size:12px;">{{ $value2}}</td>
                                                             <td>
-                                                                <a style="font-size:11px;" class="btn btn-success" href="{{asset("storage/issue_files/".$value2)}}" download="{{$value2}}">Download</a>
+                                                                <a style="font-size:11px;" class="btn btn-success" href="{{asset("storage/issue_files/" . rawurlencode($value2))}}" download="{{$value2}}">Download</a>
                                                                 @if(Gate::allows('delete-corrective') || Gate::allows('delete-all') || in_array(Auth::user()->email,$issue_reviewers) || $data->postedby==Auth::user()->employeeid)                                                                    
                                                                 <button class="btn btn-secondary remove-action-attachment" data-filename="{{ $value2 }}" style="font-size:11px;">Remove</button>
                                                                 @endif
@@ -674,10 +662,14 @@
                                     </div>
                                 </div>
                             </div>
+                        @include('user.record-workflow.closure-evidence', ['closureComplaint' => false])
                             <div class="row">
-                                <div class="form-group col-sm-12 text-right">
-                                    <a class='btn btn-primary btn-small' onclick="needMoreAction('{{ $rr}}')" style="font-size:13px;">Need More Action</a>
-                                    <button type="button" class='btn btn-primary btn-small' style="font-size:13px;" id="closeissuebtn" onclick="closeIssue('{{$rr}}')">Close Issue</button>
+                                <div class="col-12">
+                                    <div class="record-intake-actions workflow-decision" role="group" aria-label="Closure review">
+                                        <span class="workflow-decision-title">Closure review</span>
+                                        <button type="button" class="btn workflow-decision-button workflow-decision-button--secondary" onclick="needMoreAction('{{ $rr }}')">Request more action</button>
+                                        <button type="button" class="btn workflow-decision-button workflow-decision-button--primary" id="closeissuebtn" onclick="closeIssue('{{$rr}}')">Close issue</button>
+                                    </div>
                                 </div>
                             </div>
                         </form>
@@ -764,13 +756,8 @@
 <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.4.1/jquery.min.js"></script>
 @php 
     $rc_analysis_req = $data->is_req_rc_analysis_management_review == "no" ;
-    if($data->moc && $data->moc->crid){
-        $msg = "This Corrective Action cannot be closed because the associated MOC (ID: {$data->moc->crid}) is not approved. Please ensure the MOC is approved before proceeding with closure review.";
-        $isApproved = in_array($data->moc->status, ["Completed","Closed","Approved"]) ? 'yes' : 'no';
-    }else{
-        $msg = '';
-        $isApproved = 'yes';
-    }
+    $msg = $data->mocClosureBlocker();
+    $isApproved = $msg ? 'no' : 'yes';
 @endphp
 <script type="text/javascript">
     var removedIssueFilenames = [];
@@ -873,7 +860,13 @@
     let CSRF_TOKEN = $('meta[name="csrf-token"]').attr('content');
     let warningMessage = @json($msg);
     let isApproved = @json($isApproved);
-    async function closeIssue(id) {    
+    async function closeIssue(id) {
+        const fields = [...document.querySelectorAll('[data-record-closure-evidence] [name]')];
+        const invalid = fields.find(field => !field.checkValidity());
+        if (invalid) { invalid.reportValidity(); return; }
+        const closureEvidence = Object.fromEntries(fields.map(field => [field.name, field.value]));
+        const followUp = closureEvidence.effectiveness === 'ineffective' || closureEvidence.customer_outcome === 'disputed';
+
         let selected_url = '{{ route("user.corrective.closed", ":id") }}';
         let rc_analysis_req = "{{$rc_analysis_req}}";
         selected_url = selected_url.replace(":id", id);
@@ -887,7 +880,7 @@
                 return num < 100;
             });
         }
-        if (hasLessThan100) {
+        if (hasLessThan100 && !followUp) {
             Swal.fire({
                 text: "All actions should be updated to 100% to close the issue."
                 , icon: "error"
@@ -898,47 +891,11 @@
             , });
 
         } else {
-            let vRemarks = null;
-            if(isApproved=='no'){
-                Swal.fire({
-                    title: 'Warning',
-                    text: warningMessage,
-                    icon: 'warning',
-                    customClass: {
-                        title: 'swal-title-sm',
-                        text: 'swal-text-md',
-                    },
-                });
-                return; 
-            }else{
-                const result = await Swal.fire({
-                    input: "textarea",
-                    title: 'Final Verification Before Closure',
-                    inputLabel: "Verification Remarks",
-                    inputPlaceholder: "Enter Verification Remarks here...",
-                    confirmButtonText: 'Close',
-                    inputAttributes: {
-                        "aria-label": "Enter Verification Remarks here...",
-                        "required" : true
-                    },
-                    inputValidator: (value) => {
-                        if (!value || !value.trim()) {
-                            return 'Verification Remarks is required';
-                        }
-                    },
-                    showCancelButton: true,
-                    customClass: {
-                        title: 'swal-title-sm',
-                        inputLabel: 'swal-input-label-lg',
-                        input: 'custom-swal-textarea'
-                    },
-                });
-                if (!result.isConfirmed) {
-                    return;
-                }
-                vRemarks = result.value.trim();
+            if (!followUp && isApproved === 'no') {
+                Swal.fire({text: warningMessage, icon: 'warning'});
+                return;
             }
-            attchments();
+            if (!followUp) attchments();
             let rootcause_arr = getvalues(id);
             let correctiveaction_arr = getcorrectiveactionvalues(id);
             let dept_arr = getdeptvalues(id);
@@ -946,6 +903,7 @@
             $.ajax({
                 url: selected_url
                 , type: 'POST'
+                , headers: {Accept: 'application/json'}
                 , data: {
                     _token: CSRF_TOKEN
                     , rootcause: rootcause_arr
@@ -955,15 +913,21 @@
                     , correction: $('#correction').val()
                     , issueFiles : $('#issuefileid').val()
                     , actionFiles : $('#actionfileid').val(),
-                    vRemarks : vRemarks
+                    ...closureEvidence
                 },
                 beforeSend: function() {
                     $('#closeissuebtn').prop('disabled', true).css({
                         'cursor': 'not-allowed',                   
                     });
                 }, 
-                success: function() {
-                    window.location.assign(corrective_first_url);
+                error: function(response) {
+                    Swal.fire({text: Object.values(response.responseJSON?.errors || {}).flat()[0]
+                        || (response.status < 500 || response.status === 503 ? response.responseJSON?.message : null)
+                        || "Closure could not be saved. Your entries are still on this page.", icon: "error"});
+                },
+                success: function(response) {
+                    const registerWindow = @json(request()->boolean('_dialog')) ? window.parent : window;
+                    registerWindow.location.replace(response?.destination || corrective_first_url);
                 },
                 complete: function() {
                     $('#closeissuebtn').prop('disabled', false).css({            
@@ -1095,7 +1059,7 @@
                 , });
 
             } else {
-                window.location.replace(the_url);
+                if (!window.openModuleTask?.(the_url)) window.location.replace(the_url);
             }
         }else{
             let all_status_array = other_status.concat(corrective_status);
@@ -1114,7 +1078,7 @@
                 , });
 
             } else {
-                window.location.replace(the_url);
+                if (!window.openModuleTask?.(the_url)) window.location.replace(the_url);
             }
         }
 

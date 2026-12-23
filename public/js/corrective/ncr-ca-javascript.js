@@ -1,5 +1,4 @@
 function toggleTab(tabName) {
-    localStorage.setItem('activeTab', tabName);
     $('#dropdownMenu').scrollTop(0);
     if(tabName==='#tab-1'){
         $('#tabselected').val('a2');
@@ -23,62 +22,8 @@ function toggleTab(tabName) {
 }
 let CSRF_TOKEN = $('meta[name="csrf-token"]').attr('content');
 function theAlert(id) {
-    let url = window.location.origin + `/correctiveActionAttachment/${id}`;
-    Swal.fire({
-        title: 'Select files'
-        , html: '<label>Action Files: </label><input type="file"  class="swal2-file" accept="image/*,.pdf,.doc,.docs,.xlsx,.xls,.csv" multiple>' +
-            '<label>Issue Files: </label><input type="file"  class="swal2-file" accept="image/*,.pdf,.doc,.docs,.xlsx,.xls,.csv" multiple>'
-        , showCancelButton: true
-        , confirmButtonText: 'Upload'
-        , onBeforeOpen: () => {
-            $(".swal2-file").change(function() {
-                var reader = new FileReader();
-                reader.readAsDataURL(this.files);
-            });
-        }
-    }).then((file) => {
-        if (file.value) {
-            var formData = new FormData();
-            var files = $('.swal2-file')[0].files;
-            var issueFiles = $('.swal2-file')[1].files;
-            $.each(files, function(i, x) {
-                formData.append('fileToUpload[]', x);
-            });
-            $.each(issueFiles, function(i, x) {
-                formData.append('fileToUpload1[]', x);
-            });
-            $.ajax({
-                headers: {
-                    'X-CSRF-TOKEN': CSRF_TOKEN
-                }
-                , method: 'post'
-                , url: url
-                , data: formData
-                , processData: false
-                , contentType: false
-                , success: function(resp) {
-                    Swal.fire({
-                        title: 'Uploaded'
-                        , text: 'Your files have been uploaded'
-                        , icon: 'success'
-                    })
-                }
-                , error: function() {
-                    Swal.fire({
-                        title: 'Oops'
-                        , text: 'Something went wrong!'
-                        , icon: 'error'
-                    })
-                }
-            })
-        }
-    });
+    return window.openRecordAttachmentUpload(window.location.origin + `/correctiveActionAttachment/${id}`);
 }
-function autoResizeDiv(height) {
-    document.getElementById('content').style.height = (height) + 'px';
-}
-window.onresize = autoResizeDiv;
-autoResizeDiv(window.innerHeight - 100);
 $('body').on('click', '.view-moc-detail', function () {
     const id = $(this).attr('data-route');
     $.ajax({
@@ -98,7 +43,9 @@ $('body').on('click', '.view-moc-detail', function () {
         }
     })
 });
-$('body').on('click', '.btn-view-detail', function () {
+$('body').on('click', '.btn-view-detail', function (event) {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
     const id = $(this).attr('data-route');
     $.ajax({
         url : window.location.protocol + "//" + window.location.host+`/user/corrective/corrissues/${id}/show`,
@@ -109,11 +56,11 @@ $('body').on('click', '.btn-view-detail', function () {
                 const modalEle = $(`#viewModal${data.id}`);
                 modalEle.modal('show');
             } else {
-                alert('Data is not found')
+                document.dispatchEvent(new CustomEvent('record-workflow-error', {detail: 'This record could not be found.'}));
             }
         },
         error: function () {
-            alert('Handle error');
+            document.dispatchEvent(new CustomEvent('record-workflow-error', {detail: 'The preview could not be opened. Try again or open the full record.'}));
         }
     })
 });
@@ -132,26 +79,32 @@ $(".viewDetails").on('click', function() {
         }
     });
 });
-$("#del").click(function() {
-    var dataArr = new Array();
-    if ($('input:checkbox:checked').length > 0) {
-        $('input:checkbox:checked').each(function() {
-            dataArr.push($(this).attr('id'));
-            $.ajax({
-                type: 'get'
-                , url: window.location.origin+'/user/corrective/delete'+ "?val=" + $(this).attr('id')
-                , success: function(response) {
-                    window.location.href = window.location.origin+'/user/corrective/corrissues';
-                }
-                , error: function(response) {
-                    alert(errResponse);
-                }
-            });
-        });
+$(function () {
+    const button = document.getElementById('del');
+    if (!button) return;
 
-    } else {
-        alert('No Record Selected');
-    }
+    const selected = () => [...document.querySelectorAll('.record-register-tabs .tab-pane.active table:not([data-selection-export-only]) tbody input[name="id[]"]:checked')];
+    const sync = () => { button.hidden = selected().length === 0; };
+    $(document).on('change shown.bs.tab draw.dt operational-selection-change', () => requestAnimationFrame(sync));
+    sync();
+
+    button.addEventListener('click', async () => {
+        const ids = [...new Set(selected().map(box => box.dataset.correctiveId || box.id))];
+        if (!ids.length || !window.confirm('Delete ' + ids.length + ' selected NCR record(s)?')) return;
+        button.disabled = true;
+        try {
+            await $.ajax({
+                type: 'POST',
+                url: button.dataset.deleteUrl,
+                data: {ids, _token: document.querySelector('meta[name="csrf-token"]').content},
+                headers: {Accept: 'application/json'},
+            });
+            window.location.reload();
+        } catch (error) {
+            alert(error.responseJSON?.message || 'The records could not be deleted.');
+            button.disabled = false;
+        }
+    });
 });
 
 function ifChecked(id) {
@@ -228,15 +181,8 @@ $('body').on('click', '.js-change-investigation-team', function () {
     })
 });
 $(document).ready(function () {
-    let activeTab = localStorage.getItem('activeTab');
-    if(activeTab){
-        // Activate tab
-        $('.nav-link[href="' + activeTab + '"]').tab('show');
-        // Call your function to handle UI changes
-        toggleTab(activeTab);
-    } else {
-        toggleTab('#tab-1');
-    }
+    const activePane = document.querySelector('#content > .tab-pane.active');
+    if (activePane) toggleTab('#' + activePane.id);
 });
 
 function showInvestigationModal(id, url) {
@@ -411,21 +357,41 @@ $('.export-link').on('click', function (e) {
     baseUrl += `/${tab}`;
     let ids = [];
     if (tab === 'open') {
-        ids = getVisibleIds('#tabledata-open',2);
+        ids = getVisibleIds('#tabledata-open');
     } else if (tab === 'my_open') {
         ids = getVisibleIds('#tabledata-myopen');
     } else if (tab === 'closed') {
         ids = getVisibleIds('#tabledata-closed');
     }
-    let finalUrl = baseUrl+'?ids='+encodeURIComponent(JSON.stringify(ids));
-    window.location.href = finalUrl;
-});
-function getVisibleIds(tableSelector,columnIndex=1) {
-    let table = $(tableSelector).DataTable();
-    let ids = [];
-    table.rows({ search: 'applied' }).every(function () {
-        let rowData = this.data();
-        ids.push(rowData[columnIndex]);
+    const table = $({open: '#tabledata-open', my_open: '#tabledata-myopen', closed: '#tabledata-closed'}[tab]).DataTable();
+    const filters = [];
+    if (table.search()) filters.push('Search: ' + table.search());
+    table.columns().every(function () {
+        const value = this.search();
+        if (!value) return;
+        const header = this.header();
+        const label = header.dataset.columnName || header.getAttribute('aria-label') || header.textContent.trim();
+        filters.push(label + ': ' + value.replace(/^e_/, '').replace(/_f$/, ''));
     });
-    return ids;
+    const query = new URLSearchParams(location.search);
+    for (const [key, label] of Object.entries({analysis_scope: 'Analysis view', department: 'Department', from: 'From', to: 'Through', type_order: 'Type'})) {
+        if (query.get(key) && !filters.some(filter => filter.toLowerCase().startsWith(label.toLowerCase() + ':'))) {
+            filters.push(label + ': ' + query.get(key));
+        }
+    }
+    const params = new URLSearchParams({ids: JSON.stringify(ids), filter_summary: filters.join(' · ')});
+    if (query.get('department')) params.set('department', query.get('department'));
+    window.location.href = baseUrl + '?' + params.toString();
+});
+function getVisibleIds(tableSelector) {
+    let table = $(tableSelector).DataTable();
+    const ids = [];
+    const selected = [];
+    table.rows({search: 'applied'}).every(function () {
+        const row = this.node();
+        if (!row?.dataset.exportId) return;
+        ids.push(row.dataset.exportId);
+        if (row.querySelector('input[name="id[]"]:checked')) selected.push(row.dataset.exportId);
+    });
+    return selected.length ? selected : ids;
 }

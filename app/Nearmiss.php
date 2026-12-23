@@ -47,6 +47,11 @@ class Nearmiss extends Model
         'area'
     ];
     protected $appends = ["created_at", "updated_at"];
+    public function getRegisterReferenceAttribute(): string
+    {
+        return sprintf('NM-%06d', $this->getKey());
+    }
+
     public function getCreatedAtAttribute($date)
     {
         if ($date != null) {

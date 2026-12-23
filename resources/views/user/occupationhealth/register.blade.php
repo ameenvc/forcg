@@ -104,12 +104,18 @@
 
                                                 <button type="button" class="btn btn-primary dropdown-toggle" id="dropdown-default-primary" style="font-size:10px;" data-toggle="dropdown">Actions</button>
                                                 <div class="dropdown-menu font-size-sm" aria-labelledby="dropdown-dropleft-outline-dark">
-                                                    @if(count($doct)>0)
-                                                    <a class='dropdown-item' href="/user/employee/health/record/update/{{$emp->emp_number}}" style="font-size:10px;">Update Health Record</a>
-                                                    <a class='dropdown-item' href="/user/employee/health/addinjury/{{$emp->emp_number}}" style="font-size:10px;">Add Injury Details</a>
-                                                    <a class='dropdown-item' href="/user/employee/health/addillness/{{$emp->emp_number}}" style="font-size:10px;">Add Illness Details</a>
-                                                    @endif
-                                                    <a class='dropdown-item' href="/user/employee/health/history/{{$emp->emp_number}}" style="font-size:10px;">View Health History</a>
+                                                    @php
+                                                        $healthPath = 'user/employee/health/';
+                                                        $employeeNumber = rawurlencode($emp->emp_number);
+                                                        $workflowActions = count($doct)>0 ? [
+                                                            ['label' => 'Update health record', 'href' => url($healthPath.'record/update/'.$employeeNumber)],
+                                                            ['label' => 'Add injury details', 'href' => url($healthPath.'addinjury/'.$employeeNumber)],
+                                                            ['label' => 'Add illness details', 'href' => url($healthPath.'addillness/'.$employeeNumber)],
+                                                        ] : [];
+                                                        $workflowActions[] = ['label' => 'View health history', 'href' => url($healthPath.'history/'.$employeeNumber)];
+                                                    @endphp
+                                                    @include('user.record-workflow.action-links', ['workflowActionClass' => 'dropdown-item'])
+                                                </div>
                                             </td>
                                         </div>
 
@@ -177,6 +183,7 @@
                                                    
                                                     </table>
                                                     <div class="modal-footer">
+                                                        @include('user.record-workflow.action-links', ['workflowActionClass' => 'btn btn-outline-primary'])
                                                         <button type="button" class="btn btn-dark" data-dismiss="modal">Close</button>
                                                     </div>
                                                 </div>

@@ -17,6 +17,7 @@ class CorrectiveWordExport
 
     public function generate()
     {
+        \PhpOffice\PhpWord\Settings::setOutputEscapingEnabled(true);
         $phpWord = new PhpWord();
         $orientation = 'landscape';
         $pageSizeW = 11906;
@@ -49,6 +50,9 @@ class CorrectiveWordExport
             'marginRight'  => $marginRight,
         ]);
         $this->addHeader($section);
+        if (!empty($this->commanData['filterSummary'])) {
+            $section->addText('Applied filters: '.$this->commanData['filterSummary'], ['size' => 10]);
+        }
         $this->addTable($section);  
 
         $filePath = storage_path($this->tab.'_ncr_and_corrective_actions.docx');
@@ -72,12 +76,13 @@ class CorrectiveWordExport
         // LEFT → LOGO
         $cell1 = $table->addCell(2000);
 
-        $logoPath = public_path('storage/clientlogos/'.$this->commanData['clientDetails']->client_logo);
+        $logoPath = app(\App\Services\ExportBranding::class)->resolve($this->commanData['clientDetails']??null)['path'];
 
-        if ($this->commanData['clientDetails']->client_logo && file_exists($logoPath)) {
+        if ($logoPath && is_file($logoPath)) {
+            $logoSize=getimagesize($logoPath);$logoWidth=min(80,40*$logoSize[0]/$logoSize[1]);$logoHeight=$logoWidth*$logoSize[1]/$logoSize[0];
             $cell1->addImage($logoPath, [
-                'width' => 80,
-                'height' => 40,
+                'width' => $logoWidth,
+                'height' => $logoHeight,
                 'alignment' => \PhpOffice\PhpWord\SimpleType\Jc::LEFT
             ]);
         }

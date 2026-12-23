@@ -1,9 +1,9 @@
-<div style="width:100%; margin-bottom:10px;">
+<div style="width:100%; margin-bottom:10px; border-top:4px solid #365fd1; background:#eef2ff;">
     <table width="100%">
         <tr>
             <!-- Logo -->
             <td style="width:20%; text-align:left;">
-                 @if($clientDetails->client_logo)
+                 @if(!empty($clientDetails->client_logo))
                     @php
                         $logoPath = public_path("storage/clientlogos/" . $clientDetails->client_logo);
                         $logoBase64 = null;
@@ -35,14 +35,15 @@
             <!-- Company Name -->
             <td style="width:60%; text-align:center;">
                 <span style="font-size:16px; font-weight:bold;">
-                    {{ $clientDetails ? $clientDetails->company_name : '' }}
+                    Customer complaint register
+                </span><br><span>{{ $clientDetails ? $clientDetails->company_name : '' }}
                 </span>
             </td>
 
             <!-- Export Date -->
             <td style="width:20%; text-align:right;">
                 <span style="font-size:12px;">
-                    Exported: {{ date('d-m-Y') }}
+                    Exported: {{ now('Asia/Riyadh')->format('d-M-Y') }}
                 </span>
             </td>
         </tr>

@@ -1,4 +1,4 @@
-@component('mail::message')
+@component('mail::message', ['workflowModule' => 'correctiveaction'])
 Module: NCR & Corrective Actions
 
 <strong>{{$data['item']}}</strong>

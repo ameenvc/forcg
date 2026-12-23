@@ -1,28 +1,11 @@
 @extends('layouts.multiselect')
 @section('content')
-    <!-- Hero -->
-    <div class="bg-body-light">
-        <div class="content content-full">
-            <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center" style="height:0px;">
-
-                <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
-                    <ol class="breadcrumb breadcrumb-alt">
-                        <li class="breadcrumb-item">Objectives</li>
-                        <li class="breadcrumb-item" aria-current="page">
-                            <a class="link-fx" href="">Approve Objectives</a>
-                        </li>
-                        <li class="breadcrumb-item" aria-current="page">
-                            <a class="link-fx" href="/user/objectives/listofobjectives/{{Session::get('objdept')}}/{{$type}}">Back</a>
-                        </li>
-                    </ol>
-                </nav>
-            </div>
-        </div>
-    </div>
-    <!-- END Hero -->
+@include('user.objectives.shared.assets')
+<div class="content objective-workspace risk-module-page">
+@include('user.objectives.shared.header', ['objectivePageTitle' => 'Approve objective', 'objectivePageKind' => 'form'])
 
     <!-- Page Content -->
-    <div class="content">
+    <div class="content objective-module-page objective-form-page risk-form-page">
         @if(count($errors) >0 )
         @foreach($errors->all() as $error)
         <div class='alert alert-warning'>
@@ -43,9 +26,10 @@
             <div class="block-content block-content-full">
                 <div class="row">
 
-                    <div class="col-lg-9">
+                    <div class="col-lg-12">
                         <!-- Form Horizontal - Default Style -->
-                        <form class="mb-5" action="{{url('/user/objectives/approve/'. $type)}}" enctype="multipart/form-data"  method="POST" onsubmit="return validation()">
+                        <form class="mb-5 objective-module-form risk-module-form" action="{{url('/user/objectives/approve'.($type ? '/'.$type : ''))}}" enctype="multipart/form-data"  method="POST">
+<div class="of-section-heading"><span>01</span><h2>Objective details</h2></div>
                             {{csrf_field()}}
                             @if(count($data)>0)
                             @foreach($data as $dat)
@@ -90,7 +74,7 @@
                                         <select class="form-control js-select2" id="objective_type" name="objective_type[]" style="font-size: 13px;width:100%;" data-placeholder="Choose an Objective Type" multiple>
                                             @if(count($objective_types)> 0 )
                                             @foreach($objective_types as $item)
-                                            <option value="{{$item->id}}" style="font-size: 13px;" {{ in_array($item->id, $dat->objective_type_id) ? 'selected' : '' }}> {{ $item->name }}</option></br>
+                                            <option value="{{$item->id}}" style="font-size: 13px;" {{ in_array($item->id, (array) $dat->objective_type_id) ? 'selected' : '' }}> {{ $item->name }}</option></br>
                                             @endforeach
                                             @endif
                                         </select>
@@ -158,30 +142,10 @@
                                         @endif
                                     </div>
                                 </div>
-                                <div class="form-group col-sm-6">
-                                    <label class="col-sm-12 col-form-label" style="font-size: 13px;" for="nature">Objective Nature</label>
-                                    <div class="col-sm-12">
-                                        <select class="form-control" name="nature" style="font-size: 13px;width:100%;" id="nature">
-                                            <option value="0" {{ $dat->target_nature == null ? 'selected' : '' }}>Choose Target nature</option>
-                                            <option value="increase" {{ $dat->target_nature == 'increase' ? 'selected' : '' }}>Increase</option>
-                                            <option value="decrease" {{ $dat->target_nature == 'decrease' ? 'selected' : '' }}>Decrease</option>
-                                        </select>
-                                    </div>
-                                </div>
+                                @include('user.objectives.shared.decision-measurement',['directionRecord'=>$dat])
                             </div>
                             <div class="row">
-                                <div class="form-group col-sm-6">
-                                    <label class="col-sm-12 col-form-label" for="hod" style="font-size: 13px;">Program span</label>
-                                    <div class="col-sm-12">
-                                        <select class="form-control" name="span" id="span" style="font-size: 13px;width:100%;">
-                                            <option value="{{$dat->span}}">{{$dat->span}}</option>
-
-                                            <option value="Short">Short</option>
-                                            <option value="Medium">Medium</option>
-                                            <option value="Long">Long</option>
-                                        </select>
-                                    </div>
-                                </div>
+                                @include('user.objectives.shared.program-choice', ['field' => 'span', 'record' => $dat])
 
                                 <div class="form-group col-sm-6">
                                     <label class="col-sm-12 col-form-label" style="font-size: 13px;" for="baseline">Baseline</label>
@@ -211,9 +175,9 @@
                                 <div class="form-group col-sm-6">
                                     <label class="col-sm-12 col-form-label" for="riskgroup" style="font-size: 13px;width:100%;">Responsibility</label>
                                     <div class="col-sm-12">
-                                        <select class="js-select2 form-control" name="responsibility[]" required="true" style="font-size:13px;" data-placeholder="Choose Responsible Persons" multiple>
+                                        <select data-people-select class="js-select2 form-control" name="responsibility[]" required="true" style="font-size:13px;" data-placeholder="Choose Responsible Persons" multiple>
                                          @foreach($user as $value)
-                                            <option value="{{$value->email}}" style="font-size:13px;" {{ in_array($value->name, explode(',', $dat->responsibility)) || in_array($value->email, explode(',', $dat->responsibility)) ? 'selected' : ''}}> {{$value->name}}</option>
+                                            <option value="{{$value->email}}" style="font-size:13px;" {{ array_intersect([(string) $value->id, $value->name, $value->email], (array) old('responsibility', array_map('trim', explode(',', (string) $dat->responsibility)))) ? 'selected' : ''}}> {{$value->name}}</option>
                                         @endforeach
                                             {{-- <option value=" {{$dat->responsibility}}"> {{$resname}}</option><br> --}}
                                             {{-- @if(count($user)>0)
@@ -244,19 +208,7 @@
                                     </div>
                                 </div> -->
 
-                                <div class="form-group col-sm-6">
-                                    <label class="col-sm-12 col-form-label" for="frequency" style="font-size: 13px;">Frequency
-                                        of monitoring <span style="color:red">*</span></label>
-                                    <div class="col-sm-12">
-                                        <select class="form-control" name="frequency" id="frequency" style="font-size: 13px;width:100%;" required>
-                                            <option value="">Choose Frequency</option>
-                                            <option value="Monthly" {{ $dat->frequency == 'Monthly' ? 'selected' : '' }}>Monthly</option>
-                                            <option value="Quarterly" {{ $dat->frequency == 'Quarterly' ? 'selected' : '' }}>Quarterly</option>
-                                            <option value="Half yearly" {{ $dat->frequency == 'Half yearly' ? 'selected' : '' }}>Half yearly</option>
-                                            <option value="Yearly" {{ $dat->frequency == 'Yearly' ? 'selected' : '' }}>Yearly</option>
-                                        </select>
-                                    </div>
-                                </div>
+                                @include('user.objectives.shared.program-choice', ['field' => 'frequency', 'record' => $dat])
                             </div>
                             <div class="row">
                                 <div class="form-group col-sm-6">
@@ -265,90 +217,17 @@
                                         <input class="form-control" type="Date" style="font-size: 13px;" name="tardate" value="{{$dat->tardate}}">
                                     </div>
                                 </div>
-                                <div class="form-group col-sm-6">
-                                    <label class="col-sm-12 col-form-label" style="font-size: 13px;" id="a" for="Attachments">Attachments</label>
-                                    <div class="col-sm-6">
-                                        <a data-toggle="modal"  data-target="#viewModal5{{$dat->Oid}}"  data-id="{{ $dat->Oid }}" class="btn btn-secondary btn-small" style="font-size:13px;width: 150px;"><strong>View Attachment</strong></a>
-                                        <div id="viewModal5{{$dat->Oid}}" class="modal fadebd-example-modal-lg" tabindex="-1" role="dialog" aria-hidden="false">
-                                            <div class="modal-dialog modal-lg">
-                                                <div class="modal-content">
-                                                    <div class="modal-header">
-                                                        <h3 class="modal-title">Attachment</h3>
-                                                        <a class="close" data-dismiss="modal" style="cursor: pointer">×</a>
-                                                    </div>
-                                                    <table class="table table-responsive table-hover table-bordered table-striped" style="font-size:100%;font-family: Arial, Helvetica, sans-serif">
-                                                        <div class="row justify-content-center">
-
-                                                            <?php $o=0; ?>
-                                                            @if($dat->files!='')
-                                                                <thead>
-                                                                    <tr class="table-secondary">
-                                                                        <th>S.No</th>
-                                                                        <th>Attachment</th>
-                                                                        <th></th>
-                                                                    </tr>
-                                                                </thead>
-                                                                <tbody>
-                                                                    @php $files = explode(',',$dat->files); @endphp
-                                                                    @foreach($files as $f)
-                                                                    <tr>
-                                                                        <td style="font-size:10px; ;">{{ $o=$o+1}}</td>
-                                                                        <td style="font-size:15px;width: 100%;">{{ preg_replace('/_\d+_[^.]+(\.[^.]+)$/', '$1', $f)}}</td>
-                                                                        <td>
-                                                                            <a style="margin-left:70px;font-size:11px;width: 80px;" class="btn btn-success" href="{{asset('storage/objectives_files/'.trim($f))}}" download="{{trim($f)}}">Download</a>
-                                                                        </td>
-                                                                    </tr>
-                                                                    @endforeach
-                                                                </tbody>
-                                                            @else
-                                                            <div class="row justify-content-center">
-                                                                <h2>No Files</h2>
-                                                            </div>
-                                                            @endif
-                                                        </div>
-                                                    </table>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <input class="col-form-label" style="font-size:12px;" type="file" name="document[]" id="document" multiple placeholder="Add New Attachments">
-                                    </div>
-                                </div>
+                                @include('user.objectives.shared.evidence-fields', ['record' => $dat, 'attachmentModalId' => 'viewModal5'.$dat->Oid, 'allowAttachmentRemoval' => false])
 
                             </div>
-                            <div class="row">
-                                <div class="form-group col-sm-6">
-                                    <label class="col-sm-12 col-form-label" style="font-size: 13px;" for="question">Approval</label>
-                                    <div class="col-sm-12">
-                                        <select name="question" id="question" style="font-size: 13px;width:100%;" class="form-control " required>
-                                            <option value="none" selected disabled hidden>
-                                                Select an Option
-                                            </option>
-                                            <option value="2">Approved</option>
-                                            <option value="1">Not Approved, Need Improvement</option>
-                                        </select>
-                                    </div>
-                                </div>
-                                <div class="form-group col-sm-6">
-                                    <label class="col-sm-12 col-form-label" id="a" style="font-size: 13px;" for="higherremarks">Approver remarks</label>
-                                    <div class="col-sm-12">
-                                        <input type="text" name="higherremarks" style="font-size: 13px;" id="higherremarks" class="form-control">
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="row">
-                                <div class="form-group col-sm-6">
-                                    <label class="col-sm-12 col-form-label" style="font-size: 13px;" id="b" for="higherproposal">Approver proposal</label>
-                                    <div class="col-sm-12">
-                                        <input type="text" name="higherproposal" style="font-size: 13px;" id="higherproposal" class="form-control">
-                                    </div>
-                                </div>
-                            </div>
+                            @include('user.objectives.shared.decision-fields', ['isApproval' => true])
                             <input type="hidden" name="posted" value="{{ $dat->Oid}}">
                             @endforeach
                             @endif
-                            <div class="row">
-                                <div class="col-sm-12 form-group text-right mr-auto">
-                                    <button type="submit" class="btn btn-primary" style="font-size: 13px;" onclick="return confirm('Do you want to proceed?')">Submit</button>
+                            <div class="objective-decision-footer">
+                                <div class="record-intake-actions workflow-decision" role="group" aria-label="Objective approval"><span class="workflow-decision-title">Objective approval</span>
+                                    <a class="btn btn-outline-primary" href="{{ url('/user/objectives/folders') }}">Cancel</a>
+                                <button type="submit" class="btn workflow-decision-button workflow-decision-button--primary">Save decision</button>
                                 </div>
                             </div>
                         </form>
@@ -360,8 +239,6 @@
             </div>
         </div>
         <!-- END Horizontal -->
-
-
 
         <!-- Apps Modal -->
         <!-- Opens from the modal toggle button in the header -->
@@ -417,7 +294,6 @@
 
                                 </div>
 
-
                                 <div class="col-6">
                                     <!-- Sales -->
                                     <br>
@@ -439,8 +315,10 @@
         </div>
         <!-- END Apps Modal -->
 
+</div>
+@endsection
 
-<script src="http://ajax.googleapis.com/ajax/libs/jquery/1.10.1/jquery.min.js"></script>
+@section('js_after')
 <script>
     $(document).ready(function() {
         $("#otherunit").hide();
@@ -470,22 +348,6 @@
             $('#otherunit').hide();
         }
     });
-
-</script>
-<script>
-    function validation() {
-
-
-        if (document.getElementById('question').value == 'none') {
-            alert('Please select an approval option');
-            document.getElementById('question').focus();
-            return false;
-        }
-
-
-
-        // always return false to prevent form from submission.
-    }
 
 </script>
 

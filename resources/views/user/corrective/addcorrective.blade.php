@@ -58,138 +58,23 @@
 
 </style>
 @endsection
+@section('record-workflow-module', 'corrective')
+@section('record-workflow-title', 'Add corrective action')
+@section('record-workflow-record', 'true')
 @section('content')
+@include('user.record-workflow.intake-fields-assets')
 <script src="https://unpkg.com/sweetalert/dist/sweetalert.min.js"></script>
-<script>
-    function validation() {
-
-
-        if (document.getElementById('department').value == 0) {
-            alert('Please select Department');
-            document.getElementById('department').focus();
-            return false;
-        }
-        if (document.getElementById('type').value == 0) {
-            alert('Please select Type');
-            document.getElementById('type').focus();
-            return false;
-        }
-        if (document.getElementById('responsibility').value == 0) {
-            alert('Please select Responsibility');
-            document.getElementById('responsibility').focus();
-            return false;
-        }
-
-        //validation for due date calendar required field
-
-        if (document.getElementById('date').value == 0) {
-            alert('Please select Recommended due date');
-            document.getElementById('date').focus();
-            return false;
-        }
-
-        if(document.getElementById("financial_loss").length > 32) {
-            alert('Max 32 characters allowed for Financial Loss');
-            document.getElementById('financial_loss').focus();
-            return false;
-        }
-
-        if(document.getElementById("potential_cost_savings").length > 32) {
-            alert('Max 32 characters allowed for Financial Loss');
-            document.getElementById('potential_cost_savings').focus();
-            return false;
-        }
-
-
-   // always return false to prevent form from submission.
-    }
-</script>
+@include('shared.forms.field-feedback')
 <!-- Page Content -->
 <div class="content">
     <!-- Horizontal -->
-    <div class="block block-rounded" style="box-shadow: 0px 0px 15px;background-color: #ffffff;">
-        <nav aria-label="breadcrumb" style="display: flex; justify-content: space-between; background: #f6f7f9;">
-            <ol class="breadcrumb">
-                <li class="breadcrumb-item font-w700">
-                    <a href="/user/corrective/corrissues" class="text-black">
-                       NCR & Corrective Actions
-                    </a>
-                </li>
-                <li class="breadcrumb-item" aria-current="page">
-                    Add Issue
-                </li>
-            </ol>
-        </nav>
-        <div class="block-content block-content-full space-y-3">
-            <nav class="d-flex flex-column flex-lg-row items-center justify-content-between gap-2">
-                <a href="javascript:void(0)" class="btn btn-lg btn-alt-secondary bg-transparent w-100 text-start fs-sm d-flex align-items-center justify-content-between gap-3">
-                    <div class="flex-grow-0 rounded-circle border border-3 border-primary d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
-                        1
-                    </div>
-                    <div class="flex-grow-1 text-left ml-2">
-                        <div class="font-15">Add Issue</div>
-                        <div class="fw-normal">Fill all required</div>
-                    </div>
-                </a>
-                @if(!in_array(Auth::user()->email, $issue_reviewers))
-                <a href="javascript:void(0)" class="btn btn-lg btn-alt-secondary bg-transparent w-100 text-start fs-sm d-flex align-items-center justify-content-between gap-3">
-                    <div class="flex-grow-0 rounded-circle bg-body-dark d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
-                        2
-                    </div>
-                    <div class="flex-grow-1 text-left ml-2">
-                        <div class="font-15">Entry Review</div>
-                        <div class="fw-normal">Open CA</div>
-                    </div>
-                </a>
-                @endif
-
-                <a href="javascript:void(0)" class="btn btn-lg btn-alt-secondary bg-transparent w-100 text-start fs-sm d-flex align-items-center justify-content-between gap-3">
-                    <div class="flex-grow-0 rounded-circle bg-body-dark d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
-                        {{!in_array(Auth::user()->email, $issue_reviewers) ? 3 : 2}}
-                    </div>
-                    <div class="flex-grow-1 text-left ml-2">
-                        <div class="font-15">ProposeAction</div>
-                        <div class="fw-normal">My Open CA</div>
-                    </div>
-                </a>
-                <a href="javascript:void(0)" class="btn btn-lg btn-alt-secondary bg-transparent w-100 text-start fs-sm d-flex align-items-center justify-content-between gap-3">
-                    <div class="flex-grow-0 rounded-circle bg-body-dark d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
-                        {{!in_array(Auth::user()->email, $issue_reviewers) ? 4 : 3}}
-                    </div>
-                    <div class="flex-grow-1 text-left ml-2">
-                        <div class="font-15">Review Action</div>
-                        <div class="fw-normal">Open CA</div>
-                    </div>
-                </a>
-                <a href="javascript:void(0)" class="btn btn-lg btn-alt-secondary bg-transparent w-100 text-start fs-sm d-flex align-items-center justify-content-between gap-3">
-                    <div class="flex-grow-0 rounded-circle bg-body-dark d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
-                        {{!in_array(Auth::user()->email, $issue_reviewers) ? 5 : 4}}
-                    </div>
-                    <div class="flex-grow-1 text-left ml-2">
-                        <div class="font-15">Update Progress</div>
-                        <div class="fw-normal">My Open CA</div>
-                    </div>
-                </a>
-                <a href="javascript:void(0)" class="btn btn-lg btn-alt-secondary bg-transparent w-100 text-start fs-sm d-flex align-items-center justify-content-between gap-3">
-                    <div class="flex-grow-0 rounded-circle bg-body-dark d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
-                        {{!in_array(Auth::user()->email, $issue_reviewers) ? 6 : 5}}
-                    </div>
-                    <div class="flex-grow-1 text-left ml-2">
-                        <div class="font-15">Closure Review</div>
-                        <div class="fw-normal">Open CA</div>
-                    </div>
-                </a>
-
-
-            </nav>
-        </div>
-
-
+    <div class="block block-rounded record-intake-card">
         <div class="block-content block-content-full">
             <div class="row">
-                <div class="col-lg-12 pr-5 pl-5">
+                <div class="col-lg-12">
                     <!-- Form Horizontal - Default Style -->
-                    <form class="mb-5" action="{{url('/user/corrective/insert')}}" enctype="multipart/form-data" onsubmit="return validation()" method="POST" files="true">
+                    <form class="risk-module-form record-intake" data-record-intake data-record-intake-fields data-scope-divisions="{{ route('admin.departmentDivisions.getDivisions', ':id') }}" data-scope-subdivisions="{{ route('admin.departmentDivisions.getAreasOfADivision', ':id') }}" data-record-draft="{{ url('user/module-drafts/corrective/new') }}" action="{{url('/user/corrective/insert')}}" enctype="multipart/form-data" data-inline-validation novalidate method="POST" files="true">
+                        @include('shared.forms.validation-summary')
                         {{-- <form class="mb-5" action="{{url('/user/corrective/insert')}}" enctype="multipart/form-data" method="POST" files="true"> --}}
 
                         {{csrf_field()}}
@@ -201,26 +86,42 @@
 
 
                         @if(Session::has('msg'))
-                            <div class="alert alert-primary flash-message alert-dismissible">
+                            <div class="alert alert-success flash-message alert-dismissible">
                                 <a class="close" data-dismiss="alert">×</a>
                                 {!!Session::get('msg')!!}
                             </div>
                         @endif
-                        <div class="row">
+                        @include('shared.forms.submission-errors')
+                        <section data-record-stage class="record-intake-panel" aria-labelledby="record-intake-stage-01">
+                            @include('user.record-workflow.intake-panel-heading', ['stageNumber' => '01', 'stageTitle' => 'Record the issue', 'stageDescription' => 'Identify the issue, where it arose, and attach supporting evidence.'])
+                        <section class="record-intake-group" data-record-field-group aria-label="Issue details">
+                            <h3 class="record-intake-subheading">Issue details</h3>
+                            <div class="row">
                             <div class="form-group col-sm-6">
                                 <label class="col-sm-12 col-form-label" for="raised" style="font-size:13px;">Raised by</label>
                                 <div class="col-sm-12">
                                     <input type="riskname" class="form-control" id="name" style="font-size:13px;" name="name" value="{{Auth::user()->name}}" readonly="">
                                 </div>
                             </div>
-
                             <div class="form-group col-sm-6">
                                 <label class="col-sm-12 col-form-label" for="title" style="font-size:13px;">Title <span style="color:red">*</span></label>
                                 <div class="col-sm-12">
-                                    <input type="text" class="form-control" id="title" style="font-size:13px;" name="title" placeholder="Enter title.." value="{{ old('title') }}" required>
+                                    <input type="text" class="form-control" id="title" aria-describedby="record-help-title" style="font-size:13px;" name="title" placeholder="Enter title.." value="{{ old('title', $vendorFollowUp['title'] ?? '') }}" required>
+                                    <small class="record-intake-hint" id="record-help-title">Use a short title that identifies the issue.</small>
                                 </div>
                             </div>
-                            <?php $f=0; ?>
+                            <div class="form-group col-sm-12">
+                                <label class="col-sm-12 col-form-label" for="observation" style="font-size:13px;">Observation<span style="color:red">*</span></label>
+                                <div class="col-sm-12">
+                                    <textarea type="text" class="form-control" style="font-size:13px;" id="observation" aria-describedby="record-help-observation" name="observation" placeholder="Enter observation" required>{{ old('observation', $vendorFollowUp['observation'] ?? '') }}</textarea>
+                                    <small class="record-intake-hint" id="record-help-observation">Describe what happened, where it was found, and the requirement affected.</small>
+                                </div>
+                            </div>
+                            </div>
+                        </section>
+                        <section class="record-intake-group" data-record-field-group aria-label="Classification">
+                            <h3 class="record-intake-subheading">Classification</h3>
+                            <div class="row">
                             <div id="category-div" class="form-group col-sm-6">
                                 <label class="col-sm-12 col-form-label" style="font-size:13px;" for="category">Category <span style="color:red">*</span></label>
                                 <div class="col-sm-12">
@@ -229,14 +130,29 @@
                                         @if(count($categories)>0)
                                         @foreach($categories as $cat)
                                         @if($cat->categoryname != "Internal Audit")
-                                        <option value="{{$cat->id}}" {{ intval(old('category')) === $cat->id ? 'selected' : '' }}> {{$cat->categoryname}}</option></br>
+                                        <option value="{{$cat->id}}" {{ intval(old('category', $vendorFollowUp['category'] ?? null)) === $cat->id ? 'selected' : '' }}> {{$cat->categoryname}}</option></br>
                                         @endif
                                         @endforeach
                                         @endif
                                     </select>
                                 </div>
                             </div>
-
+                            <div class="form-group col-sm-6">
+                                <label class="col-sm-12 col-form-label" for="type" style="font-size:13px;">Type <span style="color:red">*</span></label>
+                                <div class="col-sm-12">
+                                    <select data-choice-cards data-configured-type-cards class="form-control" name="type" id="type" data-required-choice required="true" style="font-size:13px;" placeholder="Choose Type">
+                                        <option value="" disabled @if(old('type') === null) selected @endif>Choose Type</option>
+                                        @if(count($type)>0)
+                                        @foreach($type as $typ)
+                                        @include('user.corrective._type-option', ['typeOption' => $typ, 'selectedType' => old('type')])
+                                        @endforeach
+                                        @endif
+                                    </select>
+                                    @error('type')
+                                        <p class="text-danger mt-1">{{ $message }}</p>
+                                    @enderror
+                                </div>
+                            </div>
                             <div class="form-group d-none col-sm-6" id="source_field">
                                 <label class="col-sm-12 col-form-label" for="source" style="font-size:13px;">Source</label>
                                 <div class="col-sm-12">
@@ -244,7 +160,7 @@
                                 </div>
                             </div>
                             <div class="form-group d-none col-sm-6" id="detection_stage_field">
-                                <label class="col-sm-12 col-form-label" for="detection_stage_field" style="font-size:13px;">{{$detectionStageLabel ? $detectionStageLabel->name : 'Detection Stage'}} <span class="text-danger">{{in_array(Auth::user()->email,$issue_reviewers) ? '*' : '' }}</span></label>
+                                <label class="col-sm-12 col-form-label" for="detectionStage" style="font-size:13px;">{{$detectionStageLabel ? $detectionStageLabel->name : 'Detection Stage'}} <span class="text-danger">{{in_array(Auth::user()->email,$issue_reviewers) ? '*' : '' }}</span></label>
                                 <div class="col-sm-12">
                                     <select class="form-control js-select2" name="detectionStage" id="detectionStage" style="font-size:13px;width:100%;" data-placeholder="Select where detected">
                                         <option></option>
@@ -256,23 +172,15 @@
                                     </select>
                                 </div>
                             </div>
-                            <div class="form-group col-sm-6">
-                                <label class="col-sm-12 col-form-label" for="type" style="font-size:13px;">Type <span style="color:red">*</span></label>
-                                <div class="col-sm-12">
-                                    <select class="form-control js-select2" name="type" id="type" required="true" style="font-size:13px;" placeholder="Choose Type">
-                                        <option value="0" selected="" disabled style="font-size:13px;">Choose Type</option>
-                                        @if(count($type)>0)
-                                        @foreach($type as $typ)
-                                        <option value="{{$typ->order}}" style="font-size:13px;" {{ old('type') === $typ->name ? 'selected' : '' }}>{{$typ->name}}</option></br>
-                                        @endforeach
-                                        @endif
-                                    </select>
-                                </div>
                             </div>
+                        </section>
+                        <section class="record-intake-group" data-record-field-group aria-label="Correction scope">
+                            <h3 class="record-intake-subheading">Correction scope</h3>
+                            <div class="row">
                             <div class="form-group col-sm-6" id="department_div">
-                                <label class="col-sm-12 col-form-label" for="department" style="font-size:13px;">Responsible Department for correction<span style="color:red">*</span></label>
+                                <label class="col-sm-12 col-form-label" for="department" style="font-size:13px;">Correction department<span style="color:red">*</span></label>
                                 <div class="col-sm-12">
-                                    <select class="js-select2 form-control" name="department" id="department" style="font-size:13px;" required="true" placeholder="Choose a Department" onchange="chooseDivision($(this).val())">
+                                    <select class="js-select2 form-control" name="department" id="department" data-required-choice style="font-size:13px;" required="true" placeholder="Choose a Department">
                                         <option value="0" selected="" disabled style="font-size:13px;">Choose a Department</option>
                                         @if(count($departments)>0)
                                         @foreach($departments as $dep)
@@ -280,70 +188,70 @@
                                         @endforeach
                                         @endif
                                     </select>
+                                    <small class="record-intake-hint">Choose the department responsible for correcting the issue. Assign the correction owner in the next step.</small>
                                 </div>
                             </div>
                             <div class="form-group d-none col-sm-6" id="division">
-                                <label class="col-sm-12 col-form-label" style="font-size:13px;" for="division">Division</label>
+                                <label class="col-sm-12 col-form-label" style="font-size:13px;" for="division_select">Division</label>
                                 <div class="col-sm-12">
-                                    <select class="form-control js-select2" id="division_select" name="division" required="true" style="width:100%;font-size: 13px;" placeholder="Division" onchange="chooseArea($(this).val())">
-                                        <option value="0">Choose Division</option></br>
+                                    <select class="form-control js-select2" id="division_select" name="division" data-previous-value="{{ old('division') }}" style="width:100%;font-size: 13px;" placeholder="Division">
+                                        <option value="">Choose division</option>
                                     </select>
                                 </div>
                             </div>
                             <div class="form-group d-none col-sm-6" id="area">
-                                <label class="col-sm-12 col-form-label" style="font-size:13px;" for="area">Sub Division</label>
+                                <label class="col-sm-12 col-form-label" style="font-size:13px;" for="area_select">Subdivision</label>
                                 <div class="col-sm-12" id="action_number" name="action">
-                                    <select class="form-control js-select2" id="area_select" name="area" required="true" style="width:100%;font-size: 13px;" placeholder="Sub Division">
-                                        <option value="0">Choose Sub Division</option></br>
+                                    <select class="form-control js-select2" id="area_select" name="area" data-previous-value="{{ old('area') }}" style="width:100%;font-size: 13px;" placeholder="Sub Division">
+                                        <option value="">Choose subdivision</option>
                                     </select>
                                 </div>
                             </div>
-                            <div class="form-group col-sm-12">
-                                <label class="col-sm-12 col-form-label" for="observation" style="font-size:13px;">Observation<span style="color:red">*</span></label>
-                                <div class="col-sm-12">
-                                    <textarea type="text" class="form-control" style="font-size:13px;" id="observation" name="observation" placeholder="Enter observation" required>{{ old('observation') }}</textarea>
-                                </div>
                             </div>
+                        </section>
+                        <section class="record-intake-group" data-record-field-group aria-label="Previous occurrences">
+                            <h3 class="record-intake-subheading">Previous occurrences</h3>
+                            <div class="row">
                             <div class="form-group col-sm-12">
-                                <label class="col-sm-12 col-form-label" for="name" style="font-size:13px;">Is this a previously occurred NCR?</label>
-                                <div class="col-sm-12">
+                                <label class="col-sm-12 col-form-label" id="ncr-question-label" style="font-size:13px;">Has this nonconformity occurred before?</label>
+                                <div class="col-sm-12" role="group" aria-labelledby="ncr-question-label">
                                     <div class="form-check form-check-inline">
-                                        <input class="form-check-input" type="radio" id="ncr_yes" name="ncr_question" value="yes">
+                                        <input class="form-check-input" type="radio" id="ncr_yes" name="ncr_question" value="yes" data-record-review-label="Previous occurrence" {{ old('ncr_question') === 'yes' ? 'checked' : '' }}>
                                         <label class="form-check-label" for="ncr_yes" style="font-size:13px;">Yes</label>
                                     </div>
                                     <div class="form-check form-check-inline">
-                                        <input class="form-check-input" type="radio" id="ncr_no" name="ncr_question" value="no" checked>
+                                        <input class="form-check-input" type="radio" id="ncr_no" name="ncr_question" value="no" data-record-review-label="Previous occurrence" {{ old('ncr_question') !== 'yes' ? 'checked' : '' }}>
                                         <label class="form-check-label" for="ncr_no" style="font-size:13px;">No</label>
                                     </div>
                                 </div>
                             </div>
                             <div class="form-group d-none col-sm-6" id="no_of_occurrence_div">
-                                <label class="col-sm-12 col-form-label" for="no_of_occurrence" style="font-size:13px;">No. of Occurrence</label>
+                                <label class="col-sm-12 col-form-label" for="no_of_occurrence" style="font-size:13px;">Previous occurrences</label>
                                 <div class="col-sm-12">
-                                    <input type="number" min="1" placeholder="Enter No. of Occurrence" class="form-control" id="no_of_occurrence" style="font-size:13px;" name="no_of_occurrence">
+                                    <input type="number" min="1" placeholder="Enter Previous occurrences" class="form-control" id="no_of_occurrence" style="font-size:13px;" name="no_of_occurrence" value="{{ old('no_of_occurrence') }}">
                                 </div>
                             </div>
                             <div class="form-group d-none col-sm-6" id="previous_ncr_reference_div">
-                                <label class="col-sm-12 col-form-label" for="previous_ncr_reference" style="font-size:13px;">Previous NCR Reference</label>
+                                <label class="col-sm-12 col-form-label" for="previous_ncr_reference" style="font-size:13px;">Previous NCR reference</label>
                                 <div class="col-sm-12">
                                     <select class="form-control" name="previous_ncr_reference" id="previous_ncr_reference" style="font-size:13px;width:100%;">
                                         <option></option>
                                     </select>
                                 </div>
                                 <div class="col-sm-12 mt-2 d-none" id="otherNcrReferenceDiv">
-                                    <input type="text" class="form-control" id="other_ncr" style="font-size:13px;" name="other_ncr" placeholder="Enter Previous NCR Reference">
+                                    <input type="text" class="form-control" id="other_ncr" style="font-size:13px;" name="other_ncr" placeholder="Enter Previous NCR reference">
                                 </div>
                             </div>
-                            <div class="form-group col-sm-12">
-                                <label class="col-sm-12 col-form-label" for="agreedaction" style="font-size:13px;">Recommended action</label>
-                                <div class="col-sm-12">
-                                    <textarea type="text" class="form-control" id="agreedaction" style="font-size:13px;" name="agreedaction" placeholder="Enter recommended action">{{ old('agreedaction') }}</textarea>
-                                </div>
                             </div>
+                        </section>
+                        <section class="record-intake-group" data-record-field-group aria-label="Impact and evidence">
+                            <h3 class="record-intake-subheading">Impact and evidence</h3>
+                            <div class="row">
                             <div class="form-group col-sm-6">
                                 <label class="col-sm-12 col-form-label" for="financial_loss" style="font-size:13px;">Financial Loss</label>
                                 <div class="col-sm-12">
-                                    <input type="text" class="form-control" id="financial_loss" style="font-size:13px;" name="financial_loss" value="{{ old('financial_loss')}}" {{!in_array(Auth::user()->email, $issue_reviewers) ? 'readonly' : ''}}>
+                                    <input type="text" class="form-control" id="financial_loss" style="font-size:13px;" name="financial_loss" value="{{ old('financial_loss')}}" maxlength="32" aria-describedby="financial_loss-currency" {{!in_array(Auth::user()->email, $issue_reviewers) ? 'readonly' : ''}}>
+                                    <small class="record-intake-hint" id="financial_loss-currency">Include the currency, for example SAR 500.</small>
                                     <span id="error_financial_loss" style="color:red; font-size: 12px; margin-left:10px;"></span>
                                 </div>
 
@@ -351,25 +259,40 @@
                             <div class="form-group col-sm-6">
                                 <label class="col-sm-12 col-form-label" for="potential_cost_savings" style="font-size:13px;">Potential Cost Savings</label>
                                 <div class="col-sm-12">
-                                    <input type="text" class="form-control" id="potential_cost_savings" style="font-size:13px;" name="potential_cost_savings" value="{{ old('potential_cost_savings')}}" {{!in_array(Auth::user()->email, $issue_reviewers) ? 'readonly' : ''}}>
+                                    <input type="text" class="form-control" id="potential_cost_savings" style="font-size:13px;" name="potential_cost_savings" value="{{ old('potential_cost_savings')}}" maxlength="32" aria-describedby="potential_cost_savings-currency" {{!in_array(Auth::user()->email, $issue_reviewers) ? 'readonly' : ''}}>
+                                    <small class="record-intake-hint" id="potential_cost_savings-currency">Include the currency, for example SAR 500.</small>
                                     <span id="error_potential_cost_savings" style="color:red; font-size: 12px; margin-left:10px;"></span>
                                 </div>
                             </div>
-
-
                             <div class="form-group col-sm-12">
-                                <label class="col-sm-12 col-form-label" for="issue_file" style="font-size:13px;">Attach issue related files(avoid '#' and '&' in file names)</label>
+                                <label class="col-sm-12 col-form-label" for="issue_file" style="font-size:13px;">Supporting files</label>
                                 <div class="col-sm-12">
-                                    <input type="file" class="form-control" id="issue_file" style="font-size:13px;" name="issue_file[]" multiple>
+                                    <input type="file" class="form-control" id="issue_file" style="font-size:13px;" name="issue_file[]" multiple aria-describedby="record-help-files" data-record-review-empty="No files attached">
+                                    <small id="record-help-files" class="record-intake-hint">Optional. Attach files that support this record.</small>
+                                    <ul class="record-intake-files" data-record-intake-files hidden aria-label="Selected supporting files"></ul>
                                 </div>
                             </div>
+                            </div>
+                        </section>
 
-
-                            @if(in_array(Auth::user()->email, $issue_reviewers))
-                            <div class="form-group col-sm-6">
-                                <label class="col-sm-12 col-form-label" for="responsibility" style="font-size:13px;">Correction Responsibility <span style="color:red">*</span></label>
+                        </section>
+                        <section data-record-stage class="record-intake-panel" aria-labelledby="record-intake-stage-02">
+                            @include('user.record-workflow.intake-panel-heading', ['stageNumber' => '02', 'stageTitle' => 'Assign follow-up', 'stageDescription' => 'Set the due date and identify who should handle the correction or investigation.'])
+                        <section class="record-intake-group" data-record-field-group aria-label="Correction and ownership">
+                            <h3 class="record-intake-subheading">Correction and ownership</h3>
+                            <div class="row">
+                            <div class="form-group col-sm-12">
+                                <label class="col-sm-12 col-form-label" for="agreedaction" style="font-size:13px;">Recommended action</label>
                                 <div class="col-sm-12">
-                                    <select class="form-control js-select2" name="responsibility[]" id="responsibility" style="font-size:13px;" required="true" placeholder="Choose Responsibility" multiple>
+                                    <textarea type="text" class="form-control" id="agreedaction" aria-describedby="record-help-agreedaction" style="font-size:13px;" name="agreedaction" placeholder="Enter recommended action">{{ old('agreedaction') }}</textarea>
+                                    <small class="record-intake-hint" id="record-help-agreedaction">Describe any immediate correction or containment and the next action you recommend.</small>
+                                </div>
+                            </div>
+@if(in_array(Auth::user()->email, $issue_reviewers))
+                            <div class="form-group col-sm-6">
+                                <label class="col-sm-12 col-form-label" for="responsibility" style="font-size:13px;">Correction owner <span style="color:red">*</span></label>
+                                <div class="col-sm-12">
+                                    <select data-people-select class="form-control js-select2" name="responsibility[]" id="responsibility" data-required-choice style="font-size:13px;width:100%;" required data-placeholder="Choose responsible people" multiple>
                                         <option value="0" disabled style="font-size:13px;">Choose Responsibility</option>
                                         @if(count($user)> 0 )
                                         @foreach($user as $use)
@@ -379,24 +302,34 @@
                                     </select>
                                 </div>
                             </div>
-                            @endif
-
-                            @if(in_array(Auth::user()->email, $issue_reviewers))
+@endif
                             <div class="form-group col-sm-6">
-                                <label class="col-sm-12 col-form-label" for="frequency" style="font-size:13px;">Email reminder for action:</label>
+                                <label class="col-sm-12 col-form-label" for="date" style="font-size:13px;">Correction due date <span style="color:red">*</span></label>
                                 <div class="col-sm-12">
-                                    <select class="js-select2 form-control" style="font-size:13px;" id="frequency" name="frequency[]" style="width: 100%;" data-placeholder="Choose frequencies" multiple>
-                                        <option value="Monthly" style="font-size:13px;" {{ old('frequency') && in_array('Monthly', old('frequency')) ? 'selected' : '' }}>Monthly</option><br>
-                                        <option value="Weekly" style="font-size:13px;" {{ old('frequency') && in_array('Weekly', old('frequency')) ? 'selected' : '' }}>Weekly</option><br>
-                                        <option value="2 Days Before" style="font-size:13px;" {{ old('frequency') && in_array('2 Days Before', old('frequency')) ? 'selected' : '' }}>2 days before</option><br>
+                                    <input type="date" class="form-control" style="font-size:13px;" id="date" data-required-choice aria-describedby="record-help-date" name="correction_target_date" required value="{{ old('correction_target_date')}}" data-record-intake-date data-record-review-field>
+                                    <small class="record-intake-hint" id="record-help-date">Choose the target date for completing the correction.</small>
+                                </div>
+                            </div>
+                            </div>
+                        </section>
+@if(in_array(Auth::user()->email, $issue_reviewers))
+                        <section class="record-intake-group" data-record-field-group aria-label="Notifications">
+                            <h3 class="record-intake-subheading">Notifications</h3>
+                            <div class="row">
+                            <div class="form-group col-sm-6">
+                                <label class="col-sm-12 col-form-label" for="frequency" style="font-size:13px;">Email reminders</label>
+                                <div class="col-sm-12">
+                                    <select data-email-reminder-choices class="form-control" id="frequency" name="frequency[]" style="font-size:13px;width:100%;" data-placeholder="Choose reminder intervals" multiple>
+                                        <option value="Monthly" style="font-size:13px;" {{ old('frequency') && in_array('Monthly', old('frequency')) ? 'selected' : '' }}>Every month</option><br>
+                                        <option value="Weekly" style="font-size:13px;" {{ old('frequency') && in_array('Weekly', old('frequency')) ? 'selected' : '' }}>Every week</option><br>
+                                        <option value="2 Days Before" style="font-size:13px;" {{ old('frequency') && in_array('2 Days Before', old('frequency')) ? 'selected' : '' }}>2 days before the due date</option><br>
                                     </select>
                                 </div>
                             </div>
-
                             <div class="form-group col-sm-6">
-                                <label class="col-sm-12 col-form-label" for="notification" style="font-size:13px;">Send notifications to:</label>
+                                <label class="col-sm-12 col-form-label" for="example-select2-multiple" style="font-size:13px;">Notification recipients</label>
                                 <div class="col-sm-12">
-                                    <select class="js-select2 form-control" style="font-size:13px;" id="example-select2-multiple" name="notification[]" style="width: 100%;" data-placeholder="Choose Persons" multiple>
+                                    <select data-people-select class="js-select2 form-control" id="example-select2-multiple" name="notification[]" style="font-size:13px;width:100%;" data-placeholder="Choose people" multiple>
                                         @if(count($user)> 0 )
                                         @foreach($user as $use)
                                         <option value="{{$use->email}}" style="font-size:13px;" {{ old('notification') && in_array($use->email, old('notification')) ? 'selected' : '' }}> {{ $use->name }}</option><br>
@@ -405,30 +338,25 @@
                                     </select>
                                 </div>
                             </div>
-                            @endif
-
-                            <div class="form-group col-sm-6">
-                                <label class="col-sm-12 col-form-label" for="date" style="font-size:13px;">Recommended due date <span style="color:red">*</span></label>
-                                <div class="col-sm-12">
-                                    <input type="date" class="js-datepicker form-control" style="font-size:13px;" id="date" name="correction_target_date" data-week-start="1" data-autoclose="true" data-today-highlight="true" data-date-format="dd/mm/yy" placeholder="dd/mm/yy" value="{{ old('correction_target_date')}}">
-                                </div>
                             </div>
-                            @if(in_array(Auth::user()->email, $issue_reviewers))
+                        </section>
+                        <section class="record-intake-group" data-record-field-group aria-label="Investigation">
+                            <h3 class="record-intake-subheading">Investigation</h3>
+                            <div class="row">
                             <div class="form-group col-sm-12">
                                 <label class="col-sm-12 col-form-label" for="seperate" style="font-size: 13px;">
                                     <div class="custom-control custom-switch custom-control-success mb-1 mt-2">
-                                        Do you need a seperate team to do Rootcause analysis and corrective action? &nbsp;&nbsp;
-                                        <input type="checkbox" name="seperate" id="seperate_checkbox" class="custom-control-input" onchange="handleEvent()">
+                                        Assign a separate team for root cause analysis and corrective action &nbsp;&nbsp;
+                                        <input type="checkbox" name="seperate" id="seperate_checkbox" class="custom-control-input" onchange="handleEvent()" {{ old('seperate') ? 'checked' : '' }}>
                                         <label class="custom-control-label" for="seperate_checkbox"></label>
                                     </div>
                                 </label>
 
                             </div>
-                            <br>
                             <div class="form-group d-none col-sm-6" id="lead_block">
-                                <label class="col-sm-12 col-form-label" for="lead" style="font-size:13px;">Team leader for identifying Root Cause & Corrective Action <span class="text-danger">*</span></label>
+                                <label class="col-sm-12 col-form-label" for="lead" style="font-size:13px;">Investigation lead <span class="text-danger">*</span></label>
                                 <div class="col-sm-12">
-                                    <select class="js-select2 form-select" name="lead" id="lead" style="font-size:13px;width:100% !important;" data-placeholder="Choose Team leader">
+                                    <select data-people-select class="js-select2 form-select" name="lead" id="lead" style="font-size:13px;width:100% !important;" data-placeholder="Choose Team leader">
                                         <option></option>
                                         @if(count($user)> 0 )
                                         @foreach($user as $use)
@@ -439,9 +367,9 @@
                                 </div>
                             </div>
                             <div class="form-group d-none col-sm-6" id="investigation_block">
-                                <label class="col-sm-12 col-form-label" for="investigation" style="font-size:13px;">Team Members<span class="text-danger">(if required)</span></label>
+                                <label class="col-sm-12 col-form-label" for="investigation" style="font-size:13px;">Investigation team</label>
                                 <div class="col-sm-12">
-                                    <select class="js-select2 form-control" name="investigation[]" id="investigation" style="font-size:13px;width:100% !important;" data-placeholder="Choose Investigation Team" multiple>
+                                    <select data-people-select class="js-select2 form-control" name="investigation[]" id="investigation" style="font-size:13px;width:100% !important;" data-placeholder="Choose Investigation Team" multiple>
                                         @if(count($user)> 0 )
                                         @foreach($user as $use)
                                         <option value="{{$use->id}}" style="font-size:13px;" {{ old('investigation') && in_array($use->id, old('investigation')) ? 'selected' : '' }}>{{ $use->name }}</option><br>
@@ -451,16 +379,20 @@
                                 </div>
                             </div>
                             <div class="form-group d-none col-sm-6" id="target_date_block">
-                                <label class="col-sm-12 col-form-label" for="investigation_date" style="font-size:13px;">Target date for Investigation <span class="text-danger">*</span></label>
+                                <label class="col-sm-12 col-form-label" for="investigation_date" style="font-size:13px;">Investigation due date <span class="text-danger">*</span></label>
                                 <div class="col-sm-12">
-                                    <input type="date" class="js-datepicker form-control" style="font-size:13px;" id="investigation_date" name="investigation_date" data-week-start="1" data-autoclose="true" data-today-highlight="true" data-date-format="dd/mm/yy" placeholder="dd/mm/yy" value="{{ old('investigation_date')}}">
+                                    <input type="date" class="form-control" style="font-size:13px;" id="investigation_date" name="investigation_date" value="{{ old('investigation_date')}}" data-record-intake-date data-record-review-field>
                                 </div>
                             </div>
-                            @endif
-                        </div>
-                        <div class="row">
+                            </div>
+                        </section>
+@endif
+
+                        </section>
+                        @include('user.record-workflow.intake-review')
+                        <div class="row" data-record-submit-area>
                             <div class="form-group col-sm-12 text-right">
-                                <button type="submit" class="btn btn-primary" onclick="return ddldd()" style="font-size:13px;">Add</button>
+                                <button type="submit" class="btn btn-primary" style="font-size:13px;">Submit corrective action</button>
                             </div>
                         </div>
 
@@ -544,22 +476,7 @@
     </div>
 </div>
 <script>
-    function ddldd() {
-        if ($("#issue_file").val() == '') {
-            mess2 = 'Are you sure to submit without attachment?';
-            y = confirm(mess2);
-            if (y == true) {} else {
-                return false;
-            }
-        } else {
-            mess1 = "Are you sure?";
-            x = confirm(mess1);
-            if (x == true) {} else {
-                return false;
-            }
-        }
 
-    }
 
 </script>
 <!-- END Apps Modal -->
@@ -610,80 +527,26 @@
 <script>
     let CSRF_TOKEN = $('meta[name="csrf-token"]').attr('content');
 
-    function chooseDivision(id) {
-        $('#division').addClass('d-none');
-        $('#area').addClass('d-none');
-        $('#area_select').empty().append('<option value="0" selected>Choose Sub Division</option>');
-        let the_url = '{{ route("admin.departmentDivisions.getDivisions", ":id") }}';
-        the_url = the_url.replace(':id', id);
-        let option_text = "";
-        $.ajax({
-            headers: {
-            'X-CSRF-TOKEN': CSRF_TOKEN
-            },
-            method: 'get',
-            url: the_url,
-            success: function(resp) {
-                if (resp.data.length) {
-                    $('#division').removeClass('d-none');
-                    $('#division').css('display', 'inline-block');
-                    for (var i = 0; i < resp.data.length; i++) {
-                        option_text += `<option value="${resp.data[i].id}">${resp.data[i].name}</option>`;
-                    }
-                    $('#division_select').empty().append('<option value="0">Choose Division</option></br>' + option_text);
-                } else {
-                    $('#division').addClass('d-none');
-                    $('#division_select').empty().append('<option value="0" selected>Choose Division</option>');
-                }
-            },
-            error: function(result) {
-                console.log(result);
-            }
-        });
 
-    }
+    let categoryLookup = 0;
+    $(function () {
+        const category = $('#category').val();
+        if (category && category !== '0') showSource(category, true);
+    });
 
-    function chooseArea(id) {
-        $('#area').addClass('d-none');
-        let the_url = '{{ route("admin.departmentDivisions.getAreasOfADivision", ":id") }}';
-        the_url = the_url.replace(':id', id);
-        let option_text = "";
-        $.ajax({
-            headers: {
-                'X-CSRF-TOKEN': CSRF_TOKEN
-            }
-            , method: 'get'
-            , url: the_url
-            , success: function(resp) {
-                if (resp.data.length) {
-                    $('#area').removeClass('d-none');
-                    $('#area').css('display', 'inline-block');
-                    for (var i = 0; i < resp.data.length; i++) {
-                        option_text += `<option value="${resp.data[i].id}">${resp.data[i].name}</option>`
-                    }
-                    $('#area_select').empty().append('<option value="0">Choose Sub Division</option></br>' + option_text);
-                }else{
-                    $('#area').addClass('d-none');
-                    $('#area_select').empty().append('<option value="0" selected>Choose Sub Division</option>');
-                }
-            }
-            , error: function(result) {
-                console.log(result);
-            }
-        });
-    }
-
-    // showSource($('#category').val());
-
-    function showSource(id) {
+    function showSource(id, restore = false) {
+        const lookup = ++categoryLookup;
         $.ajax({
             headers: { 'X-CSRF-TOKEN': CSRF_TOKEN },
             method: 'GET',
             url: window.location.origin + `/user/corrective/get-product-ncr-fields/${id}`,
             success: function(response) {
+                if (lookup !== categoryLookup) return;
                 $('.productNcrFieldClass').remove();
                 if(response.fields_exist){
                     $('#source_field').after(response.fields);
+                    const vendorId = @json(old('vendor_name', $vendorFollowUp['vendor'] ?? null));
+                    if (vendorId && restore) $('#vendor_name').val(String(vendorId));
                     $('.dropdown-ncr-field').select2();
                 }
             }
@@ -697,8 +560,10 @@
 
         let source_selector = $('#source_field');
         let detection_selector = $('#detection_stage_field');
-        $('#source').val('');
-        $('#detectionStage').val('').trigger('change');
+        source_selector.addClass('d-none');
+        detection_selector.addClass('d-none');
+        $('#source').val(restore ? @json(old('source', '')) : '');
+        $('#detectionStage').val(restore ? @json(old('detectionStage', '')) : '').prop('required', false).trigger('change');
         $.ajax({
             headers: {
                 'X-CSRF-TOKEN': CSRF_TOKEN
@@ -706,6 +571,7 @@
             , method: 'get'
             , url: the_url
             , success: function(response) {
+                if (lookup !== categoryLookup) return;
                 let source_enabled = response.data;
                 if (source_enabled) {
                     source_selector.removeClass('d-none');
@@ -727,7 +593,7 @@
         });
 
     }
-    // handleEvent();
+    $(handleEvent);
 
     function handleEvent() {
         let yes_checked = $('#seperate_checkbox').is(":checked");

@@ -16,6 +16,7 @@ class ComplaintWordExport {
     }
 
     public function generate(){
+        \PhpOffice\PhpWord\Settings::setOutputEscapingEnabled(true);
         $phpWord = new PhpWord();
         $orientation = count($this->headers) < 9 ? 'portrait' : 'landscape';    // orientation based on no of columns
         $paperSize = count($this->headers) > 20 ? 'a1' : (count($this->headers) > 13 ? 'a2' : (count($this->headers) > 10 ? 'a3' : 'a4')); // paper size
@@ -70,15 +71,16 @@ class ComplaintWordExport {
 
         $table->addRow();
 
-        $logoPath = public_path('storage/clientlogos/'.$this->clientDetails->client_logo);
+        $logoPath = app(\App\Services\ExportBranding::class)->resolve($this->clientDetails)['path'];
 
         // Logo (Left aligned inside its cell)
         $cell1 = $table->addCell(intval($usedWidth*0.25));
-        if (!empty($this->clientDetails->client_logo) && file_exists($logoPath)) {
+        if ($logoPath && is_file($logoPath)) {
+            $logoSize=getimagesize($logoPath);$logoWidth=min(80,40*$logoSize[0]/$logoSize[1]);$logoHeight=$logoWidth*$logoSize[1]/$logoSize[0];
             // FIX: Add left alignment to the image container if needed
             $cell1->addImage($logoPath, [
-                'width' => 80,
-                'height' => 40,
+                'width' => $logoWidth,
+                'height' => $logoHeight,
                 'alignment' => \PhpOffice\PhpWord\SimpleType\Jc::LEFT
             ]);
         }
@@ -86,7 +88,7 @@ class ComplaintWordExport {
         // Company Name (Centered)
         $cell2 = $table->addCell(intval($usedWidth*0.5));
         $cell2->addText(
-            $this->clientDetails->company_name,
+            ($this->clientDetails->company_name ?? ''),
             ['bold' => true, 'size' => 14],
             ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::CENTER]
         );

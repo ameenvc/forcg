@@ -1,17 +1,20 @@
 @extends('layouts.backend')
 @section('content')
+<div class="content risk-module-page audit-workspace risk-form-page" data-audit-legacy="checklistlibraryindex">
+@include('user.audit.shared.legacy',['auditLegacyView'=>'user.internalaudit.checklistlibraryindex'])
+<div class="audit-legacy-content">
 
 <div class="bg-body-light">
                     <div class="content content-full">
-                        <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center" style="height:0px;">
-                           
+                        <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center">
+
                             <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
                                 <ol class="breadcrumb breadcrumb-alt">
                                     <li class="breadcrumb-item">Audit Management</li>
                                     <li class="breadcrumb-item" aria-current="page">
                                         <a class="link-fx" href="">Checklist Library</a>
                                     </li>
-                                    
+
                                 </ol>
                             </nav>
                         </div>
@@ -26,7 +29,7 @@
                     </div>
                 @endif
      @include('user.internalaudit.checklistheader')
-       
+
                         <!--analysis starts -->
 
                             <div class="row">
@@ -52,35 +55,35 @@
                                 <div class="col-xl-5 d-flex flex-column">
                                   <div class="row row-deck flex-grow-1">
 
-                                    <!-- <div class="col-md-6 col-xl-12" style="height:150px;">
+                                    <!-- <div class="col-md-6 col-xl-12">
                                         <div class="block block-rounded d-flex flex-column">
                                             <div class="block-content block-content-full flex-grow-1 d-flex justify-content-between">
                                                 <dl class="mb-0">
-                                                    <dt class="font-size-h2 font-w700" style="color:#003366">{{$totalchecklist}}</dt>
+                                                    <dt class="font-size-h2 font-w700">{{$totalchecklist}}</dt>
                                                     <dd class="text-muted mb-0">Total Checklists</dd>
                                                 </dl>
                                                 <div class="item item-rounded bg-body">
-                                                    <i class="fa fa-inbox font-size-h3"style="color:#003366"></i>
-                                                </div>                  
-                                            </div>              
+                                                    <i class="fa fa-inbox font-size-h3"></i>
+                                                </div>
+                                            </div>
                                         </div>
                                       </div> -->
 
-                                      <div class="col-md-6 col-xl-12" style="height:150px;">
+                                      <div class="col-md-6 col-xl-12">
                                         <div class="block block-rounded d-flex flex-column">
                                             <div class="block-content block-content-full flex-grow-1 d-flex justify-content-between">
                                                 <dl class="mb-0">
-                                                    <dt class="font-size-h2 font-w700" style="color:#003366">{{$totalrecords}}</dt>
+                                                    <dt class="font-size-h2 font-w700">{{$totalrecords}}</dt>
                                                     <dd class="text-muted mb-0">Total Records Created</dd>
                                                 </dl>
                                                 <div class="item item-rounded bg-body">
-                                                    <i class="fa fa-inbox font-size-h3"style="color:#003366"></i>
-                                                </div>                  
-                                            </div>              
+                                                    <i class="fa fa-inbox font-size-h3"></i>
+                                                </div>
+                                            </div>
                                         </div>
                                       </div>
 
-                                      <div class="col-md-6 col-xl-12" style="height:150px;">
+                                      <div class="col-md-6 col-xl-12">
                                         <div class="block block-rounded d-flex flex-column">
                                             <div class="block-content block-content-full flex-grow-1 d-flex justify-content-between">
                                                 <dl class="mb-0">
@@ -89,12 +92,12 @@
                                                 </dl>
                                                 <div class="item item-rounded bg-body">
                                                     <i class="fa fa-inbox font-size-h3 text-success"></i>
-                                                </div>                  
-                                            </div>              
+                                                </div>
+                                            </div>
                                         </div>
                                      </div>
 
-                                     <div class="col-md-6 col-xl-12" style="height:150px;">
+                                     <div class="col-md-6 col-xl-12">
                                      <div class="block block-rounded d-flex flex-column">
                                             <div class="block-content block-content-full flex-grow-1 d-flex justify-content-between">
                                                 <dl class="mb-0">
@@ -103,8 +106,8 @@
                                                 </dl>
                                                 <div class="item item-rounded bg-body">
                                                     <i class="fa fa-inbox font-size-h3 text-danger"></i>
-                                                </div>                  
-                                            </div>              
+                                                </div>
+                                            </div>
                                         </div>
                                     </div>
 
@@ -138,7 +141,7 @@
                                 </div>
 
                                 <div class="col-xl-5 d-flex flex-column">
-                                    <div style="height:500px;">
+                                    <div>
                                         <div class="block block-rounded flex-grow-1 d-flex flex-column">
                                             <div class="block-header block-header-default">
                                                 <h8>Non-conformance Summary</h8>
@@ -159,7 +162,7 @@
                                 </div>
 
                             </div>
-                        
+
                             <div class="row">
                                 <div class="col-xl-6 d-flex flex-column mt-4">
                                     <div class="block block-rounded flex-grow-1 d-flex flex-column">
@@ -179,7 +182,7 @@
                                             </div>
                                     </div>
                                 </div>
-       
+
                                 <div class="col-xl-6 d-flex flex-column mt-4">
                                     <div class="block block-rounded flex-grow-1 d-flex flex-column">
                                             <div class="block-header block-header-default">
@@ -206,7 +209,7 @@
 
 
                         <!--analysis ends -->
-                       
+
 </div>
 
 <div class="modal fade" id="one-modal-apps" tabindex="-1" role="dialog" aria-labelledby="one-modal-apps" aria-hidden="true">
@@ -295,7 +298,7 @@
         var total_na=<?php echo $total_na;?>;
         var completedrecordsdept=<?php echo $completedrecordsdept;?>;
         var pendingrecordsdept=<?php echo $pendingrecordsdept;?>;
-        
+
 
         var barChartData1 = {
         labels: depcode
@@ -309,7 +312,7 @@
         ]
     };
 
-    
+
     var barChartData2 = {
         labels: depcode
         , datasets: [{
@@ -324,28 +327,28 @@
                 , backgroundColor: "#dc3545"
                 , barThickness: 40
                 , stack: 'Stack 0'
-                , data: nca             
+                , data: nca
             },
             {
                 label: 'NC B'
                 , backgroundColor: "#ffc107"
                 , barThickness: 40
                 , stack: 'Stack 0'
-                , data: ncb            
+                , data: ncb
             },
             {
                 label: 'PI'
                 , backgroundColor: "#007bff"
                 , barThickness: 40
                 , stack: 'Stack 0'
-                , data: pi        
+                , data: pi
             },
             {
                 label: 'NA'
                 , backgroundColor: "#6c757d"
                 , barThickness: 40
                 , stack: 'Stack 0'
-                , data: na        
+                , data: na
             }
         ]
     };
@@ -359,9 +362,9 @@
                       'rgb(255,99,71)',
                       'rgb(255, 205, 86)',
                       "#007bff",
-                      "#6c757d"                    
+                      "#6c757d"
                 ],
-            },                  
+            },
         ]};
 
 
@@ -459,7 +462,7 @@
     var ctx = document.getElementById("canvas3").getContext("2d");
     window.myBar = new Chart(ctx, {
         type: 'doughnut'
-        , data: barChartData3 
+        , data: barChartData3
     });
 
     var ctx = document.getElementById("canvas4").getContext("2d");
@@ -528,4 +531,6 @@
         }
     });
 </script>
+</div>
+</div>
 @endsection

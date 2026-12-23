@@ -1,4 +1,4 @@
-@component('mail::message')
+@component('mail::message', ['workflowModule' => 'compliance'])
 Module: Compliance Management.
 
 <strong>Subject: <strong>{{str_replace('[Compliance ID]', $data['auth_id'], $data['item'])}}</strong>
@@ -18,9 +18,7 @@ Added On: <strong>{{$data['added_on']}}</strong><br>
 
 Kindly review it at your earliest convenience:<br>
 
-@component('mail::button', ['url' => $data['app_url'] . 'user/compliance/reviewcompliancestatus/'.$data['id']])
-Review Compliance
-@endcomponent
+@include('emails.shared.record-link',['notificationModule'=>'compliance-review'])
 <br>
 Thanks & Regards,<br>
 {{ config('app.name') }}

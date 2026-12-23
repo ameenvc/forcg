@@ -1,5 +1,8 @@
 @extends('layouts.multiselect')
 
+@section('record-workflow-module', 'corrective')
+@section('record-workflow-title', \Illuminate\Support\Str::limit($corrective->title ?? '', 110) ?: 'Corrective action')
+@section('record-workflow-record', 'true')
 @section('content')
     <style>
         .status {
@@ -504,8 +507,22 @@
             }
         }
     </style>
-    <!-- Page Content -->
-    <div class="content px-0" style="-webkit-print-color-adjust: exact">
+    @include('user.record-workflow.detail-links', ['detailLinks' => [
+        'record-overview' => 'Overview', 'record-correction' => 'Correction',
+        'record-root-cause' => 'Root cause', 'record-corrective-actions' => 'Corrective actions',
+        'record-attachments' => 'Attachments', 'record-closure' => 'Review',
+        'record-history' => 'Audit trail'
+    ]])
+    @php
+        $detailDate = static function ($value) {
+            $timestamp = $value ? strtotime($value) : false;
+            return $timestamp === false ? null : date('d-M-Y', $timestamp);
+        };
+        $detailText = static function ($value) {
+            return trim(html_entity_decode(strip_tags(preg_replace('~<br\s*/?>|</(?:p|div|li)>~i', "\n", (string) $value)), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+        };
+    @endphp
+    <div class="content px-0 corrective-detail-workspace">
         <div class="alert alert-success w-100 d-none mt-2" id="success_action" style="font-size:13px;"></div>
     <ul class="alert alert-danger w-100 d-none mt-2" id="error_action" style="font-size:13px;">
         Internal server error, we are trying to fix them soon
@@ -514,293 +531,94 @@
     <ul class="alert alert-danger d-none w-100 mt-2" id="error_issue" style="font-size:12px;">
         Internal server error, we are trying to fix them soon
     </ul>
-        <!-- Horizontal -->
-        <div class="block block-rounded" style="box-shadow: 0 0 15px;background-color: #ffffff;">
-            <div class="d-flex justify-content-between align-items-center d-block-643" style="background: #F5F5F5;">
-                <div class="d-flex d-flex-left p-2 align-items-center">
-                    <a href="{{ url()->previous() }}" class="btn btn-secondary btn-sm bg-black mr-4 rounded-0" style="border: 1px solid">
-                        <i class="fa fa-arrow-left"></i> Back
+        @if(!empty($workflowActions))
+            <section class="corrective-detail-section corrective-next-step" aria-labelledby="corrective-next-step-title">
+                <div>
+                    <h2 id="corrective-next-step-title">Workflow actions</h2>
+                    <p>{{ $workflowActions[0]['description'] }}</p>
+                </div>
+                <div class="d-flex flex-wrap" style="gap: 8px">
+                    @include('user.record-workflow.action-links', ['workflowActionClass' => 'btn btn-outline-primary risk-header-button'])
+                </div>
+            </section>
+        @endif
+        <section id="record-overview" class="corrective-detail-section" aria-labelledby="corrective-overview-title">
+            <div class="corrective-detail-toolbar">
+                <a href="{{ url('user/corrective/corrissues') }}" class="btn btn-outline-primary risk-header-button">
+                    <i class="fa fa-arrow-left mr-1" aria-hidden="true"></i> NCR &amp; CA register
+                </a>
+                <div class="corrective-detail-tool-actions">
+                    <button type="button" class="btn btn-outline-primary risk-header-button" onclick="window.print()">
+                        <i class="fa fa-print mr-1" aria-hidden="true"></i> Print
+                    </button>
+                    <a class="btn btn-outline-primary risk-header-button" href="{{ route('corrective.exportPdf', $corrective->id) }}">
+                        <i class="fa fa-download mr-1" aria-hidden="true"></i> Export PDF
                     </a>
-                    <span class="mr-2">NCR & Corrective Actions</span>
-                    <span style="font-size: 12px; color: grey; padding-top: 0.2rem;">{{ $corrective->title }}</span>
-                </div>
-                <div class="d-flex-right p-2 d-flex d-block">
-                    <div class="d-flex mr-4 border-right">
-                        @php
-                            $resp_user_image = DB::table('users')->where('email',$corrective->responsibility)->value('profile_picture');
-                            $posted_user_image = DB::table('users')->where('employeeid',$corrective->postedby)->value('profile_picture');
-                        @endphp
-                        @if($resp_user_image && File::exists(public_path('/storage/profile/'.$resp_user_image)))
-                            <img class="img-avatar img-avatar48 mr-3" src="{{ asset('/storage/profile/'.$resp_user_image) }}">
-                        @else
-                            <img class="img-avatar img-avatar48 mr-3" src=" {{asset('/images/avatar10.jpg')}}" />
-                        @endif
-
-                        @if($posted_user_image && File::exists(public_path('/storage/profile/'.$posted_user_image)))
-                            <img class="img-avatar img-avatar48 mr-3" src="{{ asset('/storage/profile/'.$posted_user_image) }}">
-                        @else
-                            <img class="img-avatar img-avatar48 mr-3" src=" {{asset('/images/avatar10.jpg')}}" />
-                        @endif
-                    </div>
-                    <div class="d-flex align-items-center d-block-400">
-                        <div class="mr-2">
-                            <button class="btn btn-primary px-3" onclick="window.print();"
-                                    style="background: #252945; border-color:#252945; color: white; font-size: 12px">
-                                <i class="fa fa-print mr-2"></i> Print
-                            </button>
-                        </div>
-                        <div class="dropdown">
-                            <button type="button" class="btn btn-success btn-export dropdown-toggle"
-                                    id="dropdown-export" style="background: #252945; border-color:#252945; color: white; font-size: 12px"
-                                    data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                                <i class="fa fa-file-download mr-2"></i> Export
-                            </button>
-                            <div class="dropdown-menu font-size-sm" style="min-width: 5rem" aria-labelledby="dropdown-export">
-                                <a class="dropdown-item" href="{{ route('corrective.exportPdf', $corrective->id) }}">PDF</a>
-                                {{--<a class="dropdown-item" href="javascript:void(0)">Excel</a>--}}
-                                {{-- <a class="dropdown-item" href="javascript:void(0)">Word</a>--}}
-                            </div>
-                        </div>
-                    </div>
                 </div>
             </div>
-            <div class="mt-4 px-5 d-flex justify-content-around d-block-sp px-xs-adjust maintage-adjust" style="gap: 20px;">
-                <div class="px-4 pb-3 mb-2-sp mr-xs-adjust" style="background: #F6F7F9; border-radius: 20px; font-size: 0.75rem;">
-                    <label class="mt-2 ml-2"><i class="fa fa-eye mr-2 p-1" style="background: #2529453D;border-radius: 5px;"></i> Overview</label>
-                    <div class="d-flex" style="flex-flow: wrap">
-                        <span class="status status-red mr-3 mt-3 px-3 py-2" style="border-radius: 0.5rem; display: inline-flex; align-items: center">
-                            <img src="{{ asset('images/icons/vpn_key.png') }}" alt="issueid_icon" style="width: 16px">
-                            <span class="ml-2">#{{ $corrective->issueid }}</span>
-                        </span>
-                        @if(!($corrective->type=='-' || $corrective->type==''))
-                            <span class="status status-warning mr-3 mt-3 px-3 py-2" style="border-radius: 0.5rem; display: inline-flex; align-items: center;background-color:{{ $corrective->typ ? $corrective->typ->background_color :''}};
-                            color:{{ $corrective->typ ?  $corrective->typ->text_color : ''}};">
-                                <img src="{{ asset('images/icons/type_' . ($corrective->typ ? $corrective->typ->order : '') . '.png') }}" alt="type_icon" style="width: 16px;border-radius: 5px;">
-                                <span class="ml-2">{{ $corrective->typ ? $corrective->typ->name : '' }}</span>
-                            </span>
-                        @endif
-                        @if($dept)
-                            <span class="status status-blue mr-3 mt-3 px-3 py-2" style="border-radius: 0.5rem; display: inline-flex; align-items: center">
-                                <img src="{{ asset('images/icons/department-icon.png') }}" alt="department_icon" style="width: 16px;border-radius: 5px;">
-                                <span class="ml-2">{{ $dept }}</span>
-                            </span>
-                        @endif
-                        @if($corrective->division_id != 0)
-                            <span class="status status-blue mr-3 mt-3 px-3 py-2" style="border-radius: 0.5rem; display: inline-flex; align-items: center">
-                                <img src="{{ asset('images/icons/division-subdivision-icon.png') }}" alt="division_icon" style="width: 16px;border-radius: 5px;">
-                                <span class="ml-2">{{ App\Division::where('id',$corrective->division_id)->value('name') ?? '-'}}</span>
-                            </span>
-                        @endif
-
-                        @if($corrective->area_id !=0)
-                            <span class="status status-blue mr-3 mt-3 px-3 py-2" style="border-radius: 0.5rem; display: inline-flex; align-items: center">
-                                <img src="{{ asset('images/icons/division-subdivision-icon.png') }}" alt="subdivision_icon" style="width: 16px;border-radius: 5px;">
-                                <span class="ml-2">{{ App\Area::where('id',$corrective->area_id)->value('name') ?? '-'}}</span>
-                            </span>
-                        @endif
-                        @if($cat)
-                            <span class="status status-flat mr-3 mt-3 px-3 py-2" style="border-radius: 0.5rem; display: inline-flex; align-items: center; word-wrap: break-word; white-space: normal;">
-                                <img src="{{ asset('images/icons/category-icon.png') }}" alt="category_icon" style="width: 16px;border-radius: 5px; flex-shrink: 0;">
-                                <span class="ml-2 text-left" style="word-break: break-word;">{{ $cat }}</span>
-                            </span>
-                        @endif
-                        @if($corrective->source)
-                            <span class="status status-flat mr-3 mt-3 px-3 py-2" style="border-radius: 0.5rem; display: inline-flex; align-items: center">
-                                <img src="{{ asset('images/icons/source-icon.png') }}" alt="source_icon" style="width: 18px;border-radius: 5px;">
-                                <span class="ml-2">{{ $corrective->source }}</span>
-                            </span>
-                        @endif
-                        @if($corrective->categoryDetectionStage)
-                            <span class="status status-warning mr-3 mt-3 px-3 py-2" style="border-radius: 0.5rem; display: inline-flex; align-items: center">
-                                <img src="{{ asset('images/icons/detection_stage_icon.png') }}" alt="source_icon" style="width: 18px;border-radius: 5px;">
-                                <span class="ml-2">{{ $corrective->categoryDetectionStage->name }}</span>
-                            </span>
-                        @endif
-                    </div>
-                </div>
-                <div class="px-2" style="background: #F6F7F9; border-radius: 20px; font-size: 0.75rem;" id="processStage">
-                    {!! $processStage !!}
-                </div>
-            </div>
-            @if($ncrFields)
-                {!!$ncrFields!!}
+            <h2 id="corrective-overview-title">Overview</h2>
+            <dl class="corrective-detail-facts">
+                <div><dt>Reference</dt><dd><span class="record-reference">{{ $corrective->issueid }}</span></dd></div>
+                <div><dt>Process stage</dt><dd id="processStage">{!! $processStage !!}</dd></div>
+                @if($corrective->typ)<div><dt>Type</dt><dd>@include('user.corrective._type-chip', ['correctiveType' => $corrective->typ])</dd></div>@endif
+                <div><dt>Category</dt><dd>{{ $cat ?: 'Not recorded' }}</dd></div>
+                <div><dt>Correction department</dt><dd>{{ $dept ?: 'Unassigned' }}</dd></div>
+                @if($corrective->division)<div><dt>Division</dt><dd>{{ $corrective->division->name }}</dd></div>@endif
+                @if($corrective->area)<div><dt>Subdivision</dt><dd>{{ $corrective->area->name }}</dd></div>@endif
+                @if($corrective->source)<div><dt>Source</dt><dd>{{ $corrective->source }}</dd></div>@endif
+                @if($corrective->categoryDetectionStage)<div><dt>Detection stage</dt><dd>{{ $corrective->categoryDetectionStage->name }}</dd></div>@endif
+                <div><dt>Financial loss</dt><dd>{{ $corrective->financial_loss ?? 'Not recorded' }}</dd></div>
+                <div><dt>Potential cost savings</dt><dd>{{ $corrective->potential_cost_savings ?? 'Not recorded' }}</dd></div>
+            </dl>
+        </section>
+        @if($ncrFields)
+            <section class="corrective-detail-section corrective-category-details"><h2>Category details</h2>{!! $ncrFields !!}</section>
+        @endif
+        <div class="corrective-detail-columns">
+            <section class="corrective-detail-section">
+                <h2>Observation</h2>
+                @if($relatedIncident ?? null)
+                    <p>Related incident <a href="{{ route('operational.detail', ['module' => 'incident', 'id' => $relatedIncident->id]) }}#corrective-actions">{{ \App\Services\IncidentTitles::forActionRegister($relatedIncident) }}</a></p>
+                @elseif($cat === 'Incident Investigation')
+                    <p class="text-muted">Incident # {{ $corrective->title }}</p>
+                @endif
+                <p class="corrective-detail-prose">{{ $detailText($corrective->observation) ?: 'No observation recorded.' }}</p>
+            </section>
+            <section class="corrective-detail-section">
+                <h2>Recommended action</h2>
+                <p class="corrective-detail-prose">{{ $detailText($corrective->agreedaction) ?: 'No recommended action recorded.' }}</p>
+            </section>
+        </div>
+        @if($corrective->is_previously_occurred === 'yes')
+            <section class="corrective-detail-section">
+                <h2>Previous occurrences</h2>
+                <p class="mb-2">{{ $corrective->no_of_occurrence ? 'Recorded occurrences: '.$corrective->no_of_occurrence : 'This issue has occurred before.' }}</p>
+                @if($corrective->previousNcrReferenceRelation)
+                    <a href="{{ route('corrective.detail', $corrective->previous_ncr_reference) }}">
+                        {{ $corrective->previousNcrReferenceRelation->issueid }} · {{ $corrective->previousNcrReferenceRelation->title }}
+                    </a>
+                @elseif($corrective->other_previous_ncr_reference)
+                    <p class="mb-0">External reference · {{ $corrective->other_previous_ncr_reference }}</p>
+                @endif
+            </section>
+        @endif
+        <section id="record-correction" class="corrective-detail-section" aria-labelledby="corrective-correction-title">
+            <h2 id="corrective-correction-title">Correction</h2>
+            <p class="corrective-detail-prose">{{ $detailText($corrective->correction) ?: 'No correction recorded.' }}</p>
+            <dl class="corrective-detail-facts">
+                <div><dt>Correction owner</dt><dd>{{ $correctionOwners ?: 'Unassigned' }}</dd></div>
+                <div><dt>Correction department</dt><dd>{{ $dept ?: 'Unassigned' }}</dd></div>
+                <div><dt>Correction due date</dt><dd>{{ $detailDate($corrective->correction_target_date) ?: 'Not set' }}</dd></div>
+            </dl>
+        </section>
+        <div id="rootcauseTable">{!! $rootcause !!}</div>
+        <section class="corrective-detail-section corrective-detail-support">
+            <h2>Investigation and notifications</h2>
+            @if($investigationDate = $detailDate($corrective->investigation_date))
+                <dl class="corrective-detail-facts">
+                    <div><dt>Investigation due date</dt><dd>{{ $investigationDate }}</dd></div>
+                </dl>
             @endif
-            <div class="mt-4 px-5 d-flex px-xs-adjust">
-                <div style="font-size: 0.75rem; background: #F6F7F9; border-radius: 20px" class="col-md-12">
-                    <label class="mt-3 ml-4"><i class="fa fa-clipboard-list mr-2 px-2 py-1" style="background: #2529453D;border-radius: 5px;"></i> Details</label>
-                    <div class="mt-4 px-5 d-flex d-block-sp px-adjust">
-                        <div class="observation col-md-7">
-                            <label>
-                                @if($cat=="Incident Investigation")
-                                    Incident # {{$corrective->title}}
-                                @else
-                                    {{ $corrective->title }}
-                                @endif
-                            </label>
-                            <p class="text-justify">{!! nl2br(strip_tags($corrective->observation)) !!}</p>
-                            <label>
-                                Recommended Action
-                            </label>
-                            @if($corrective->agreedaction)
-                                <p class="text-justify">{!! nl2br(strip_tags($corrective->agreedaction)) !!}</p>
-                            @else
-                                <p class="text-secondary fw-500">No details provided</p>
-                            @endif
-                        </div>
-                        <div class="col-md-6 justify-content-center d-block-sp">
-                            <p class="m-1" style="margin-bottom: 15px; font-weight: 600;">
-                                Financial Cost & Potential Cost Savings
-                            </p>
-                            <div class="mb-1 @if($corrective->financial_loss) col-lg-7 col-md-9 col-sm-12 @else col-lg-8 col-md-9 col-sm-12 @endif px-3 py-2" style="background: #AF1E1E3D; border-radius: 10px;">
-                                <img src="{{ asset('images/icons/financial_icon.png') }}"
-                                     class="mr-1"
-                                     style="background: #AF1E1E;width: 24px;height: 24px;padding: 5px;border-radius: 5px;">
-                                <span class="font-weight-bold" style="color: #AF1E1E; overflow-wrap: anywhere;  word-break: break-all;">
-                                    @if($corrective->financial_loss)
-                                        {{ $corrective->financial_loss }}
-                                    @else
-                                        No financial details provided
-                                    @endif
-                                </span>
-                            </div>
-                            <div class="@if($corrective->potential_cost_savings) col-lg-7 col-md-9 @else col-lg-8 col-md-9 @endif px-3 py-2" style="background: #1760443D; border-radius: 10px;">
-                                <img src="{{ asset('images/icons/money.png') }}"
-                                     class="mr-1"
-                                     style="width: 24px;height: 24px;border-radius: 5px;">
-                                <span class="font-weight-bold" style="color: #176044; text-align:justify; overflow-wrap: anywhere; word-break: break-all; word-wrap: break-word;">
-                                    @if($corrective->potential_cost_savings)
-                                        {{ $corrective->potential_cost_savings }}
-                                    @else
-                                        No cost savings recorded
-                                    @endif
-                                </span>
-                            </div>
-                        </div>
-                    </div>
-                    @if($corrective->is_previously_occurred=='yes')
-                    <div class="mt-5 px-5 px-adjust col-sm-7">
-                        <label class="ml-3">Issue History</label>
-                        <div class="ml-3 mr-5 mt-2 d-block-sp bg-white p-2 correction-block-adjust" style="border-radius: 10px">
-                            @if(($corrective->no_of_occurrence==0 || $corrective->no_of_occurrence==null) && $corrective->previous_ncr_reference==null)
-                                <label class="ml-2">
-                                    <span class="py-1 px-1 text-center" style="background: #2529453D;border-radius: 5px; font-size: 13px;">
-                                        <i class="fa fa-sync" style="font-size:11px;"></i>
-                                    </span>
-                                    &nbsp;
-                                    This issue has been previously recorded.
-                                </label>
-                            @elseif(($corrective->no_of_occurrence!=0 && $corrective->no_of_occurrence!=null) && $corrective->previous_ncr_reference==null)
-
-                                <label class="ml-2">
-                                    <span class="py-1 px-1 text-center" style="background: #2529453D;border-radius: 5px; font-size: 13px;">
-                                        <i class="fa fa-sync" style="font-size:11px;"></i>
-                                    </span>
-                                    &nbsp; This issue has recurred <u>{{ $corrective->no_of_occurrence }}</u> times.
-                                </label>
-                            @elseif($corrective->previous_ncr_reference==0 && $corrective->other_previous_ncr_reference!=null)
-                                @if($corrective->no_of_occurrence!=0 || $corrective->no_of_occurrence!=null)
-                                    <label class="ml-2">
-                                        <span class="py-1 px-1 text-center" style="background: #2529453D;border-radius: 5px; font-size: 13px;">
-                                            <i class="fa fa-sync" style="font-size:11px;"></i>
-                                        </span>
-                                        &nbsp;
-                                        This issue has recurred <u>{{ $corrective->no_of_occurrence }}</u> times.
-                                    </label>
-                                @endif
-                                <div>
-                                    <label class="ml-2">External Reference:</label>
-                                    <span class="status status-blue mr-3 px-3 py-2" style="border-radius: 0.5rem;font-size: 11px;">{{ $corrective->other_previous_ncr_reference }}</span>
-                                </div>
-                            @else
-                                @if($corrective->no_of_occurrence!=0 || $corrective->no_of_occurrence!=null)
-                                    <label class="ml-2">
-                                        <span class="py-1 px-1 text-center" style="background: #2529453D;border-radius: 5px; font-size: 13px;">
-                                            <i class="fa fa-sync" style="font-size:11px;"></i>
-                                        </span>
-                                        &nbsp; This issue has recurred <u>{{ $corrective->no_of_occurrence }}</u> times.</label>
-                                @endif
-                                <div class="ml-3">
-                                    <a href="{{ route('corrective.detail', $corrective->previous_ncr_reference) }}" class="ml-3">
-                                        @if($corrective->previousNcrReferenceRelation)
-                                        <span class="status status-blue mr-3 px-3 py-2" style="border-radius: 0.5rem;font-size: 11px;" data-toggle="tooltip" title="Click to view previous NCR details">
-                                                {{ $corrective->previousNcrReferenceRelation->issueid }} - {{ $corrective->previousNcrReferenceRelation->title }}
-                                        </span>
-                                        @else
-                                            <span class="text-secondary fw-500">No details Provided</span>
-                                        @endif
-                                    </a>
-                                </div>
-                            @endif
-                        </div>
-                    </div>
-                    @endif
-                    <div class="mt-5 px-5 px-adjust">
-                        <label class="ml-3">Correction & Root Cause</label>
-                        <div class="ml-3 mr-5 mt-2 d-block-sp bg-white p-2 correction-block-adjust" style="border-radius: 10px">
-                            <div class="d-flex mb-3 d-block-sp">
-                                <div class="observation col-md-7">
-                                    <label>Correction</label>
-                                    @if($corrective->correction)
-                                        <p class="text-justify">{{ $corrective->correction }}</p>
-                                    @else
-                                        <p class="text-secondary fw-500">No corrections added</p>
-                                    @endif
-                                </div>
-                                @php
-                                    $responsibilities = explode(',', $corrective->correction_responsibility);
-                                    $resp_to_show = App\User::whereIn('email', $responsibilities)->pluck('profile_picture', 'name')->toArray();
-                                    $respNames = implode(', ', array_keys($resp_to_show));
-                                @endphp
-                                <div class="col-md-5 justify-content-center d-block-sp">
-                                    <div>
-                                        <label>Responsibility</label><br>
-                                        <div class="align-items-center">
-                                            @foreach($resp_to_show as $name => $picture)
-                                                @if($picture && File::exists(public_path('/storage/profile/'.$picture)))
-                                                    <img class="img-avatar multiple-avatar img-avatar48" alt="{{ $name }}"
-                                                         src="{{ asset('/storage/profile/'.$picture) }}">
-                                                @else
-                                                    <img class="img-avatar multiple-avatar
-                                                img-avatar48" alt="No picture"
-                                                         src="{{asset('/images/avatar10.jpg')}}" />
-                                                @endif
-                                            @endforeach
-                                            <p class="mb-2 mt-2 {{ $respNames ? 'font-weight-bold' : 'text-secondary fw-500' }}">{{ $respNames ? $respNames : 'Responsibility not assigned yet' }}</p>
-                                            <div class="d-flex responsibility-dep-date-adjust">
-                                                @if($dept)
-                                                    <div class="mr-2 p-2" style="background: #AF6F1E3D; border-radius: 5px">
-                                                        <img src="{{ asset('images/icons/quality_assurance_icon.png') }}"
-                                                             class="mr-2"
-                                                             style="width: 22px; height: 22px">
-                                                        <span class="font-weight-bold" style="color: #AF6F1E">{{ $dept }}</span>
-                                                    </div>
-                                                @endif
-                                                @if($corrective->correction_target_date)
-                                                    <div class="p-2" style="background: #44B3AB3D; border-radius: 5px">
-                                                        <img src="{{ asset('images/icons/calendar_corrective.png') }}"
-                                                             class="mr-2"
-                                                             style="width: 22px; height: 22px">
-                                                        <span class="font-weight-bold" style="color: #44B3AB">{{ date('d-m-Y', strtotime($corrective->correction_target_date)) }}</span>
-                                                    </div>
-                                                @endif
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                            @if($corrective->is_req_rc_analysis_management_review=="yes")
-                            <div>
-                                <div class="observation px-3">
-                                    <label>Root Cause</label>
-                                </div>
-                                <div class="mt-2 mx-5 root-cause-table-adjust" style="overflow-x:auto;" id="rootcauseTable">
-                                    {!!$rootcause!!}
-                                </div>
-                            </div>
-                            @endif
-
-                        </div>
-                    </div>
                     @if($corrective->is_moc_required=='yes')
                     <div class="mt-5 px-5 px-adjust">
                         <label class="ml-3">MOC Details</label>
@@ -861,7 +679,7 @@
                                                 <img src="{{asset('/images/avatar10.jpg')}}" />
                                             @endif
                                             <div>
-                                                <label class="text-white m-0">{{ $corrective->teamLead->name }}</label>
+                                                <label class="text-white m-0">{{ $corrective->teamLead->name }}</label> @include('shared.people.badges', ['badgeEmployeeId' => $corrective->teamLead->id])
                                                 <br><span class="text-white" style="font-size: 10px">Team Lead</span>
                                             </div>
                                         </div>
@@ -875,7 +693,7 @@
                                                 @else
                                                     <img src="{{asset('/images/avatar10.jpg')}}" />
                                                 @endif
-                                                <label class="text-white m-0">{{ $investigationItem->user->name }}</label>
+                                                <label class="text-white m-0">{{ $investigationItem->user->name }}</label> @include('shared.people.badges', ['badgeEmployeeId' => $investigationItem->user->id])
                                             @endif
                                         </div>
                                     @endforeach
@@ -909,209 +727,51 @@
                         </div>
                     </div>
                     @endif
-                    <div class="mt-4 px-5 d-flex mb-4 px-adjust d-block-643" style="gap: 1rem">
-                        <div class="col-md-7">
-                            <label class="ml-1">Send Notifications To</label>
-                            <div class="d-flex" style="flex-flow: wrap; margin-top: 0rem">
-                                @if(count($notificationUsers) > 0)
-                                    @foreach($notificationUsers as $user)
-                                        <div class="send-notification-item">
-                                            @if($user->profile_picture && File::exists(public_path('/storage/profile/'.$user->profile_picture)))
-                                                <img src="{{ asset('/storage/profile/'.$user->profile_picture) }}">
-                                            @else
-                                                <img src="{{asset('/images/avatar10.jpg')}}" />
-                                            @endif
-                                            <label class="text-white m-0">{{ $user->name }}</label>
-                                        </div>
-                                    @endforeach
-                                @else
-                                    <label class="text-secondary fw-500 ml-2">No additional users selected for notification</label>
-                                @endif
-                            </div>
-                        </div>
-                        <div class="col-md-5">
-                            <label>Email reminder for action</label>
-                            @if(count($frequency))
-                                @foreach($frequency as $freq)
-                                    <div class="d-flex align-items-center ml-3 bg-white py-2 px-3 col-6 frequency-adjust" style="border-radius: 10px; margin-top: 0rem">
-                                        <div class="mr-2 p-1" style="background: #2529453D; border-radius: 5px">
-                                            <img src="{{ asset('images/icons/calendar_of_email_reminder.png') }}"
-                                                 style="width: 16px; height: 16px;">
-                                        </div>
-                                        <span class="font-weight-bold">{{ $freq }}</span>
-                                    </div>
-                                @endforeach
-                            @else
-                                <br><label class="text-secondary fw-500 ml-2" style="margin-top: 0rem">No reminder schedule configured</label>
-                            @endif
-                        </div>
-                    </div>
-                    <div class="mt-2 px-5 px-adjust" id="attachmentSection">
-                        {!!$attachments!!}
-                    </div>
+            <dl class="corrective-detail-facts mt-3">
+                <div><dt>Notification recipients</dt><dd>{{ $notificationUsers->pluck('name')->implode(', ') ?: 'No additional recipients' }}</dd></div>
+                <div><dt>Email reminders</dt><dd>
+                    @forelse($frequency as $interval)
+                        <span class="status status-gray">{{ ['Monthly' => 'Every month', 'Weekly' => 'Every week', '2 Days Before' => '2 days before the due date'][$interval] ?? $interval }}</span>
+                    @empty
+                        No reminders configured
+                    @endforelse
+                </dd></div>
+            </dl>
+        </section>
+        <section id="record-attachments" class="corrective-detail-section corrective-detail-support" aria-labelledby="corrective-attachments-title">
+            <h2 id="corrective-attachments-title">Attachments</h2>
+            <div id="attachmentSection">{!! $attachments !!}</div>
+        </section>
+        <section id="record-closure" class="corrective-detail-section" aria-labelledby="corrective-review-title">
+            <h2 id="corrective-review-title">Workflow and review</h2>
+            <dl class="corrective-detail-facts">
+                @foreach([
+                    ['Raised by', $postedBy, $corrective->created_at ?: $corrective->postdate],
+                    ['Entry reviewed by', $corrective->approvedByCorrective, $corrective->entry_reviewed_by_date],
+                    ['Action reviewed by', $corrective->actionReviewedByCorrective, $corrective->action_reviewed_at],
+                    ['Closed by', $corrective->closedByCorrective, $corrective->closed],
+                ] as [$event, $person, $date])
+                    <div><dt>{{ $event }}</dt><dd>{{ optional($person)->name ?: 'Not recorded' }}
+                        @if($date)<small>{{ \App\Helpers\SafetyDisplay::auditTimestamp($date) }}</small>@endif
+                    </dd></div>
+                @endforeach
+            </dl>
+            @php
+                $reviewRemarks = collect([
+                    'Entry review remarks' => $corrective->disapproval_reason,
+                    'Action review remarks' => $corrective->action_remarks,
+                    'Closure review remarks' => $corrective->remarks,
+                    'Verification remarks' => $corrective->verification_remarks,
+                ])->map($detailText)->filter();
+            @endphp
+            @if($reviewRemarks->isNotEmpty())
+                <div class="corrective-detail-columns corrective-review-remarks">
+                    @foreach($reviewRemarks as $label => $remark)
+                        <div><h3>{{ $label }}</h3><p class="corrective-detail-prose">{{ $remark }}</p></div>
+                    @endforeach
                 </div>
-            </div>
-            <div class="mt-4 px-5 d-block row px-xs-adjust">
-                <div style="font-size: 0.75rem; background: #F6F7F9; border-radius: 0.5rem">
-                    <label class="mt-3 ml-4"><i class="fa fa-chart-line mr-2 px-2 py-1" style="background: #2529453D;border-radius: 5px;"></i> Timeline & Review</label>
-                    <div class="d-flex justify-content-center pb-4">
-                        <div class="col-md-5 col-sm-6">
-                            <label class="d-block text-right mb-0" style="margin-top: 3rem">Added By & Date</label>
-                            @if($corrective->entry_reviewed_by || $corrective->processstage==='Entry Under Review')
-                              <label class="d-block text-right mb-0" style="margin-top: 3rem">Entry Reviewed By & Date</label>
-                            @endif
-                            <label class="d-block text-right mb-0" style="margin-top: 3.25rem">Action Reviewed By & Date</label>
-                            <label class="d-block text-right mb-0" style="margin-top: 3rem">Closure Reviewed By & Date</label>
-                        </div>
-                        <div class="col-md-1 d-none-643" style="padding-left: 2.5rem;">
-                            <span class="d-block timeline-point" style="width: 20px; height: 20px; border-radius: 50%; background: #CFCFCF; margin: 3rem auto;"></span>
-                            @if($corrective->entry_reviewed_by || $corrective->processstage==='Entry Under Review')
-                            <span class="d-block timeline-point" style="width: 20px; height: 20px; border-radius: 50%; background: #CFCFCF; margin: 3rem auto;"></span>
-                            @endif
-                            <span class="d-block timeline-point" style="width: 20px; height: 20px; border-radius: 50%; background: #CFCFCF; margin: 3rem auto"></span>
-                            <span class="d-block timeline-point" style="width: 20px; height: 20px; border-radius: 50%; background: #CFCFCF; margin: 3rem auto"></span>
-                        </div>
-                        <div class="col-md-6 col-sm-6">
-                            <div class="d-flex align-items-center" style="margin-top: 2rem;">
-                                @if($postedBy && $postedBy->profile_picture && File::exists(public_path('/storage/profile/'. $postedBy->profile_picture)))
-                                    <img class="img-avatar mr-3" alt="{{ $postedBy->name }}"
-                                         style="color: grey; font-size: 1.25rem; margin-right: 0.75rem; border-radius: 50%; width: 32px; height: 32px"
-                                         src="{{ asset('/storage/profile/'. $postedBy->profile_picture) }}">
-                                @else
-                                    <img class="img-avatar mr-3" alt="No picture"
-                                         style="color: grey; font-size: 1.25rem; margin-right: 0.75rem; border-radius: 50%; width: 32px; height: 32px"
-                                         src="{{asset('/images/avatar10.jpg')}}" />
-                                @endif
-                                <div class="d-block" style="color: grey; font-style: italic">
-                                    <label>{{ $postedBy ? $postedBy->name : 'Not Specified' }}</label><br>
-                                    <label>on {{ $corrective->postdate ? date('d-m-Y', strtotime($corrective->postdate)) : '-' }}</label>
-                                </div>
-                            </div>
-                            <!-- entry reviewed by starts -->
-                            @if($corrective->entry_reviewed_by || $corrective->processstage==='Entry Under Review')
-                            <div class="d-flex align-items-center" style="margin-top: 1.2rem;">
-                                <div class="d-block" style="padding: 0.5rem 0;">
-                                    @if($corrective->approvedByCorrective && $corrective->approvedByCorrective->profile_picture && File::exists(public_path('/storage/profile/'.$corrective->approvedByCorrective->profile_picture)))
-                                        <img class="img-avatar mr-3" alt="{{ $corrective->approvedByCorrective->name }}"
-                                            style="color: grey; font-size: 1.25rem; margin-right: 0.75rem; border-radius: 50%; width: 32px; height: 32px"
-                                            src="{{ asset('/storage/profile/'.$corrective->approvedByCorrective->profile_picture) }}">
-                                    @else
-                                        <img class="img-avatar mr-3" alt="No picture"
-                                            style="background-color: green; color: grey; font-size: 1.25rem; margin-right: 0.75rem; border-radius: 50%; width: 32px; height: 32px"
-                                            src="{{asset('/images/avatar10.jpg')}}" />
-                                    @endif
-                                </div>
-                                <div class="d-block" style="color: grey; font-style: italic">
-                                    <label>{{ $corrective->approvedByCorrective ? $corrective->approvedByCorrective->name : 'Pending Entry Review' }}</label><br>
-                                    @if($corrective->approvedByCorrective)
-                                    <label>on {{ $corrective->entry_reviewed_by_date ? date('d-m-Y', strtotime($corrective->entry_reviewed_by_date)) : '-' }}</label>
-
-                                    @endif
-                                </div>
-                            </div>
-                            @endif
-                            <!-- ends entry reviewed by -->
-                            <div class="d-flex align-items-center" style="margin-top: 1.2rem;">
-                                <div class="d-block" style="padding: 0.5rem 0;">
-                                    @if($corrective->actionReviewedByCorrective && $corrective->actionReviewedByCorrective->profile_picture && File::exists(public_path('/storage/profile/'.$corrective->actionReviewedByCorrective->profile_picture)))
-                                        <img class="img-avatar mr-3" alt="{{ $corrective->actionReviewedByCorrective->name }}"
-                                            style="color: grey; font-size: 1.25rem; margin-right: 0.75rem; border-radius: 50%; width: 32px; height: 32px"
-                                            src="{{ asset('/storage/profile/'.$corrective->actionReviewedByCorrective->profile_picture) }}">
-                                    @else
-                                        <img class="img-avatar mr-3" alt="No picture"
-                                            style="color: grey; font-size: 1.25rem; margin-right: 0.75rem; border-radius: 50%; width: 32px; height: 32px"
-                                            src="{{asset('/images/avatar10.jpg')}}" />
-                                    @endif
-                                </div>
-                                <div class="d-block" style="color: grey; font-style: italic">
-                                    <label>{{ $corrective->actionReviewedByCorrective ? $corrective->actionReviewedByCorrective->name : 'Pending Action Review' }}</label><br>
-                                    @if($corrective->actionReviewedByCorrective)
-                                    <label>on {{ $corrective->action_reviewed_at ? date('d-m-Y', strtotime($corrective->action_reviewed_at)) : '-' }}</label>
-                                    @endif
-                                </div>
-                            </div>
-                            <div class="d-flex align-items-center" style="margin-top: 1.2rem;">
-                                <div class="d-block" style="padding: 0.5rem 0">
-                                    @if($corrective->closedByCorrective && $corrective->closedByCorrective->profile_picture && File::exists(public_path('/storage/profile/'.$corrective->closedByCorrective->profile_picture)))
-                                        <img class="img-avatar mr-3" alt="{{ $corrective->closedByCorrective->name }}"
-                                            style="color: grey; font-size: 1.25rem; margin-right: 0.75rem; border-radius: 50%; width: 32px; height: 32px"
-                                            src="{{ asset('/storage/profile/'.$corrective->closedByCorrective->profile_picture) }}">
-                                    @else
-                                        <img class="img-avatar mr-3" alt="No picture"
-                                            style="color: grey; font-size: 1.25rem; margin-right: 0.75rem; border-radius: 50%; width: 32px; height: 32px;"
-                                            src="{{asset('/images/avatar10.jpg')}}" />
-                                    @endif
-                                </div>
-                                <div class="d-block" style="color: grey; font-style: italic">
-                                    <label>{{ $corrective->closedByCorrective ? $corrective->closedByCorrective->name : 'Pending Closure Review' }}</label><br>
-                                    @if($corrective->closedByCorrective)
-                                    <label>on {{ $corrective->closed ? date('d-m-Y', strtotime($corrective->closed)) : '-' }}</label>
-                                    @endif
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="mt-4 px-5 d-block row pb-4 px-xs-adjust">
-                <div style="font-size: 0.75rem; background: #F6F7F9; border-radius: 0.5rem; padding-bottom: 1rem">
-                    <label class="mt-3 ml-4"><img src="https://cdn.iconscout.com/icon/free/png-256/free-forum-1779761-1513575.png" class="mr-2 px-2 py-1" style="background: #2529453D;border-radius: 5px; width: 30px"> User Interaction</label>
-                    @if($corrective->processstage!='Entry Under Review')
-                    <div class="d-block mt-4 ml-6">
-                        <label>Entry Review Remarks</label>
-                        @if($corrective->disapproval_reason)
-                            <p>{{ $corrective->disapproval_reason }}</p>
-                        @else
-                            <p class="text-secondary fw-500">No remarks added</p>
-                        @endif
-                    </div>
-                    @endif
-                    @if(in_array($corrective->processstage,[
-                        'Action Reviewed, OK','Action Reviewed, Not OK','Actions Completed','Need More Action','Accomplished'
-                    ]))
-                    <div class="d-block mt-4 ml-6">
-                        <label>Action Review Remarks</label>
-                        @if($corrective->action_remarks)
-                            <p>{{ $corrective->action_remarks }}</p>
-                        @else
-                            <p class="text-secondary fw-500">No action remarks added</p>
-                        @endif
-                    </div>
-                    @endif
-                    @if(in_array($corrective->processstage,[
-                        'Need More Action','Accomplished'
-                        ]))
-                    <div class="d-block mt-4 ml-6">
-                        <label>Closure Review Remarks</label>
-                        @if($corrective->remarks)
-                            <p>{{ $corrective->remarks }}</p>
-                        @else
-                            <p class="text-secondary fw-500">No closure remarks added</p>
-                        @endif
-                    </div>
-                    @endif
-                    @if(in_array($corrective->processstage,['Accomplished']))
-                    <div class="d-block mt-4 ml-6">
-                        <label>Verification Remarks</label>
-                        @if($corrective->verification_remarks)
-                            <p>{{ $corrective->verification_remarks }}</p>
-                        @else
-                            <p class="text-secondary fw-500">No verification remarks added</p>
-                        @endif
-                    </div>
-                    @endif
-                </div>
-            </div>
-            <div class="mt2 pb-5 px-5 d-block row px-xs-adjust">
-                <div class="d-flex justify-content-end">
-                    <button class="btn btn-primary px-3" onclick="window.print();"
-                            style="background: #252945; border-color:#252945; color: white; font-size: 12px">
-                        <i class="fa fa-print mr-2"></i> Print
-                    </button>
-                </div>
-            </div>
-        </div>
-        <!-- END Horizontal -->
+            @endif
+        </section>
         <div class="corrective-area"></div>
         <div id="view-detail"></div>
     </div>
@@ -1120,4 +780,5 @@
         const recordId = "{{$corrective->id}}";
     </script>
     <script src="{{versionedCache('js/corrective_detail.js')}}"></script>
+@include('user.record-workflow.closure-history', ['historyModule' => 'corrective', 'historyRecord' => $corrective])
 @endsection

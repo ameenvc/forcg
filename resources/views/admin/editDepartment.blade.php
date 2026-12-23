@@ -70,7 +70,7 @@
                             <div class="form-group row">
                                 <label class="col-sm-4 col-form-label" for="issue" style="font-size: 13px;">Change HOD Name</label>
                                 <div class="col-sm-8">
-                                    <select id="hodselect" name="dept" class="form-control" style="font-size: 13px;" required="Please" onchange="ddlhodselect();">
+                                    <select data-people-select id="hodselect" name="dept" class="form-control" style="font-size: 13px;" required="Please" onchange="ddlhodselect();">
                                         <option value="0" selected="selected" disabled> Select a HOD..</option>
                                         @foreach($users as $u)
                                         <option value="{{$u->id}}" {{ $u->name == request()->get('hod') ? 'selected' : '' }}>{{$u->name}}</option>
@@ -107,7 +107,7 @@
                             <div class="form-group row">
                                 <label class="col-sm-4 col-form-label" for="issue" style="font-size: 13px;">Change HOD Assistants</label>
                                 <div class="col-sm-8">
-                                    <select class="js-select2 form-control" name="asst[]" id="asst" style="font-size: 13px;width:100%;" onchange="hodasstselect(this);" multiple required>
+                                    <select data-people-select class="js-select2 form-control" name="asst[]" id="asst" style="font-size: 13px;width:100%;" onchange="hodasstselect(this);" multiple required>
                                         @foreach($users as $u)
                                         <option value="{{$u->name}}">{{$u->name}}</option>
                                         @endforeach

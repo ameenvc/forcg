@@ -1,20 +1,19 @@
 @extends('pages.datatables')
 @section('content')
-<!doctype html>
-<html lang="en">
-<head>
-    <style>
-        body {
-            overflow-y: auto;
-        }
+<div class="content risk-module-page audit-workspace risk-form-page" data-audit-legacy="folder">
+@include('user.audit.shared.legacy',['auditLegacyView'=>'user.action.folder'])
+<div class="audit-legacy-content">
 
-    </style>
 
-<body>
+
+
+
+
+
     <!-- END Hero -->
 
     <!-- page content -->
-    <div class="content" style="width:100%">
+    <div class="content">
 
         <!-- Dynamic Table Full -->
         <div class="block block-rounded">
@@ -25,7 +24,7 @@
                         @for($i=0;$i<count($years);$i++) <div class="col-2">
                             <!-- Products -->
                             <a class="block block-rounded block-link-shadow bg-body" href="/user/actionsystem/closedissues/{{$years[$i]}}">
-                                <div class="block-content text-center" style="height:130px">
+                                <div class="block-content text-center">
                                     <i class="far fa-folder-open fa-2x text-primary"></i>
                                     <p class="font-w600 font-size-sm mt-2 mb-3">
                                         <br>{{$years[$i]}}
@@ -63,8 +62,10 @@
     <!-- END Apps Modal -->
 
 
-</body>
 
 
-</html>
+
+
+
+</div></div>
 @endsection

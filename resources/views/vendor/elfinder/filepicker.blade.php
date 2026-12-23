@@ -72,6 +72,7 @@
                 }).elfinder('instance');
             });
         </script>
+        @include('shared.typography.assets')
     </head>
     <body style="margin: 0;">
 

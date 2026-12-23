@@ -1,4 +1,6 @@
 @extends('layouts.multiselect')
+@section('record-workflow-module', 'emergency')
+@section('record-workflow-title', 'Upload drill evidence')
 
 @section('content')
 
@@ -57,28 +59,11 @@
 </style>
 
     <!-- START Hero -->
-    <div class="bg-body-light">
-         <div class="content content-full">
-            <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center" style="height:0px;">
-                <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
-                    <ol class="breadcrumb breadcrumb-alt">
-                        <li class="breadcrumb-item">Emergency Response</li>
-                        <li class="breadcrumb-item" aria-current="page">
-                            <a class="link-fx" href="">Create Drill Report</a>
-                        </li>
-                        <!-- <li class="breadcrumb-item" aria-current="page">
-                            <a class="link-fx" href="{{ route('emergency.register') }}">Back</a>
-                        </li> -->
-                    </ol>
-                </nav>
-            </div>
-        </div> 
-    </div>
     <!-- END Hero -->
 
     <!-- Page Content -->
     <div class="content">
-     <div class="block block-rounded "style="box-shadow: 0px 0px 15px;background-color: #ffffff;">
+     <div class="block block-rounded ">
         <div class="block-content block-content-full">
 
         <table width="100%">
@@ -104,29 +89,19 @@
            </table>
             <!-- End Step blocks -->
     
-        <div class="row" style="margin-top:60px;margin-left:90px;">
-            <div class="col-lg-11">
-                <div class="form-group" style="display:inline-block;width:90%;">
-                    <label class="col-sm-12 col-form-label" for="last_drill" style="font-size:13px;">Upload Images</label>
-                    <div class="col-sm-12">
-                        <form method="post" action="{{route('emergency.image.store')}}" enctype="multipart/form-data" class="dropzone" id="dropzone">
-                            @csrf
-                        </form>                                                                           
-                    </div>
-                    <div class="col-sm-12" style="padding-top:10px;">
-                        <span class="col-form-label text-danger" style="font-size:13px;">
-                            Note : 1) Maximum number of images uploaded at a time is 6 <br/>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 
-                                   2) Images should be of size less than 160KB <br/>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;        
-                                   3) Images should be in .jpeg,.jpg,.png,.gif format. 
-                        </span>                                                                        
-                    </div>
-                </div>                        
-                <div style="margin-top:50px;margin-bottom:50px;">
-                    <!-- <button type="button" for="submit" class="btn btn-primary" style="font-size:13px;margin-left:550px;">Submit</button> -->
-                    <a href="{{route('emergency.register',['msg' => '1'])}}" class="btn btn-primary" style="font-size:13px;margin-left:550px;">Submit</a> 
-                </div>                  
+        <div class="risk-module-form px-3 py-3">
+            <h2 class="h5" id="drill-evidence-label">Upload images</h2>
+            <form method="post" action="{{ route('emergency.image.store') }}" enctype="multipart/form-data"
+                  class="record-workflow-form dropzone" id="dropzone" aria-labelledby="drill-evidence-label" aria-describedby="drill-evidence-help">
+                @csrf
+            </form>
+            <p class="form-text text-muted mb-3" id="drill-evidence-help">
+                Upload up to 6 JPEG, PNG, or GIF images at a time. Each image must be smaller than 160 KB.
+            </p>
+            <div class="record-intake-actions">
+                <a href="{{ route('emergency.register', ['msg' => '1']) }}" class="btn btn-primary">Submit</a>
             </div>
-        </div> 
+        </div>
 
     
         </div>

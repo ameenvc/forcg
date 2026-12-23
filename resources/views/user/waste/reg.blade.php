@@ -1,83 +1,23 @@
 @extends('pages.datatables')
-@section('exportadd')
-<div class="input-group input-group-sm">
-    <a href="" class="btn btn-sm btn-dual" style="margin-left:0px;" onclick="return fnCovertTable('print')">
-
-        <i class="fa fa-print  fa-1x" style="color:grey"></i>
-
-    </a>
-</div>
-<div class="input-group input-group-sm">
-    <button type="button" class=" btn-sm btn-dual btn btn-default dropdown-toggle mr-0 mb-0" style="margin-left:8px; " data-toggle="dropdown">
-        <i class="fa fa-file-export fa-1x" style="color:grey;"></i>
-    </button>
-    <ul class="dropdown-menu" role="menu" style="min-width:10px;text-align:center;">
-        <li>
-            <!--change route as below-->
-            <form method="post" action="{{url('/user/convert/file/'.'tvalue1')}}" style="margin-bottom: 0px">
-                @csrf
-
-                <button title="Pdf" onclick="return fnCovertTable('pdf')" style="width:50px;  font-size:10px;border:none;background-color:white;">Pdf</button>
-                <!--change hidden input type id as below-->
-                <input type="hidden" id="tvalue1" name="tvalue1" />
-            </form>
-        </li>
-        <li><button title="Excel" onclick="fnCovertTable('excel')" style="width:50px;  font-size:10px;border:none;background-color:white;">Excel </button></li>
-        <li><button title="Word" onclick="fnCovertTable('word')" style="width:50px;  font-size:10px;border:none;background-color:white;">Word </button></li>
-    </ul>
-</div>
-
-<div class="input-group input-group-sm">
-    <a type="button" href="{{url('/user/waste/addwastemaster')}}" class="btn btn-sm btn-dual" style="margin-left:8px;" style="">
-        <i class="fa fa-1x fa-plus" style="color:grey;"></i>
-    </a>
-</div>
-@endsection
 @section('content')
-<!doctype html>
-<html lang="en">
-<head>
-    <style>
-        body {
-            overflow-y: hidden;
-
-        }
-
-    </style>
-    {{--<style>
-.header{
-    margin-left:6%;
-    margin-bottom:-2.9%;
-}
-</style>--}}
-</head>
-<body>
+@include('shared.forms.assets')
+@include('shared.forms.field-feedback')
 
     <input type="hidden" value="a1" id="tabselected">
     <!-- Page Content -->
 
-    <div class="content" style="width:100%;">
+    <div class="content cgbod-form risk-module-page module-form-workspace">
+      <div class="assessment-connected-panel">
+        @include('user.waste._workspace-header', ['wasteTitle' => 'Waste register', 'wasteSection' => 'register'])
         <!-- Dynamic Table Full -->
-        <div class="block block-rounded" style="margin-left:-1%;">
-            {{-- <div class="block-header">
-                            <h3 class="block-title">Dynamic Table <small>Full</small></h3>
-                        </div> --}}
+        <div class="block block-rounded assessment-results-card">
             <div class="block-content block-content-full">
-                <div class="scrollable" id="content">
-                    <table class="move" width="15%" style="margin-left:670px">
-                        <tr>
-
-                            <th>
-                                <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
-                                    <ol class="breadcrumb breadcrumb-alt" style="margin-right:-200px;margin-bottom:-250px;">
-                                        <li class="breadcrumb-item" style="margin-left:-595px;margin-top:-8px">Waste Management</li>
-                                        <li class="breadcrumb-item" aria-current="page" style="margin-top:-8px">
-                                            <a class="link-fx" href="/user/wastemgmt">Register</a>
-                                        </li>
-                                    </ol>
-                                </nav>
-                            </th>
-                        </tr>
+                <a class="btn btn-primary mb-3" href="{{ url('/user/waste/addwastemaster') }}">Add waste item</a>
+                @if(count($data))
+                    @include('shared.tables.legacy-register-export')
+                    <script defer src="{{ versionedCache('js/waste-register-export.js') }}"></script>
+                @endif
+                <div class="module-register-scroll" id="content">
                         @if(Session::has('msg'))
                             <div class="alert alert-success">
                                 <a class="close" data-dismiss="alert">×</a>
@@ -85,7 +25,7 @@
                             </div>
                         @endif
                         <!-- DataTables init on table by adding .js-dataTable-full class, functionality is initialized in js/pages/be_tables_datatables.min.js which was auto compiled from _es6/pages/be_tables_datatables.js -->
-                        <table class="table table-bordered table-striped table-vcenter js-dataTable-full">
+                        <table class="table risk-module-table table-vcenter js-dataTable-full">
                             <thead>
                                 <tr>
                                     <th style="width: 5%;position:sticky;top:-1"></th>
@@ -254,7 +194,7 @@
                                                                                         <tbody>
                                                                                             <tr>
                                                                                                 <td style="font-size:15px;width: 100%;">{{ $value->agency_license}}</td>
-                                                                                                <td><a style="margin-left:70px;font-size:11px;width: 80px;" class="btn btn-success" href="{{asset("storage/waste/".$value->agency_license)}}" download="{{$value->agency_license}}">Download</a></td>
+                                                                                                <td><a style="margin-left:70px;font-size:11px;width: 80px;" class="btn btn-success" href="{{asset("storage/waste/" . rawurlencode($value->agency_license))}}" download="{{$value->agency_license}}">Download</a></td>
                                                                                             </tr>
                                                                                         </tbody>
 
@@ -299,6 +239,7 @@
                 </div>
             </div>
         </div>
+      </div>
         <!-- END Dynamic Table Full -->
         {{-----------delete button for mr ------------}}
         <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.4.1/jquery.min.js"></script>
@@ -338,12 +279,6 @@
                     alert('No Record Selected');
                 }
             });
-
-            function autoResizeDiv(height) {
-                document.getElementById('content').style.height = (height) + 'px';
-            }
-            window.onresize = autoResizeDiv;
-            autoResizeDiv(window.innerHeight - 240);
 
         </script>
         {{-----------edit button for mr ------------}}
@@ -475,7 +410,7 @@
     {{-- @if(Auth::user()->email==$mrs) --}}
     @if(Gate::allows('edit-waste') || Gate::allows('edit-all'))
     <div class="input-group input-group-sm ml-2">
-        <button type="button" style="margin-left:460px;" class="btn btn-sm btn-dual" id="edit" value=id[]>
+        <button type="button" style="" class="btn btn-sm btn-dual" id="edit" value=id[]>
             <i class="fa fa-1x fa-edit" style="color:grey;"></i>
         </button>
     </div>
@@ -491,6 +426,6 @@
     {{-- @endforeach --}}
     @endsection
 
-</body>
-</html>
+
+
 @endsection

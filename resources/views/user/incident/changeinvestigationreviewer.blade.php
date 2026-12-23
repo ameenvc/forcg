@@ -1,25 +1,9 @@
-@extends('layouts.backend')
+@extends(request()->boolean('_dialog') ? 'layouts.module-dialog' : 'layouts.backend')
+@section('record-workflow-module', 'incident')
+@section('record-workflow-title', 'Change investigation reviewer')
 @section('content')
 
 <!-- Hero -->
-<div class="bg-body-light">
-    <div class="content content-full">
-        <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center" style="height:0px;">
-            
-            <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
-                <ol class="breadcrumb breadcrumb-alt">
-                    <li class="breadcrumb-item">Incident Report</li>
-                    <li class="breadcrumb-item" aria-current="page">
-                        <a class="link-fx" href="">Change Investigation Reviewer</a>
-                    </li>
-                    <li class="breadcrumb-item" aria-current="page">
-                        <a class="link-fx" href="{{url('/user/incidents/register')}}">Back</a>
-                    </li>
-                </ol>
-            </nav>
-        </div>
-    </div>
-</div>
 <!-- END Hero -->
 
 <!-- Page Content -->
@@ -31,16 +15,20 @@
         </div>
     @endif
     <!-- Horizontal -->
-    <div class="block block-rounded">                       
+    <div class="block block-rounded record-intake-card">
         <div class="block-content block-content-full">
             <div class="row">                                
                 <div class="col-lg-10"> 
                     <!-- Form Horizontal - Default Style -->
-                    <form class="mb-5" enctype="multipart/form-data" action="{{route('incident.changeinvestigationreviewer')}}" method="post" files="true" >
+                    <form class="record-workflow-form risk-module-form mb-5" enctype="multipart/form-data" action="{{route('incident.changeinvestigationreviewer')}}" method="post" files="true" >
+                        @include('user.record-workflow.form-section', ['heading' => 'Investigation review assignment', 'description' => 'Choose who will review the investigation findings.'])
+                        @if(request()->boolean('_dialog'))
+                            <input type="hidden" name="_dialog" value="1">
+                        @endif
                         {{csrf_field()}}
                         <div class="row">
                             <div class="form-group col-sm-6">
-                                <label  class="col-sm-12 col-form-label" for="report_no" style="font-size:13px;">Report No</label>
+                                <label  class="col-sm-12 col-form-label" for="report_no" style="font-size:13px;">Report number</label>
                                     <div class="col-sm-12">                                                    
                                     <input type="text" class="form-control" id="report_no" name="report_no" style="font-size:13px;" value="{{$data->report_no}}" readonly>
                                 </div>
@@ -64,7 +52,7 @@
                             <div class="form-group col-sm-6">
                                 <label class="col-sm-12 col-form-label" for="reviewer" style="font-size:13px;">Change Investigation Reviewer<span class="text-danger">*</span></label>
                                 <div class="col-sm-12">
-                                <select class="form-control" name = "reviewer" required="true" style="font-size:13px;width:100%;">  
+                                <select data-people-select class="form-control" name = "reviewer" required="true" style="font-size:13px;width:100%;">
                                     @foreach($reviewers as $reviewer)  
                                     <option value="{{$reviewer->email}}"<?php if($data->reviewer_email==$reviewer->email) {?>selected<?php } ?>>{{$reviewer->name}}</option>
                                     @endforeach       

@@ -51,7 +51,7 @@ class ObjectiveExcelExport implements FromCollection, WithHeadings, WithEvents
             $row[] = $d->objectives ?? '-';
 
             // objective target
-            $row[] = $d->otarget ?? '-';
+            $row[] = app(\App\Services\ObjectiveMeasurement::class)->exportTarget($d) ?? '-';
 
             // objective achieved
             $row[] = $d->oachieved ?? '-';
@@ -87,7 +87,7 @@ class ObjectiveExcelExport implements FromCollection, WithHeadings, WithEvents
             AfterSheet::class => function (AfterSheet $event) {
                 $sheet = $event->sheet->getDelegate();
 
-                $logoPath = public_path('storage/clientlogos/'.$this->clientDetails->client_logo);
+                $logoPath = app(\App\Services\ExportBranding::class)->resolve($this->clientDetails)['path'];
                 $totalColumns = count($this->headers);
 
                 $insertExtraRow = 3;
@@ -118,7 +118,7 @@ class ObjectiveExcelExport implements FromCollection, WithHeadings, WithEvents
                     $drawing = new Drawing();
                     $drawing->setName('Logo');
                     $drawing->setPath($logoPath);
-                    $drawing->setHeight(40);
+                    $drawing->setWidthAndHeight(120,40);
                     $drawing->setCoordinates('A1');
                     $drawing->setOffsetX(5);
                     $drawing->setOffsetY(5);
@@ -131,10 +131,10 @@ class ObjectiveExcelExport implements FromCollection, WithHeadings, WithEvents
                 $lastColumn = Coordinate::stringFromColumnIndex($totalColumns); //name of the column
 
                 $midStart = 4; // column from where title of company start
-                $midEnd = $totalColumns - 2; // column where title of company stop
+                $midEnd = max(7,$totalColumns) - 2; // column where title of company stop
 
-                $rightStart = $totalColumns - 1; // export date column starts
-                $rightEnd = $totalColumns; // export date column ends
+                $rightStart = max(7,$totalColumns) - 1; // export date column starts
+                $rightEnd = max(7,$totalColumns); // export date column ends
 
                 //  Merge cells
                 $sheet->mergeCells('A1:C2'); // merged A1:C2 such that logo can fit
@@ -157,7 +157,7 @@ class ObjectiveExcelExport implements FromCollection, WithHeadings, WithEvents
                 //  Set Company Name
                 $sheet->setCellValue(
                     Coordinate::stringFromColumnIndex($midStart) . '1',
-                    $this->clientDetails->company_name
+                    ($this->clientDetails->company_name ?? '')
                 );
 
                 // Set export date

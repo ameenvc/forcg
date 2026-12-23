@@ -19,7 +19,7 @@
     <tr style="background-color:white">
         <td><span class="label label-success" style="font-size:11px">{{ $responsibilities }}</span></td>
         <td><span class="label label-success" style="font-size:11px">
-                <select name="opportunity" id="opportunity" class="form-control @error('opportunity') is-invalid  @enderror" style="font-size: 13px;" required="Please">
+                <select data-people-select name="opportunity" id="opportunity" class="form-control @error('opportunity') is-invalid  @enderror" style="font-size: 13px;" required="Please">
                     <option value="0" selected="selected"> Select a user...</option>
                     @foreach($users as $u)
                     <option value="{{$u->email}}">{{$u->name}}</option>

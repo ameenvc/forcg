@@ -1,0 +1,15 @@
+/* Rating filters share the view-options row instead of forming another panel. */
+.register-rating-tabs { display:flex; gap:4px; align-items:center; margin:0; padding:0; border:0; }
+.register-rating-tabs .register-summary-card { display:inline-flex; align-items:center; justify-content:center; gap:6px; height:32px; padding:0 10px; border:1px solid transparent; border-radius:7px; background:transparent; cursor:pointer; white-space:nowrap; }
+.register-rating-tabs .register-summary-label { font-size:12px; font-weight:500; color:#6b7c95; }
+.register-rating-tabs strong { font-size:11px; line-height:18px; min-width:20px; padding:0 4px; text-align:center; border-radius:4px; background:#f1f4f8; color:#65758e; font-weight:650; font-variant-numeric:tabular-nums; }
+.register-rating-tabs [data-tone=High] strong { background:#fff1f3; color:#b3445f; }
+.register-rating-tabs [data-tone=Moderate] strong { background:#fff7e8; color:#a16b1d; }
+.register-rating-tabs [data-tone=Low] strong { background:#eaf6f0; color:#27775c; }
+.register-rating-tabs .register-summary-card:hover { background:#f4f7fd; }
+.register-rating-tabs .register-summary-card[aria-pressed=true] { background:#edf3ff; border-color:#dce6fc; }
+.register-rating-tabs [aria-pressed=true] .register-summary-label { color:#365fd1; font-weight:600; }
+@media(max-width:767px) { .register-rating-tabs { width:100%; gap:2px; padding-bottom:2px; } .register-rating-tabs .register-summary-card { flex:1 0 auto; height:36px; padding:0 8px; gap:5px; } }
+html[data-risk-theme=dark] .register-rating-tabs .register-summary-card[aria-pressed=true] { background:#283b60; border-color:#40567e; }
+.register-rating-tabs .register-summary-card { font-family: var(--app-font, inherit); }
+.register-rating-tabs .register-summary-card:focus-visible { outline: 2px solid #7688db; outline-offset: -2px; }

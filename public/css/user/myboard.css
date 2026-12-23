@@ -153,3 +153,12 @@ html:has(.myboard-page) { scrollbar-gutter:stable; }
 .myboard-page .mb-task-action { background:#315de0; border-color:#315de0; color:#fff; }
 .myboard-page .mb-task-action:hover { background:#244bc1; color:#fff; }
 .myboard-page .mb-task-copy .mb-open { margin-left:0; }
+
+.mb-champion-badge{display:flex;align-items:center;gap:14px;--champion-ink:#7250a4;--champion-bg:#eee6fa}
+.mb-champion-badge--safety{--champion-ink:#85560d;--champion-bg:#fff1d2}
+.mb-champion-badge--environment{--champion-ink:#21674e;--champion-bg:#e0f5eb}
+.mb-champion-badge--quality{--champion-ink:#225791;--champion-bg:#e6f0ff}
+.mb-champion-medal{display:grid;place-items:center;flex:0 0 52px;height:52px;border-radius:50%;background:var(--champion-bg);color:var(--champion-ink);font-size:24px}
+.mb-champion-badge h2{font-size:1rem;margin:0 0 4px}
+.mb-champion-badge p{font-size:.8rem;margin:0 0 3px}
+.mb-champion-badge a{font-size:.8rem}

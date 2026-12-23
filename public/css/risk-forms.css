@@ -190,7 +190,309 @@ html body #main-container .risk-module-form .rf-rating-options input { min-heigh
 @media(prefers-reduced-motion:reduce) { html body #main-container .risk-module-form .form-control { transition:none; } }
 
 /* Completed fields are subtly blue; focus and error states remain distinct. */
-html body #main-container .risk-module-form .form-control.rf-filled:not(.rf-invalid):not(.is-invalid):not([aria-invalid=true]) { background:#f1f5ff; border-color:#9aafe6; }
-.risk-module-form select.rf-filled:not(.rf-invalid):not(.is-invalid):not([aria-invalid=true])+.select2 .select2-selection { background:#f1f5ff; border-color:#9aafe6; }
+html body #main-container .risk-module-form .form-control.rf-filled:not(.rf-invalid):not(.is-invalid):not([aria-invalid=true]) { background:var(--form-selected-background,#f1f5ff); border-color:var(--form-selected-border,#9aafe6); }
+.risk-module-form select.rf-filled:not(.rf-invalid):not(.is-invalid):not([aria-invalid=true])+.select2 .select2-selection { background:var(--form-selected-background,#f1f5ff); border-color:var(--form-selected-border,#9aafe6); }
 html body #main-container .risk-module-form .form-control.rf-filled:focus { border-color:var(--rf-focus); }
-[data-risk-theme=dark] body #main-container .risk-module-form .form-control.rf-filled:not(.rf-invalid):not(.is-invalid):not([aria-invalid=true]),[data-risk-theme=dark] .risk-module-form select.rf-filled:not(.rf-invalid):not(.is-invalid):not([aria-invalid=true])+.select2 .select2-selection { background:#243854; border-color:#637fb5; }
+[data-risk-theme=dark] body #main-container .risk-module-form .form-control.rf-filled:not(.rf-invalid):not(.is-invalid):not([aria-invalid=true]),[data-risk-theme=dark] .risk-module-form select.rf-filled:not(.rf-invalid):not(.is-invalid):not([aria-invalid=true])+.select2 .select2-selection { background:var(--form-selected-background,#243854); border-color:var(--form-selected-border,#637fb5); }
+
+/* Short lists are direct choices; native fields retain submission and validation. */
+.rf-choice-source {position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:0!important;opacity:0!important;clip-path:inset(50%);pointer-events:none}
+.rf-choice-replaced {display:none!important}
+.rf-choices {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:8px;min-width:0;width:100%;align-items:stretch}
+.rf-choices[data-layout=compact] {grid-template-columns:repeat(var(--rf-choice-columns,3),minmax(0,1fr))}
+.rf-choices[hidden] {display:none}
+.rf-choices button {position:relative;width:100%;min-width:0;min-height:46px;padding:11px 14px 11px 36px;border:1px solid var(--rf-line,#dce3f0);border-radius:10px;background:var(--rf-panel,#fff);color:var(--rf-ink,#293d61);font:inherit;font-size:14px;font-weight:500;line-height:1.4;text-align:left;white-space:normal;word-break:normal;overflow-wrap:break-word;cursor:pointer}
+.rf-choices button:hover {border-color:#697de0}
+.rf-choices button[aria-checked=true] {background:var(--form-selected-background,#edf1ff);color:#3458bc;border-color:var(--form-selected-border,#6a7fe0);box-shadow:inset 0 0 0 1px var(--form-selected-border,#6a7fe0);font-weight:500}
+.rf-choices button::before {content:'✓';position:absolute;left:12px;top:50%;transform:translateY(-50%);font-weight:700;opacity:0}
+.rf-choices button[aria-checked=true]::before {opacity:1}
+.rf-choices[data-layout=compact] button {padding:12px 8px;text-align:center;font-size:13px}
+.rf-choices[data-layout=compact] button::before {left:auto;right:5px;top:3px;transform:none;font-size:10px}
+.rf-choices[data-layout=cards] button {font-weight:500}
+.rf-choices button[aria-checked=true] {font-weight:500}
+.rf-choices button[data-tone=high][aria-checked=true] {background:#fff0f2;color:#b52d46;border-color:#de6d7f}
+.rf-choices button[data-tone=moderate][aria-checked=true],.rf-choices button[data-tone=medium][aria-checked=true] {background:#fff5df;color:#895800;border-color:#ce9d3f}
+.rf-choices button[data-tone=low][aria-checked=true] {background:#e8f7ef;color:#17694b;border-color:#4c9c7b}
+.rf-choices button:focus-visible {outline:3px solid #96a9ff;outline-offset:3px}
+.rf-choices button:disabled {opacity:.5;cursor:not-allowed}
+[data-risk-theme=dark] .rf-choices button[aria-checked=true] {background:var(--form-selected-background,#293d66);color:#dce6ff}
+[data-risk-theme=dark] .rf-choices button[data-tone=high][aria-checked=true] {background:#512b3a;color:#ffb6c3}
+[data-risk-theme=dark] .rf-choices button[data-tone=moderate][aria-checked=true],[data-risk-theme=dark] .rf-choices button[data-tone=medium][aria-checked=true] {background:#473d29;color:#ffdb8a}
+[data-risk-theme=dark] .rf-choices button[data-tone=low][aria-checked=true] {background:#21443d;color:#9ae4c8}
+.rf-detail-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;padding:24px}
+.rf-detail-card {min-width:0;padding:22px;border:1px solid var(--rf-line);border-radius:14px;background:var(--rf-panel);color:var(--rf-ink);overflow-wrap:anywhere}
+.rf-detail-card h2 {font-size:17px;margin:0 0 18px;color:var(--rf-ink)}
+.rf-detail-card dl {display:grid;grid-template-columns:minmax(100px,1fr) 2fr;gap:12px;margin:0}
+.rf-detail-card dt {color:var(--rf-muted);font-weight:500}.rf-detail-card dd {margin:0}
+.rf-detail-wide {grid-column:1/-1}.rf-detail-card p {white-space:pre-line;color:var(--rf-ink)}
+.rf-detail-progress {height:9px;background:var(--rf-soft);border-radius:10px;overflow:hidden;margin:12px 0}
+.rf-detail-progress span {display:block;height:100%;background:linear-gradient(90deg,#4268db,#8561cd)}
+.rf-detail-links {display:flex;flex-wrap:wrap;gap:10px}.rf-detail-links a:not(.btn) {padding:10px 14px;background:var(--rf-soft);border-radius:9px}
+.rf-reduction-card {border:1px solid var(--rf-line);border-radius:14px;padding:20px;margin-bottom:20px;background:var(--rf-panel)}
+.rf-reduction-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}.rf-reduction-card h3 {font-size:16px;color:var(--rf-ink)}
+.rf-reduction-card .form-row {flex-wrap:nowrap;align-items:center;gap:8px}.rf-reduction-card .form-row input {width:calc(50% - 4px)!important;margin:0!important}
+@media(max-width:700px){.rf-detail-grid,.rf-reduction-grid{grid-template-columns:1fr}.rf-detail-grid{padding:16px}.rf-detail-card{padding:16px}.rf-detail-card dl{grid-template-columns:1fr}.rf-detail-card dd{margin-bottom:10px}}
+@media print{.rf-page-header .btn,.rf-page-header a,.rf-choices{display:none!important}.rf-detail-grid{display:block}.rf-detail-card{break-inside:avoid;margin-bottom:15px}}
+.rf-choice-source + .select2-container,.rf-choice-source + .rf-choices + .select2-container {display:none!important}
+.rf-section-title {font-size:18px;color:var(--rf-ink);margin-bottom:12px}
+.rf-legacy-workflow .form-group[style*="width"] {width:100%!important;display:block!important;margin:0 0 20px!important}
+.rf-legacy-workflow .form-group > .col-sm-12 {padding-left:0;padding-right:0}
+.rf-legacy-workflow .risk-form-actions {display:flex;justify-content:flex-end;flex-wrap:wrap;gap:12px}
+.rf-legacy-workflow .risk-span-class {display:inline-flex;padding:8px 14px;border-radius:8px;font-weight:600}
+.rf-legacy-workflow .high-rank {background:#fff0f2;color:#b52d46}.rf-legacy-workflow .moderate-rank {background:#fff5df;color:#895800}.rf-legacy-workflow .other-rank {background:#e8f7ef;color:#17694b}
+.rf-decision-options {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:20px 0}
+.rf-decision-options label {display:flex;align-items:center;gap:12px;padding:16px;border:1px solid var(--rf-line);border-radius:12px;cursor:pointer;background:var(--rf-panel);color:var(--rf-ink)}
+.rf-decision-options label:has(input:checked) {border-color:#6a7fe0;background:var(--rf-soft)}
+.rf-decision-options input {accent-color:#526fd5;flex-shrink:0}
+@media(max-width:700px){.rf-decision-options{grid-template-columns:1fr}}
+
+.rf-page-header .rf-detail-links .btn-primary {background:#4264d8;color:#fff;border-color:#4264d8}
+.rf-choices[aria-invalid=true] button {border-color:#d86478}
+.rf-review-table {overflow-x:auto;max-width:100%;border:1px solid var(--rf-line);border-radius:12px}
+.rf-reduction-card input[readonly] {background:var(--rf-soft)!important;color:var(--rf-ink)!important}
+.rf-reduction-card .risk-span-class {display:inline-flex;padding:8px 14px;border-radius:8px;font-weight:600}
+.rf-reduction-card .high-rank {background:#fff0f2;color:#b52d46}.rf-reduction-card .moderate-rank {background:#fff5df;color:#895800}.rf-reduction-card .other-rank {background:#e8f7ef;color:#17694b}
+[data-risk-theme=dark] .rf-reduction-card .high-rank {background:#512b3a;color:#ffb6c3}
+[data-risk-theme=dark] .rf-reduction-card .moderate-rank {background:#473d29;color:#ffdb8a}
+[data-risk-theme=dark] .rf-reduction-card .other-rank {background:#21443d;color:#9ae4c8}
+.rf-module-navigation {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.rf-module-navigation a {display:flex;align-items:center;gap:12px;padding:16px;border:1px solid var(--rf-line);border-radius:12px;background:var(--rf-panel);color:var(--rf-ink);font-size:14px}
+.rf-module-navigation a:hover,.rf-module-navigation a:focus-visible {background:var(--rf-soft);border-color:#7c8bda}
+.rf-module-navigation a>i:first-child {color:#6b6ac0}.rf-module-navigation a>i:last-child {margin-left:auto}
+@media(max-width:500px){.rf-module-navigation{grid-template-columns:1fr}}
+.risk-module-form .select2-container--default .select2-selection--multiple .select2-selection__choice {background:var(--rf-soft);color:var(--rf-ink);border-color:var(--rf-line);white-space:normal;overflow-wrap:anywhere;max-width:100%}
+.risk-module-form .select2-search--inline .select2-search__field {background:transparent!important;color:var(--rf-ink)!important;box-shadow:none}
+.risk-module-form .select2-selection__choice__remove {color:var(--rf-muted)!important}
+
+/* Module sizing scale: compact controls, bounded short fields, full-width narratives. */
+.risk-module-form,.risk-form-page {--rf-control-height:40px;--rf-field-gap:16px;--rf-short-width:360px}
+html body .risk-module-form .form-control:not(.rf-choice-source) {min-height:var(--rf-control-height);padding:8px 12px;line-height:22px;border-radius:8px;max-width:100%;box-sizing:border-box}
+html body .risk-module-form input.form-control:not([type=file]):not(.rf-choice-source),html body .risk-module-form select.form-control:not(.rf-choice-source) {height:var(--rf-control-height)}
+html body .risk-module-form textarea.form-control:not(.rf-choice-source) {height:auto;min-height:96px;padding:10px 12px}
+.risk-module-form .form-group {margin-bottom:var(--rf-field-gap)}
+.risk-module-form .risk-action-grid {gap:var(--rf-field-gap)}
+.risk-module-form .select2-container .select2-selection {min-height:var(--rf-control-height);border-radius:8px}
+.risk-module-form .select2-container .select2-selection--single {height:var(--rf-control-height)}
+.risk-module-form .select2-container .select2-selection--single .select2-selection__rendered {min-height:38px;height:38px!important;padding:8px 30px 8px 12px;line-height:22px!important;box-sizing:border-box}
+.risk-module-form .select2-container .select2-selection__arrow {height:38px}
+.risk-module-form .select2-container .select2-selection--multiple .select2-selection__rendered {min-height:38px;padding:3px 8px;line-height:24px!important}
+.rf-choices {max-width:600px;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:6px}
+.rf-choices[data-layout=compact] {max-width:var(--rf-short-width,360px)}
+.rf-choices button {min-height:var(--rf-control-height,40px);padding:8px 12px 8px 30px;border-radius:8px;font-size:13px;line-height:20px}
+.rf-choices button::before {left:10px}
+.rf-choices[data-layout=compact] button {padding:9px 8px;line-height:20px}
+html body #main-container .risk-module-form .rf-rating-options input {min-height:var(--rf-control-height);padding:8px 12px;font-size:13px!important}
+.risk-module-form .rf-rating-options {max-width:var(--rf-short-width)}
+.risk-module-form :is(.risk-form-actions,.modal-footer) .btn {min-height:var(--rf-control-height);padding:8px 16px!important;border-radius:8px}
+.risk-module-form input:is([type=date],[type=number]),.risk-module-form select:not([multiple]):not(.rf-choice-source) {max-width:var(--rf-short-width)}
+@media(max-width:575px){.risk-form-page>.block>.block-content{padding:18px}.risk-module-form .modal-body{padding:18px}.rf-choices{max-width:100%}}
+html body .risk-module-form select.form-control[multiple]:not(.rf-choice-source):not(.select2-hidden-accessible) {height:auto;min-height:96px}
+.risk-module-form select:not([multiple]) + .select2-container {width:100%!important;max-width:var(--rf-short-width)}
+
+/* One visual boundary per selection field, with clear gutters between neighbours. */
+.risk-module-form .rf-selection-field {position:relative;padding:14px 24px!important;isolation:isolate}
+.risk-module-form .rf-selection-field::before {content:"";position:absolute;inset:0 8px;z-index:-1;pointer-events:none;border:1px solid var(--rf-line);border-radius:12px;background:var(--rf-soft)}
+.risk-module-form .rf-selection-field:focus-within::before {border-color:#9aaae0}
+.risk-module-form .rf-selection-field>.col-sm-12 {padding-left:0!important;padding-right:0!important}
+html body .risk-module-form .rf-selection-field>label {padding-top:0;padding-bottom:0;margin-bottom:10px;font-size:13px!important;line-height:20px}
+.risk-module-form .rf-selection-field .rf-choices button {background:var(--rf-panel)}
+.risk-module-form .rf-selection-field .rf-choices button[aria-checked=true] {background:var(--form-selected-background,#e8eeff)}
+[data-risk-theme=dark] .risk-module-form .rf-selection-field .rf-choices button[aria-checked=true] {background:var(--form-selected-background,#293d66)}
+.risk-module-form .rf-selection-field .rf-choices button[data-tone=high][aria-checked=true] {background:#fff0f2}
+.risk-module-form .rf-selection-field .rf-choices button:is([data-tone=moderate],[data-tone=medium])[aria-checked=true] {background:#fff5df}
+.risk-module-form .rf-selection-field .rf-choices button[data-tone=low][aria-checked=true] {background:#e8f7ef}
+[data-risk-theme=dark] .risk-module-form .rf-selection-field .rf-choices button[data-tone=high][aria-checked=true] {background:#512b3a}
+[data-risk-theme=dark] .risk-module-form .rf-selection-field .rf-choices button:is([data-tone=moderate],[data-tone=medium])[aria-checked=true] {background:#473d29}
+[data-risk-theme=dark] .risk-module-form .rf-selection-field .rf-choices button[data-tone=low][aria-checked=true] {background:#21443d}
+.rf-create-risk #risk-context>.row {align-items:stretch}
+.rf-create-risk #risk-context .cgbod-section-heading {margin-bottom:20px}
+@media(max-width:575px){.risk-module-form .rf-selection-field{padding:14px 20px!important}.risk-module-form .rf-selection-field::before{inset:0 4px}}
+
+/* Read-only matrix explains the deterministic assessment without extra inputs. */
+.rf-assessment-layout {display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start;flex:0 0 100%;width:100%;min-width:0;grid-column:1/-1;padding:0 15px;margin:12px 0 20px}
+html body #main-container .rf-assessment-layout .rf-assessment-preview {margin:0!important;width:100%;min-width:0}
+.rf-risk-matrix {width:100%;border-collapse:separate;border-spacing:4px;table-layout:fixed;background:var(--rf-panel,#fff);border:1px solid var(--rf-line,#dce3f0);border-radius:10px;padding:6px;color:var(--rf-ink,#293d61);font-size:11px}
+.rf-risk-matrix caption {caption-side:top;color:var(--rf-ink,#293d61);padding:0 0 8px;font-size:13px;font-weight:600}.rf-risk-matrix caption span {display:block;font-size:11px;font-weight:400;color:var(--rf-muted,#687a95)}
+.rf-risk-matrix th {font-size:10px;font-weight:500;text-align:center;line-height:15px;padding:2px;overflow-wrap:break-word}
+.rf-risk-matrix td {position:relative;text-align:center;border-radius:6px;padding:5px 2px;border:2px solid transparent;line-height:15px}
+.rf-risk-matrix td b,.rf-risk-matrix td span {display:block}.rf-risk-matrix td b {font-size:13px}.rf-risk-matrix td span {font-size:9px}
+.rf-risk-matrix td[data-rating=Low] {background:#e8f7ef;color:#17694b}.rf-risk-matrix td[data-rating=Moderate] {background:#fff2d7;color:#895800}.rf-risk-matrix td[data-rating=High] {background:#fce5eb;color:#a82843}
+.rf-risk-matrix td[aria-current=true] {border-color:#4264d8;box-shadow:0 0 0 1px #4264d8}.rf-risk-matrix td[aria-current=true]::after {content:'✓';position:absolute;right:3px;top:0;font-size:10px;font-weight:700}
+[data-risk-theme=dark] .rf-risk-matrix td[data-rating=Low] {background:#21443d;color:#9ae4c8}[data-risk-theme=dark] .rf-risk-matrix td[data-rating=Moderate] {background:#473d29;color:#ffdb8a}[data-risk-theme=dark] .rf-risk-matrix td[data-rating=High] {background:#512b3a;color:#ffb6c3}
+[data-risk-theme=dark] .rf-risk-matrix td[aria-current=true] {border-color:#a8b8ff;box-shadow:0 0 0 1px #a8b8ff}
+.risk-module-form .rf-selection-field:has(.rf-rating-options) {align-self:flex-start}
+@media(max-width:767px){.rf-assessment-layout{grid-template-columns:1fr;padding:0 8px}.rf-risk-matrix{max-width:360px;justify-self:start}}
+
+/* Assessment factors and their result flow independently of longer response lists. */
+.rf-assessment-workspace {display:grid;grid-template-columns:minmax(220px,1fr) minmax(0,2fr);gap:16px;align-items:start}
+.rf-assessment-support,.rf-assessment-main,.rf-assessment-result {min-width:0}
+.rf-assessment-support {display:grid;gap:16px;align-content:start}
+.rf-assessment-support>.form-group {width:100%;max-width:100%;flex:none;margin-bottom:0!important}
+.rf-assessment-factors {margin-bottom:0;align-items:flex-start}
+.rf-assessment-factors>.form-group {flex:0 0 50%;max-width:50%;margin-bottom:0!important}
+.rf-assessment-result>.col-sm-8 {width:100%;max-width:100%;flex:none;padding:0}
+.rf-assessment-result .rf-assessment-layout {padding:0 8px;margin:16px 0 0;grid-template-columns:minmax(0,1fr) minmax(240px,300px);align-items:start}
+html body #main-container .rf-assessment-result .rf-assessment-preview {align-self:start}
+@media(max-width:1100px){.rf-assessment-workspace{grid-template-columns:1fr}.rf-assessment-support{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:767px){.rf-assessment-result .rf-assessment-layout{grid-template-columns:1fr}.rf-assessment-support{grid-template-columns:1fr}}
+@media(max-width:575px){.rf-assessment-factors>.form-group{flex:0 0 100%;max-width:100%;margin-bottom:12px}.rf-assessment-result .rf-assessment-layout{margin-top:4px}}
+/* Match choice labels to field values; weight, rather than a different font, marks selection. */
+html body .risk-module-form .rf-choices button {font-family:var(--app-font)!important;font-size:var(--app-font-control,14px)!important;font-weight:var(--app-font-choice-weight,500)!important;letter-spacing:0;line-height:20px}
+html body #main-container .risk-module-form .rf-rating-options input {font-family:var(--app-font)!important;font-size:var(--app-font-control,14px)!important;font-weight:var(--app-font-choice-weight,500)!important}
+html body .rf-select-dropdown :is(.select2-results__option,.select2-search__field) {font-family:var(--app-font)!important;font-weight:400!important}
+
+/* Progressive forms: sections provide structure; ordinary fields stay visually light. */
+.rf-choices[data-style=radio] {display:flex;flex-wrap:wrap;gap:8px 18px;max-width:100%}
+html body .risk-module-form .rf-choices[data-style=radio] button {position:relative;width:auto;flex:0 1 auto;min-height:40px;padding:7px 4px 7px 26px;text-align:left;background:transparent!important;border:0;border-radius:5px;box-shadow:none!important;color:var(--rf-ink)!important;line-height:22px}
+.rf-choices[data-style=radio] button::before {content:'';left:2px;right:auto;top:50%;transform:translateY(-50%);width:16px;height:16px;border:1px solid var(--rf-muted);border-radius:50%;opacity:1;background:var(--rf-panel);box-sizing:border-box}
+.rf-choices[data-style=radio] button[aria-checked=true]::before {border:5px solid var(--rf-primary);background:#fff}
+.rf-choices[data-style=radio] button:hover {color:var(--rf-primary)!important}
+.rf-choices[data-style=radio][aria-invalid=true] button::before {border-color:#c43b56}
+.rf-dependency-status {display:block;font-size:12px;color:var(--rf-muted);padding:6px 12px}
+.rf-dependency-status[data-error=true] {color:#b42d4d}
+
+/* Normal-flow reflow: visible fields share spare width without changing reading/tab order. */
+.risk-module-form .row:has(>.form-group[class*="col-"]) {align-items:flex-start}
+.risk-module-form .row>.form-group[class*="col-"] {flex-grow:1!important;max-width:100%!important;min-width:0}
+.risk-module-form :is(.form-group,.risk-action-field)[hidden] {display:none!important}
+.risk-module-form .risk-action-grid {display:flex;flex-wrap:wrap;align-items:flex-start;gap:var(--rf-field-gap,16px)}
+.risk-module-form .risk-action-grid>.form-group {flex:1 1 calc(50% - 8px);max-width:100%;min-width:min(100%,260px)}
+.risk-module-form .risk-action-grid>:is(.workflow-form-hint,.risk-action-wide,.risk-form-actions) {flex-basis:100%;width:100%;min-width:0}
+.rf-assessment-composition {grid-template-columns:minmax(0,1fr) 280px;grid-template-areas:"factors matrix" "result matrix";grid-template-rows:auto 1fr;margin:0 0 16px;align-items:start}
+.rf-assessment-composition>.rf-assessment-inputs {grid-area:factors;display:flex;flex-wrap:wrap;gap:0;min-width:0;align-items:flex-start}
+.rf-assessment-inputs>.form-group {flex:1 1 50%;width:50%;max-width:100%;min-width:0;margin-bottom:0!important}
+.risk-module-form .rf-assessment-inputs>.rf-selection-field {padding:14px 16px!important}
+.rf-assessment-composition>.rf-assessment-preview {grid-area:result;align-self:start}
+.rf-assessment-composition>.rf-risk-matrix {grid-area:matrix;max-width:100%;justify-self:stretch}
+.rf-assessment-composition.rf-assessment-narrow {grid-template-columns:1fr;grid-template-areas:"factors" "result" "matrix";grid-template-rows:auto}
+.rf-assessment-composition.rf-assessment-narrow>.rf-risk-matrix {max-width:360px;justify-self:start}
+.rf-assessment-composition.rf-assessment-small>.rf-assessment-inputs>.form-group {flex-basis:100%;width:100%;margin-bottom:12px!important}
+@media(max-width:575px){.risk-module-form .risk-action-grid>.form-group{flex-basis:100%;min-width:0}}
+.rf-mitigation-context {display:flex;align-items:flex-start;gap:12px;padding:12px 14px;border-left:3px solid #6c75ce;border-radius:8px;background:var(--rf-soft);color:var(--rf-ink)}
+.rf-mitigation-context small {display:block;color:var(--rf-muted);margin-bottom:3px}.rf-mitigation-context strong {font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.rf-optional {font-size:11px;font-weight:400;color:var(--rf-muted);margin-left:6px}
+.rf-resource-options {display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}.rf-resource-options .btn {padding:6px 12px;min-height:36px;font-size:13px}
+.rf-resource-options .btn[aria-pressed=true] {background:#e8eeff;border-color:#6579d0;color:#3458bc}
+[data-risk-theme=dark] .rf-resource-options .btn[aria-pressed=true] {background:#293d66;color:#dce6ff}
+[data-mitigation-form] .select2-container--open {z-index:1060}
+
+/* Form fields remain exposed; section boundaries replace collapsible wrappers. */
+.risk-form-page .risk-module-form>.cgbod-form-section {padding:20px 24px 16px}
+.risk-form-page .risk-module-form .cgbod-section-heading {margin-bottom:18px}
+.risk-form-page .risk-module-form .cgbod-form-section>.row>.form-group {margin-bottom:16px!important}
+.risk-form-page .risk-module-form #risk-details>.row>.form-group:nth-last-child(-n+2) {margin-bottom:0!important}
+.risk-module-form .rf-field-section {padding:0;margin:0 0 16px;border:0}
+.risk-module-form .rf-field-section-title {font-size:15px;margin:0 0 12px;color:var(--rf-ink)}
+@media(max-width:575px){.risk-form-page .risk-module-form>.cgbod-form-section{padding:18px 16px 14px}.risk-form-page .risk-module-form #risk-details>.row>.form-group:nth-last-child(2){margin-bottom:16px!important}}
+/* Consistent searchable multiple selection across module forms. */
+.rf-multi-select .select2-selection--multiple{padding:4px 6px!important;min-height:44px!important;background:var(--rf-panel,#fff)!important;border:1px solid var(--rf-line,#dce3f0)!important;border-radius:9px!important}
+.rf-multi-select.select2-container--focus .select2-selection--multiple{border-color:var(--rf-brand,#6575dc)!important;box-shadow:0 0 0 3px rgba(99,102,241,.1)}
+html body .rf-multi-select .select2-selection__choice{display:inline-flex;align-items:center;gap:6px;max-width:100%;white-space:normal!important;overflow-wrap:anywhere;background:var(--rf-soft,#eef2ff)!important;border:1px solid var(--rf-line,#dce3f0)!important;border-radius:6px!important;padding:4px 8px!important;margin:3px 5px 3px 0!important;font-size:12px!important;line-height:18px!important;color:var(--rf-ink,#293d61)!important}
+.rf-multi-option{display:flex;align-items:flex-start;gap:10px;white-space:normal;overflow-wrap:anywhere}.rf-multi-check{flex:0 0 17px;height:17px;border:1px solid #a4afc5;border-radius:4px;margin-top:2px;background:transparent}.rf-multi-dropdown [aria-selected=true] .rf-multi-check{background:#5266d7;border-color:#5266d7}.rf-multi-dropdown [aria-selected=true] .rf-multi-check:after{content:'✓';display:block;color:white;font-size:12px;line-height:15px;text-align:center}.rf-multi-dropdown .select2-results__option{padding:9px 12px!important;font-size:13px;line-height:1.5}.rf-multi-dropdown{border-radius:9px;overflow:hidden}
+/* Keep selection markers in their own space, including Objective overrides. */
+html body .risk-module-form .rf-choices:not([data-style=radio]) button{display:flex;align-items:center;gap:8px;outline:none;overflow-wrap:anywhere}
+html body .risk-module-form .rf-choices:not([data-style=radio]) button::before{position:static;flex:0 0 14px;width:14px;align-self:center;transform:none;font-size:12px;line-height:20px;text-align:center}
+html body .risk-module-form .rf-choices:not([data-style=radio])[data-layout=compact] button{justify-content:center}
+html body .risk-module-form .rf-choices button:focus{outline:none}
+html body .risk-module-form .rf-choices button:focus-visible{outline:2px solid var(--rf-primary,#6679d9);outline-offset:2px}
+.module-draft-bar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:10px 12px;margin:0 0 16px;border:1px solid var(--rf-line,#dce3f0);border-radius:8px;background:var(--rf-soft,#f5f7fc);color:var(--rf-muted,#63738d);font-size:12px}.module-draft-bar[hidden]{display:none}.module-draft-bar>[role=status]{flex:1 1 240px}.module-draft-bar .btn{width:auto!important;min-height:32px;font-size:12px!important}
+.module-change-history{padding:18px;border:1px solid var(--rf-line,#dce3f0);border-radius:10px;margin:16px 0;color:var(--rf-ink,#293d61);background:var(--rf-panel,#fff)}.module-change-history h3{font-size:15px}.module-change-history article{padding:12px 0;border-bottom:1px solid var(--rf-line,#dce3f0)}.module-change-history article:last-child{border:0}.module-change-history p{font-size:12px;color:var(--rf-muted,#63738d)}.module-change-history dl{margin:0;font-size:13px}.module-change-history dl>div{display:grid;grid-template-columns:minmax(110px,180px) minmax(0,1fr);gap:12px}.module-change-history dd{overflow-wrap:anywhere}.module-old-value{color:var(--rf-muted,#63738d)}@media(max-width:575px){.module-change-history dl>div{grid-template-columns:1fr;gap:2px}}
+.module-reset-view{margin:8px 0;width:auto!important;font-size:12px!important}.register-table-footer .module-reset-view{margin-left:auto}
+.rf-review-date-field{max-width:360px}.rf-review-date-field small{display:block;margin-top:6px;color:var(--rf-muted,#6b7c95)}.rf-evidence-notes{white-space:pre-wrap;overflow-wrap:anywhere}.rf-reduction-card [data-residual-summary]{padding:12px;border:1px solid var(--rf-line,#dbe2f2);border-radius:8px;background:var(--rf-soft,#f4f6ff)}
+.kri-filter{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:16px 0}.kri-filter .form-control{width:auto;max-width:320px}.kri-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.kri-state{display:inline-block;padding:4px 9px;border-radius:6px;background:#eff2fc;color:#4d6083;font-size:12px}.kri-critical{background:#fce5eb;color:#a82d4b}.kri-warning{background:#fff2d7;color:#875811}.kri-normal{background:#e6f4ee;color:#226c53}.kri-chart{margin:12px 0}.kri-chart svg{display:block;width:100%;max-height:260px}.kri-chart figcaption{font-size:12px;color:var(--rf-muted,#647895)}
+.risk-monitoring-page .table-responsive{max-height:min(68vh,720px);overflow:auto!important}.risk-monitoring-page table thead{position:sticky;top:0;z-index:2;background:var(--rf-soft,#f4f6ff)}.risk-monitoring-page table td{overflow-wrap:anywhere}.risk-monitoring-page .form-group small{display:block;margin-top:6px}.risk-monitoring-page .rf-detail-card p{line-height:1.6}
+@media print{.risk-monitoring-page .table-responsive{max-height:none;overflow:visible!important}.risk-monitoring-page table thead{position:static}}
+.risk-monitoring-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:16px 0}.risk-monitoring-fields>.form-group{min-width:0;margin:0}.risk-monitoring-fields input:not(#kri-name):not(#control-name),.risk-monitoring-fields select,.risk-monitoring-fields .form-group:has(#kri-owner){max-width:360px}.risk-monitoring-page form.block>.rf-detail-card{margin:16px}.risk-monitoring-page form textarea[rows="2"]{min-height:86px!important}
+@media(max-width:767px){.risk-monitoring-fields{grid-template-columns:1fr}.risk-monitoring-page .rf-detail-card{padding:16px}.risk-monitoring-page>.rf-detail-grid{padding:12px;gap:12px}.risk-monitoring-page form.block>.rf-detail-card{margin:12px}}
+.risk-monitoring-filter{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:16px 0}.monitoring-filter-search{position:relative;flex:1 1 260px;max-width:360px;min-width:0}.monitoring-filter-search>i{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--rf-muted,#6b7c95);pointer-events:none}.monitoring-filter-search>.form-control{width:100%;height:40px;padding-left:34px}.monitoring-filter-state{display:flex;align-items:center;gap:8px;min-width:0}.monitoring-filter-state>label{margin:0;font-size:13px}.monitoring-filter-state>.form-control{width:150px;height:40px}.risk-monitoring-filter>.btn{min-height:40px;white-space:nowrap}
+@media(max-width:575px){.monitoring-filter-search{flex-basis:100%;max-width:none}.monitoring-filter-state{flex:1}.monitoring-filter-state>.form-control{flex:1;width:120px}}
+
+/* Align mixed legacy markup through the shared form framework. */
+.risk-module-form .form-group>label:not(.custom-control-label):not(.form-check-label){display:block;width:100%;padding-top:0;margin-bottom:8px}
+html body .risk-module-form .form-group select[data-risk-lookup]:not(.rf-choice-source),
+html body .risk-module-form .form-group select[name="riskarea"],
+html body .risk-module-form .form-group select[data-risk-lookup]+.select2-container,
+html body .risk-module-form .form-group select[name="riskarea"]+.select2-container{width:100%!important;max-width:100%!important}
+.risk-module-form .risk-form-actions>div{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px}
+html body #main-container .risk-module-form :is(input.form-control,select.form-control):not([multiple]):not(.rf-choice-source){height:var(--rf-control-height);min-height:var(--rf-control-height);padding:8px 12px}
+.risk-module-form .rf-multi-select .select2-selection--multiple{min-height:var(--rf-control-height)!important;padding:0!important}
+.risk-module-form .rf-multi-select .select2-selection__rendered{display:flex!important;align-items:center;flex-wrap:wrap;gap:4px;min-height:38px!important;padding:4px 8px!important;box-sizing:border-box}
+html body .risk-module-form .rf-multi-select .select2-selection__choice{padding:2px 8px!important;margin:0!important}
+.risk-module-form .rf-multi-select .select2-search--inline{margin:0}
+.risk-module-form .rf-multi-select .select2-search__field{height:24px;min-height:24px;margin:0!important;line-height:24px;padding:0}
+
+/* Reflow rating groups before fixed input labels can be clipped. */
+.rf-assessment-composition.rf-assessment-factors-stacked>.rf-assessment-inputs>.form-group{flex-basis:100%;width:100%;margin-bottom:12px!important}
+.rf-assessment-composition .rf-rating-options{max-width:none}
+
+.rf-rating-options.rf-rating-vertical{grid-template-columns:minmax(0,1fr)}
+
+/* Rating labels must fit even inside older or externally constrained layouts.
+   Container sizing follows the individual card, not the viewport or matrix. */
+.risk-module-form .rf-selection-field:has(.rf-rating-options){container-type:inline-size}
+html body #main-container .risk-module-form .rf-rating-options{grid-template-columns:repeat(auto-fit,minmax(min(100%,112px),1fr))!important;max-width:100%}
+html body #main-container .risk-module-form .rf-rating-options input:is(.impactbtn,.likelihoodbtn){font-size:14px!important;padding:9px 8px!important}
+@container(max-width:359px){html body #main-container .risk-module-form .rf-rating-options{grid-template-columns:minmax(0,1fr)!important}}
+@container(min-width:360px){html body #main-container .risk-module-form .rf-rating-options{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+
+/* Two balanced groups: assessment with matrix, then response and accountability. */
+:is(.rf-create-risk,.risk-balanced-form) #risk-assessment>.cgbod-section-heading{padding-bottom:16px;border-bottom:1px solid var(--rf-line);margin-bottom:18px}
+:is(.rf-create-risk,.risk-balanced-form) .rf-assessment-workspace{grid-template-columns:minmax(0,1.7fr) minmax(320px,1fr);gap:18px;align-items:start}
+:is(.rf-create-risk,.risk-balanced-form) .rf-assessment-main,:is(.rf-create-risk,.risk-balanced-form) .rf-assessment-support{padding:16px;border:1px solid var(--rf-line);border-radius:10px;min-width:0}
+:is(.rf-create-risk,.risk-balanced-form) .rf-assessment-main{background:var(--rf-panel)}
+:is(.rf-create-risk,.risk-balanced-form) .risk-assessment-panel-title{margin:0 0 14px;font-size:14px;font-weight:600;color:var(--rf-ink);grid-column:1/-1}
+:is(.rf-create-risk,.risk-balanced-form) .rf-assessment-support{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;background:linear-gradient(110deg,rgba(67,102,239,.04),rgba(139,92,246,.055)),var(--rf-panel)}
+:is(.rf-create-risk,.risk-balanced-form) .rf-assessment-support .risk-assessment-panel-title{margin-bottom:0}
+:is(.rf-create-risk,.risk-balanced-form) .rf-assessment-main .rf-assessment-layout{padding:0;margin:0;gap:14px;grid-template-columns:minmax(0,1fr) 280px}
+:is(.rf-create-risk,.risk-balanced-form) .rf-assessment-composition>.rf-assessment-inputs{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+:is(.rf-create-risk,.risk-balanced-form) .rf-assessment-composition>.rf-assessment-inputs>.rf-selection-field{width:100%;padding:12px!important;margin-bottom:0!important}
+:is(.rf-create-risk,.risk-balanced-form) .rf-assessment-inputs>.rf-selection-field::before{inset:0}
+:is(.rf-create-risk,.risk-balanced-form) .rf-assessment-inputs>.rf-selection-field>.col-sm-12{padding:0!important}
+:is(.rf-create-risk,.risk-balanced-form) .rf-assessment-main>.rf-assessment-factors{margin-left:0;margin-right:0}
+:is(.rf-create-risk,.risk-balanced-form) .rf-assessment-support>.form-group{padding:0;width:100%;max-width:100%;margin:0!important}
+:is(.rf-create-risk,.risk-balanced-form) .rf-assessment-support>.form-group>label{padding:0;margin:0 0 8px;line-height:20px}
+:is(.rf-create-risk,.risk-balanced-form) .rf-assessment-support>.form-group>.col-sm-12{padding:0}
+:is(.rf-create-risk,.risk-balanced-form) .rf-assessment-support select+.select2-container{max-width:100%}
+html body :is(.rf-create-risk,.risk-balanced-form) .rf-assessment-support .rf-choices[data-style=tiles]{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+html body :is(.rf-create-risk,.risk-balanced-form) .rf-assessment-support .rf-choices[data-style=tiles] button{min-height:70px}
+:is(.rf-create-risk,.risk-balanced-form) .rf-assessment-support .rf-choices button:last-child:nth-child(odd){grid-column:1/-1}
+@media(max-width:1150px){:is(.rf-create-risk,.risk-balanced-form) .rf-assessment-workspace{grid-template-columns:minmax(0,1fr)}:is(.rf-create-risk,.risk-balanced-form) .rf-assessment-main .rf-assessment-layout{grid-template-columns:minmax(0,1fr) 280px}:is(.rf-create-risk,.risk-balanced-form) .rf-assessment-support{grid-template-columns:minmax(0,2fr) minmax(220px,1fr)}html body :is(.rf-create-risk,.risk-balanced-form) .rf-assessment-support .rf-choices[data-style=tiles]{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}:is(.rf-create-risk,.risk-balanced-form) .rf-assessment-support .rf-choices button:last-child:nth-child(odd){grid-column:auto}}
+:is(.rf-create-risk,.risk-balanced-form) .rf-assessment-main .rf-assessment-composition.rf-assessment-narrow{grid-template-columns:minmax(0,1fr);grid-template-areas:"factors" "result" "matrix"}
+@media(max-width:767px){:is(.rf-create-risk,.risk-balanced-form) .rf-assessment-support{grid-template-columns:minmax(0,1fr)}:is(.rf-create-risk,.risk-balanced-form) .rf-assessment-main,:is(.rf-create-risk,.risk-balanced-form) .rf-assessment-support{padding:14px}}
+
+:is(.rf-create-risk,.risk-balanced-form) .rf-risk-matrix th{overflow-wrap:normal;word-break:normal}
+
+.risk-balanced-form .rf-assessment-workspace{flex:0 0 100%;width:100%;grid-column:1/-1;margin:16px 0;padding:0 15px}
+.risk-balanced-form .rf-assessment-workspace.rf-assessment-only{grid-template-columns:minmax(0,1fr)}
+.risk-balanced-form .rf-assessment-support .form-group .form-group{margin:0!important}
+.risk-balanced-form .rf-assessment-support .rf-choices[data-style=tiles] button{display:grid;align-content:start;gap:5px;padding:10px 28px 10px 12px;text-align:left}
+.risk-balanced-form .rf-assessment-support .rf-choice-title{font-size:13px;font-weight:600}
+.risk-balanced-form .rf-assessment-support .rf-choices button small{display:block;font-size:11px;line-height:1.5;color:var(--rf-muted)}
+.risk-balanced-form .rf-assessment-support .rf-choices button::before{position:absolute!important;left:auto!important;right:9px;top:10px;transform:none!important}
+.risk-module-form .rf-reduction-card{border:1px solid var(--rf-line);border-radius:10px;padding:16px;background:var(--rf-panel);margin-bottom:16px}
+.rf-reduction-card .rf-reduction-grid{gap:14px;padding:14px;border:1px solid var(--rf-line);border-radius:9px;background:var(--rf-soft)}
+.rf-reduction-card .rf-reduction-grid>.form-group{margin:0!important;min-width:0}
+.rf-reduction-card [data-residual-summary]{padding:12px 14px;border-radius:8px;background:var(--rf-soft);border:1px solid var(--rf-line);margin:12px 0 8px}
+.rf-reduction-card [data-residual-summary][data-tone=high]{background:#fff0f3;color:#a82843}.rf-reduction-card [data-residual-summary][data-tone=moderate]{background:#fff5df;color:#895800}.rf-reduction-card [data-residual-summary][data-tone=low]{background:#e8f7ef;color:#17694b}
+[data-risk-theme=dark] .rf-reduction-card [data-residual-summary]{background:var(--rf-soft);color:var(--rf-ink)}
+
+.risk-balanced-form .rf-assessment-inputs>.form-group{width:100%!important;max-width:100%!important;display:block!important}
+.risk-balanced-form .rf-choices[data-style=tiles] button{display:grid!important;align-content:start;gap:5px;padding:10px 28px 10px 12px;text-align:left}
+.risk-balanced-form .rf-choices[data-style=tiles] .rf-choice-title{font-weight:600;font-size:13px}
+.risk-balanced-form .rf-choices[data-style=tiles] button small{display:block;font-size:11px;line-height:1.5;color:var(--rf-muted)}
+.rf-reduction-card{container-type:inline-size}
+.rf-residual-assessment-layout{display:grid;grid-template-columns:minmax(0,1fr) 260px;grid-template-areas:"fields matrix" "summary matrix";gap:14px;align-items:start}
+.rf-residual-assessment-layout>.rf-reduction-grid{grid-area:fields;grid-template-columns:minmax(0,1fr)}
+.rf-residual-assessment-layout>.rf-risk-matrix{grid-area:matrix;max-width:100%}
+.rf-residual-assessment-layout>[data-residual-summary]{grid-area:summary;margin:0}
+.rf-residual-assessment-layout .rf-risk-matrix th{overflow-wrap:normal;word-break:normal}
+@container(max-width:640px){.rf-residual-assessment-layout{grid-template-columns:minmax(0,1fr);grid-template-areas:"fields" "summary" "matrix"}.rf-residual-assessment-layout>.rf-risk-matrix{max-width:320px}}
+.close-mitigating-popup .form-group:has([name=closure_review_notes]){padding:16px;border-radius:10px;border:1px solid var(--rf-line);background:var(--rf-soft);margin-top:16px}
+.risk-balanced-form .rf-choices[data-style=tiles] button::before{position:absolute!important;left:auto!important;right:9px;top:10px;transform:none!important}
+
+html body .risk-balanced-form .rf-assessment-support .rf-choices[data-style=tiles] button{justify-content:stretch;text-align:left}
+.risk-balanced-form .rf-assessment-support .rf-choices[data-style=tiles]{max-width:100%}
+/* Source classifies origin; it is context, rather than a scoring input. */
+.risk-balanced-form [data-risk-context-source]{flex:0 0 100%!important;width:100%!important;max-width:100%!important}
+.risk-balanced-form [data-risk-context-source] .rf-choices[data-style=tiles]{max-width:900px;grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:575px){.risk-balanced-form [data-risk-context-source] .rf-choices[data-style=tiles]{grid-template-columns:minmax(0,1fr)}}

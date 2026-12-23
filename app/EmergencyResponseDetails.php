@@ -14,6 +14,19 @@ class EmergencyResponseDetails extends Model
                             'drill_date_next','added_by','duedate','status',
                           ];
 
+  public static function scheduleStatus($dueDate): string
+  {
+      if (!$dueDate || !strtotime($dueDate)) {
+          return 'Unscheduled';
+      }
+      $date = \Carbon\Carbon::parse($dueDate)->startOfDay();
+      $today = \Carbon\Carbon::today();
+      if ($date->lte($today)) {
+          return 'Due';
+      }
+      return $date->lte($today->copy()->addDays(30)) ? 'Near to Due' : 'Scheduled';
+  }
+
   public function departmentdetails()
   {
       return $this->belongsTo('App\Departments','department_id');

@@ -1,5 +1,10 @@
 @extends('layouts.backend')
 @section('content')
+@include('user.assessment.header', [
+    'assessmentModule' => 'Health & Safety Risk',
+    'assessmentTitle' => 'Propose controls',
+    'assessmentIcon' => 'clipboard',
+])
 <!doctype html>
 <html lang="en">
 
@@ -46,7 +51,7 @@
             </div>
         </div>
     </div>
-    <div class="content" style="padding-top:30px;width:95%;margin-left:45px;">
+    <div class="content assessment-workflow-page">
         <!-- Horizontal -->
         <div class="block block-rounded">
             <div class="block-content block-content-full">
@@ -54,7 +59,7 @@
                     <div class="col-lg-10">
                         <!-- Form Horizontal - Default Style -->
                         <?php $f=0; ?>
-                        <form action="{{route('control_pro')}}" method="post">
+                        <form class="risk-module-form assessment-entry-form" action="{{route('control_pro')}}" method="post">
                             {{csrf_field()}}
 
                             <div class="form-group row">
@@ -73,8 +78,8 @@
 
                             <br>
                             <input type="hidden" name="id" value="{{$id}}">
-                            <input type="submit" value="Submit" style="font-size:13px; margin-left:81%;" class="btn btn-primary" onclick="return confirm('Are You Sure To Submit')">
-                            <input type="reset" value="Reset" style="font-size:13px; " class="btn btn-primary">
+                            <input type="submit" value="Submit" class="btn btn-primary" onclick="return confirm('Are You Sure To Submit')">
+                            <input type="reset" value="Reset" class="btn btn-primary">
 
                         </form>
                         <!-- END Form Horizontal - Default Style -->

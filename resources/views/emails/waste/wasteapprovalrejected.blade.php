@@ -1,4 +1,4 @@
-@component('mail::message')
+@component('mail::message', ['workflowModule' => 'wastemanagement'])
 Module: Waste Management
 
 <strong>Waste Transfer Request Rejected</strong><br/>

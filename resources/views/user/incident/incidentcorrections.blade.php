@@ -1,35 +1,14 @@
 @extends('pages.datatables')
-@section('exportadd')
-<div class="input-group input-group-sm">
-                            <a href="" class="btn btn-sm btn-dual" style="margin-left:0px;" onclick="return fnCovertTable('print')">
-
-                                <i class="fa fa-print  fa-1x" style="color:grey"></i>
-
-                            </a>
-                            </div>
-<div class="input-group input-group-sm">
-<button type="button" class=" btn-sm btn-dual btn btn-default dropdown-toggle mr-0 mb-0" style="margin-left:8px; " data-toggle="dropdown">
-    <i class="fa fa-file-export fa-1x" style="color:grey;"></i>
-</button>
-<ul class="dropdown-menu" role="menu" style="min-width:10px;text-align:center;">
-<li>
-    <!--change route as below-->
-        <form method="post" action="{{url('/user/convert/file/'.'tvalue1')}}" style="margin-bottom: 0px">
-            @csrf
-
-            <button title="Pdf" onclick="return fnCovertTable('pdf')" style="width:50px;  font-size:10px;border:none;background-color:white;">Pdf</button>
-            <!--change hidden input type id as below-->
-            <input type="hidden"  id="tvalue1" name="tvalue1"/>
-        </form>
-    </li>
-    <li><button title="Excel" onclick="fnCovertTable('excel')" style="width:50px;  font-size:10px;border:none;background-color:white;">Excel</button></li>
-    <li><button title="Word" onclick="fnCovertTable('word')" style="width:50px;  font-size:10px;border:none;background-color:white;">Word</button></li>
-</ul>
-</div>
-
-
-@endsection
+@section('record-workflow-module', 'incident')
+@section('record-workflow-title', 'Incident corrective actions')
+@section('record-workflow-register', 'true')
 @section('content')
+@php
+    $incidentTitle = isset($relatedIncident)
+        ? ($relatedIncident->title ?? \App\Services\IncidentTitles::fromReport($relatedIncident))
+        : $issue->title;
+@endphp
+
 <!doctype html>
 <html lang="en">
 
@@ -68,8 +47,7 @@
   </style>
 </head>
     <body>
-    
-      <input type="hidden" value="a1" id="tabselected">
+
 
                 <!-- Page Content -->
                  <div class="content"style="width:100%;">
@@ -80,40 +58,23 @@
                                        <!--shift header to white background-->
                                        <div style="overflow-x:hidden;oveflow-y:auto;" >
                          <table class="move" width="65%">
-                         <table class="move" width="15%" style="margin-left:670px">
-                                    <tr>
 
-                                    <th>
-                                    <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
-                                            <ol class="breadcrumb breadcrumb-alt"style="margin-right:-200px;margin-bottom:-250px;">
-                                                <li class="breadcrumb-item" style="margin-left:-600px;margin-top:-8px">Incident Report</li>
-                                                <li class="breadcrumb-item" aria-current="page" style="margin-top:-8px">
-                                                    <a class="link-fx" href="{{url('/user/corrective/corrissues')}}">Corrective Action</a>
-                                                </li>
-												<li class="breadcrumb-item" aria-current="page" style="margin-top:-8px">
-                                                    <a class="link-fx" href="{{url('/user/incidents/register')}}">Back to Incident Reports</a>
-                                                </li>
-                                            </ol>
-                                        </nav>
-                                    </th>
-                                    </tr>
-                                    </table>
                       <!--end of shift header to white background-->
                         <div style="overflow-y:auto;overflow-x:auto;" >
-                            <!-- DataTables init on table by adding .js-dataTable-full class, functionality is initialized in js/pages/be_tables_datatables.min.js which was auto compiled from _es6/pages/be_tables_datatables.js -->   <table class="table table-bordered table-striped table-vcenter js-dataTable-full">
+                            <!-- DataTables init on table by adding .js-dataTable-full class, functionality is initialized in js/pages/be_tables_datatables.min.js which was auto compiled from _es6/pages/be_tables_datatables.js -->   <table class="table table-bordered table-striped table-vcenter js-dataTable-full record-register-table" data-operational-register="incidents">
                                 <thead>
                                     <tr>
                                         
                                         <th class="text-center" style="font-size:10px;width: 30px;text-transform:capitalize;position:sticky;top:-1" >Id</th>
                                         <th class="text-center" style="font-size:10px;width: 30px;text-transform:capitalize;position:sticky;top:-1">Category</th>
                                         <th class="text-center" style="font-size:10px;width: 30px;text-transform:capitalize;position:sticky;top:-1">Department</th>
-                                        <th class="text-center" style="font-size:10px;width: 30px;text-transform:capitalize;position:sticky;top:-1">Type</th>
-                                        <th class="text-center" style="font-size:10px;width: 30px;text-transform:capitalize;position:sticky;top:-1">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Title&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</th>
-                                        <th class="text-center" style="font-size:10px;width: 30px;text-transform:capitalize;position:sticky;top:-1">Due Date</th>
-                                        <th class="text-center" style="font-size:10px;width: 30px;text-transform:capitalize;position:sticky;top:-1">Process Stage</th>
-                                        <th class="text-center" style="font-size:10px;width: 50px;text-transform:capitalize;position:sticky;top:-1">Action Status</th>
-                                        <th class="text-center" style="font-size:10px;width: 30px;text-transform:capitalize;position:sticky;top:-1">Actions</th>
-                                        <th class="text-center" style="font-size:10px;width: 30px;text-transform:capitalize;position:sticky;top:-1"></th>
+                                        <th class="text-center" style="font-size:10px;width: 30px;text-transform:capitalize;position:sticky;top:-1" data-record-rating>Type</th>
+                                        <th class="text-center" style="font-size:10px;width: 30px;text-transform:capitalize;position:sticky;top:-1">Title</th>
+                                        <th class="text-center" style="font-size:10px;width: 30px;text-transform:capitalize;position:sticky;top:-1">Due date</th>
+                                        <th class="text-center" style="font-size:10px;width: 30px;text-transform:capitalize;position:sticky;top:-1">Process stage</th>
+                                        <th class="text-center" style="font-size:10px;width: 50px;text-transform:capitalize;position:sticky;top:-1">Action status</th>
+                                        <th class="text-center" style="font-size:10px;width: 30px;text-transform:capitalize;position:sticky;top:-1" data-orderable="false" data-searchable="false">Actions</th>
+                                        <th class="text-center" style="font-size:10px;width: 30px;text-transform:capitalize;position:sticky;top:-1" data-orderable="false" data-searchable="false"></th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -152,33 +113,33 @@
                                             @endif
                                         </td>
 										
-                                        <td class=" font-w600 "style="font-size:10px;"> <a href="#">Incident # {{$issue->title}}</a></td>
+                                        <td class=" font-w600 "style="font-size:10px;"> @if($relatedIncident)<a href="{{ route('operational.detail', ['module' => 'incident', 'id' => $relatedIncident->id]) }}#corrective-actions">{{ $incidentTitle }}</a>@else{{ $incidentTitle }}@endif</td>
 										           
                                         <td class="d-none d-sm-table-cell "style="font-size:10px;">
                                             <em class="text-muted">{{date('M/d/Y',strtotime($issue->duedate))}}</em>
                                         </td>
                                         <td class="d-none d-sm-table-cell"style="font-size:12px;">
                                             @if($issue->processstage=='Under Review'||$issue->processstage=='Awaiting actions')
-                                                <span class="badge badge-secondary">Under Review</span>
+                                                @include('shared.tables.workflow-status', ['workflowStatus' => 'Under Review', 'workflowTone' => 'warning'])
                                             @elseif($issue->processstage=='Actions Proposed')
-                                                <span class="badge badge bg-flat"style="color:white">{{$issue->processstage}}</span>
+                                                @include('shared.tables.workflow-status', ['workflowStatus' => $issue->processstage, 'workflowTone' => 'active'])
                                             @elseif($issue->processstage=='Action Reviewed, OK')
-                                                <span class="badge badge-success">Action Approved</span>
+                                                @include('shared.tables.workflow-status', ['workflowStatus' => 'Action Approved', 'workflowTone' => 'success'])
                                             @elseif($issue->processstage=='Action Reviewed, Not OK')
-                                                <span class="badge badge-danger">Action Rejected</span>
+                                                @include('shared.tables.workflow-status', ['workflowStatus' => 'Action Rejected', 'workflowTone' => 'danger'])
                                             @elseif($issue->processstage=='Need More Action')
-                                                <span class="badge badge-warning">{{$issue->processstage}}</span>
+                                                @include('shared.tables.workflow-status', ['workflowStatus' => $issue->processstage, 'workflowTone' => 'warning'])
                                             @elseif($issue->processstage=='Actions Completed')
-                                                <span class="badge badge-info">{{$issue->processstage}}</span>
+                                                @include('shared.tables.workflow-status', ['workflowStatus' => $issue->processstage, 'workflowTone' => 'active'])
                                             @elseif($issue->processstage=='Approved')
-                                                <span class="badge badge bg-success-light">{{$issue->processstage}}</span>
+                                                @include('shared.tables.workflow-status', ['workflowStatus' => $issue->processstage, 'workflowTone' => 'success'])
                                             @elseif($issue->processstage=='rejected')
-                                                <span class="badge badge bg-city-light"style="color:white;text-transform:capitalize;">{{$issue->processstage}}</span>
+                                                @include('shared.tables.workflow-status', ['workflowStatus' => 'Rejected', 'workflowTone' => 'danger'])
                                             @endif
 
                                         </td>
                                         <td class="d-none d-sm-table-cell "style="font-size:10px;">
-                                            <em class="text-muted">{{$issue->impl_status}}</em>
+                                            @include('user.incident.action-progress')
                                         </td>
 
                                         <div class="dropdown font-size-sm">
@@ -210,45 +171,47 @@
                                             </td>
                                         </div>
 
-                                    <td>
-                                        <button type="button" class="btn btn-primary viewDetails" style="font-size:10px;width: 60px;" data-toggle="modal" data-id="{{  $issue->id  }}" data-target="#viewModal{{ $issue->id }}"><strong>View</strong> </button>
+                                    <td class="register-row-actions">
+                                        <button type="button" class="btn register-view-button viewDetails" aria-label="View corrective action {{ $issue->issueid }}" title="View corrective action" aria-haspopup="dialog" data-toggle="modal" data-id="{{  $issue->id  }}" data-target="#viewModal{{ $issue->id }}"><i class="far fa-eye" aria-hidden="true"></i> </button>
 
-                                        <div id="viewModal{{ $issue->id }}" class="modal fadebd-example-modal-lg" tabindex="-1" role="dialog" aria-hidden="false">
+                                        <div id="viewModal{{ $issue->id }}" class="modal fade risk-quick-view" tabindex="-1" role="dialog" aria-hidden="true" aria-labelledby="incident-action-preview-{{ $issue->id }}">
                                         <div class="modal-dialog modal-lg">
                                             <div class="modal-content">
-                                                <div class="modal-header">
-                                                    <h2 class="modal-title" style="padding:1rem;">Detailed View</h2>
-                                                            <div class="p-1 text-center rounded-top" style="padding:1rem">
+                                                @include('user.record-workflow.quick-view-heading', [
+                                                    'quickViewLabel' => 'Incident corrective action',
+                                                    'quickViewTitle' => $incidentTitle ?: $issue->issueid,
+                                                    'quickViewTitleId' => 'incident-action-preview-' . $issue->id,
+                                                ])
+                                                <div class="modal-body rq-body record-quick-view-body">
+                                                    <div class="p-1 text-center rounded-top" style="padding:1rem">
                                                             <img class="img-avatar img-avatar48 img-avatar-thumb" data-toggle="modal" data-target="#modal-block-fadein" alt="" id="responsible{{$issue->id}}">
                                                             <img class="img-avatar img-avatar48 img-avatar-thumb"  data-toggle="modal" data-target="#modal-block-fadein" alt="" id="postedbyUser{{$issue->id}}">
 
                                                             </div>
-                                                    {{-- <h2 class="modal-title">Detailed View</h2> --}}
-                                                </div>
-                                                <table class="table table-striped">
-                                                <tr>
-                                                            <th style="width:70px">Issue id</th>
-                                                            <td class="d-none d-sm-table-cell">
+                                                <section class="rq-section"><h3>Action overview</h3><dl class="rq-facts rq-operational-facts">
+                                                <div>
+                                                            <dt>Issue ID</dt>
+                                                            <dd>
                                                                 @if (($issue->status == 'open' || $issue->status == 'NULL')&& $today > $date)
                                                                     <span class="badge badge-danger">{{$issue->issueid}}</span>
 
                                                                 @else
                                                                 <span class="badge badge bg-success-light">{{$issue->issueid}}</span>
                                                                 @endif
-                                                            </td>
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Category</th>
-                                                            <td>{{$issue->category}}</td>
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Department</th>
-                                                            <td>{{$issue->department}}</td>
-                                                        </tr>
+                                                            </dd>
+                                                        </div>
+                                                        <div>
+                                                            <dt>Category</dt>
+                                                            <dd>{{$issue->category}}</dd>
+                                                        </div>
+                                                        <div>
+                                                            <dt>Department</dt>
+                                                            <dd>{{$issue->department}}</dd>
+                                                        </div>
 
-                                                        <tr>
-                                                            <th>Type</th>
-                                                            <td class="d-none d-sm-table-cell">
+                                                        <div>
+                                                            <dt>Type</dt>
+                                                            <dd>
                                                                 @if($issue->type=="Low")
                                                                     <span class="badge badge-success">{{$issue->type}}</span>
                                                                 @elseif($issue->type=="Moderate"|| $issue->type=="Medium")
@@ -258,78 +221,82 @@
                                                                 @else
                                                                     <span class="badge badge-primary">{{$issue->type}}</span>
                                                                 @endif
-                                                            </td>
+                                                            </dd>
 
-                                                        </tr>
+                                                        </div>
 
-                                                        <tr>
-                                                            <th>Process stage</th>
-                                                            <td class="d-none d-sm-table-cell">
+                                                        <div>
+                                                            <dt>Process stage</dt>
+                                                            <dd>
                                                                 @if($issue->processstage=='Under Review'||$issue->processstage=='Awaiting actions')
-                                                                <span class="badge badge-secondary">Under Review</span>
+                                                                @include('shared.tables.workflow-status', ['workflowStatus' => 'Under Review', 'workflowTone' => 'warning'])
                                                             @elseif($issue->processstage=='Actions Proposed')
-                                                                <span class="badge badge bg-flat"style="color:white">{{$issue->processstage}}</span>
+                                                                @include('shared.tables.workflow-status', ['workflowStatus' => $issue->processstage, 'workflowTone' => 'active'])
                                                             @elseif($issue->processstage=='Action Reviewed, OK')
-                                                                <span class="badge badge-success">Action Approved</span>
+                                                                @include('shared.tables.workflow-status', ['workflowStatus' => 'Action Approved', 'workflowTone' => 'success'])
                                                             @elseif($issue->processstage=='Action Reviewed, Not OK')
-                                                                <span class="badge badge-danger">Action Rejected</span>
+                                                                @include('shared.tables.workflow-status', ['workflowStatus' => 'Action Rejected', 'workflowTone' => 'danger'])
                                                             @elseif($issue->processstage=='Need More Action')
-                                                                <span class="badge badge-warning">{{$issue->processstage}}</span>
+                                                                @include('shared.tables.workflow-status', ['workflowStatus' => $issue->processstage, 'workflowTone' => 'warning'])
                                                             @elseif($issue->processstage=='Actions Completed')
-                                                                <span class="badge badge-info">{{$issue->processstage}}</span>
+                                                                @include('shared.tables.workflow-status', ['workflowStatus' => $issue->processstage, 'workflowTone' => 'active'])
                                                             @elseif($issue->processstage=='Approved')
-                                                                <span class="badge badge bg-success-light">{{$issue->processstage}}</span>
+                                                                @include('shared.tables.workflow-status', ['workflowStatus' => $issue->processstage, 'workflowTone' => 'success'])
                                                             @elseif($issue->processstage=='rejected')
-                                                                <span class="badge badge bg-city-light"style="color:white;text-transform:capitalize;">{{$issue->processstage}}</span>
+                                                                @include('shared.tables.workflow-status', ['workflowStatus' => 'Rejected', 'workflowTone' => 'danger'])
                                                             @endif
-                                                            </td>
+                                                            </dd>
 
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Title</th>
+                                                        </div>
+                                                        <div>
+                                                            <dt>Title</dt>
 															@if($issue->category=="Incident Investigation")
-                                                            <td>Incident # {{$issue->title}}</td>
+                                                            <dd>{{ $incidentTitle }}</dd>
 														    @else
-															<td>{{$issue->title}}</td>
-                                                            @endif														
-                                                        </tr>
+															<dd>{{$issue->title}}</dd>
+                                                            @endif
+                                                        </div>
 
-                                                        <tr>
-                                                            <th>Observation</th>
-                                                               <td><?php echo nl2br($issue->observation )?></td>
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Responsibility</th>
-                                                            <td>{{$issue->responsibility}}</td>
-                                                        </tr>
+                                                    </dl></section>
+                                                    <section class="rq-section"><h3>Observation and response</h3><dl class="rq-facts rq-operational-facts">
+                                                        <div class="rq-wide">
+                                                            <dt>Observation</dt>
+                                                               <dd><?php echo nl2br($issue->observation )?></dd>
+                                                        </div>
+                                                        <div>
+                                                            <dt>Responsible person</dt>
+                                                            <dd>{{$issue->responsibility}}</dd>
+                                                        </div>
 
-                                                        <tr>
-                                                            <th>Agreed action</th>
-                                                            <td><?php echo nl2br($issue->agreedaction)?></td>
-                                                        </tr>
+                                                        <div class="rq-wide">
+                                                            <dt>Agreed action</dt>
+                                                            <dd><?php echo nl2br($issue->agreedaction)?></dd>
+                                                        </div>
 
-                                                         <tr>
-                                                            <th>Due date</th>
-                                                            <td>{{date('M/d/Y',strtotime($issue->duedate))}}</td>
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Correction</th>
-                                                            <td ><?php echo nl2br($issue->correction )?></td>
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Root cause</th>
-                                                            <td ><?php echo nl2br($issue->rootcause )?></td>
-                                                        </tr>
+                                                         <div>
+                                                            <dt>Due date</dt>
+                                                            <dd>{{date('M/d/Y',strtotime($issue->duedate))}}</dd>
+                                                        </div>
+                                                        <div class="rq-wide">
+                                                            <dt>Correction</dt>
+                                                            <dd ><?php echo nl2br($issue->correction )?></dd>
+                                                        </div>
+                                                        <div class="rq-wide">
+                                                            <dt>Root cause</dt>
+                                                            <dd ><?php echo nl2br($issue->rootcause )?></dd>
+                                                        </div>
 
-                                                        <tr>
-                                                            <th>Corrective action</th>
-                                                            <td ><?php echo nl2br($issue->correctiveaction )?></td>
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Attachments (issues)</th>
-                                                            <td >
+                                                        <div class="rq-wide">
+                                                            <dt>Corrective action</dt>
+                                                            <dd ><?php echo nl2br($issue->correctiveaction )?></dd>
+                                                        </div>
+                                                    </dl></section>
+                                                    <section class="rq-section"><h3>Attachments</h3><dl class="rq-facts rq-operational-facts">
+                                                        <div class="rq-wide">
+                                                            <dt>Attachments (issues)</dt>
+                                                            <dd >
                                                                 <div class="col-sm-8">
-                                                                    <button type="button" class="btn btn-secondary btn-small" style="font-size:13px;width: 150px;" data-toggle="modal" data-id="{{ $issue->id }}" data-target="#viewModal4{{$issue->id}}"><strong>View Attachments</strong> </button>
+                                                                    <button type="button" class="btn btn-outline-primary record-attachment-button" data-toggle="modal" data-id="{{ $issue->id }}" data-target="#viewModal4{{$issue->id}}"><strong>View Attachments</strong> </button>
                                                                     <div id="viewModal4{{$issue->id}}" class="modal fadebd-example-modal-lg" tabindex="-1" role="dialog" aria-hidden="false">
                                                                         <div class="modal-dialog modal-lg">
                                                                             <div class="modal-content">
@@ -340,7 +307,7 @@
                                                                                     <div class="row justify-content-center">
                                                                                         <thead>
                                                                                             <tr class="table-secondary">
-                                                                                                <th>S.No</th>
+                                                                                                <th data-record-serial data-orderable="false" data-searchable="false">Row number</th>
                                                                                                 <th>Attachments</th>
                                                                                                 <th></th>
                                                                                             </tr>
@@ -355,19 +322,19 @@
                                                                                                         <tr>
                                                                                                             <td style="font-size:10px; ;">{{ $sno=$sno+1}}</td>
                                                                                                             <td style="font-size:15px;width: 100%;">{{ $value1}}</td>
-                                                                                                            <td><a style="margin-left:70px;font-size:11px;width: 80px;" class="btn btn-success"  href="{{asset("storage/issue_files/".$value1)}}" download="{{$value1}}" >Download</a></td>
+                                                                                                            <td><a style="margin-left:70px;font-size:11px;width: 80px;" class="btn btn-success"  href="{{asset("storage/issue_files/" . rawurlencode($value1))}}" download="{{$value1}}" >Download</a></td>
                                                                                                         </tr>
                                                                                                     </tbody>
                                                                                                     @else
                                                                                             <div class="row justify-content-center">
-                                                                                                <h2>No Files</h2>
+                                                                                                <h2>No files attached</h2>
                                                                                             </div>
                                                                                                 @endif
                                                                                                 {{-- @endif  --}}
                                                                                             @endforeach
                                                                                         @else
                                                                                             <div class="row justify-content-center">
-                                                                                                <h2>No Files</h2>
+                                                                                                <h2>No files attached</h2>
                                                                                             </div>
                                                                                         @endif
                                                                                     </div>
@@ -377,13 +344,13 @@
                                                                     </div>
                                                                 </div>
 
-                                                            </td>
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Attachments (action)</th>
-                                                            <td >
+                                                            </dd>
+                                                        </div>
+                                                        <div class="rq-wide">
+                                                            <dt>Attachments (action)</dt>
+                                                            <dd >
                                                                 <div class="col-sm-8">
-                                                                    <button type="button" class="btn btn-secondary btn-small" style="font-size:13px;width: 150px;" data-toggle="modal" data-id="{{ $issue->id }}" data-target="#viewModal5{{$issue->id}}"><strong>View Attachments</strong> </button>
+                                                                    <button type="button" class="btn btn-outline-primary record-attachment-button" data-toggle="modal" data-id="{{ $issue->id }}" data-target="#viewModal5{{$issue->id}}"><strong>View Attachments</strong> </button>
                                                                     <div id="viewModal5{{$issue->id}}" class="modal fadebd-example-modal-lg" tabindex="-1" role="dialog" aria-hidden="false">
                                                                         <div class="modal-dialog modal-lg">
                                                                             <div class="modal-content">
@@ -394,7 +361,7 @@
                                                                                     <div class="row justify-content-center">
                                                                                         <thead>
                                                                                             <tr class="table-secondary">
-                                                                                                <th>S.No</th>
+                                                                                                <th data-record-serial data-orderable="false" data-searchable="false">Row number</th>
                                                                                                 <th>Attachments</th>
                                                                                                 <th></th>
                                                                                             </tr>
@@ -409,19 +376,19 @@
                                                                                                         <tr>
                                                                                                             <td style="font-size:10px; ;">{{ $n=$n+1}}</td>
                                                                                                             <td style="font-size:15px;width: 100%;">{{ $value2}}</td>
-                                                                                                            <td><a style="margin-left:70px;font-size:11px;width: 80px;" class="btn btn-success"  href="{{asset("storage/issue_files/".$value2)}}" download="{{$value2}}" >Download</a></td>
+                                                                                                            <td><a style="margin-left:70px;font-size:11px;width: 80px;" class="btn btn-success"  href="{{asset("storage/issue_files/" . rawurlencode($value2))}}" download="{{$value2}}" >Download</a></td>
                                                                                                         </tr>
                                                                                                     </tbody>
                                                                                                     @else
                                                                                             <div class="row justify-content-center">
-                                                                                                <h2>No Files</h2>
+                                                                                                <h2>No files attached</h2>
                                                                                             </div>
                                                                                                 @endif
 
                                                                                             @endforeach
                                                                                         @else
                                                                                             <div class="row justify-content-center">
-                                                                                                <h2>No Files</h2>
+                                                                                                <h2>No files attached</h2>
                                                                                             </div>
                                                                                         @endif
                                                                                     </div>
@@ -431,47 +398,52 @@
                                                                     </div>
                                                                 </div>
 
-                                                            </td>
-                                                        </tr>
-                                                       <tr>
-                                                            <th>Remarks</th>
-                                                            <td ><?php echo nl2br($issue->remarks)?></td>
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Action review remarks</th>
-                                                            <td ><?php echo nl2br($issue->action_remarks)?></td>
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Posted by</th>
-                                                            <td>{{$issue->postedby}}</td>
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Added date</th>
-                                                            <td>{{$issue->postdate}}</td>
-                                                            <!-- <td>{{date('M/d/Y',strtotime($issue->postdate))}}</td>                                                            -->
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Last reviewed</th>
-                                                            <td >{{$issue->updated_at}}</td>
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Approved by</th>
-                                                            <td >{{$issue->approvedby}}</td>
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Issue closed by</th>
-                                                            <td >{{$issue->closedby}}</td>
-                                                        </tr>
-                                                    </table>
-                                                    <div class="modal-footer">
-                                                        <button type="button" class="btn btn-dark" data-dismiss="modal">Close</button>
+                                                            </dd>
                                                         </div>
+                                                   </dl></section>
+                                                   <section class="rq-section"><h3>Review notes</h3><dl class="rq-facts rq-operational-facts">
+                                                       <div class="rq-wide">
+                                                            <dt>Notes</dt>
+                                                            <dd ><?php echo nl2br($issue->remarks)?></dd>
+                                                        </div>
+                                                        <div class="rq-wide">
+                                                            <dt>Action review notes</dt>
+                                                            <dd ><?php echo nl2br($issue->action_remarks)?></dd>
+                                                        </div>
+                                                    </dl></section>
+                                                    <section class="rq-section"><h3>Record history</h3><dl class="rq-facts rq-operational-facts">
+                                                        <div>
+                                                            <dt>Posted by</dt>
+                                                            <dd>{{$issue->postedby}}</dd>
+                                                        </div>
+                                                        <div>
+                                                            <dt>Added on</dt>
+                                                            <dd>{{$issue->postdate}}</dd>
+                                                            <!-- <dd>{{date('M/d/Y',strtotime($issue->postdate))}}</dd>                                                            -->
+                                                        </div>
+                                                        <div>
+                                                            <dt>Last reviewed</dt>
+                                                            <dd >{{$issue->updated_at}}</dd>
+                                                        </div>
+                                                        <div>
+                                                            <dt>Approved by</dt>
+                                                            <dd >{{$issue->approvedby}}</dd>
+                                                        </div>
+                                                        <div>
+                                                            <dt>Issue closed by</dt>
+                                                            <dd >{{$issue->closedby}}</dd>
+                                                        </div>
+                                                    </dl></section>
+                                                    </div>
+<footer class="modal-footer rq-footer">
+                                                        <button type="button" class="btn rq-button rq-close" data-dismiss="modal">Close</button>
+                                                    </footer>
                                                 </div>
                                             </div>
                                         </div>
                                     </td>
                                     </tr>
-                                    
+
                                 </tbody>
                             </table>
                         </div>
@@ -487,8 +459,8 @@
              <script>
                 $("#del").click(function () {
                     var dataArr = new Array();
-                    if($('input:checkbox:checked').length > 0){
-                        $('input:checkbox:checked').each(function(){
+                    if($('.record-register-table > tbody > tr > td > input[name="id[]"]:checked').length > 0){
+                        $('.record-register-table > tbody > tr > td > input[name="id[]"]:checked').each(function(){
                             dataArr.push($(this).attr('id'));
                             // console.log(dataArr);
                             $.ajax({
@@ -535,8 +507,8 @@
                    var group = new Array();
                    var d;
                    var all;
-                   if($('input:checkbox:checked').length > 0){
-                       $('input:checkbox:checked').each(function(){
+                   if($('.record-register-table > tbody > tr > td > input[name="id[]"]:checked').length > 0){
+                       $('.record-register-table > tbody > tr > td > input[name="id[]"]:checked').each(function(){
                            dataArr.push($(this).attr('id'));
                        //  console.log(dataArr);
 
@@ -662,7 +634,7 @@
 @foreach($mr as $mrs)
 @if(Auth::user()->email==$mrs)
 <div class="input-group input-group-sm ml-2">
-<button type="button" style="margin-left:460px;" class="btn btn-sm btn-dual"  id="edit" value=id[] >
+<button type="button" class="btn btn-sm btn-dual"  id="edit" value=id[] >
 <i class="fa fa-1x fa-edit" style="color:grey;"></i>
 </button>
 </div>

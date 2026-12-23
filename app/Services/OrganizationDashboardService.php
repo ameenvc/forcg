@@ -34,20 +34,25 @@ class OrganizationDashboardService
     }
     public function snapshot(array $enabled):array
     {
-        $registry=require config_path('my_board.php');$modules=[];$totals=['records'=>0,'open'=>0,'closed'=>0,'overdue'=>0,'due_soon'=>0,'decisions'=>0,'unknown'=>0];
-        $labels=['risks'=>'Risk register','mitigations'=>'Mitigation actions','criteria'=>'Assessment criteria','audit_findings'=>'Audit findings','audit_schedules'=>'Audit schedules','corrective'=>'Corrective actions','hse_observations'=>'HSE observations','near_misses'=>'Near misses','complaints'=>'Customer complaints','opportunities'=>'Opportunities','objectives'=>'Objectives','compliance'=>'Compliance requirements','document_drafts'=>'Document drafts','training'=>'Training sessions','learning'=>'Learning assignments','maintenance'=>'Maintenance records','calibration'=>'Calibration instruments','emergency_drills'=>'Emergency drills','incidents'=>'Incident investigations','waste'=>'Waste records','vendor_evaluations'=>'Supplier evaluations','meetings'=>'Management meetings','environment_reviews'=>'Environmental assessments','environmental_aspects'=>'Environmental aspects','safety_risks'=>'Safety risks','context_changes'=>'Context changes'];
+        if(in_array('energyperformance',$enabled,true)&&(!app(EnergyAccess::class)->has('energy-organization')||!app(EnergyAccess::class)->has('energy-all-pages')))$enabled=array_values(array_diff($enabled,['energyperformance']));
+        $registry=config('my_board') ?: require config_path('my_board.php');$modules=[];$totals=['records'=>0,'open'=>0,'closed'=>0,'overdue'=>0,'due_today'=>0,'due_soon'=>0,'decisions'=>0,'unknown'=>0];
+        $labels=['energy_enpis'=>'Energy indicators','energy_baselines'=>'Energy baselines','risks'=>'Risk register','mitigations'=>'Mitigation actions','criteria'=>'Assessment criteria','audit_findings'=>'Audit findings','audit_schedules'=>'Audit schedules','corrective'=>'Corrective actions','hse_observations'=>'HSE observations','near_misses'=>'Near misses','complaints'=>'Customer complaints','opportunities'=>'Opportunities','objectives'=>'Objectives','compliance'=>'Compliance requirements','document_drafts'=>'Document drafts','training'=>'Training sessions','learning'=>'Learning assignments','maintenance'=>'Maintenance records','calibration'=>'Calibration instruments','emergency_drills'=>'Emergency drills','incidents'=>'Incident investigations','waste'=>'Waste records','vendor_evaluations'=>'Supplier evaluations','meetings'=>'Management meetings','environment_reviews'=>'Environmental assessments','environmental_aspects'=>'Environmental aspects','safety_risks'=>'Safety risks','context_changes'=>'Change requests'];
         foreach($registry['modules'] as $key=>$meta){if(!in_array($key,$enabled,true))continue;
             $modules[$key]=['key'=>$key,'name'=>$meta[0],'area'=>$meta[3],'icon'=>$meta[2],'url'=>Route::has($meta[1])?route($meta[1]):null,'feeds'=>[],'connected'=>0,'expected'=>0,'counts'=>array_fill_keys(array_keys($totals),0),'state'=>'Directory only'];
         }
         $seen=[];$today=now()->toDateString();$soon=now()->addDays(7)->toDateString();$exceptions=0;$risk=['available'=>false,'High'=>0,'Moderate'=>0,'Low'=>0,'Unassessed'=>0];$compliance=['available'=>false,'Complied'=>0,'Partially Complied'=>0,'Not Complied'=>0,'Other'=>0];
         foreach($registry['sources'] as $key=>$source){
-            $module=$source['module'];if(!isset($modules[$module]) || !isset($labels[$key]) || isset($seen[$source['table']]))continue;
-            $seen[$source['table']]=true;$modules[$module]['expected']++;
-            $feed=['name'=>$labels[$key],'connected'=>false,'counts'=>array_fill_keys(array_keys($totals),0),'undated'=>0];
+            $module=$source['module'];if(!isset($modules[$module]) || isset($seen[$module][$source['table']]))continue;
+            $seen[$module][$source['table']]=true;$modules[$module]['expected']++;
+            $feed=['key'=>$key,'name'=>$source['label'] ?? $labels[$key] ?? ucfirst(str_replace('_',' ',$key)),'connected'=>false,'deadline_available'=>false,'counts'=>array_fill_keys(array_keys($totals),0),'undated'=>0];
             try{
                 $columns=$this->columns($source['table']);
-                if(!in_array($source['stage'],$columns,true)){$modules[$module]['feeds'][]=$feed;continue;}
-                $fields=array_values(array_unique(array_merge([$source['stage']],array_intersect($source['due'],$columns))));
+                $stage=$source['aggregate_stage'] ?? $source['stage'];
+                $conditionFields=array_keys(($source['conditions'] ?? []) + ($source['condition_not'] ?? []));
+                if(!in_array($stage,$columns,true)||array_diff($conditionFields,$columns)){$modules[$module]['feeds'][]=$feed;continue;}
+                $fields=array_values(array_unique(array_merge([$stage],array_intersect($source['due'],$columns))));
+                $feed['deadline_available'] = (bool) array_intersect($source['due'], $columns);
+                if($stage!==$source['stage'] && in_array($source['stage'],$columns,true))$fields[]=$source['stage'];
                 if($key==='risks' && in_array('rank',$columns,true)){$fields[]='rank';$risk['available']=true;}
                 if($key==='compliance' && in_array('comp_status',$columns,true)){$fields[]='comp_status';$fields=array_values(array_unique($fields));$compliance['available']=true;}
                 $decisionStages=['under review','review pending','review requested','awaiting review','awaiting approval','approval pending','pending approval','entry under review','under secondary review'];
@@ -57,13 +62,15 @@ class OrganizationDashboardService
                 }
                 $fields=array_values(array_unique($fields));
                 $query=DB::table($source['table']);
+                foreach($source['conditions'] ?? [] as $field=>$value)$query->where($field,$value);
+                foreach($source['condition_not'] ?? [] as $field=>$value)$query->where($field,'<>',$value);
                 if(in_array('deleted_at',$columns,true))$query->whereNull('deleted_at');
                 if(in_array('is_deleted',$columns,true))$query->where(function($q){$q->whereNull('is_deleted')->orWhere('is_deleted',0);});
                 $feed['connected']=true;
                 $closed=array_map('strtolower',array_merge($source['complete'],['closed after due']));
                 foreach($query->select($fields)->selectRaw('COUNT(*) AS dashboard_count')->groupBy($fields)->cursor() as $group){
-                    $row=(array)$group;$state=strtolower(trim((string)$row[$source['stage']]));$count=(int)$row['dashboard_count'];
-                    if(in_array($state,['cancelled','canceled','archived','deleted'],true))continue;
+                    $row=(array)$group;$state=strtolower(trim((string)$row[$stage]));$count=(int)$row['dashboard_count'];
+                    if(in_array($state,['cancelled','canceled','archived','deleted','removed'],true))continue;
                     $feed['counts']['records']+=$count;
                     if($key==='compliance' && $compliance['available']){
                         $value=strtolower(trim((string)($row['comp_status']??'')));$bucket='Other';
@@ -76,13 +83,17 @@ class OrganizationDashboardService
                     if($key==='risks' && $risk['available']){
                         $value=ucfirst(strtolower(trim((string)($row['rank']??''))));$risk[in_array($value,['High','Moderate','Low'],true)?$value:'Unassessed']+=$count;
                     }
-                    $decision=in_array($state,$decisionStages,true);
+                    $decisionState=strtolower(trim((string)($row[$source['stage']]??$state)));
+                    $decision=in_array($decisionState,$decisionStages,true);
                     foreach($source['roles'] as $role)if(in_array($role['kind'],['review','approval'],true) && isset($role['when_progress'],$source['progress']) && isset($row[$source['progress']]) && (float)$row[$source['progress']]===(float)$role['when_progress'])$decision=true;
                     if($decision)$feed['counts']['decisions']+=$count;
                     $due=null;foreach($source['due'] as $field){$due=$this->date($row[$field]??null);if($due)break;}
                     if(!$due)$feed['undated']+=$count;
                     elseif($due<$today)$feed['counts']['overdue']+=$count;
-                    elseif($due<=$soon)$feed['counts']['due_soon']+=$count;
+                    elseif($due<=$soon){
+                        $feed['counts']['due_soon']+=$count;
+                        if($due===$today)$feed['counts']['due_today']+=$count;
+                    }
                 }
                 if($key==='compliance' && $compliance['available'])$exceptions=$compliance['Not Complied'];
             }catch(\Throwable $e){$feed['connected']=false;if($key==='risks')$risk['available']=false;if($key==='compliance'){$compliance['available']=false;$exceptions=0;}Log::warning('Organization dashboard feed unavailable',['source'=>$key,'exception'=>get_class($e)]);}
@@ -111,7 +122,8 @@ class OrganizationDashboardService
                 if($group->status==='accepted')$evidence['assured']=(int)$group->assured_count;
             }
         }
+        $licenses=(new LicenseDashboardService)->snapshot(isset($modules['compliance']),function($table){return $this->columns($table);});
         $departmentPerformance=(new DepartmentPerformanceService)->snapshot(array_keys($modules),function($table){return $this->columns($table);});
-        return ['department_performance'=>$departmentPerformance,'modules'=>array_values($modules),'totals'=>$totals,'attention'=>array_slice($attention,0,6),'exceptions'=>$exceptions,'risk'=>$risk,'compliance'=>$compliance,'closure'=>$closure,'upcoming'=>$upcoming,'areas'=>array_values($areas),'evidence'=>$evidence,'at'=>now()->toIso8601String(),'connected'=>count(array_filter($modules,function($m){return $m['connected']>0;}))];
+        return ['licenses'=>$licenses,'department_performance'=>$departmentPerformance,'modules'=>array_values($modules),'totals'=>$totals,'attention'=>array_slice($attention,0,6),'exceptions'=>$exceptions,'risk'=>$risk,'compliance'=>$compliance,'closure'=>$closure,'upcoming'=>$upcoming,'areas'=>array_values($areas),'evidence'=>$evidence,'at'=>now()->toIso8601String(),'connected'=>count(array_filter($modules,function($m){return $m['connected']>0;}))];
     }
 }

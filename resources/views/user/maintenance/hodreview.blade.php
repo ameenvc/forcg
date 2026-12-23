@@ -1,31 +1,10 @@
 @extends('layouts.backend')
 @section('content')
-<!doctype html>
-<html lang="en">
-  
-                <!-- Hero -->
-                <div class="bg-body-light">
-                    <div class="content content-full">
-                        <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center" style="height:0px;">
-                           
-                            <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
-                                <ol class="breadcrumb breadcrumb-alt">
-                                    <li class="breadcrumb-item">Maintenance Management</li>
-                                    <li class="breadcrumb-item" aria-current="page">
-                                        <a class="link-fx" href="">HoD Review</a>
-                                    </li>
-									<li class="breadcrumb-item" aria-current="page">
-                                        <a class="link-fx" href="/user/maintenancemgmt">Back</a>
-                                    </li>
-                                </ol>
-                            </nav>
-                        </div>
-                    </div>
-                </div>
-                <!-- END Hero -->
+@include('shared.forms.assets')
+@include('shared.forms.field-feedback')
 
-                <!-- Page Content -->
-                <div class="content">
+<div class="content cgbod-form risk-module-page module-form-workspace module-workflow-page">
+    @include('user.maintenance._workspace-header', ['maintenanceTitle' => 'Review maintenance request', 'maintenanceSection' => 'equipment'])
                   
 
                    <!-- Horizontal -->
@@ -197,6 +176,4 @@
 </div>
 <!-- END Apps Modal -->
 
-
-</html>
 @endsection

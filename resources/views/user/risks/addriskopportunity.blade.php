@@ -19,7 +19,7 @@
 </style>
 <div class="content risk-form-page risk-form-shell risk-module-page">
     @include('shared.forms.risk-page-header', ['formTitle' => 'Add linked opportunity', 'formDescription' => 'Capture a potential opportunity arising from this risk and assign responsibility.'])
-    <div class="block block-rounded" style="box-shadow: 0px 0px 15px;background-color: #ffffff;">
+<div class="block block-rounded">
 
         <div class="block-content block-content-full">
             <div class="row">
@@ -93,7 +93,7 @@
                             <div class="form-group col-sm-4">
                                 <label class="col-sm-12 col-form-label" style="font-size:13px;" for="department">Responsible Department<span class="text-danger">*</span></label>
                                 <div class="col-sm-12">
-                                    <select class="form-control js-select2" style="font-size: 13px;width:100%;" id="responsible_department" name="responsible_department" required="true" onchange="chooseDivision($(this).val())">
+                                    <select class="form-control js-select2" style="font-size: 13px;width:100%;" id="responsible_department" name="responsible_department" required="true">
                                         <option value="" selected disabled>Choose a Department</option>
                                         @if(count($departments)> 0 )
                                         @foreach($departments as $value)
@@ -107,7 +107,7 @@
                             <div class="form-group d-none col-sm-4" id="division">
                                 <label class="col-sm-12 col-form-label" style="font-size:13px;" for="division">Division</label>
                                 <div class="col-sm-12">
-                                    <select class="form-control js-select2" id="division_select" name="division" required="true" style="font-size: 13px;width:100%;" placeholder="Division" onchange="chooseArea($(this).val())">
+                                    <select class="form-control js-select2" id="division_select" name="division" style="font-size: 13px;width:100%;" placeholder="Division" disabled>
                                         <option value="0">Choose Division</option></br>
                                     </select>
 
@@ -117,7 +117,7 @@
                             <div class="form-group d-none col-sm-4" id="area">
                                 <label class="col-sm-12 col-form-label" style="font-size:13px;" for="area">Sub Division</label>
                                 <div class="col-sm-12" id="action_number" name="action">
-                                    <select class="form-control js-select2" id="area_select" name="area" required="true" style="font-size: 13px;width:100%;" placeholder="Sub Division">
+                                    <select class="form-control js-select2" id="area_select" name="area" style="font-size: 13px;width:100%;" placeholder="Sub Division" disabled>
                                         <option value="0">Choose Sub Division</option></br>
                                     </select>
                                 </div>
@@ -129,7 +129,7 @@
                                 <label class="col-sm-12 col-form-label" style="font-size:13px;" for="department">Responsible Person<span class="text-danger">*</span></label>
                                 <div class="col-sm-12">
                                     <div class="form-group" style="color:#666666">
-                                        <select class="js-select2 form-select w-100" style="font-size: 13px;width:100%;" id="responsible_person" name="responsible_person" required="true">
+                                        <select data-people-select class="js-select2 form-select w-100" style="font-size: 13px;width:100%;" id="responsible_person" name="responsible_person" required="true">
                                             <option value="" selected disabled>Select Responsible Person</option>
                                             @if(count($users)> 0 )
                                             @foreach($users as $user)
@@ -159,7 +159,7 @@
                                     <input type="hidden" name="likelihood" id="likelihood" value="">
                                     @if(count($hml)> 0 )
                                     @foreach($hml as $value)
-                                    @php 
+                                    @php
                                         $btn_class = '';
                                         if($value->name == 'High'){
                                             $btn_class = 'btn-outline-danger';
@@ -182,7 +182,7 @@
                                     <input type="hidden" name="benefit" id="benefit" value="">
                                     @if(count($hml)> 0 )
                                     @foreach($hml as $value)
-                                    @php 
+                                    @php
                                         $btn_class = '';
                                         if($value->name == 'High'){
                                             $btn_class = 'btn-outline-danger';
@@ -200,7 +200,7 @@
                             </div>
 
                             <div class="form-group col-sm-6">
-                                <label class="col-sm-12 col-form-label" style="font-size:13px;" for="opp_file">Attach files (avoid '#' and '&' in file names)</label>
+                                <label class="col-sm-12 col-form-label" style="font-size:13px;" for="opp_file">Attach files</label>
                                 <div class="col-sm-12">
                                     <input type="file" class="form-control" style="font-size:13px;" id="opp_file" name="opp_file[]" multiple>
                                 </div>
@@ -210,136 +210,22 @@
                             <div class="col-sm-12 text-right">
                                 <button type="submit" for="submit"  class="btn btn-primary" data-toggle="click-ripple"  onclick="return ddldd()" style="font-size: 13px;" >Submit</button>
                             </div>
-                        </div>                        
+                        </div>
                     </form>
                 </div>
             </div>
         </div>
     </div>
 </div>
-<div class="risk-module-form modal fade" id="one-modal-apps" tabindex="-1" role="dialog" aria-labelledby="one-modal-apps" aria-hidden="true">
-    <div class="modal-dialog modal-sm" role="document">
-        <div class="modal-content">
-            <div class="block block-rounded block-themed block-transparent mb-0">
-                <div class="block-header bg-primary-dark">
-                    <h3 class="block-title">Options</h3>
-                    <div class="block-options">
-                        <button type="button" class="btn-block-option" data-dismiss="modal" aria-label="Close">
-                            <i class="si si-close"></i>
-                        </button>
-                    </div>
-                </div>
-                <div class="block-content block-content-full">
-                    <div class="row gutters-tiny">
+@include('shared.forms.risk-navigation-modal')
 
-                        <div class="col-6">
-                            <a class="block block-rounded block-link-shadow bg-body" href="{{ route('risk.index') }}">
-                                <div class="block-content text-center">
-                                    <i class="far fa-list-alt fa-2x text-primary"></i>
-                                    <p class="font-w600 font-size-sm mt-2 mb-3">
-                                        Register
-                                    </p>
-                                </div>
-                            </a>
-                            </div>
-                        <div class="col-6">
-                            <a class="block block-rounded block-link-shadow bg-body mb-0" href="/user/risks/addrisk">
-                                <div class="block-content text-center">
-                                    <i class="fas fa-check-circle fa-2x text-primary"></i>
-                                    <p class="font-w600 font-size-sm mt-2 mb-3">
-                                        Add Risk
-                                    </p>
-                                </div>
-                            </a>
-                                </div>
+@endsection
 
-                        <div class="col-6">
-                            <a class="block block-rounded block-link-shadow bg-body mb-0" href="{{ route('risk.closedrisks') }}">
-                                <div class="block-content text-center">
-                                    <i class="fas fa-chart-bar fa-2x text-primary"></i>
-                                    <p class="font-w600 font-size-sm mt-2 mb-3">
-                                        Closed Risks
-                                    </p>
-                                </div>
-                            </a>
-                        </div>
-
-                        <div class="col-6">
-                            <a class="block block-rounded block-link-shadow bg-body mb-0" href="{{ route('risk.analysis') }}">
-                                <div class="block-content text-center">
-                                    <i class="fas fa-chart-bar fa-2x text-primary"></i>
-                                    <p class="font-w600 font-size-sm mt-2 mb-3">
-                                        Analysis
-                                    </p>
-                                </div>
-                            </a>
-                        </div>
-
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.4.1/jquery.min.js"></script>
+@section('js_after')
 <script src="{{ asset('js/opportunity/addopportunity_script.js')}}"></script>
 <script>
     let CSRF_TOKEN = $('meta[name="csrf-token"]').attr('content');
-    function chooseDivision(id) {
-        $('#division').addClass('d-none');
-        $('#area').addClass('d-none');
-        let the_url = '{{ route("admin.departmentDivisions.getDivisions", ":id") }}';
-        the_url = the_url.replace(':id', id);
-        let option_text = "";
-        $.ajax({
-            headers: {
-                'X-CSRF-TOKEN': CSRF_TOKEN
-            }
-            , method: 'get'
-            , url: the_url
-            , success: function(resp) {
-                if (resp.data.length) {
-                    $('#division').removeClass('d-none');
-                    $('#division').css('display', 'inline-block');
-                    for (var i = 0; i < resp.data.length; i++) {
-                        option_text += `<option value="${resp.data[i].id}">${resp.data[i].name}</option>`
-                    }
-                    $('#division_select').empty().append('<option value="0">Choose Division</option></br>' + option_text);
-                }
-            }
-            , error: function(result) {
-                console.log(result);
-            }
-        });
 
-    }
-
-    function chooseArea(id) {
-        $('#area').addClass('d-none');
-        let the_url = '{{ route("admin.departmentDivisions.getAreasOfADivision", ":id") }}';
-        the_url = the_url.replace(':id', id);
-        let option_text = "";
-        $.ajax({
-            headers: {
-                'X-CSRF-TOKEN': CSRF_TOKEN
-            }
-            , method: 'get'
-            , url: the_url
-            , success: function(resp) {
-                if (resp.data.length) {
-                    $('#area').removeClass('d-none');
-                    $('#area').css('display', 'inline-block');
-                    for (var i = 0; i < resp.data.length; i++) {
-                        option_text += `<option value="${resp.data[i].id}">${resp.data[i].name}</option>`
-                    }
-                    $('#area_select').empty().append('<option value="0">Choose Sub Division</option></br>' + option_text);
-                }
-            }
-            , error: function(result) {
-                console.log(result);
-            }
-        });
-    }
     function ddldd(){
         let files = $("#opp_file")[0].files;
         let message = files.length === 0

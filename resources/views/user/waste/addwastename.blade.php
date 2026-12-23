@@ -1,28 +1,10 @@
 @extends('layouts.backend')
 @section('content')
+@include('shared.forms.assets')
+@include('shared.forms.field-feedback')
 
-    <!-- Hero -->
-    <div class="bg-body-light">
-        <div class="content content-full">
-            <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center" style="height:0px;">
-                <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
-                    <ol class="breadcrumb breadcrumb-alt">
-                        <li class="breadcrumb-item">Waste Management</li>
-                        <li class="breadcrumb-item" aria-current="page">
-                            <a class="link-fx" href="">Add Waste</a>
-                        </li>
-                        <li class="breadcrumb-item" aria-current="page">
-                            <a class="link-fx" href="/user/wastemgmt">Back</a>
-                        </li>
-                    </ol>
-                </nav>
-            </div>
-        </div>
-    </div>
-    <!-- END Hero -->
-
-    <!-- Page Content -->
-    <div class="content">
+<div class="content cgbod-form risk-module-page module-form-workspace module-workflow-page">
+    @include('user.waste._workspace-header', ['wasteTitle' => 'Add waste item', 'wasteSection' => 'register'])
 
 
         <!-- Horizontal -->
@@ -53,7 +35,7 @@
                            <!-- <div class="form-group">
                                 <label class="col-sm-12 col-form-label" for="date" style="font-size:13px;">Date Of Request</label>
                                 <div class="col-sm-12">
-                                <input type="date" style="font-size:13px;width:350px;" class="js-datepicker form-control" id="date" name="date" data-week-start="1" data-autoclose="true" data-today-highlight="true" data-date-format="dd/mm/yy" placeholder="dd/mm/yy" value="<?php echo date("Y-m-d");?>" readonly>
+                                <input type="date" style="font-size:13px;width:350px;" class="form-control" id="date" name="date" data-week-start="1" data-autoclose="true" data-today-highlight="true" data-date-format="dd/mm/yy" placeholder="dd/mm/yy" value="<?php echo date("Y-m-d");?>" readonly>
                                 </div>
                             </div> -->
 
@@ -76,7 +58,7 @@
                                 <label  class="col-sm-12 col-form-label" style="font-size:13px;" for="responsibility">Responsibility <span class="text-danger">*</span></label>
                                     <div class="col-sm-12">
                                     @if(count($users)>0)
-                                    <select class="form-control" name="responsibility" id="responsibility" style="font-size: 13px;" required="true">
+                                    <select data-people-select class="form-control" name="responsibility" id="responsibility" style="font-size: 13px;" required="true">
                                     <option value="">Choose Responsibility</option>
                                         @foreach($users as $user)
                                         <option value="{{$user->name}}">{{$user->name}}</option>
@@ -165,7 +147,7 @@
                             </div>
 
                             <div class="form-group" style="display:inline-block;width:49%;">
-                                <label class="col-sm-12 col-form-label" for="agencylicense" style="font-size:13px;">Attach Agency License(avoid '#' and '&' in file names)</label>
+                                <label class="col-sm-12 col-form-label" for="agencylicense" style="font-size:13px;">Attach Agency License</label>
                                 <div class="col-sm-12">
                                     <input type="file" style="font-size: 13px;" class="form-control" id="agencylicense" name="agencylicense" multiple>
                                 </div>
@@ -266,7 +248,7 @@
         </div>
         <!-- END Apps Modal -->
 
-        <script type="text/javascript" src="http://ajax.googleapis.com/ajax/libs/jquery/1.10.1/jquery.min.js"></script>
+        <script src="{{ asset('js/jquery.min.js') }}"></script>
 <!--<script src="{{ asset('js/jquery.min.js')}}"></script>-->
 <script type="text/javascript">
 window.onload = function(){

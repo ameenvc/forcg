@@ -44,7 +44,6 @@ use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\Gate;
@@ -77,7 +76,7 @@ class ComplianceController extends Controller
     }
     public function add()
     {
-        $mn = DB::table('departments')->get();
+        $mn = DB::table('departments')->where('is_active', 1)->get();
         $models = DB::table('modenadisable')->First();
         $users = User::where('approved', 1)->orderBy('name')->get();
         $legalCoordinatorEmails = Legalcoordinator::pluck('email')->toArray();
@@ -281,7 +280,7 @@ class ComplianceController extends Controller
                                 $emailData['reject_link'] = $rejectLink;
                                 $emailData['admin_name'] = $coordinatorDetails->name;
                                 try {
-                                    Mail::to($coordinatorDetails->email)->send(new NewRegulatoryAuthorityAdded($emailData));
+                                    \App\Services\ModuleMailer::sendAfterSave($coordinatorDetails->email, new NewRegulatoryAuthorityAdded($emailData), 'compliance');
                                 } catch (\Exception $e) {
                                     Log::error('Failed to send NewLegalDocumentAdded email to '.$coordinatorDetails->email.': '.$e->getMessage());
                                     Session::flash('error', 'Mail sending failed for New Legal Document Added to '.$coordinatorDetails->email);
@@ -294,7 +293,7 @@ class ComplianceController extends Controller
                                 $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                                 if (count($userdatas)>0) {
                                     try {
-                                        Mail::to($userdatas)->send(new NewRegulatoryAuthorityAdded($emailData));
+                                        \App\Services\ModuleMailer::sendAfterSave($userdatas, new NewRegulatoryAuthorityAdded($emailData), 'compliance');
                                     } catch (\Exception $e) {
                                         Log::error('Failed to send NewRegulatoryAuthorityAdded email to '.$admin->email.': '.$e->getMessage());
                                         Session::flash('error', 'Mail sending failed for New Regulatory Authority Added to '.implode($userdatas));
@@ -373,7 +372,7 @@ class ComplianceController extends Controller
                                 $emailData['reject_link'] = $rejectLink;
                                 $emailData['admin_name'] = $coordinatorDetails->name;
                                 try {
-                                    Mail::to($coordinatorDetails->email)->send(new NewLegalDocumentAdded($emailData));
+                                    \App\Services\ModuleMailer::sendAfterSave($coordinatorDetails->email, new NewLegalDocumentAdded($emailData), 'compliance');
                                 } catch (\Exception $e) {
                                     Log::error('Failed to send NewLegalDocumentAdded email to '.$coordinatorDetails->email.': '.$e->getMessage());
                                     Session::flash('error', 'Mail sending failed for New Legal Document Added to '.$coordinatorDetails->email);
@@ -386,7 +385,7 @@ class ComplianceController extends Controller
                                 $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                                 if (count($userdatas)>0) {
                                     try {
-                                        Mail::to($userdatas)->send(new NewLegalDocumentAdded($emailData));
+                                        \App\Services\ModuleMailer::sendAfterSave($userdatas, new NewLegalDocumentAdded($emailData), 'compliance');
                                     } catch (\Exception $e) {
                                         Log::error('Failed to send NewLegalDocumentAdded email to '.implode($userdatas).': '.$e->getMessage());
                                         Session::flash('error', 'Mail sending failed for New Legal Document Added to '.implode($userdatas));
@@ -485,7 +484,7 @@ class ComplianceController extends Controller
                 'added_by' => Auth::user()->name,
                 'item' => $emailNotification->item,
                 'email_content' => $emailNotification->email_content,
-                'auth_id' => $compliance->auth_id,
+                'auth_id' => \App\Services\ComplianceWorkspace::legalReference($compliance),
                 'app_url' => $app_url,
                 'id' => $compliance->Cid
             ];
@@ -496,7 +495,7 @@ class ComplianceController extends Controller
             // Send to Creator
             if ($compliance->legalCoordinator && $compliance->legalCoordinator->email) {
                 try {
-                    Mail::to($compliance->legalCoordinator->email)->send($mailable);
+                    \App\Services\ModuleMailer::sendAfterSave($compliance->legalCoordinator->email, $mailable, 'compliance');
                 } catch (\Exception $e) {
                     Log::error("Failed sending Request to Review Assigned Compliance - [Compliance ID] email to new legal coordinator: " . $e->getMessage());
                 }
@@ -510,7 +509,7 @@ class ComplianceController extends Controller
 
                 if (!empty($adminEmails)) {
                     try {
-                        Mail::to($adminEmails)->send($mailable);
+                        \App\Services\ModuleMailer::sendAfterSave($adminEmails, $mailable, 'compliance');
                     } catch (\Exception $e) {
                         Log::error("Failed sending Request to Review Assigned Compliance - [Compliance ID] email to added users: " . $e->getMessage());
                     }
@@ -526,7 +525,7 @@ class ComplianceController extends Controller
             'version' => $compliance->version,
             'regulation' => $compliance->regulation,
             'authority' => $compliance->regulatory ? $compliance->regulatory->name : '--',
-            'auth_id' => $compliance->auth_id,
+            'auth_id' => \App\Services\ComplianceWorkspace::legalReference($compliance),
             'postedby' => $compliance->postedByCompliance ? $compliance->postedByCompliance->name : '--',
             'department' => $compliance->dep ? $compliance->dep->departmentname : '--',
         );
@@ -540,7 +539,7 @@ class ComplianceController extends Controller
             //sending mail for responsible persons
             if($compliance->responsible && $compliance->responsible->email){
                 try {
-                    Mail::to($compliance->responsible->email)->send(new ComplianceAddEmail($emaildata));
+                    \App\Services\ModuleMailer::sendAfterSave($compliance->responsible->email, new ComplianceAddEmail($emaildata), 'compliance');
                 } catch (\Exception $e) {
                     Log::error('Failed to send ComplianceAddEmail to '.$compliance->responsible->email.': '.$e->getMessage());
                 }
@@ -552,7 +551,7 @@ class ComplianceController extends Controller
                 $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                 if (count($userdatas)>0) {
                     try {
-                        Mail::to($userdatas)->send(new ComplianceAddEmail($emaildata));
+                        \App\Services\ModuleMailer::sendAfterSave($userdatas, new ComplianceAddEmail($emaildata), 'compliance');
                     } catch (\Exception $e) {
                         Log::error('Failed to send ComplianceAddEmail to '.implode(', ',$userdatas).': '.$e->getMessage());
                     }
@@ -571,7 +570,7 @@ class ComplianceController extends Controller
             //Sending Mail(Responsibility) To Responsible HOD
             if($compliance->dep && $compliance->dep->hod){
                 try {
-                    Mail::to($compliance->dep->hod)->send(new NewLegalRequirement($emaildata));
+                    \App\Services\ModuleMailer::sendAfterSave($compliance->dep->hod, new NewLegalRequirement($emaildata), 'compliance');
                 } catch (\Exception $e) {
                     Log::error('Failed to send NewLegalRequirement email to HOD: '.$e->getMessage());
                 }
@@ -583,7 +582,7 @@ class ComplianceController extends Controller
                 $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                 if (count($userdatas)>0) {
                     try {
-                        Mail::to($userdatas)->send(new NewLegalRequirement($emaildata));
+                        \App\Services\ModuleMailer::sendAfterSave($userdatas, new NewLegalRequirement($emaildata), 'compliance');
                     } catch (\Exception $e) {
                         Log::error('Failed to send NewLegalRequirement email to userdatas: '.$e->getMessage());
                     }
@@ -653,7 +652,7 @@ class ComplianceController extends Controller
                     'version' => $compliance->version,
                     'regulation' => $compliance->regulation,
                     'authority' => $compliance->authority,
-                    'auth_id' => $compliance->auth_id,
+                    'auth_id' => \App\Services\ComplianceWorkspace::legalReference($compliance),
                     'item' => $compWeeklyReviewMails->item,
                     'email_content' => $compWeeklyReviewMails->email_content,
                     'postedby' => User::where('employeeid',$compliance->postedby)->value('name'),
@@ -661,7 +660,7 @@ class ComplianceController extends Controller
                 );
                 //sending mail for responsible persons
                 if($c->responsibility){
-                    Mail::to($c->responsibility)->send(new ComplianceWeeklyReview($emaildata));
+                    \App\Services\ModuleMailer::sendAfterSave($c->responsibility, new ComplianceWeeklyReview($emaildata), 'compliance');
                 }
                 //sending users added for email notifications in admin panel
                 $compl_userdatas = EmailNotificationsUserDetails::where('notification_id', $compWeeklyReviewMails->id)->get();
@@ -669,7 +668,7 @@ class ComplianceController extends Controller
                     $adminaddedusers = $compl_userdatas->pluck('user_id')->toArray();
                     $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                     if (count($userdatas)>0) {
-                        Mail::to($userdatas)->send(new ComplianceWeeklyReview($emaildata));
+                        \App\Services\ModuleMailer::sendAfterSave($userdatas, new ComplianceWeeklyReview($emaildata), 'compliance');
                     }
                 }
             }else{
@@ -687,7 +686,7 @@ class ComplianceController extends Controller
                 'version' => $compliance->version,
                 'regulation' => $compliance->regulation,
                 'authority' => $compliance->authority,
-                'auth_id' => $compliance->auth_id,
+                'auth_id' => \App\Services\ComplianceWorkspace::legalReference($compliance),
                 'item' => $revertMails->item,
                 'email_content' => $revertMails->email_content,
                 'postedby' => User::where('employeeid',$compliance->postedby)->value('name'),
@@ -695,7 +694,7 @@ class ComplianceController extends Controller
             );
             //sending mail for responsible persons
             if(count($coordinators)>0){
-                Mail::to($coordinators)->send(new RevertCompliance($emaildata));
+                \App\Services\ModuleMailer::sendAfterSave($coordinators, new RevertCompliance($emaildata), 'compliance');
             }
             //sending users added for email notifications in admin panel
             $compl_userdatas = EmailNotificationsUserDetails::where('notification_id', $revertMails->id)->get();
@@ -703,7 +702,7 @@ class ComplianceController extends Controller
                 $adminaddedusers = $compl_userdatas->pluck('user_id')->toArray();
                 $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                 if (count($userdatas)>0) {
-                    Mail::to($userdatas)->send(new RevertCompliance($emaildata));
+                    \App\Services\ModuleMailer::sendAfterSave($userdatas, new RevertCompliance($emaildata), 'compliance');
                 }
             }
         }else{
@@ -717,7 +716,7 @@ class ComplianceController extends Controller
         $datas = array('name' => Auth::user()->name, 'email' => Auth::user()->email, 'date' => $date->format('Y-m-d'), 'time' => $date->format('H:i:s'), 'activity' => $activity, 'type' => 'user', 'created_at' => $theTime, 'updated_at' => $theTime);
         ViewActivity::insert($datas);
         //end of superadmin codes
-        Session::flash('msg', "Compliance with Id #" . $c->auth_id . " rejected.");
+        Session::flash('msg', "Legal requirement " . \App\Services\ComplianceWorkspace::legalReference($c) . " rejected.");
 
     }
 
@@ -775,7 +774,7 @@ class ComplianceController extends Controller
                 'issue' => $compliance->issue,
                 'version' => $compliance->version,
                 'authority' => $compliance->authority,
-                'auth_id' => $compliance->auth_id,
+                'auth_id' => \App\Services\ComplianceWorkspace::legalReference($compliance),
                 'item' => $approveMails->item,
                 'email_content' => $approveMails->email_content,
                 'postedby' => User::where('employeeid',$compliance->postedby)->value('name'),
@@ -783,7 +782,7 @@ class ComplianceController extends Controller
             );
             //sending mail for responsible persons
             if(count($mergedArray)>0){
-                Mail::to($mergedArray)->send(new ApproveCompliance($emaildata));
+                \App\Services\ModuleMailer::sendAfterSave($mergedArray, new ApproveCompliance($emaildata), 'compliance');
             }
             //sending users added for email notifications in admin panel
             $compl_userdatas = EmailNotificationsUserDetails::where('notification_id', $approveMails->id)->get();
@@ -791,7 +790,7 @@ class ComplianceController extends Controller
                 $adminaddedusers = $compl_userdatas->pluck('user_id')->toArray();
                 $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                 if (count($userdatas)>0) {
-                    Mail::to($userdatas)->send(new ApproveCompliance($emaildata));
+                    \App\Services\ModuleMailer::sendAfterSave($userdatas, new ApproveCompliance($emaildata), 'compliance');
                 }
             }
         }else{
@@ -805,7 +804,7 @@ class ComplianceController extends Controller
         $datas = array('name' => Auth::user()->name, 'email' => Auth::user()->email, 'date' => $date->format('Y-m-d'), 'time' => $date->format('H:i:s'), 'activity' => $activity, 'type' => 'user', 'created_at' => $theTime, 'updated_at' => $theTime);
         ViewActivity::insert($datas);
         //end of superadmin codes
-        Session::flash('msg', "New entry with Id #" . $auth_id . " is reviewed successfully");
+        Session::flash('msg', "Entry reviewed for " . \App\Services\ComplianceWorkspace::legalReference($c) . ".");
         //Session::flash('msg', "Compliance with Id #" . $c->auth_id . " approved successfully.");
         $models = DB::table('modenadisable')->first();
 
@@ -866,7 +865,7 @@ class ComplianceController extends Controller
                 'version' => $compliance->version,
                 'regulation' => $compliance->regulation,
                 'authority' => $compliance->authority,
-                'auth_id' => $compliance->auth_id,
+                'auth_id' => \App\Services\ComplianceWorkspace::legalReference($compliance),
                 'item' => $mails->item,
                 'email_content' => $mails->email_content,
                 'postedby' => User::where('employeeid',$compliance->postedby)->value('name'),
@@ -874,7 +873,7 @@ class ComplianceController extends Controller
             );
             //sending mail for responsible persons
             if($data['responsibility']){
-                Mail::to($data['responsibility'])->send(new ComplianceChangeResponsibility($emaildata));
+                \App\Services\ModuleMailer::sendAfterSave($data['responsibility'], new ComplianceChangeResponsibility($emaildata), 'compliance');
             }
             //sending users added for email notifications in admin panel
             $compl_userdatas = EmailNotificationsUserDetails::where('notification_id', $mails->id)->get();
@@ -882,29 +881,22 @@ class ComplianceController extends Controller
                 $adminaddedusers = $compl_userdatas->pluck('user_id')->toArray();
                 $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                 if (count($userdatas)>0) {
-                    Mail::to($userdatas)->send(new ComplianceChangeResponsibility($emaildata));
+                    \App\Services\ModuleMailer::sendAfterSave($userdatas, new ComplianceChangeResponsibility($emaildata), 'compliance');
                 }
             }
         }else{
             Session::flash('error', 'Mail Sending Blocked for Compliance Change Responsibility');
         }
-        Session::flash('msg', "Compliance responsiblity with Id #" . $compliance->auth_id . " has been changed successfully");
+        Session::flash('msg', "Responsibility updated for " . \App\Services\ComplianceWorkspace::legalReference($compliance) . ".");
         $models = DB::table('modenadisable')->first();
 
         return redirect('/user/compliancemgmt')->with('model', $models);
     }
-    public function regcompliance(string $type = null)
+    public function regcompliance(?string $type = null)
     {
         //below is superadmin related codes
         $sw = 1;
-        $compliance = DB::table('modpageload')->where('id', 1)->get();
-        if (sizeof($compliance) == 0) {
-            DB::table('modpageload')->insert(['id' => 1, 'correctiveaction' => 0, 'riskmanagement' => 0, 'objectives' => 0, 'opportunity' => 0, 'compliance' => 1, 'enviaspects' => 0, 'auditmanagement' => 0, 'ohsrisk' => 0, 'documentmanagement' => 0]);
-        } else {
-            $compliance = DB::table('modpageload')->where('id', 1)->First();
-            $compliance->compliance = $compliance->compliance + 1;
-            DB::table('modpageload')->update(['compliance' => $compliance->compliance]);
-        }
+        app(\App\Services\PageLoadCounter::class)->record('compliance');
         $text = null;
         switch ($type) {
             case "complied":
@@ -922,6 +914,12 @@ class ComplianceController extends Controller
             case "awaiting-compliance-evaluation":
                 $text = "Awaiting Compliance Evaluation";
                 break;
+            case "awaiting-periodic-evaluation":
+                $text = "Awaiting Periodic Evaluation";
+                break;
+            case "periodic-evaluation-due":
+                $text = "Periodic Evaluation On Due";
+                break;
         }
         //end of superadmin codes
 
@@ -931,42 +929,31 @@ class ComplianceController extends Controller
         $issues = DB::table('compliance')->select('issue')->distinct()->get();
         $status = DB::table('compliance')->select('comp_status')->distinct()->get();
         $coordinators = DB::table('legalcoordinators')->pluck('email');
-        $coordinatorsArray = DB::table('legalcoordinators')->pluck('email')->toArray();
+        $coordinatorsArray = $coordinators->all();
         $coordinators_employeeids = User::whereIn('email', $coordinators)->pluck('employeeid')->toArray();
         $mr = DB::table('representatives')->pluck('email');
-        $a = Auth::user()->email;
-        if (in_array($a, $coordinatorsArray)) {
-            $data = $text
-                    ? Compliance::with(['regulatory','legalDocuments','legalCoordinator'])->whereIn('Hidden',['0','1'])->where('comp_status', $text)->orderByDesc('Cid')->get()
-                    : Compliance::with(['regulatory','legalDocuments','legalCoordinator'])->whereIn('Hidden',['0','1'])->orderByDesc('Cid')->get();
-        } else {
-            $data = $text
-                    ? Compliance::with(['regulatory','legalDocuments','legalCoordinator'])->where('Hidden','0')->where('visibleto','NULL')->where('comp_status', $text)->get()
-                    : Compliance::where('Hidden','0')->where('visibleto','NULL')->get();
-            $visibleHiddenData = $text
-                    ? Compliance::with(['regulatory','legalDocuments','legalCoordinator'])->where('Hidden','1')->whereNotNull('visibleto')->where('comp_status', $text)->get()
-                    : Compliance::with(['regulatory','legalDocuments','legalCoordinator'])->where('Hidden','1')->whereNotNull('visibleto')->get();
-            if(count($visibleHiddenData)>0){
-                foreach($visibleHiddenData as $vh){
-                    $visible = explode(',',$vh->visibleto);
-                    if(in_array($a,$visible)){
-                        $data->push($vh);
-                    }
-                }
-            }
-            $data = $data->sortByDesc('Cid');
+        $workspace = app(\App\Services\ComplianceWorkspace::class);
+        $visibleRecords = $workspace->legalRecords(Auth::user());
+        $registerCounts = $visibleRecords->groupBy(function ($record) use ($workspace) { return $workspace->label($record->comp_status); })->map->count()->all();
+        $data = $type === 'under-review' ? $visibleRecords->filter(function ($record) use ($workspace) { return $workspace->label($record->comp_status) === 'Draft under review'; })->values() : ($text ? $visibleRecords->where('comp_status', $text)->values() : $visibleRecords);
+        if ($type === 'compliance-gaps') {
+            $data = $data->whereIn('comp_status', ['Not Complied', 'Partially Complied'])->values();
         }
+        $recordStatus=request()->validate(['record_status'=>'nullable|string|max:120'])['record_status']??null;
+        if($recordStatus!==null)$data=$data->where('comp_status',$recordStatus)->values();
         $today = date('Y-m-d');
+        $departmentsById = $departments->keyBy('id');
+        $headsByDepartment = $departments->groupBy(fn ($department) => mb_strtolower(trim($department->departmentname)));
         foreach ($data as $dat) {
-            $hod = DB::table('departments')->where('departmentname', $dat->owner)->pluck('hod')->toArray();
             if ($dat->duedate > $today && $dat->comp_status == 'Under Review') {
+                $hod = $headsByDepartment->get(mb_strtolower(trim((string) $dat->owner)), collect())->pluck('hod')->all();
                 $maildata = array(
                     'issue' => $dat->issue,
                     'version' => $dat->version,
                     'regulation' => $dat->regulation,
                     'authority' => $dat->authority,
-                    'auth_id' => $dat->auth_id,
-                    'department' => Departments::where('id',$dat->owner)->value('departmentname'),
+                    'auth_id' => \App\Services\ComplianceWorkspace::legalReference($dat),
+                    'department' => optional($departmentsById->get($dat->owner))->departmentname,
                 );
                 if ($dat->frequency == 'Quarterly' && $today == date("Y-m-d", strtotime($dat->freq_review . ' + 91 days'))) {
                     $mails1 = EmailNotification::where('module', 'compliance')
@@ -977,11 +964,11 @@ class ComplianceController extends Controller
                         $emaildata = array_merge($maildata,array('item' => $mails1->item,'email_content' => $mails1->email_content));
                         //sending mail for legal coordinators
                         if(count($coordinators)>0){
-                            Mail::to($coordinators)->send(new Quarterly_review($emaildata));
+                            \App\Services\ModuleMailer::sendAfterSave($coordinators, new Quarterly_review($emaildata), 'compliance');
                         }
                         // Send mails to hods
                         if($hod){
-                            Mail::to($hod)->send(new Quarterly_review($emaildata));
+                            \App\Services\ModuleMailer::sendAfterSave($hod, new Quarterly_review($emaildata), 'compliance');
                         }
                         //sending users added for email notifications in admin panel
                         $compl_userdatas = EmailNotificationsUserDetails::where('notification_id', $mails1->id)->get();
@@ -989,7 +976,7 @@ class ComplianceController extends Controller
                             $adminaddedusers = $compl_userdatas->pluck('user_id')->toArray();
                             $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                             if (count($userdatas)>0) {
-                                Mail::to($userdatas)->send(new Quarterly_review($emaildata));
+                                \App\Services\ModuleMailer::sendAfterSave($userdatas, new Quarterly_review($emaildata), 'compliance');
                             }
                         }
                     }else{
@@ -1004,11 +991,11 @@ class ComplianceController extends Controller
                         $emaildata = array_merge($maildata,array('item' => $mails2->item,'email_content' => $mails2->email_content));
                         //sending mail for legal coordinators
                         if(count($coordinators)>0){
-                            Mail::to($coordinators)->send(new HalfYearly_review($emaildata));
+                            \App\Services\ModuleMailer::sendAfterSave($coordinators, new HalfYearly_review($emaildata), 'compliance');
                         }
                         // Send mails to hods
                         if($hod){
-                            Mail::to($hod)->send(new HalfYearly_review($emaildata));
+                            \App\Services\ModuleMailer::sendAfterSave($hod, new HalfYearly_review($emaildata), 'compliance');
                         }
                         //sending users added for email notifications in admin panel
                         $compl_userdatas = EmailNotificationsUserDetails::where('notification_id', $mails2->id)->get();
@@ -1016,7 +1003,7 @@ class ComplianceController extends Controller
                             $adminaddedusers = $compl_userdatas->pluck('user_id')->toArray();
                             $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                             if (count($userdatas)>0) {
-                                Mail::to($userdatas)->send(new HalfYearly_review($emaildata));
+                                \App\Services\ModuleMailer::sendAfterSave($userdatas, new HalfYearly_review($emaildata), 'compliance');
                             }
                         }
                     }else{
@@ -1031,11 +1018,11 @@ class ComplianceController extends Controller
                         $emaildata = array_merge($maildata,array('item' => $mails3->item,'email_content' => $mails3->email_content));
                         //sending mail for legal coordinators
                         if(count($coordinators)>0){
-                            Mail::to($coordinators)->send(new Yearly_review($emaildata));
+                            \App\Services\ModuleMailer::sendAfterSave($coordinators, new Yearly_review($emaildata), 'compliance');
                         }
                         // Send mails to hods
                         if($hod){
-                            Mail::to($hod)->send(new Yearly_review($emaildata));
+                            \App\Services\ModuleMailer::sendAfterSave($hod, new Yearly_review($emaildata), 'compliance');
                         }
                         //sending users added for email notifications in admin panel
                         $compl_userdatas = EmailNotificationsUserDetails::where('notification_id', $mails3->id)->get();
@@ -1043,7 +1030,7 @@ class ComplianceController extends Controller
                             $adminaddedusers = $compl_userdatas->pluck('user_id')->toArray();
                             $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                             if (count($userdatas)>0) {
-                                Mail::to($userdatas)->send(new Yearly_review($emaildata));
+                                \App\Services\ModuleMailer::sendAfterSave($userdatas, new Yearly_review($emaildata), 'compliance');
                             }
                         }
                     }else{
@@ -1055,24 +1042,15 @@ class ComplianceController extends Controller
                 DB::table('compliance')->where('Cid', $dat->Cid)->update($data1);
             }
         }
-        $compliancedepts = Compliance::groupBy('owner')->pluck('owner')->toArray();
-        $departmentnames = array();
-        foreach ($compliancedepts as $compliancedept) {
-            $dept_names = DB::table('departments')->where('id', $compliancedept)->value('departmentname');
-            if ($dept_names) {
-                array_push($departmentnames, $dept_names);
-            }
-        }
+        $departmentIds = Compliance::distinct()->pluck('owner');
+        $departmentnames = $departmentIds->map(fn ($id) => optional($departmentsById->get($id))->departmentname)->filter()->values()->all();
         $alldeptnames = implode(',', $departmentnames);
 
-        $responsible_emails = Compliance::groupBy('responsibility')->pluck('responsibility')->toArray();
-        $usernameslist = array();
-        foreach ($responsible_emails as $responsible_email) {
-            $resp_names = User::where('email', $responsible_email)->value('name');
-            if ($resp_names) {
-                array_push($usernameslist, $resp_names);
-            }
-        }
+        $responsibleEmails = Compliance::whereNotNull('responsibility')->distinct()->pluck('responsibility');
+        $responsibleNames = User::whereIn('email', $responsibleEmails)->pluck('name', 'email')
+            ->keyBy(fn ($name, $email) => mb_strtolower($email));
+        $usernameslist = $responsibleEmails->map(fn ($email) => $responsibleNames->get(mb_strtolower($email)))
+            ->filter()->values()->all();
         $allusernames = implode(',', $usernameslist);
 
         $statuses = ['Draft Under Review','Not Complied','Partially Complied','Evaluation Completed','Awaiting Periodic Evaluation','Periodic Evaluation On Due'];
@@ -1087,16 +1065,18 @@ class ComplianceController extends Controller
         $allauthoritieslist = implode(',', $authorities);
         $users = User::where('is_email_verified',true)->get();
         $models = DB::table('modenadisable')->First();
-        $legalCoordinatorEmails = Legalcoordinator::pluck('email')->toArray();
+        $legalCoordinatorEmails = $coordinatorsArray;
         $legalCoordinators = User::whereIn('email', $legalCoordinatorEmails)->orderBy('name')->get();
         return view("user/compliance/register")->with([
             'data' => $data,
+            'registerCounts' => $registerCounts,
             'issues' => $issues,
             'status' => $status,
             'departments' => $departments,
             'coordinators' => $coordinators,
             'coordinatorsArray' => $coordinatorsArray,
             'coordinators_employeeids' => $coordinators_employeeids,
+            'headerFilterOptions' => ['people'=>$usernameslist,'departments'=>$departmentnames,'statuses'=>$statuses,'documents'=>$issues,'authorities'=>$authorities],
             'alldeptnames' => $alldeptnames,
             'allusernames' => $allusernames,
             'allstatuslist' => $allstatuslist,
@@ -1233,6 +1213,8 @@ class ComplianceController extends Controller
     }
     public function analysis()
     {
+        $year = request()->validate(['opened_year' => 'nullable|integer|between:1900,9998'])['opened_year'] ?? null;
+        $overview = app(\App\Services\ComplianceOverview::class)->snapshot(Auth::user(), $year ? (int) $year : null);
         $chart1 = new ComplianceAnalysis;
         $chart1->title("Legal Requirements");
         $chart1->labels(['Complied', 'Partially Complied', 'NotComplied', 'UnderReview']);
@@ -1319,6 +1301,11 @@ class ComplianceController extends Controller
         $allLicensePermits_collect = $this->pushToArrayLicense($allLicensePermits);
         /* ---------------------------------- License/permits end  ------------------------------------ */
         return view("user/compliance/analysis")->with([
+            'complianceOverview' => $overview,
+            'licenceRenewals' => app(\App\Services\ComplianceWorkspace::class)->licenceRenewals(LicensePermit::where('is_deleted',false)->get(['expirydate'])),
+            'analysisLicenseStatuses' => LicensePermit::where('is_deleted',false)->select('status',DB::raw('COUNT(*) AS total'))->groupBy('status')->pluck('total','status')->all(),
+            'analysisStatuses' => Compliance::select('comp_status', DB::raw('COUNT(*) AS total'))->groupBy('comp_status')->pluck('total','comp_status')->all(),
+            'responsibleNames' => User::whereIn('email', $responsibilities->pluck('responsibility'))->pluck('name','email'),
             'chart1' => $chart1,
             'model' => $models,
             'total' => $total->number,
@@ -1423,7 +1410,7 @@ class ComplianceController extends Controller
                         'version' => $compliance->version,
                         'regulation' => $compliance->regulation,
                         'authority' => $compliance->authority,
-                        'auth_id' => $compliance->auth_id,
+                        'auth_id' => \App\Services\ComplianceWorkspace::legalReference($compliance),
                         'item' => $mails->item,
                         'email_content' => $mails->email_content,
                         'postedby' => User::where('employeeid',$compliance->postedby)->value('name'),
@@ -1431,7 +1418,7 @@ class ComplianceController extends Controller
                     );
                     //sending mail for responsible persons
                     if($responsibility){
-                        Mail::to($responsibility)->send(new ComplianceChangeResponsibility($emaildata));
+                        \App\Services\ModuleMailer::sendAfterSave($responsibility, new ComplianceChangeResponsibility($emaildata), 'compliance');
                     }
                     //sending users added for email notifications in admin panel
                     $compl_userdatas = EmailNotificationsUserDetails::where('notification_id', $mails->id)->get();
@@ -1439,7 +1426,7 @@ class ComplianceController extends Controller
                         $adminaddedusers = $compl_userdatas->pluck('user_id')->toArray();
                         $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                         if (count($userdatas)>0) {
-                            Mail::to($userdatas)->send(new ComplianceChangeResponsibility($emaildata));
+                            \App\Services\ModuleMailer::sendAfterSave($userdatas, new ComplianceChangeResponsibility($emaildata), 'compliance');
                         }
                     }
                 }else{
@@ -1471,7 +1458,7 @@ class ComplianceController extends Controller
             if($mails1){
                 $emaildata = array(
                     'issue' => $c->issue,
-                    'auth_id' => $c->auth_id,
+                    'auth_id' => \App\Services\ComplianceWorkspace::legalReference($c),
                     'item' => $mails1->item,
                     'email_content' => $mails1->email_content,
                     'department' => Departments::where('id',$c->owner)->value('departmentname'),
@@ -1479,7 +1466,7 @@ class ComplianceController extends Controller
                 );
                 //sending mail for responsible persons
                 if(count($coordinators)>0){
-                    Mail::to($coordinators)->send(new ComplianceChangeStatus($emaildata));
+                    \App\Services\ModuleMailer::sendAfterSave($coordinators, new ComplianceChangeStatus($emaildata), 'compliance');
                 }
                 //sending users added for email notifications in admin panel
                 $compl_userdatas = EmailNotificationsUserDetails::where('notification_id', $mails1->id)->get();
@@ -1487,7 +1474,7 @@ class ComplianceController extends Controller
                     $adminaddedusers = $compl_userdatas->pluck('user_id')->toArray();
                     $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                     if (count($userdatas)>0) {
-                        Mail::to($userdatas)->send(new ComplianceChangeStatus($emaildata));
+                        \App\Services\ModuleMailer::sendAfterSave($userdatas, new ComplianceChangeStatus($emaildata), 'compliance');
                     }
                 }
             }else{
@@ -1513,14 +1500,14 @@ class ComplianceController extends Controller
                 if($mails2){
                     $emaildata = array(
                         'issue' => $dat->issue,
-                        'auth_id' => $dat->auth_id,
+                        'auth_id' => \App\Services\ComplianceWorkspace::legalReference($dat),
                         'item' => $mails2->item,
                         'email_content' => $mails2->email_content,
                         'department' => Departments::where('id',$dat->owner)->value('departmentname'),
                     );
                     //sending mail for responsible persons
                     if(count($owner)>0){
-                        Mail::to($owner)->send(new LegalRequirementNotFulfilled($emaildata));
+                        \App\Services\ModuleMailer::sendAfterSave($owner, new LegalRequirementNotFulfilled($emaildata), 'compliance');
                     }
                     //sending users added for email notifications in admin panel
                     $compl_userdatas = EmailNotificationsUserDetails::where('notification_id', $mails2->id)->get();
@@ -1528,7 +1515,7 @@ class ComplianceController extends Controller
                         $adminaddedusers = $compl_userdatas->pluck('user_id')->toArray();
                         $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                         if (count($userdatas)>0) {
-                            Mail::to($userdatas)->send(new LegalRequirementNotFulfilled($emaildata));
+                            \App\Services\ModuleMailer::sendAfterSave($userdatas, new LegalRequirementNotFulfilled($emaildata), 'compliance');
                         }
                     }
                 }else{
@@ -1560,7 +1547,7 @@ class ComplianceController extends Controller
             if($mails1){
                 $emaildata = array(
                     'issue' => $c->issue,
-                    'auth_id' => $c->auth_id,
+                    'auth_id' => \App\Services\ComplianceWorkspace::legalReference($c),
                     'item' => $mails1->item,
                     'email_content' => $mails1->email_content,
                     'department' => Departments::where('id',$c->owner)->value('departmentname'),
@@ -1568,7 +1555,7 @@ class ComplianceController extends Controller
                 );
                 //sending mail for responsible persons
                 if(count($coordinators)>0){
-                    Mail::to($coordinators)->send(new ComplianceChangeStatus($emaildata));
+                    \App\Services\ModuleMailer::sendAfterSave($coordinators, new ComplianceChangeStatus($emaildata), 'compliance');
                 }
                 //sending users added for email notifications in admin panel
                 $compl_userdatas = EmailNotificationsUserDetails::where('notification_id', $mails1->id)->get();
@@ -1576,7 +1563,7 @@ class ComplianceController extends Controller
                     $adminaddedusers = $compl_userdatas->pluck('user_id')->toArray();
                     $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                     if (count($userdatas)>0) {
-                        Mail::to($userdatas)->send(new ComplianceChangeStatus($emaildata));
+                        \App\Services\ModuleMailer::sendAfterSave($userdatas, new ComplianceChangeStatus($emaildata), 'compliance');
                     }
                 }
             }else{
@@ -1620,7 +1607,7 @@ class ComplianceController extends Controller
             if($mails1){
                 $emaildata = array(
                     'issue' => $c->issue,
-                    'auth_id' => $c->auth_id,
+                    'auth_id' => \App\Services\ComplianceWorkspace::legalReference($c),
                     'item' => $mails1->item,
                     'email_content' => $mails1->email_content,
                     'department' => Departments::where('id',$c->owner)->value('departmentname'),
@@ -1628,7 +1615,7 @@ class ComplianceController extends Controller
                 );
                 //sending mail for responsible persons
                 if(count($coordinators)>0){
-                    Mail::to($coordinators)->send(new ComplianceChangeStatus($emaildata));
+                    \App\Services\ModuleMailer::sendAfterSave($coordinators, new ComplianceChangeStatus($emaildata), 'compliance');
                 }
                 //sending users added for email notifications in admin panel
                 $compl_userdatas = EmailNotificationsUserDetails::where('notification_id', $mails1->id)->get();
@@ -1636,7 +1623,7 @@ class ComplianceController extends Controller
                     $adminaddedusers = $compl_userdatas->pluck('user_id')->toArray();
                     $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                     if (count($userdatas)>0) {
-                        Mail::to($userdatas)->send(new ComplianceChangeStatus($emaildata));
+                        \App\Services\ModuleMailer::sendAfterSave($userdatas, new ComplianceChangeStatus($emaildata), 'compliance');
                     }
                 }
             }else{
@@ -1679,7 +1666,7 @@ class ComplianceController extends Controller
             if($mails1){
                 $emaildata = array(
                     'issue' => $c->issue,
-                    'auth_id' => $c->auth_id,
+                    'auth_id' => \App\Services\ComplianceWorkspace::legalReference($c),
                     'item' => $mails1->item,
                     'email_content' => $mails1->email_content,
                     'department' => Departments::where('id',$c->owner)->value('departmentname'),
@@ -1687,7 +1674,7 @@ class ComplianceController extends Controller
                 );
                 //sending mail for responsible persons
                 if(count($coordinators)>0){
-                    Mail::to($coordinators)->send(new ComplianceChangeStatus($emaildata));
+                    \App\Services\ModuleMailer::sendAfterSave($coordinators, new ComplianceChangeStatus($emaildata), 'compliance');
                 }
                 //sending users added for email notifications in admin panel
                 $compl_userdatas = EmailNotificationsUserDetails::where('notification_id', $mails1->id)->get();
@@ -1695,7 +1682,7 @@ class ComplianceController extends Controller
                     $adminaddedusers = $compl_userdatas->pluck('user_id')->toArray();
                     $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                     if (count($userdatas)>0) {
-                        Mail::to($userdatas)->send(new ComplianceChangeStatus($emaildata));
+                        \App\Services\ModuleMailer::sendAfterSave($userdatas, new ComplianceChangeStatus($emaildata), 'compliance');
                     }
                 }
             }else{
@@ -1797,7 +1784,7 @@ class ComplianceController extends Controller
             'departments' => $departments,
             'users' => $users,
             'id' => $id,
-            'auth_id' => $data->auth_id,
+            'auth_id' => \App\Services\ComplianceWorkspace::legalReference($data),
             'model' => $models,
         ]);
     }
@@ -1816,7 +1803,7 @@ class ComplianceController extends Controller
             Session::flash('error', 'You are not authorized to access that page');
             return redirect('/user/compliancemgmt');
         }
-        $auth_id = $compliance->auth_id;
+        $auth_id = \App\Services\ComplianceWorkspace::legalReference($compliance);
         $models = ModenaDisable::first();
         $users = DB::table('users')->get();
         $departments = Departments::all();
@@ -2107,34 +2094,28 @@ class ComplianceController extends Controller
                 $addOn->save();
             }
         }
-        CompliancePeriodicEvaluationHistory::create([
-            'compliance_id' => $data['id'],
-            'new_status' => $status,
-            'old_status' => $compliance->comp_status,
-            'periodic_evaluation_by' => $currentUser->id,
-            'periodic_evaluation_at' => $now,
-            'created_at' => $now,
-            'updated_at' => $now
-        ]);
-        Compliance::where('Cid', $data['id'])->update($insertData);
+        DB::transaction(function () use ($data, $status, $currentUser, $now, $insertData) {
+            $requirement = Compliance::where('Cid', $data['id'])->lockForUpdate()->firstOrFail();
+            $history = [
+                'compliance_id' => $data['id'],
+                'new_status' => $status,
+                'old_status' => $requirement->comp_status,
+                'periodic_evaluation_by' => $currentUser->id,
+                'periodic_evaluation_at' => $now,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ];
+            if (\Illuminate\Support\Facades\Schema::hasColumn('compliance_periodic_evaluation_history', 'review_due_date')
+                && in_array(strtolower((string) $requirement->comp_status), ['complied', 'awaiting periodic evaluation', 'periodic evaluation on due'], true)) {
+                $history['review_due_date'] = \App\Services\ComplianceEvaluationDeadline::for($requirement);
+            }
+            CompliancePeriodicEvaluationHistory::create($history);
+            Compliance::where('Cid', $data['id'])->update($insertData);
+        });
         if($status1=='Not Complied' || $status1=='Partially Complied'){
             $comp_record = Compliance::where('Cid', $data['id'])->first();
             if ($comp_record) {
-                //------------------------------------Id generation part start ------------------------------------------
-                // Retrieve all records for today's date
-                $today = date('Y-m-d');
-                $todayLatestCorrective = Corrective::whereDate('created_at', $today)->orderByDesc('created_at')->first();
-                if ($todayLatestCorrective) {
-                    $lastFormatValue = intval(substr($todayLatestCorrective->issueid, -4));
-                    $formatValue = str_pad($lastFormatValue + 1, 4, '0', STR_PAD_LEFT);
-                } else {
-                    $formatValue = "0001";
-                }
-                do {
-                    $issueId = 'CA-' . date('Ymd') . '-' . $formatValue;
-                    $formatValue = str_pad(intval($formatValue) + 1, 4, '0', STR_PAD_LEFT);
-                } while (Corrective::where('issueid', $issueId)->exists());
-                //------------------------------------Id generation part end ------------------------------------------
+                $issueId = app(\App\Services\PermanentModuleReferences::class)->next('corrective')[1];
                 $dataforcorr = [
                     'issueid' => $issueId,
                     'title' => $comp_record->regulation,
@@ -2178,12 +2159,12 @@ class ComplianceController extends Controller
                     );
                     //sending mails to added person and responsible person
                     if($comp_record->responsibility){
-                        Mail::to($comp_record->responsibility)->send(new CorrectiveAddIssue($notimaildata));
+                        \App\Services\ModuleMailer::sendAfterSave($comp_record->responsibility, new CorrectiveAddIssue($notimaildata), 'compliance');
                     }
                     if($comp_record->postedby){
                         $emailid = User::where('id',$comp_record->postedby)->value('email');
                         if($emailid){
-                            Mail::to($emailid)->send(new CorrectiveAddIssue($notimaildata));
+                            \App\Services\ModuleMailer::sendAfterSave($emailid, new CorrectiveAddIssue($notimaildata), 'compliance');
                         }
                     }
                     //sending mail for participants and management participants
@@ -2192,7 +2173,7 @@ class ComplianceController extends Controller
                         $adminaddedusers = $corrective_add_userdatas->pluck('user_id')->toArray();
                         $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                         if (count($userdatas) > 0) {
-                            Mail::to($userdatas)->send(new CorrectiveAddIssue($notimaildata));
+                            \App\Services\ModuleMailer::sendAfterSave($userdatas, new CorrectiveAddIssue($notimaildata), 'compliance');
                         }
                     }
                 } else {
@@ -2208,7 +2189,7 @@ class ComplianceController extends Controller
         $datas = array('name' => Auth::user()->name, 'email' => Auth::user()->email, 'date' => $date->format('Y-m-d'), 'time' => $date->format('H:i:s'), 'activity' => $activity, 'type' => 'user', 'created_at' => $theTime, 'updated_at' => $theTime);
         ViewActivity::insert($datas);
         //end ofsuperadmin code
-        Session::flash('msg', "Legal Requirement's status with Id #" . $data['auth_id'] . " has been Reviewed Successfully");
+        Session::flash('msg', "Evaluation reviewed for " . \App\Services\ComplianceWorkspace::legalReference((object)['Cid'=>$data['id']]) . ".");
         $models = DB::table('modenadisable')->first();
 
         return redirect('/user/compliancemgmt')->with('model', $models);
@@ -2228,7 +2209,7 @@ class ComplianceController extends Controller
             'departments' => $departments,
             'users' => $users,
             'id' => $id,
-            'auth_id' => $data->auth_id,
+            'auth_id' => \App\Services\ComplianceWorkspace::legalReference($data),
             'model' => $models,
         ]);
 
@@ -2362,7 +2343,7 @@ class ComplianceController extends Controller
                             $emailData['reject_link'] = $rejectLink;
                             $emailData['admin_name'] = $coordinator->name;
                             try {
-                                Mail::to($coordinator->email)->send(new NewRegulatoryAuthorityAdded($emailData));
+                                \App\Services\ModuleMailer::sendAfterSave($coordinator->email, new NewRegulatoryAuthorityAdded($emailData), 'compliance');
                             } catch (\Exception $e) {
                                 Log::error('Failed to send NewLegalDocumentAdded email to '.$coordinator->email.': '.$e->getMessage());
                                 Session::flash('error', 'Mail sending failed for New Legal Document Added to '.$coordinator->email);
@@ -2375,7 +2356,7 @@ class ComplianceController extends Controller
                             $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                             if (count($userdatas)>0) {
                                 try {
-                                    Mail::to($userdatas)->send(new NewRegulatoryAuthorityAdded($emailData));
+                                    \App\Services\ModuleMailer::sendAfterSave($userdatas, new NewRegulatoryAuthorityAdded($emailData), 'compliance');
                                 } catch (\Exception $e) {
                                     Log::error('Failed to send NewRegulatoryAuthorityAdded email to '.implode($userdatas).': '.$e->getMessage());
                                     Session::flash('error', 'Mail sending failed for New Regulatory Authority Added to '.implode($userdatas));
@@ -2455,7 +2436,7 @@ class ComplianceController extends Controller
                             $emailData['reject_link'] = $rejectLink;
                             $emailData['admin_name'] = $coordinator->name;
                             try {
-                                Mail::to($coordinator->email)->send(new NewLegalDocumentAdded($emailData));
+                                \App\Services\ModuleMailer::sendAfterSave($coordinator->email, new NewLegalDocumentAdded($emailData), 'compliance');
                             } catch (\Exception $e) {
                                 Log::error('Failed to send NewLegalDocumentAdded email to '.$coordinator->email.': '.$e->getMessage());
                                 Session::flash('error', 'Mail sending failed for New Legal Document Added to '.$coordinator->email);
@@ -2468,7 +2449,7 @@ class ComplianceController extends Controller
                             $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                             if (count($userdatas)>0) {
                                 try {
-                                    Mail::to($userdatas)->send(new NewLegalDocumentAdded($emailData));
+                                    \App\Services\ModuleMailer::sendAfterSave($userdatas, new NewLegalDocumentAdded($emailData), 'compliance');
                                 } catch (\Exception $e) {
                                     Log::error('Failed to send NewLegalDocumentAdded email to '.implode($userdatas).': '.$e->getMessage());
                                     Session::flash('error', 'Mail sending failed for New Legal Document Added to '.implode($userdatas));
@@ -2534,7 +2515,7 @@ class ComplianceController extends Controller
                 'users' => $users,
                 'departments' => $departments,
                 'id' => $id,
-                'auth_id' => $data->auth_id,
+                'auth_id' => \App\Services\ComplianceWorkspace::legalReference($data),
                 'approvedby' => $approvedby,
             ]);
         }
@@ -2582,7 +2563,7 @@ class ComplianceController extends Controller
         $datas = array('name' => Auth::user()->name, 'email' => Auth::user()->email, 'date' => $date->format('Y-m-d'), 'time' => $date->format('H:i:s'), 'activity' => $activity, 'type' => 'user', 'created_at' => $theTime, 'updated_at' => $theTime);
         ViewActivity::insert($datas);
         //end ofsuperadmin code
-        Session::flash('msg', "Legal Requirement with Id #" . $auth_id . " has been Reviewed Successfully");
+        Session::flash('msg', "Entry reviewed for " . \App\Services\ComplianceWorkspace::legalReference((object)['Cid'=>$data['id']]) . ".");
         $models = DB::table('modenadisable')->first();
 
         return redirect('/user/compliancemgmt')->with('model', $models);
@@ -3029,7 +3010,7 @@ class ComplianceController extends Controller
                             );
                             //sending mail for responsible persons
                             if($req->responsibility[$n]){
-                                Mail::to($req->responsibility[$n])->send(new ComplianceChangeResponsibility($emaildata));
+                                \App\Services\ModuleMailer::sendAfterSave($req->responsibility[$n], new ComplianceChangeResponsibility($emaildata), 'compliance');
                             }
                             //sending users added for email notifications in admin panel
                             $compl_userdatas = EmailNotificationsUserDetails::where('notification_id', $mails->id)->get();
@@ -3037,7 +3018,7 @@ class ComplianceController extends Controller
                                 $adminaddedusers = $compl_userdatas->pluck('user_id')->toArray();
                                 $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                                 if (count($userdatas)>0) {
-                                    Mail::to($userdatas)->send(new ComplianceChangeResponsibility($emaildata));
+                                    \App\Services\ModuleMailer::sendAfterSave($userdatas, new ComplianceChangeResponsibility($emaildata), 'compliance');
                                 }
                             }
                         }else{
@@ -3161,11 +3142,11 @@ class ComplianceController extends Controller
                             $responsibilities = User::whereIn('id',$req->input('responsible'))->pluck('email')->toArray();
                             //sending mail for responsible persons
                             if(count($responsibilities)>0){
-                                Mail::to($responsibilities)->send(new LicensePermitRenewalNotification($emaildata));
+                                \App\Services\ModuleMailer::sendAfterSave($responsibilities, new LicensePermitRenewalNotification($emaildata), 'compliance');
                             }
                             // sending mail for legal coordinator
                             if(count($coordinatorsArray)){
-                                Mail::to($coordinatorsArray)->send(new LicensePermitRenewalNotification($emaildata));
+                                \App\Services\ModuleMailer::sendAfterSave($coordinatorsArray, new LicensePermitRenewalNotification($emaildata), 'compliance');
                             }
                             //sending users added for email notifications in admin panel
                             $license_respon_userdatas = EmailNotificationsUserDetails::where('notification_id', $license_respon_emails->id)->get();
@@ -3173,7 +3154,7 @@ class ComplianceController extends Controller
                                 $adminaddedusers = $license_respon_userdatas->pluck('user_id')->toArray();
                                 $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                                 if (count($userdatas)>0) {
-                                    Mail::to($userdatas)->send(new LicensePermitRenewalNotification($emaildata));
+                                    \App\Services\ModuleMailer::sendAfterSave($userdatas, new LicensePermitRenewalNotification($emaildata), 'compliance');
                                 }
                             }
                         }else{
@@ -3220,17 +3201,17 @@ class ComplianceController extends Controller
                     );
                     $resp = User::whereIn('id',$req->input('responsible'))->pluck('email')->toArray();
                     if(count($resp)>0){
-                        Mail::to($resp)->send(new LicensePermitAdd($mailData));
+                        \App\Services\ModuleMailer::sendAfterSave($resp, new LicensePermitAdd($mailData), 'compliance');
                     }
                     if (count($coordinatorsArray)>0) {
-                        Mail::to($coordinatorsArray)->send(new LicensePermitAdd($mailData));
+                        \App\Services\ModuleMailer::sendAfterSave($coordinatorsArray, new LicensePermitAdd($mailData), 'compliance');
                     }
                     $userdatas1 = EmailNotificationsUserDetails::where('notification_id', $mails1->id)->get();
                     if (count($userdatas1) > 0) {
                         $adminaddedusers = $userdatas1->pluck('user_id')->toArray();
                         $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                         if (count($userdatas)>0) {
-                            Mail::to($userdatas)->send(new LicensePermitAdd($mailData));
+                            \App\Services\ModuleMailer::sendAfterSave($userdatas, new LicensePermitAdd($mailData), 'compliance');
                         }
                     }
 
@@ -3249,14 +3230,34 @@ class ComplianceController extends Controller
             'error' => $error,
         ];
     }
-    public function viewLicensePermits(string $type=null){
+    public function viewLicensePermits(?string $type=null){
 
         $models = DB::table('modenadisable')->First();
 
-        $data = $type ? LicensePermit::where('status',$type)->where('is_deleted',false)->orderByDesc('created_at')->get() : LicensePermit::where('is_deleted',false)->orderByDesc('created_at')->get();
+        $workspace = app(\App\Services\ComplianceWorkspace::class);
+        $allLicenses = $workspace->licenses();
+        $licenseCounts = $allLicenses->groupBy('status')->map->count()->all();
+        $data = $type ? $allLicenses->where('status', $type)->values() : $allLicenses;
+        $renewalFilter=request()->validate(['renewal'=>'nullable|in:expired,due30,due90,missing'])['renewal']??null;
+        $renewalAsOf = \Carbon\Carbon::today();
+        if ($renewalFilter) $data = $workspace->filterLicenceRenewals($data, $renewalFilter, $renewalAsOf);
+        $expiryDetails = $data->mapWithKeys(fn ($licence) => [
+            $licence->id => $workspace->licenceExpiry($licence->expirydate, $renewalAsOf),
+        ]);
+        $peopleIds = $data->flatMap(function ($licence) {
+            return array_merge(explode(',', (string) $licence->responsible), [$licence->postedby]);
+        })->map(fn ($id) => trim((string) $id))->filter(fn ($id) => ctype_digit($id))
+            ->map(fn ($id) => (int) $id)->unique()->values();
+        $licencePeople = User::whereIntegerInRaw('id', $peopleIds->all())
+            ->get(['id', 'name', 'email', 'profile_picture'])->keyBy('id');
         $coordinatorsArray = DB::table('legalcoordinators')->pluck('email')->toArray();
         $users = User::where('is_email_verified',true)->get();
         return view('user.compliance.license_permits')
+                ->with('licenseCounts',$licenseCounts)
+                ->with('renewalFilter',$renewalFilter)
+                ->with('renewalAsOf', $renewalAsOf)
+                ->with('expiryDetails', $expiryDetails)
+                ->with('licencePeople', $licencePeople)
                 ->with('data',$data)
                 ->with('model',$models)
                 ->with('users',$users)
@@ -3340,11 +3341,11 @@ class ComplianceController extends Controller
                     $responsibilities = User::whereIn('id',$req->input('responsible'))->pluck('email')->toArray();
                     //sending mail for responsible persons
                     if(count($responsibilities)>0){
-                        Mail::to($responsibilities)->send(new LicensePermitRenewalNotification($emaildata));
+                        \App\Services\ModuleMailer::sendAfterSave($responsibilities, new LicensePermitRenewalNotification($emaildata), 'compliance');
                     }
                     // sending mail for legal coordinator
                     if(count($coordinatorsArray)){
-                        Mail::to($coordinatorsArray)->send(new LicensePermitRenewalNotification($emaildata));
+                        \App\Services\ModuleMailer::sendAfterSave($coordinatorsArray, new LicensePermitRenewalNotification($emaildata), 'compliance');
                     }
                     //sending users added for email notifications in admin panel
                     $license_respon_userdatas = EmailNotificationsUserDetails::where('notification_id', $license_respon_emails->id)->get();
@@ -3352,7 +3353,7 @@ class ComplianceController extends Controller
                         $adminaddedusers = $license_respon_userdatas->pluck('user_id')->toArray();
                         $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                         if (count($userdatas)>0) {
-                            Mail::to($userdatas)->send(new LicensePermitRenewalNotification($emaildata));
+                            \App\Services\ModuleMailer::sendAfterSave($userdatas, new LicensePermitRenewalNotification($emaildata), 'compliance');
                         }
                     }
                 }else{
@@ -3420,11 +3421,11 @@ class ComplianceController extends Controller
                 $responsibilities = User::whereIn('id',$req->input('responsible'))->pluck('email')->toArray();
                 //sending mail for responsible persons
                 if(count($responsibilities)>0){
-                    Mail::to($responsibilities)->send(new LicensePermitsUpdated($emaildata));
+                    \App\Services\ModuleMailer::sendAfterSave($responsibilities, new LicensePermitsUpdated($emaildata), 'compliance');
                 }
                 // sending mail for legal coordinator
                 if(count($coordinatorsArray)){
-                    Mail::to($coordinatorsArray)->send(new LicensePermitsUpdated($emaildata));
+                    \App\Services\ModuleMailer::sendAfterSave($coordinatorsArray, new LicensePermitsUpdated($emaildata), 'compliance');
                 }
                 //sending users added for email notifications in admin panel
                 $license_updated_userdatas = EmailNotificationsUserDetails::where('notification_id', $updatedMails->id)->get();
@@ -3432,7 +3433,7 @@ class ComplianceController extends Controller
                     $adminaddedusers = $license_updated_userdatas->pluck('user_id')->toArray();
                     $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                     if (count($userdatas)>0) {
-                        Mail::to($userdatas)->send(new LicensePermitsUpdated($emaildata));
+                        \App\Services\ModuleMailer::sendAfterSave($userdatas, new LicensePermitsUpdated($emaildata), 'compliance');
                     }
                 }
             }else{
@@ -3533,11 +3534,11 @@ class ComplianceController extends Controller
                 $responsibilities = User::whereIn('id',explode(',',$record->responsible))->pluck('email')->toArray();
                 //sending mail for responsible persons
                 if(count($responsibilities)>0){
-                    Mail::to($responsibilities)->send(new LicensePermitsRenewed($emaildata));
+                    \App\Services\ModuleMailer::sendAfterSave($responsibilities, new LicensePermitsRenewed($emaildata), 'compliance');
                 }
                 // sending mail for legal coordinator
                 if(count($coordinatorsArray)){
-                    Mail::to($coordinatorsArray)->send(new LicensePermitsRenewed($emaildata));
+                    \App\Services\ModuleMailer::sendAfterSave($coordinatorsArray, new LicensePermitsRenewed($emaildata), 'compliance');
                 }
                 //sending users added for email notifications in admin panel
                 $license_renewed_userdatas = EmailNotificationsUserDetails::where('notification_id', $renewedMails->id)->get();
@@ -3545,7 +3546,7 @@ class ComplianceController extends Controller
                     $adminaddedusers = $license_renewed_userdatas->pluck('user_id')->toArray();
                     $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                     if (count($userdatas)>0) {
-                        Mail::to($userdatas)->send(new LicensePermitsRenewed($emaildata));
+                        \App\Services\ModuleMailer::sendAfterSave($userdatas, new LicensePermitsRenewed($emaildata), 'compliance');
                     }
                 }
             }else{
@@ -3601,6 +3602,12 @@ class ComplianceController extends Controller
         $oldReviewDetails = CompliancePeriodicEvaluationHistory::with('periodicEvaluationBy')->where('compliance_id',$id)
             ->where('periodic_evaluation_at', 'like', '%00:00:00')
             ->first();
+        if (request()->boolean('preview')) {
+            return response()->json([
+                'title' => \App\Services\ComplianceWorkspace::legalReference($compliance).' · Legal requirement',
+                'view' => view('user.compliance.shared.preview', compact('compliance','visibleToList','relatedRisk','histories'))->render(),
+            ])->header('Cache-Control', 'private, no-store');
+        }
         return view('user.compliance.detail', compact('compliance', 'visibleToList', 'relatedRisk','histories','oldReviewDetails'))
             ->with('model', $models);
     }
@@ -3715,7 +3722,7 @@ class ComplianceController extends Controller
                     'reassigned_by' => Auth::user()->name,
                     'item' => $emailNotification->item,
                     'email_content' => $emailNotification->email_content,
-                    'auth_id' => $compliance->auth_id,
+                    'auth_id' => \App\Services\ComplianceWorkspace::legalReference($compliance),
                     'status' => $status,
                     'app_url' => $app_url,
                     'id' => $compliance->Cid
@@ -3728,7 +3735,7 @@ class ComplianceController extends Controller
                 // Send to Creator
                 if ($compliance->legalCoordinator && $compliance->legalCoordinator->email) {
                     try {
-                        Mail::to($compliance->legalCoordinator->email)->send($mailable);
+                        \App\Services\ModuleMailer::sendAfterSave($compliance->legalCoordinator->email, $mailable, 'compliance');
                     } catch (\Exception $e) {
                         Log::error("Failed sending $notificationItem email to new legal coordinator: " . $e->getMessage());
                     }
@@ -3742,7 +3749,7 @@ class ComplianceController extends Controller
 
                     if (!empty($adminEmails)) {
                         try {
-                            Mail::to($adminEmails)->send($mailable);
+                            \App\Services\ModuleMailer::sendAfterSave($adminEmails, $mailable, 'compliance');
                         } catch (\Exception $e) {
                             Log::error("Failed sending $notificationItem email to added users: " . $e->getMessage());
                         }

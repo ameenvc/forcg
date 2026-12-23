@@ -45,6 +45,39 @@ class Opportunity extends Model
         'closurereviewer_id'
     ];
 
+    public function scopeOpenWork($query)
+    {
+        return $query->whereIn('status', ['Review Pending', 'Approved', 'Completed'])
+            ->whereIn('impact', ['High', 'Low', 'Moderate']);
+    }
+
+    public function scopeAssignedWork($query, string $email, int $userId)
+    {
+        return $query->where(function ($work) use ($email, $userId) {
+            $work->where('responsibility', $email)
+                ->orWhere(fn ($approval) => $approval->where('status', 'Review Pending')->where('opportunityapprover_id', $userId))
+                ->orWhere(fn ($closure) => $closure->where('status', 'Completed')->where('closurereviewer_id', $userId));
+        });
+    }
+
+    public function scopeWorkload($query, string $status, Carbon $today)
+    {
+        $query->openWork();
+        if ($status === 'due_today') {
+            $query->whereDate('tardate', $today->toDateString());
+        } elseif (in_array($status, ['overdue', 'management_decision'], true)) {
+            if ($status === 'management_decision') {
+                $query->where('impact', 'High');
+            }
+            $query->where('tardate', '>=', '1901-01-01')->where('tardate', '<', $today->toDateString());
+        } elseif ($status === 'due_soon') {
+            $query->where('tardate', '>=', $today->toDateString())
+                ->where('tardate', '<', $today->copy()->addDays(8)->toDateString());
+        }
+
+        return $query;
+    }
+
     public function opportunityapprover(){
         return $this->belongsTo('App\User', 'opportunityapprover_id', 'id');
     }

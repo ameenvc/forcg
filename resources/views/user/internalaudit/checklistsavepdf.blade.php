@@ -37,7 +37,8 @@
 
 </style>
 </head>
-<body>                    
+<body>
+@include('exporting.brand-header')
         
             <table width="100%" cellpadding="0" cellspacing="0" class="table table-bordered">                                                                           
                 <tr>
@@ -150,7 +151,7 @@
                                         ?>
                                         <input type="hidden" name="conformance[]" id="conformance" value="{{$conformancevalues->id}}"/>
                                          @if($conformancevalues->stage=='OK')
-                                         <span class="badge badge-success">OK</span>
+                                         <span class="badge badge-success">Conforming (C)</span>
                                          @elseif($conformancevalues->stage=='NC A')
                                          <span class="badge badge-danger">NC A</span>
                                          @elseif($conformancevalues->stage=='NC B')
@@ -158,7 +159,7 @@
                                          @elseif($conformancevalues->stage=='PI')
                                          <span class="badge badge-primary">PI</span>
                                          @elseif($conformancevalues->stage=='NA')
-                                         <span class="badge badge-secondary">NA</span>
+                                         <span class="badge badge-secondary">Not applicable (N/A)</span>
                                          @endif                                      
                                       @else
                                         &nbsp;

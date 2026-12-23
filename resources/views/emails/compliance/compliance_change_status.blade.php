@@ -1,4 +1,4 @@
-@component('mail::message')
+@component('mail::message', ['workflowModule' => 'compliance'])
 Module: Compliance Management.
 
 <strong>{{$data['item']}}</strong>
@@ -13,4 +13,6 @@ Status: <strong>{{$data['status']}} </strong><br>
 
 Thanks & Regards,<br> 
 {{ config('app.name') }}
+
+@include('emails.shared.record-link',['notificationModule'=>'compliance'])
 @endcomponent

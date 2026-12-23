@@ -1,30 +1,13 @@
 @extends('layouts.backend')
 @section('content')
-<!doctype html>
-<html lang="en">
+<div class="content risk-module-page compliance-workspace" data-compliance-page="legal">
 
-<!-- Hero -->
-<div class="bg-body-light">
-    <div class="content content-full">
-        <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center" style="height:0px;">
 
-            <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
-                <ol class="breadcrumb breadcrumb-alt">
-                    <li class="breadcrumb-item">Compliance Management</li>
-                    <li class="breadcrumb-item" aria-current="page">
-                        <a class="link-fx" href="">Edit</a>
-                    </li>
-                    <li class="breadcrumb-item" aria-current="page">
-                        <a class="link-fx" href="/user/compliancemgmt">Back</a>
-                    </li>
-                </ol>
-            </nav>
-        </div>
-    </div>
-</div>
-<!-- END Hero -->
+
+
 
 <!-- Page Content -->
+@include('user.compliance.shared.header',['complianceTab'=>'legal','complianceTitle'=>'Edit request','complianceSubtitle'=>'Review the recorded requirement and save the appropriate outcome.','complianceForm'=>true])
 <div class="content " style="width:100%">
     <!-- Horizontal -->
     <div class="block block-rounded">
@@ -34,6 +17,7 @@
                 <div class="col-lg-12">
                     <!-- Form Horizontal - Default Style -->
                     <form class="mb-5" action="{{url('/user/compliance/editrequest')}}" method="post">
+<h2 class="compliance-form-section-title">Record details</h2>
                         {{ csrf_field() }}
 
                         @if(count($errors) >0 )
@@ -43,12 +27,7 @@
                         </div>
                         @endforeach
                         @endif
-                        @if(Session::has('msg'))
-                        <div class="alert alert-primary">
-                            <a class="close" data-dismiss="alert">×</a>
-                            {!!Session::get('msg')!!}
-                        </div>
-                        @endif
+
 
                         @if(count($data)>0)
                             <div class="table-responsive">
@@ -75,7 +54,7 @@
                                         <tr>
                                             <input type="hidden" style="font-size:13px;" class="form-control" id="Cid[]" name="Cid[]" readonly="" value="{{$dat1->Cid}}">
                                             <td class="text-center">
-                                                <input type="text" style="font-size:13px;" class="form-control" id="authId[]" name="AuthId[]" readonly="" value="{{$dat1->auth_id}}">
+                                                <input type="text" style="font-size:13px;" class="form-control" id="authId[]" name="AuthId[]" readonly="" value="{{ \App\Services\ComplianceWorkspace::legalReference($dat1) }}">
                                             </td>
                                             <td class="text-center ">
                                                 <input type="text" style="font-size:13px;" class="form-control" id="authority[]" name="authority[]" value="{{$dat1->authority}}">
@@ -108,7 +87,7 @@
                                                 </select>
                                             </td>
                                             <td class="text-center ">
-                                                <select class="form-control" name="responsibility[]" required="true" style="font-size:13px;" id="responsibility">
+                                                <select data-people-select class="form-control" name="responsibility[]" required="true" style="font-size:13px;" id="responsibility">
                                                     <option value=" {{$dat1->responsibility}}"> {{$dat1->responsibility }}</option></br>
                                                     @if(count($users)> 0 )
                                                     @foreach($users as $value)
@@ -228,7 +207,7 @@
             </div>
         </div>
 
-        </body>
+
 
         <script type="text/javascript">
             $(document).ready(function() {
@@ -238,5 +217,7 @@
         </script>
 
 
-</html>
+
+
+</div>
 @endsection

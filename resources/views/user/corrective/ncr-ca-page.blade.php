@@ -1,42 +1,24 @@
 @extends('pages.datatables')
 @section('exportadd')
-{{-- <div class="input-group input-group-sm">
-    <a href="" class="btn btn-sm btn-dual" style="margin-left:0px;" onclick="return fnCovertTable('print')">
-        <i class="fa fa-print  fa-1x" style="color:grey"></i>
-    </a>
-</div> --}}
-<div class="input-group input-group-sm">
-    <button type="button" class=" btn-sm btn-dual btn btn-default dropdown-toggle mr-0 mb-0" style="margin-left:8px; " data-toggle="dropdown">
-        <i class="fa fa-file-export fa-1x" style="color:grey;"></i>
+<div class="dropdown" data-record-table-actions>
+    <button type="button" class="btn btn-outline-primary risk-header-button dropdown-toggle register-toolbar-trigger" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+        <i class="fa fa-download mr-1" aria-hidden="true"></i>Export <i class="fa fa-chevron-down ml-1" aria-hidden="true"></i>
     </button>
-    <ul class="dropdown-menu" role="menu" style="min-width:10px;text-align:center;">
-        <li>
-            <a href="{{ route('corrective.exportData', 'pdf') }}" class="export-link"
-                style="padding-right:16px !important;padding-left:16px !important;color:black;width:50px;font-size:10px;border:none;">
-                Pdf
-            </a>
-        </li>
-        <li>
-            <a href="{{ route('corrective.exportData', 'excel') }}" class="export-link"
-                style="padding-right:16px !important;padding-left:16px !important;color:black;width:50px;font-size:10px;border:none;">
-                Excel
-            </a>
-        </li>
-        <li>
-            <a href="{{ route('corrective.exportData', 'word') }}" class="export-link"
-                style="padding-right:16px !important;padding-left:16px !important;color:black;width:50px;font-size:10px;border:none;">
-                Word
-            </a>
-        </li>
-    </ul>
+    <div class="dropdown-menu dropdown-menu-right">
+        @foreach(['pdf' => 'PDF document', 'excel' => 'Excel workbook', 'word' => 'Word document'] as $format => $label)
+            <a href="{{ route('corrective.exportData', $format) }}" class="dropdown-item export-link">{{ $label }}</a>
+        @endforeach
+    </div>
 </div>
-
-<div class="input-group input-group-sm">
-    <a type="button" href="{{url('/user/corrective/addcorrective')}}" class="btn btn-sm btn-dual" style="margin-left:8px;" style="">
-        <i class="fa fa-1x fa-plus" style="color:grey;"></i>
-    </a>
-</div>
+<a href="{{ url('user/corrective/addcorrective') }}" class="btn btn-primary risk-header-button">
+    <i class="fa fa-plus" aria-hidden="true"></i> Add corrective action
+</a>
 @endsection
+@section('record-workflow-register', 'true')
+@section('record-workflow-ai', 'true')
+@section('record-workflow-module', 'corrective')
+@php($showClosed = request()->query('view') === 'closed')
+@section('record-workflow-title', $showClosed ? 'Closed corrective actions' : 'NCR & CA register')
 @section('content')
     <link rel="stylesheet" href="{{ versionedCache('css/register_filter.css') }}">
     <link rel="stylesheet" href="{{ versionedCache('css/workflow.css') }}">
@@ -48,8 +30,8 @@
             closed: {}
         };
     </script>
-    <input type="hidden" value="a1" id="tabselected">
-    <div class="alert alert-primary" id="columnremovaldanger" style="display:none;font-size:12px;">
+    <input type="hidden" value="{{ $showClosed ? 'a4' : 'a2' }}" id="tabselected">
+    <div class="alert alert-danger" id="columnremovaldanger" style="display:none;font-size:12px;">
         Internal server error, Unable to process request
     </div>
     <div class="alert alert-danger" id="columnremovaldangernotremoved" style="display:none"></div>
@@ -79,55 +61,37 @@
                 {{ Session::get('infoMsg') }}
             </div>
         @endif
-        <!-- heading part starts -->
-        <div class="block-header block-header-default">
-            <div class="block-options" style="margin-left:-25px; font-size: 1rem;">
-                <span style="text-transform: uppercase;font-weight:bold" class="font-w700">Register</span>
-                <span style="font-weight:normal;font-size:15px;color: gray;">NCR & CA</span>
-            </div>
-            <div>
-                <table width="100%" style="padding-top:5px;padding-right:15px;">
-                    <tr>
-                        <td align="right">
-                            <a href="{{ route('corrective.category.clear.filter') }}" class="btn btn-sm btn-alt-primary d-none" id="clearFilterBtn">
-                                <span data-toggle="tooltip" title="Click here to clear filter">
-                                    x Clear Filter
-                                </span>
-                            </a>
-                            <a href="#" class="btn btn-sm btn-alt-primary btn-configure-table" data-toggle="dropdown"
-                                data-placement="top">
-                                <span data-toggle="tooltip" title="Click here to apply category filter">
-                                    <img src="{{ asset('images/icons/filter.png') }}" alt="filter" style="font-size:17px;cursor:pointer;height:18px;width:18px;">
-                                </span>
-                            </a>
-                            <div class="dropdown-menu font-size-sm scrollable2"  aria-labelledby="dropdown-dropleft-outline-dark">
-                                <label class="dropdown-item d-flex align-items-center gap-2 rounded px-2 py-2 mb-1" data-target="product-ncr-section" style="font-size:14px;cursor:pointer;">
-                                    <input type="radio" name="filter" value="product" class="filter-radio" {{ (isset($lastSelectedCategory) && $lastSelectedCategory=='product') ? 'checked' : '' }}>
-                                    <span class="fw-medium text-dark">&nbsp;Product NCR</span>
-                                </label>
-
-                                <label class="dropdown-item filter-option d-flex align-items-center gap-2 rounded px-2 py-2 mb-1" data-target="process-ncr-section" style="font-size:14px;cursor:pointer;">
-                                    <input type="radio" name="filter" value="process" class="filter-radio" {{ (isset($lastSelectedCategory) && $lastSelectedCategory=='process') ? 'checked' : '' }}>
-                                    <span class="fw-medium text-dark">&nbsp;Process NCR</span>
-                                </label>
-
-                                <label class="dropdown-item d-flex align-items-center gap-2 rounded px-2 py-2" data-target="vendor-nc-section" style="font-size:14px;cursor:pointer;">
-                                    <input type="radio" name="filter" value="vendor" class="filter-radio" {{ (isset($lastSelectedCategory) && $lastSelectedCategory=='vendor') ? 'checked' : '' }}>
-                                    <span class="fw-medium text-dark">&nbsp;Vendor NCR</span>
-                                </label>
-                            </div>
-                        </td>
-                        <td align="right">
-                            <a href="#" class="btn btn-sm btn-alt-primary btn-configure-table" data-toggle="dropdown"
-                                data-placement="top">
-                                <span data-toggle="tooltip" title="Click here to configure column">
-                                    <img src="{{ asset('images/icons/table-configure-icon.png') }}" alt="filter" style="font-size:17px;cursor:pointer;height:18px;width:18px;">
-                                </span>
-                            </a>
-                            <div class="dropdown-menu font-size-sm scrollable2"  aria-labelledby="dropdown-dropleft-outline-dark" id="dropdownMenu">
+        <div class="block block-rounded">
+            <!-- Dynamic Table Full -->
+            <div class="block-content block-content-full">
+                <div class="record-register-tabbar justify-content-end">
+                    <div class="record-register-tools" data-record-table-tools>
+                        @if(auth('admin')->check() || Gate::any(['delete-corrective', 'delete-all']))
+                            <button type="button" class="btn btn-outline-danger risk-header-button" id="del" data-delete-url="{{ route('corrective.delete-selected') }}" hidden>
+                                <i class="fa fa-trash mr-1" aria-hidden="true"></i>Delete selected
+                            </button>
+                        @endif
+            <div class="dropdown">
+                            <button type="button" class="btn btn-outline-primary risk-header-button btn-configure-table register-toolbar-trigger"
+                                    id="corrective-register-columns" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                Columns <i class="fa fa-chevron-down ml-1" aria-hidden="true"></i>
+                            </button>
+                            <div class="dropdown-menu dropdown-menu-right font-size-sm record-register-menu" aria-labelledby="corrective-register-columns" id="dropdownMenu">
+                                <fieldset class="px-2 mb-2">
+                                    <legend class="px-2 mb-1 font-size-sm">Category</legend>
+                                    @foreach(['product' => 'Product NCR', 'process' => 'Process NCR', 'vendor' => 'Vendor NCR'] as $category => $label)
+                                        <label class="dropdown-item d-flex align-items-center gap-2 rounded px-2 py-2 mb-0">
+                                            <input type="radio" name="filter" value="{{ $category }}" class="filter-radio mr-2"
+                                                   @if(($lastSelectedCategory ?? null) === $category) checked @endif>
+                                            {{ $label }}
+                                        </label>
+                                    @endforeach
+                                    <a href="{{ route('corrective.category.clear.filter') }}" class="dropdown-item d-none" id="clearFilterBtn">Clear category filter</a>
+                                </fieldset>
+                                <div class="dropdown-divider"></div>
                                 <div class="product-ncr-section {{ (isset($lastSelectedCategory) && $lastSelectedCategory=='product') ? '' : 'd-none' }}">
                                     @foreach($productColumnsDetails['open']['columns'] as $column)
-                                        <a href="{{ route('corrective.category.table.column.activation',['id'=>$column->id]) }}" class="dropdown-item text-dark" style="font-size:14px;">
+                                        <a data-column-activate href="{{ route('corrective.category.table.column.activation',['id'=>$column->id]) }}" class="dropdown-item text-dark" style="font-size:14px;">
                                             <i class="si si-plus" style="font-size:12px;"></i>&nbsp;{{ucfirst($column->display_label)}}
                                         </a>
                                     @endforeach
@@ -135,7 +99,7 @@
                                 </div>
                                 <div class="process-ncr-section {{ (isset($lastSelectedCategory) && $lastSelectedCategory=='process') ? '' : 'd-none' }}">
                                     @foreach($processColumnsDetails['open']['columns'] as $column)
-                                        <a href="{{ route('corrective.category.table.column.activation',['id'=>$column->id]) }}" class="dropdown-item text-dark" style="font-size:14px;">
+                                        <a data-column-activate href="{{ route('corrective.category.table.column.activation',['id'=>$column->id]) }}" class="dropdown-item text-dark" style="font-size:14px;">
                                             <i class="si si-plus" style="font-size:12px;"></i>&nbsp;{{ucfirst($column->display_label)}}
                                         </a>
                                     @endforeach
@@ -143,7 +107,7 @@
                                 </div>
                                 <div class="vendor-ncr-section {{ (isset($lastSelectedCategory) && $lastSelectedCategory=='vendor') ? '' : 'd-none' }}">
                                     @foreach($vendorColumnsDetails['open']['columns'] as $column)
-                                        <a href="{{ route('corrective.category.table.column.activation',['id'=>$column->id]) }}" class="dropdown-item text-dark" style="font-size:14px;">
+                                        <a data-column-activate href="{{ route('corrective.category.table.column.activation',['id'=>$column->id]) }}" class="dropdown-item text-dark" style="font-size:14px;">
                                             <i class="si si-plus" style="font-size:12px;"></i>&nbsp;{{ucfirst($column->display_label)}}
                                         </a>
                                     @endforeach
@@ -151,7 +115,7 @@
                                 </div>
                                 <div class="open_corrective_export">
                                     @foreach($tableDetails['open']['columns_non_active'] as $value)
-                                        <a href="{{ route('corrective.register.table.column.activation',['id'=>$value->id]) }}" class="dropdown-item text-dark" style="font-size:14px;"
+                                        <a data-column-activate href="{{ route('corrective.register.table.column.activation',['id'=>$value->id]) }}" class="dropdown-item text-dark" style="font-size:14px;"
                                             id="table_column_value"><i class="si si-plus" style="font-size:12px;"></i>&nbsp;{{ucfirst($value->column_name)}}</a>
                                     @endforeach
                                     @if($tableDetails['open']['columns_names_enabled_by_user']>0)
@@ -162,7 +126,7 @@
                                 </div>
                                 <div class="my_corrective_export d-none">
                                     @foreach($tableDetails['my_open']['columns_non_active'] as $value)
-                                    <a href="{{ route('corrective.myopen.table.column.activation',['id'=>$value->id]) }}" class="dropdown-item text-dark" style="font-size:14px;"
+                                    <a data-column-activate href="{{ route('corrective.myopen.table.column.activation',['id'=>$value->id]) }}" class="dropdown-item text-dark" style="font-size:14px;"
                                         id="table_column_value"><i class="si si-plus" style="font-size:12px;"></i>&nbsp;{{ucfirst($value->column_name)}}</a>
                                     @endforeach
                                     @if($tableDetails['my_open']['columns_names_enabled_by_user']>0)
@@ -173,7 +137,7 @@
                                 </div>
                                 <div class="closed_corrective_export d-none">
                                     @foreach($tableDetails['closed']['columns_non_active'] as $value)
-                                        <a href="{{ route('corrective.closed.table.column.activation',['id'=>$value->id]) }}" class="dropdown-item text-dark" style="font-size:14px;"
+                                        <a data-column-activate href="{{ route('corrective.closed.table.column.activation',['id'=>$value->id]) }}" class="dropdown-item text-dark" style="font-size:14px;"
                                             id="table_column_value"><i class="si si-plus" style="font-size:12px;"></i>&nbsp;{{ucfirst($value->column_name)}}</a>
                                     @endforeach
                                     @if($tableDetails['closed']['columns_names_enabled_by_user']>0)
@@ -184,34 +148,17 @@
                                 </div>
 
                             </div>
-                        </td>
-                    </tr>
-                </table>
             </div>
         </div>
-        <!-- Ends heading part  -->
-        <div class="block block-rounded">
-            <!-- Dynamic Table Full -->
-            <div class="block-content block-content-full">
-                <ul class="nav nav-tabs nav-tabs-alt" role="tablist">
-                    <li class="nav-item">
-                        <a class="nav-link active" href="#tab-1" data-toggle="tab" onclick="toggleTab('#tab-1')">Open</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="#tab-2" data-toggle="tab" onclick="toggleTab('#tab-2')">My Open</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="#tab-3" data-toggle="tab" onclick="toggleTab('#tab-3')">Closed</a>
-                    </li>
-                </ul>
-                <div id="content" class="tab-content mt-4">
-                    <div class="tab-pane active table-responsive scrollable" id="tab-1" role="tabpanel">
+                </div>
+                <div id="content" class="tab-content record-register-tabs">
+                    <div class="tab-pane {{ !$showClosed ? 'active' : '' }} table-responsive" id="tab-1" role="tabpanel">
                         {!!$open!!}
                     </div>
-                    <div class="tab-pane table-responsive-2 scrollable" id="tab-2" role="tabpanel">
+                    <div class="tab-pane table-responsive" id="tab-2" role="tabpanel">
                         {!!$myopen!!}
                     </div>
-                    <div class="tab-pane table-responsive scrollable table-responsive-3" id="tab-3" role="tabpanel">
+                    <div class="tab-pane {{ $showClosed ? 'active' : '' }} table-responsive table-responsive-3" id="tab-3" role="tabpanel">
                         {!!$closed!!}
                     </div>
                 </div>
@@ -284,22 +231,7 @@
     <!-- Ends Column Header Dropdown Menu-->
     <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.4.1/jquery.min.js"></script>
     <script src="{{ versionedCache('js/corrective/ncr-ca-javascript.js') }}"></script>
-    @section('sideitem')
-        {{-- @if(Gate::allows('edit-corrective') || Gate::allows('edit-all'))
-        <div class="input-group input-group-sm ml-2">
-            <button type="button" style="margin-left:460px;" class="btn btn-sm btn-dual" id="edit" value=id[]>
-                <i class="fa fa-1x fa-edit" style="color:grey;"></i>
-            </button>
-        </div>
-        @endif --}}
-        @if(Gate::allows('delete-corrective') || Gate::allows('delete-all'))
-        <div class="input-group input-group-sm ml-2">
-            <button type="button" class="btn btn-sm btn-dual" id="del" value=id[]>
-                <i class="fas fa-1x fa-trash" style="color:red;"></i>
-            </button>
-        </div>
-        @endif
-    @endsection
+
     {{-- @section('notification')
     <div class="dropdown d-inline-block ml-2">
         <button type="button" class="btn btn-sm btn-dual" id="page-header-notifications-dropdown" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">

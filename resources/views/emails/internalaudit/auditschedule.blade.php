@@ -1,4 +1,4 @@
-@component('mail::message')
+@component('mail::message', ['workflowModule' => 'auditmanagement'])
 Module: Audit Management.
 
 An audit is assigned to you.
@@ -10,4 +10,6 @@ An audit is assigned to you for the department : <strong>{{$data['department']}}
 
 Thanks,<br>
 {{ config('app.name') }}
+
+@include('emails.internalaudit.schedule-link')
 @endcomponent

@@ -1,0 +1,132 @@
+.audit-catalog .audit-catalog-filters{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;padding-bottom:16px;border-bottom:1px solid var(--au-line)}
+.audit-catalog-filters label{display:block;min-width:170px;flex:1;margin:0;font-size:12px;color:var(--au-muted)}
+.audit-catalog-filters .audit-search-field{flex:2;min-width:260px}
+.audit-catalog-filters .form-control{margin-top:7px;min-height:40px}
+.audit-catalog .audit-register-panel{padding:18px 20px}
+.audit-catalog .audit-catalog-table{min-width:960px;--audit-table-min:960px}
+.audit-catalog-table th:first-child{width:29%}
+.audit-catalog-table .audit-finding-name{display:block;color:var(--au-ink);font-size:14px;font-weight:600;line-height:1.6;overflow-wrap:anywhere}
+.audit-catalog-table td{min-width:100px}
+.audit-catalog-table td:last-child{min-width:100px;width:100px}
+.audit-catalog .audit-type-badge{margin-top:7px;white-space:normal;line-height:1.5;overflow-wrap:anywhere;max-width:100%}
+.audit-catalog .audit-overdue-label{display:block;color:#b83b55;font-size:11px;margin-top:5px}
+.audit-catalog .audit-count-link{display:inline-flex;align-items:center;justify-content:center;min-width:34px;min-height:30px;padding:3px 8px;border-radius:6px;background:var(--au-soft);font-weight:600}
+.audit-catalog .audit-empty>i{display:block;font-size:26px;color:#8271d5;margin-bottom:14px}
+.audit-catalog .audit-record-title{font-size:24px;line-height:1.5;margin:12px 0 7px;overflow-wrap:anywhere}
+.audit-catalog .audit-evidence-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.audit-catalog .audit-evidence-grid h3,.audit-question-content h3{font-size:12px;color:var(--au-muted);font-weight:600;margin:0 0 8px}
+.audit-checklist-overview{display:flex;align-items:flex-start;justify-content:space-between;gap:20px}
+.audit-checklist-overview strong,.audit-checklist-overview small{display:block}
+.audit-checklist-overview small{font-size:12px;color:var(--au-muted);margin-top:5px}
+.audit-review-note{margin-top:18px;padding:16px;border-left:3px solid #8271d5;background:var(--au-soft);border-radius:8px}
+.audit-review-note h2{font-size:15px}
+.audit-inline-search{display:flex;gap:8px;align-items:center;max-width:100%}
+.audit-inline-search input{width:280px;max-width:100%;min-width:0}
+.audit-question-card{border:1px solid var(--au-line);border-radius:10px;margin:14px 0;background:var(--au-panel)}
+.audit-question-card>summary{display:flex;align-items:flex-start;gap:12px;padding:16px 18px;cursor:pointer;list-style:none}
+.audit-question-card>summary::-webkit-details-marker{display:none}
+.audit-question-card>summary>div{flex:1;min-width:0}
+.audit-question-card>summary small{display:block;font-size:11px;color:var(--au-muted);margin-bottom:5px}
+.audit-question-card>summary strong{font-size:14px;font-weight:600;line-height:1.7;display:block;white-space:pre-line;overflow-wrap:anywhere}
+.audit-question-card>summary>i{font-size:11px;margin-top:9px;color:var(--au-muted)}
+.audit-question-card[open]>summary>i{transform:rotate(180deg)}
+.audit-question-number{flex:0 0 30px;height:30px;display:grid;place-items:center;background:var(--au-soft);color:#7163c5;font-size:12px;font-weight:600;border-radius:8px}
+.audit-question-content{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;padding:18px;border-top:1px solid var(--au-line);background:var(--au-soft);border-radius:0 0 10px 10px}
+.audit-question-content p{margin:0;font-size:13px}
+.audit-question-actions{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;padding-top:5px}
+.audit-record-start{display:flex;gap:12px;align-items:flex-end;max-width:800px}
+.audit-record-start label{flex:1;min-width:0;font-size:13px;margin:0}
+.audit-record-start select{margin-top:8px}
+.audit-completion{display:flex;align-items:center;gap:10px;font-size:12px}
+.audit-completion progress{width:100px;height:8px;appearance:none;border:0;border-radius:8px;background:var(--au-soft)}
+.audit-completion progress::-webkit-progress-bar{border-radius:8px;background:var(--au-soft)}
+.audit-completion progress::-webkit-progress-value{border-radius:8px;background:#7974d8}
+.audit-completion progress::-moz-progress-bar{border-radius:8px;background:#7974d8}
+.audit-catalog .select2-container{width:100%!important;max-width:100%;min-width:0}
+.audit-catalog .audit-actions-cell>.btn{width:auto;padding:6px 10px!important}
+@media(max-width:767px){.audit-catalog .audit-register-panel{padding:14px}.audit-catalog-filters label,.audit-catalog-filters .audit-search-field{min-width:100%}.audit-catalog .audit-evidence-grid,.audit-question-content{grid-template-columns:1fr}.audit-question-actions{grid-column:auto}.audit-inline-search{width:100%}.audit-inline-search input{width:100%}.audit-question-card>summary{padding:14px}.audit-record-start{align-items:stretch;flex-direction:column}.audit-catalog .audit-record-title{font-size:21px}}
+@media print{.audit-catalog-filters,.audit-inline-search,.audit-question-actions,.audit-record-start{display:none!important}.audit-catalog .audit-catalog-table{min-width:0;--audit-table-min:0}.audit-question-card{break-inside:avoid}.audit-catalog .audit-actions-cell{display:none}}
+.audit-view-settings{display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:12px;font-size:12px;margin:12px 0}
+.audit-view-settings label{display:flex;gap:7px;align-items:center;margin:0;color:var(--au-muted)}
+.audit-view-settings .form-control{width:auto;min-height:34px;padding:5px 10px;font-size:12px!important}
+.audit-view-settings .select2-container{width:auto!important;min-width:65px}
+.audit-catalog .audit-table-caption>div{position:relative;flex-wrap:wrap}
+.audit-catalog .audit-column-menu{right:0;top:calc(100% + 5px)}
+.audit-catalog .audit-panel-heading h2{margin:0 0 6px;line-height:1.5}
+.audit-catalog .audit-panel-heading p{margin:0;font-size:13px;line-height:1.7}
+.audit-catalog-filters .select2-container .select2-selection--single{min-height:40px;border-color:var(--au-line);border-radius:8px;background:var(--au-panel)}
+.audit-catalog-filters .select2-container .select2-selection--single .select2-selection__rendered{padding:8px 30px 8px 12px;line-height:22px;color:var(--au-ink);font-size:13px}
+.audit-catalog-filters .select2-container .select2-selection--single .select2-selection__arrow{height:100%;top:0}
+.audit-table-caption .audit-view-settings{margin:0}
+@media(max-width:767px){.audit-catalog .audit-catalog-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end}.audit-catalog-filters label,.audit-catalog-filters .audit-search-field{width:100%;min-width:0}.audit-catalog-filters .audit-search-field{grid-column:1/-1}.audit-catalog-filters .form-control{width:100%}.audit-catalog .audit-table-caption{align-items:flex-start}.audit-catalog .audit-table-caption>div{width:100%;gap:8px}.audit-table-caption .audit-view-settings{width:100%;justify-content:space-between;margin-bottom:3px}}
+.audit-record-files{grid-column:1/-1;min-width:0}.audit-record-files a{max-width:100%;white-space:normal;overflow-wrap:anywhere;margin:3px 4px 3px 0}
+.risk-quick-view .audit-key-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:16px 0}.risk-quick-view .audit-key-facts>div{min-width:0}.risk-quick-view .audit-record-summary{overflow-wrap:anywhere}.risk-quick-view .audit-key-facts dt{font-size:12px;color:#64748b}.risk-quick-view .audit-key-facts dd{margin:6px 0;font-size:14px}.risk-quick-view .modal-footer .btn{border-radius:8px}
+@media(max-width:575px){.risk-quick-view .audit-key-facts{grid-template-columns:1fr}.audit-question-card>summary{flex-wrap:wrap}.audit-question-card>summary>.audit-status{margin-left:42px}}
+/* Schedule registers emphasize when and where, with detail available in View. */
+.audit-schedule-panel #audit-schedule-register{table-layout:fixed;min-width:1040px;width:100%}
+.audit-schedule-panel #audit-schedule-register th:nth-child(1){width:20%}
+.audit-schedule-panel #audit-schedule-register th:nth-child(2){width:18%}
+.audit-schedule-panel #audit-schedule-register th:nth-child(3){width:22%}
+.audit-schedule-panel #audit-schedule-register th:nth-child(4){width:17%}
+.audit-schedule-panel #audit-schedule-register th:nth-child(5){width:11%}
+.audit-schedule-panel #audit-schedule-register th:last-child{width:148px}
+.audit-schedule-panel #audit-schedule-register td{overflow-wrap:anywhere;vertical-align:top}
+.audit-schedule-panel #audit-schedule-register .audit-row-actions{flex-wrap:nowrap}
+.audit-schedule-panel #audit-schedule-register .audit-status{white-space:normal}
+/* Audit quick views use the same content and action components as Risk. */
+.audit-quick-view .rq-section h3{font-size:14px!important;font-weight:600;color:var(--rq-ink);margin:0 0 12px;line-height:1.5}
+.audit-quick-view .rq-footer .rq-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:8px 14px!important;border:1px solid var(--rq-line);border-radius:8px;font-size:13px!important;font-weight:600;line-height:20px;text-decoration:none;white-space:normal;box-shadow:none}
+.audit-quick-view .rq-assessment strong{font-size:14px;color:var(--rq-ink);overflow-wrap:anywhere}
+.audit-quick-view .audit-person{display:inline-flex;gap:7px;align-items:center;max-width:100%;margin:3px 8px 3px 0;color:var(--rq-ink);font-size:13px}
+.audit-quick-view .audit-person-avatar{display:grid;place-items:center;flex:0 0 26px;width:26px;height:26px;background:var(--rq-soft);color:var(--rq-muted);border-radius:50%;font-size:10px}
+.audit-workspace table [data-audit-preview]{display:inline-flex!important;align-items:center;justify-content:center;min-width:66px;min-height:32px;padding:5px 9px!important;border:1px solid transparent!important;border-radius:7px!important;background:var(--au-soft)!important;color:var(--cgbod-primary,#365fd1)!important;font-size:12px!important;box-shadow:none!important;gap:6px;border-color:var(--au-line)!important;font-weight:600;line-height:20px;text-decoration:none;white-space:nowrap;transition:background-color .15s,border-color .15s;width:auto!important;flex:0 0 auto;height:32px;box-sizing:border-box}
+.audit-workspace table [data-audit-preview]:hover{background:var(--risk-primary-soft,#eaf0ff)!important;border-color:#9daee8!important}
+.audit-workspace table [data-audit-preview]:focus-visible{outline:2px solid #7b83df;outline-offset:2px}
+@media(max-width:650px){.audit-quick-view .rq-assessment{grid-template-columns:repeat(2,minmax(0,1fr))}.audit-quick-view .rq-assessment>div:first-child{grid-column:1/-1}}
+/* Match the Risk and Objective register toolbar hierarchy. */
+.audit-search-toolbar,.audit-header-tools,.audit-schedule-filter-row,.audit-schedule-view-options,.audit-schedule-table-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.audit-search-toolbar{justify-content:space-between;margin-bottom:14px;gap:16px}
+.audit-register-search{position:relative;flex:0 1 410px;margin:0;min-width:0}
+.audit-register-search>i{position:absolute;left:13px;top:14px;color:var(--au-muted);font-size:13px}
+.audit-register-search .form-control{padding-left:36px;min-height:40px;background:var(--au-soft)}
+.audit-header-tools{position:relative;margin-left:auto}
+.audit-header-tools .btn{display:inline-flex;align-items:center;gap:8px}
+.audit-schedule-filter-row{align-items:flex-end;padding-bottom:12px;border-bottom:1px solid var(--au-line)}
+.audit-schedule-filter-row label{font-size:12px;color:var(--au-muted);margin:0;flex:0 1 220px;min-width:150px}
+.audit-schedule-filter-row .form-control{margin-top:6px;min-height:38px}
+.audit-schedule-view-options{justify-content:space-between;align-items:center;padding:12px 0;gap:8px 16px}
+.audit-schedule-view-options .audit-stage-filters{margin:0;padding:0;gap:5px}
+.audit-schedule-table-controls{margin-left:auto;justify-content:flex-end;font-size:11px;color:var(--au-muted);gap:14px}
+.audit-schedule-table-controls label{display:inline-flex;align-items:center;gap:8px;margin:0;font-size:12px}
+.audit-schedule-table-controls select{width:70px;min-height:32px;padding:4px 8px;font-size:12px!important}
+@media(max-width:650px){.audit-register-search{flex:1 0 100%}.audit-header-tools{margin-left:0}.audit-schedule-filter-row label{flex:1;min-width:120px}.audit-schedule-table-controls{width:100%;justify-content:space-between}.audit-schedule-view-options{align-items:flex-start}}
+/* A visible label makes View easier to recognize than an isolated eye icon. */
+
+.audit-workspace table [data-audit-preview]>i{font-size:13px}
+
+.audit-workspace .audit-actions-cell{min-width:148px}
+
+.audit-quick-heading{display:flex;align-items:flex-start;gap:12px;min-width:0}
+.audit-quick-heading>div{min-width:0}
+.audit-quick-icon{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;border:1px solid var(--rq-line);border-radius:10px;background:var(--rq-soft);color:#7b6acd;font-size:16px;margin-top:3px}
+/* Compact checklist rows; longer guidance remains available on expansion. */
+.audit-question-compact{margin:8px 0;border-radius:8px}
+.audit-question-compact>summary{align-items:center;flex-wrap:nowrap;gap:10px;padding:10px 12px}
+.audit-question-compact>summary>div{display:flex;align-items:center;gap:16px;min-width:0}
+.audit-question-compact>summary small{flex:0 1 180px;max-width:180px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.audit-question-compact>summary strong{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;line-height:1.6}
+.audit-question-compact>summary>.audit-status{flex:0 0 auto;margin:0;max-width:130px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.audit-question-compact>summary>i{margin:0;flex:0 0 auto}
+.audit-question-compact>summary:hover{background:var(--au-soft);border-radius:8px}
+.audit-question-compact>summary:focus-visible{outline:2px solid #7b83df;outline-offset:2px;border-radius:8px}
+.audit-question-full{grid-column:1/-1}
+.audit-checklist-compact-table{table-layout:fixed;min-width:1100px!important}
+.audit-checklist-name{display:flex;align-items:center;gap:10px;min-width:0}
+.audit-checklist-name .audit-record-reference{flex:0 0 auto;margin:0;white-space:nowrap}
+.audit-checklist-name .audit-finding-name{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.audit-checklist-compact-table td>strong,.audit-checklist-compact-table td>small{display:inline!important;margin:0 0 0 6px;white-space:nowrap}
+.audit-checklist-compact-table td>strong:first-child{margin-left:0}
+.audit-checklist-compact-table .audit-status{white-space:nowrap}
+@media(max-width:650px){.audit-question-compact>summary small{display:none}.audit-question-compact>summary{flex-wrap:nowrap;padding:10px;gap:8px}.audit-question-compact>summary>.audit-status{margin:0;max-width:90px}.audit-question-compact .audit-question-number{flex-basis:26px;height:26px}.audit-question-compact>summary>div{gap:0}}
+.audit-checklist-compact-table td{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.audit-checklist-compact-table .audit-actions-cell{overflow:visible}

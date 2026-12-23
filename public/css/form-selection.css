@@ -1,0 +1,159 @@
+:root {
+    --form-selected-background: #f1f5ff;
+    --form-selected-border: #9aafe6;
+    --form-selected-marker: #365fd1;
+    --form-selected-text: #284881;
+}
+[data-risk-theme="dark"] {
+    --form-selected-background: #243854;
+    --form-selected-border: #637fb5;
+    --form-selected-marker: #8faeff;
+    --form-selected-text: #e4ecff;
+}
+
+html body :is(form, .modal) select:enabled:has(option:checked:not(:disabled, [value=""], [value="0"]:first-child, [value="none"])):not(.is-invalid, .rf-invalid, [aria-invalid="true"]) {
+    background-color: var(--form-selected-background) !important;
+    border-color: var(--form-selected-border) !important;
+}
+html body :is(form, .modal) select:enabled:has(option:checked:not(:disabled, [value=""], [value="0"]:first-child, [value="none"])):not(.is-invalid, .rf-invalid, [aria-invalid="true"]) + .select2-container .select2-selection,
+html body :is(form, .modal) .bootstrap-select:has(select:enabled option:checked:not(:disabled, [value=""], [value="0"]:first-child, [value="none"])):not(:has(select.is-invalid, select[aria-invalid="true"])) > .dropdown-toggle {
+    background-color: var(--form-selected-background) !important;
+    border-color: var(--form-selected-border) !important;
+}
+/* Select2 can render its options outside the form. Match both supported option states. */
+html body .select2-dropdown .select2-results__option:is([aria-selected="true"], .select2-results__option--selected):not(.select2-results__option--highlighted, [aria-disabled="true"], .select2-results__option--disabled),
+html body select:enabled:not(.is-invalid, .rf-invalid, [aria-invalid="true"]) + .select2-container .select2-selection--multiple .select2-selection__choice {
+    background-color: var(--form-selected-background) !important;
+    border-color: var(--form-selected-border) !important;
+    color: var(--form-selected-text) !important;
+}
+html body :is(form, .modal) .btn-group-toggle > label.btn:has(input:is([type="radio"], [type="checkbox"]):checked:enabled):not(.disabled, [aria-disabled="true"]) {
+    background-color: var(--form-selected-background);
+    border-color: var(--form-selected-border);
+    color: var(--form-selected-text);
+}
+html body .risk-module-form .form-control.rf-filled:not(.rf-invalid, .is-invalid, [aria-invalid="true"], :disabled) {
+    background-color: var(--form-selected-background);
+    border-color: var(--form-selected-border);
+}
+html body :is(form, .modal) :is(input[type="radio"], input[type="checkbox"]):enabled {
+    accent-color: var(--form-selected-marker);
+}
+html body :is(form, .modal) .custom-control-input:checked:enabled ~ .custom-control-label::before {
+    background-color: var(--form-selected-marker);
+    border-color: var(--form-selected-marker);
+}
+html body :is(.rf-choices button[aria-checked="true"], .assessment-risk-type-choices label:has(input:enabled:checked), .email-reminder-options label:has(input:checked)) {
+    background-color: var(--form-selected-background);
+    border-color: var(--form-selected-border);
+}
+
+.email-reminder-source,
+.email-reminder-source + .email-reminder-choices + .select2-container { display: none !important; }
+.email-reminder-options { display: flex; flex-wrap: wrap; gap: 6px; }
+.email-reminder-options label {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 38px;
+    margin: 0;
+    padding: 6px 10px;
+    border: 1px solid var(--app-line, #dce3f0);
+    border-radius: 8px;
+    background: var(--app-surface, #fff);
+    color: var(--app-ink, #233451);
+    font-size: 13px;
+    cursor: pointer;
+}
+.email-reminder-options label:has(input:disabled) { opacity: .65; cursor: default; }
+.email-reminder-options input { width: 15px; height: 15px; margin: 0; }
+.email-reminder-choices small { display: block; margin-top: 5px; color: var(--app-muted, #61718b); }
+
+.rating-choice {
+    position: relative;
+    display: inline-flex;
+    margin: 0 6px 6px 0;
+    align-items: center;
+}
+.rating-choice[data-rating="high"] { --rating-bg: #fce8ed; --rating-border: #d993a2; --rating-text: #a32642; }
+.rating-choice[data-rating="moderate"] { --rating-bg: #fff0d7; --rating-border: #d6ac63; --rating-text: #805219; }
+.rating-choice[data-rating="low"] { --rating-bg: #e3f2ea; --rating-border: #83b6a1; --rating-text: #185d47; }
+[data-risk-theme="dark"] .rating-choice[data-rating="high"] { --rating-bg: #512e3d; --rating-border: #a85e77; --rating-text: #ffc3cf; }
+[data-risk-theme="dark"] .rating-choice[data-rating="moderate"] { --rating-bg: #4b3d27; --rating-border: #9e7f46; --rating-text: #ffdb9d; }
+[data-risk-theme="dark"] .rating-choice[data-rating="low"] { --rating-bg: #23483f; --rating-border: #568c7b; --rating-text: #b3e6cc; }
+html body .rating-choice > input.btn {
+    margin: 0 !important;
+    min-height: 38px;
+    padding: 6px 10px 6px 30px;
+    border: 1px solid var(--app-line, #dce3f0) !important;
+    border-radius: 8px;
+    background: var(--app-surface, #fff) !important;
+    color: var(--rating-text) !important;
+}
+html body .rating-choice > input.btn:is(:hover, [aria-pressed="true"]) {
+    border-color: var(--rating-border) !important;
+    background: var(--rating-bg) !important;
+}
+.rating-choice::before {
+    content: '';
+    position: absolute;
+    z-index: 1;
+    inset-inline-start: 11px;
+    width: 12px;
+    height: 12px;
+    border: 1px solid var(--rating-border);
+    border-radius: 50%;
+    pointer-events: none;
+}
+.rating-choice:has(> input[aria-pressed="true"])::before {
+    border: 3px solid var(--rating-text);
+    background: var(--rating-bg);
+}
+
+.rf-choices[data-layout="ratings"] {
+    display: grid;
+    grid-template-columns: repeat(var(--rf-choice-columns, 3), minmax(0, 1fr));
+    gap: 8px;
+    max-width: 360px;
+}
+.rf-choices[data-layout="ratings"][hidden] { display: none; }
+html body .rf-choices[data-layout="ratings"] button.rating-choice {
+    width: 100%;
+    min-height: 40px;
+    justify-content: center;
+    gap: 6px;
+    margin: 0;
+    padding: 6px;
+    font-size: 13px;
+    border: 1px solid var(--app-line, #dce3f0);
+    border-radius: 8px;
+    background: var(--app-surface, #fff);
+    color: var(--rating-text);
+    box-shadow: none;
+}
+html body .rf-choices[data-layout="ratings"] button.rating-choice:is(:hover, [aria-checked="true"]) {
+    border-color: var(--rating-border);
+    background: var(--rating-bg);
+    color: var(--rating-text);
+}
+html body .rf-choices[data-layout="ratings"] button.rating-choice::before {
+    content: '';
+    position: static;
+    flex: 0 0 12px;
+    transform: none;
+    opacity: 1;
+}
+html body .rf-choices[data-layout="ratings"] button.rating-choice[aria-checked="true"]::before {
+    border: 3px solid var(--rating-text);
+    background: var(--rating-bg);
+}
+
+.rf-choices.rf-configured-types[data-layout="ratings"] {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr));
+    max-width: none;
+}
+html body .rf-choices.rf-configured-types[data-layout="ratings"] button.rating-choice {
+    overflow-wrap: anywhere;
+    background: var(--rating-bg);
+    color: var(--rating-text);
+}

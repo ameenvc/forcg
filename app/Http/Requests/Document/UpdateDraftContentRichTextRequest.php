@@ -36,6 +36,7 @@ class UpdateDraftContentRichTextRequest extends FormRequest
         // Add conditional validation based on format
         if ($usingChangeTracking) {
             $rules['changed_records'] = 'nullable|string';
+            $rules['deleted_records'] = 'nullable|string';
             $rules['has_changes'] = 'nullable|string';
         } else {
             // Legacy format

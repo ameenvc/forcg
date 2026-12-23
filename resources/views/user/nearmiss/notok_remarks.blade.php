@@ -1,38 +1,27 @@
-@extends('layouts.backend')
+@extends(request()->boolean('_dialog') ? 'layouts.module-dialog' : 'layouts.backend')
 @section('content')
-<!doctype html>
-<html lang="en">
-<body>
-    <!-- Hero -->
-    <div class="bg-body-light">
-        <div class="content content-full">
-            <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center" style="height:0px;">
+<div class="content safety-workspace safety-form cgbod-form">
+@include('user.safety.header', ['safetyModule' => 'nearmiss', 'safetyPage' => 'notok_remarks', 'safetyTitle' => 'Return response for changes'])
 
-                <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
-                    <ol class="breadcrumb breadcrumb-alt">
-                        <li class="breadcrumb-item">Near Miss</li>
-                        <li class="breadcrumb-item" aria-current="page">
-                            <a class="link-fx" href="">Add Remarks</a>
-                        </li>
-                        <li class="breadcrumb-item" aria-current="page">
-                            <a class="link-fx" href="{{ route('nearmiss.index')}}">Back</a>
-                        </li>
-                    </ol>
-                </nav>
-            </div>
-        </div>
-    </div>
+
+
+    <!-- Hero -->
+
     <!-- END Hero -->
 
     <!-- Page Content -->
     <div class="content">
         <!-- Your Block -->
         <div class="block block-rounded">
-            <form action="{{ route('nearmiss.not_ok_add_remarks') }}" method="post">
+            <form data-safety-workflow-form action="{{ route('nearmiss.not_ok_add_remarks') }}" method="post">
+                @if(request()->boolean('_dialog'))
+                    <input type="hidden" name="_dialog" value="1">
+                @endif
                 {{ csrf_field() }}
 
                 <div class="block-content">
-                    <textarea rows="8" class="form-control" name="action_remarks" required style="font-size:13px;"></textarea>
+                    <label class="col-form-label" for="safety-review-notes">Review notes</label>
+                    <textarea id="safety-review-notes" rows="8" class="form-control" name="action_remarks" required style="font-size:13px;"></textarea>
                     <br>
                     <input type="hidden" name="id" value="{{$id}}">
                     <input type="submit" value="Submit" class="btn btn-primary" style="font-size:13px;margin-left:92%;" onclick="return confirm('Are You Sure To Submit')">
@@ -122,6 +111,6 @@
     </div>
     <!-- END Apps Modal -->
 
-</body>
-</html>
+
+</div>
 @endsection

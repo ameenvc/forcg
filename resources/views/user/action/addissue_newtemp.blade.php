@@ -139,7 +139,7 @@
                                             <div class="form-group row">
                                                 <label class="col-sm-4 col-form-label" for="responsibility">Responsibility</label>
                                                     <div class="col-sm-8">                                                           
-                                                    <select class="form-control" name = "responsibility" required="true">    
+                                                    <select data-people-select class="form-control" name = "responsibility" required="true">
                                                         @if(count($user)> 0 )
                                                             @foreach($user as $use)
                                                                 <option    value=" {{$use->email}}"> {{ $use->name }}</option><br>
@@ -150,9 +150,9 @@
                                             </div>
                                             
                                             <div class="form-group row"> 
-                                                <label class="col-sm-4 col-form-label" for="frequency">Email reminder for action:</label>
+                                                <label class="col-sm-4 col-form-label" for="frequency">Email reminders</label>
                                                 <div class="col-sm-8"> 
-                                                    <select class="form-control"  id="frequency" name = "frequency[]" >
+                                                    <select data-email-reminder-choices class="form-control"  id="frequency" name = "frequency[]" >
                                                         <option value=" Monthly"> Monthly</option><br>
                                                         <option value=" Weekly"> Weekly</option><br>
                                                         <option value=" 2 Days Before"> 2 Days Before</option><br>
@@ -163,7 +163,7 @@
                                             <div class="form-group row">
                                                 <label class="col-sm-4 col-form-label" for="notification">Send notifications to:</label>
                                                 <div class="col-sm-8">   
-                                                    <select class="js-select2 form-control" id="example-select2-multiple" name="notification[]" style="width: 100%;" data-placeholder="Choose many.." multiple>
+                                                    <select data-people-select class="js-select2 form-control" id="example-select2-multiple" name="notification[]" style="width: 100%;" data-placeholder="Choose many.." multiple>
                                                         @if(count($user)> 0 )
                                                             @foreach($user as $use)
                                                                 <option value=" {{$use->email}}"  > {{ $use->name }}</option><br>
@@ -176,7 +176,7 @@
                                             <div class="form-group row">
                                                 <label class="col-sm-4 col-form-label" for="date">Due date</label>
                                                 <div class="col-sm-8">
-                                                    <input type="date" class="js-datepicker form-control" id="date" name="duedate" data-week-start="1" data-autoclose="true" data-today-highlight="true" data-date-format="dd/mm/yy" placeholder="dd/mm/yy">
+                                                    <input type="date" class="form-control" id="date" name="duedate" data-week-start="1" data-autoclose="true" data-today-highlight="true" data-date-format="dd/mm/yy" placeholder="dd/mm/yy">
                                                 </div>
                                             </div>
                                             <div class="form-group row">

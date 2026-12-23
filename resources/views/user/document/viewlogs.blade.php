@@ -1,75 +1,25 @@
 @extends('pages.datatables')
-@section('exportadd')
-<div class="input-group input-group-sm">
-    <a href="" class="btn btn-sm btn-dual" style="margin-left:0px;" onclick="return fnCovertTable('print')">
-        <i class="fa fa-print  fa-1x" style="color:grey"></i>
-    </a>
-</div>
-<div class="input-group input-group-sm">
-    <button type="button" class=" btn-sm btn-dual btn btn-default dropdown-toggle mr-0 mb-0" style="margin-left:8px; " data-toggle="dropdown">
-        <i class="fa fa-file-export fa-1x" style="color:grey;"></i>
-    </button>
-    <ul class="dropdown-menu" role="menu" style="min-width:10px;text-align:center;">
-        <li>
-            <!--change route as below-->
-            <form method="post" action="{{url('/user/convert/file/'.'tvalue1')}}" style="margin-bottom: 0px">
-                @csrf
 
-                <button onclick="return fnCovertTable('pdf')" style="width:60px;  font-size:10px;border:none;background-color:white;">Pdf</i></button>
-                <!--change hidden input type id as below-->
-                <input type="hidden" id="tvalue1" name="tvalue1" />
-            </form>
-        </li>
-        <li><button onclick="fnCovertTable('excel')" style="width:60px;  font-size:10px;border:none;background-color:white;">Excel</button></li>
-        <li><button onclick="fnCovertTable('word')" style="width:60px;  font-size:10px;border:none;background-color:white;">Word</button></li>
-    </ul>
-</div>
-
-@foreach($mrdoc as $md)
-@if(Auth::user()->email==$md)
-<div class="input-group input-group-sm">
-    <a type="button" href="{{ route('doc.addmaster') }}" class="btn btn-sm btn-dual" style="margin-left:8px;" style="">
-        <i class="fa fa-1x fa-plus" style="color:grey;"></i>
-    </a>
-</div>
-@endif
-@endforeach
-@endsection
 @section('content')
-<!doctype html>
-<html lang="en">
-<head>
-    <style>
-        body {
-            overflow-y: auto;
-        }
+<div class="content risk-module-page document-workspace" data-document-page="viewlogs" data-document-server-register>
+@include('user.document.shared.header',['documentTitle'=>'Document master list'])
+@if(session('msg'))
+    <p class="alert alert-success" role="status">{{ session('msg') }}</p>
+@endif
 
-    </style>
-</head>
-<body>
-    @php
-    $data=$data2=[];
-    @endphp
-    <input type="hidden" value="a2" id="tabselected">
-    <div class="content" style="width:100%">
-        <div class="block block-rounded" style="margin-left:-1%;">
-            <div class="block-content block-content-full">
-                <div style="overflow-x:hidden;overflow-y:auto;" id="content">
-                    <table class="move" width="15%" style="margin-left:670px">
-                        <tr>
-                            <th>
-                                <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
-                                    <ol class="breadcrumb breadcrumb-alt" style="margin-right:-200px;margin-bottom:-250px;">
-                                        <li class="breadcrumb-item" style="margin-left:-600px;margin-top:-8px">Document Management</li>
-                                        <li class="breadcrumb-item" aria-current="page" style="margin-top:-8px">
-                                            <a class="link-fx" href="">Master List</a>
-                                        </li>
-                                    </ol>
-                                </nav>
-                            </th>
-                        </tr>
-                    </table>
-                    <table class="table table-bordered table-striped table-vcenter js-dataTable-full">
+<div id="document-records" role="tabpanel" aria-labelledby="document-records-tab">
+<div class="document-bulk-actions" data-document-bulk-actions><div class="dropdown"><button type="button" class="btn document-secondary dropdown-toggle" data-toggle="dropdown">Requests</button><div class="dropdown-menu dropdown-menu-right"><button type="button" id="change" class="dropdown-item">Request change</button><a class="dropdown-item" href="{{ route('doc.add') }}">Request new document</a><button type="button" id="delete" class="dropdown-item">Request removal</button></div></div>
+@if(app(\App\Services\DocumentWorkspace::class)->canEdit(Auth::user()))<button type="button" class="btn document-secondary" id="edit">Edit selected</button>@endif
+@if(app(\App\Services\DocumentWorkspace::class)->canDelete(Auth::user()))<button type="button" class="btn document-secondary" id="del">Delete selected</button>@endif
+</div>
+
+
+<link rel="stylesheet" href="{{ versionedCache('css/risk-tables.css') }}">
+@php $data = $data2 = []; @endphp
+<input type="hidden" value="a2" id="tabselected">
+<section class="document-master-register" aria-label="Document register">
+                    @include('user.document.shared.master-register-controls')
+                    <div class="document-table-scroll" role="region" aria-label="Master List table" tabindex="0"><table class="table table-vcenter document-table risk-module-table" data-server-master-table>
                         <thead>
                             <tr>
                                 <th style="position:sticky;top:-1"></th>
@@ -86,33 +36,19 @@
                             </tr>
                         </thead>
                         <tbody>
-                            @php $no=0;@endphp
+                            @php $no=($data1->firstItem() ?? 1)-1;@endphp
                             @foreach($data1 as $value)
-                            @php $rr=$value->id; @endphp
+                            @php $rr=$value->id; $approvedRevision=$value->approvedRevision(); @endphp
                             <tr>
                                 <td><input class="text-center " style="font-size:10px;" type="checkbox" id="{{ $value->id}}" name="id[]"></td>
                                 <td class="text-center " style="font-size:10px;">{{$no=$no+1}}</td>
                                 <td class="text-center " style="font-size:10px;">{{$value->docnumber }}</td>
 
-                                <td class="font-w600 " style="font-size:10px;">
-                                    <a href="#">{{$value->document}}</a>
+                                <td class="font-w600 document-row-title" style="font-size:10px;">
+                                    <a href="{{ route('doc.record',['master',$value->id]) }}">{{$value->document}}</a>
                                 </td>
-                                @if($value->ch_approved!='YES')
-                                <td class="d-none d-sm-table-cell " style="font-size:10px;">
-                                    <em class="text-muted" style="font-size:10px;">{{$value->revnumber}}</em>
-                                </td>
-                                <td class="d-none d-sm-table-cell " style="font-size:10px;">
-                                    <em class="text-muted" style="font-size:10px;">{{$value->erevdate}}</em>
-                                </td>
-                                @endif
-                                @if($value->ch_approved=='YES')
-                                <td class="d-none d-sm-table-cell " style="font-size:10px;">
-                                    <em class="text-muted" style="font-size:10px;">{{$value->nrevnumber}}</em>
-                                </td>
-                                <td class="d-none d-sm-table-cell " style="font-size:10px;">
-                                    <em class="text-muted" style="font-size:10px;">{{$value->nrevdate}}</em>
-                                </td>
-                                @endif
+                                <td class="d-none d-sm-table-cell">{{ $approvedRevision['number'] ?? '—' }}</td>
+                                <td class="d-none d-sm-table-cell">{{ \App\Helpers\DocumentDate::display($approvedRevision['date']) }}</td>
                                 <td style="font-size:10px;">
                                     <em class="text-muted " style="font-size:10px;">{{$value->doctype ? $value->doctype->typename : $value->type}}</em>
                                 </td>
@@ -129,9 +65,10 @@
                                     </em>
                                 </td>
                                
-                                <td class="d-none d-sm-table-cell " style="font-size:12px;">
-                                   <span class="{{ $value->status_class}}">{{ $value->status}}</span>
+                                <td class="d-none d-sm-table-cell " style="font-size:12px;" data-search="{{ $value->status }}">
+                                   @include('user.document.shared.stage', ['stage' => $value->status])
                                 </td>
+
                                 <td style="font-size:10px" class="text-left">
                                     <div class="btn-group m-auto d-flex justify-content-center">
                                         @if($value->sw)
@@ -139,9 +76,9 @@
                                             <i class="fa fa-fw fa-ellipsis-v" style="font-size:10px;cursor:pointer"></i>
                                         </a>
                                         @else
-                                        <a href="#" class="btn btn-sm btn-alt-primary"  data-placement="top" title="Actions">
-                                            <i class="fa fa-fw fa-ellipsis-v" style="font-size:10px;cursor:pointer"></i>
-                                        </a>
+                                        <button type="button" class="btn btn-sm btn-alt-primary document-icon-button" disabled aria-label="No document actions available" title="No actions available at this stage">
+                                            <i class="fa fa-fw fa-ellipsis-v" aria-hidden="true"></i>
+                                        </button>
                                         @endif
                                         <div class="dropdown-menu font-size-sm" aria-labelledby="dropdown-dropleft-outline-dark" id="dropdownMenu{{ $value->id }}">
                                             @php
@@ -175,12 +112,12 @@
                                         </div>
 
                                         <a href="#" class="btn btn-sm btn-alt-primary" data-id="{{ $value->id }}"
-                                           data-toggle="modal" data-placement="top" title="View" data-target="#viewModal{{$value->id}}">
+                                           data-toggle="modal" data-placement="top" title="View" data-target="#viewModal{{$value->id}}" data-document-full="{{ route('doc.record',['master',$value->id]) }}">
                                             <i class="far fa-eye text-center " style="font-size:10px;cursor:pointer" ></i>
                                         </a>
                                     </div>
                                
-                                    <div id="viewModal{{$value->id}}" class="modal fadebd-example-modal-lg" tabindex="-1" role="dialog" aria-hidden="false">
+                                    <div id="viewModal{{$value->id}}" class="modal fade" tabindex="-1" role="dialog" aria-hidden="false">
                                         <div class="modal-dialog modal-lg">
                                             <div class="modal-content">
                                                 <div class="modal-header">
@@ -215,20 +152,26 @@
                                                     </tr>
                                                     <tr>
                                                         <th>Revision number</th>
-                                                        <td>{{ $value->ch_approved != 'YES' ? $value->revnumber : $value->nrevnumber}}</td>
+                                                        <td>{{ $approvedRevision['number'] ?? '—' }}</td>
                                                     </tr>
 
                                                     <tr>
                                                         <th>Revision date</th>
-                                                        <td>{{ $value->ch_approved != 'YES' ? $value->erevdate : $value->nrevdate}}</td>
+                                                        <td>{{ \App\Helpers\DocumentDate::display($approvedRevision['date']) }}</td>
                                                     </tr>
+                                                    @if($value->effective_date)
+                                                    <tr>
+                                                        <th>Effective date at registration</th>
+                                                        <td>{{ \App\Helpers\DocumentDate::display($value->effective_date) }}</td>
+                                                    </tr>
+                                                    @endif
                                                     <tr>
                                                         <th>Added date</th>
-                                                        <td>{{ $value->created_at }}</td>
+                                                        <td>{{ \App\Helpers\DocumentDate::display($value->created_at) }}</td>
                                                     </tr>
                                                     <tr>
                                                         <th>Reviewed date</th>
-                                                        <td>{{ $value->reviewedat }}</td>
+                                                        <td>{{ \App\Helpers\DocumentDate::display($value->reviewedat) }}</td>
                                                     </tr>
                                                     <tr>
                                                         <th>Posted by(employee id)</th>
@@ -236,11 +179,11 @@
                                                     </tr>
                                                     <tr>
                                                         <th>Status</th>
-                                                        <td> <span class="{{ $value->status_class}}">{{ $value->status}}</span></td>
+                                                        <td data-search="{{ $value->status }}"> @include('user.document.shared.stage', ['stage' => $value->status])</td>
                                                     </tr>
                                                     <tr>
-                                                        <th>Reason For {{ $value->status == 'Change Request Raised' ? "change" : "removal"}} request</th>
-                                                        <td>{{ nl2br($value->reason) }}</td>
+                                                        <th>{{ $value->requestReasonLabel() }}</th>
+                                                        <td>{!! nl2br(e($value->reason)) !!}</td>
                                                     </tr>                         
                                                 </table>
                                                 <div class="modal-footer">
@@ -254,9 +197,10 @@
                         @endforeach
                    </tbody>
                 </table>
-            </div>
-        </div>
-    <!-- END Dynamic Table Full -->
+                    </div><div class="document-server-pagination"><span>Showing {{ $data1->firstItem()??0 }}–{{ $data1->lastItem()??0 }} of {{ $data1->total() }} entries</span>{{ $data1->links('shared.tables.pagination') }}</div><p class="document-pagination-help">Selections apply to this page. Exports include every matching record (up to 1,000).</p>
+
+</section>
+
     <!-- Apps Modal -->
     <!-- Opens from the modal toggle button in the header -->
     <div class="modal fade" id="one-modal-apps" tabindex="-1" role="dialog" aria-labelledby="one-modal-apps" aria-hidden="true">
@@ -314,11 +258,11 @@
                             <div class="col-6">
 
                                 <!-- Payments -->
-                                <a class="block block-rounded block-link-shadow bg-body mb-2" href="{{ route('doc.explorer') }}">
+                                <a class="block block-rounded block-link-shadow bg-body mb-2" href="{{ route('doc.files') }}">
                                     <div class="block-content text-center">
                                         <i class="fa fa-folder-open fa-2x text-primary"></i>
                                         <p class="font-w600 font-size-sm mt-2 mb-3">
-                                            Explorer
+                                            Document files
                                         </p>
                                     </div>
                                 </a>
@@ -342,54 +286,26 @@
                 </div>
             </div>
         </div>
-    </div>
 
     @include('exporting.fordocumentmanagement')
     <!-- END Apps Modal -->
-</body>
 
-@section('sideitem')
-<div class="input-group input-group-sm">
-    <button type="button" class=" btn-sm btn-dual btn btn-default dropdown-toggle mr-0 mb-0" style="margin-left:390px; " data-toggle="dropdown">
-        <i class="fa fa-file-alt fa-1x" style="color:grey;"></i>
-    </button>
-    <ul class="dropdown-menu" role="menu" style="width:20px;text-align:center;">
-        <li> <button id="change" value=id[] style="width:150px;  font-size:10px;border:none;background-color:white;">Change Request(DCR)</button></li>
 
-        <a href="{{ route('doc.add') }}" style="width:150px;  font-size:10px;color:black;">Add Request(DAR)</a>
-        <li> <button id="delete" value=id[] style="width:150px;  font-size:10px;border:none;background-color:white;">Removal Request(DRR)</button> </li>
-    </ul>
+
 </div>
 
-@if(Gate::allows('edit-doc') || Gate::allows('edit-all'))
-<div class="input-group input-group-sm ml-2">
-    <button type="button" class="btn btn-sm btn-dual" id="edit" value=id[]>
-        <i class="fa fa-1x fa-edit" style="color:grey;"></i>
-    </button>
 </div>
-@endif
-@if(Gate::allows('delete-doc') || Gate::allows('delete-all'))
-<div class="input-group input-group-sm ml-2">
-    <button type="button" class="btn btn-sm btn-dual" id="del" value=id[]>
-        <i class="fas fa-1x fa-trash" style="color:red;"></i>
-    </button>
-</div>
-@endif
-@endsection
-<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.4.1/jquery.min.js"></script>
+
+
 <script>
     let home_route = "{{ route('doc.home')}}";
     let remove_route = "{{ route('doc.remove',':id') }}";
     let change_route = "{{ route('doc.change',':id') }}";
-    let delete_route = "{{ route('doc.delete',':id') }}";
+    let document_delete_prepare = @json(route('doc.master.bulk-delete.prepare'));
+    let document_delete_apply = @json(route('doc.master.bulk-delete'));
     let edit_route = "{{ route('doc.editdoc', ':id')}}";
-    function autoResizeDiv(height) {
-            document.getElementById('content').style.height = (height) + 'px';
-        }
-        window.onresize = autoResizeDiv;
-        autoResizeDiv(window.innerHeight - 100);
 </script>
-<script src="{{ asset('js/document/viewlogs_script.js')}}"></script>
+<script src="{{ asset('js/document/viewlogs_script.js')}}?v={{ sha1_file(public_path('js/document/viewlogs_script.js')) }}"></script>
 <script>
             function delconfirm() {
 
@@ -424,7 +340,7 @@
 
 
         </script>
-</html>
+
 @section('notification')
 <div class="dropdown d-inline-block ml-2">
     <button type="button" class="btn btn-sm btn-dual" id="page-header-notifications-dropdown" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
@@ -436,7 +352,7 @@
         </div>
         <ul class="nav-items mb-0">
 
-            @foreach($data1 as $value)
+            @foreach($documentNotifications as $value)
 
             @if($value->department==Auth::user()->deptid)
             @if($value->status=='Change Request Raised')

@@ -33,7 +33,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 use Session;
 use Validator;
 use App\EmailNotification;
@@ -78,7 +77,7 @@ class HseObservationController extends Controller
             'model' => $models,
         ]);
     }
-    public function insertissue(Request $req)
+    public function insertissue(Request $req, \App\Services\AttachmentFiles $attachments)
     {
         $v = Validator::make($req->all(), [
             'duedate' => 'required|date',
@@ -88,22 +87,6 @@ class HseObservationController extends Controller
             $models = ModenaDisable::First();
             return redirect()->back()->withErrors($v->errors())->withInput()->with('model', $models);
         } else {
-            $cer = 'NULL';
-            $agreedaction = 'NULL';
-            if ($req->hasFile('issue_file')) {
-                $file_array = $req->file('issue_file');
-                $array_len = count($file_array);
-                $file = [];
-                for ($i = 0; $i < $array_len; $i++) {
-                    $file_size = $file_array[$i]->getClientOriginalName();
-                    $file_ext = $file_array[$i]->getClientOriginalExtension();
-                    $new_file_name = $file_size;
-                    $destination_path = public_path('storage/issue_hse');
-                    $file_array[$i]->move($destination_path, $new_file_name);
-                    $file[] = $new_file_name;
-                }
-                $cer = implode(',', $file);
-            }
             $postdate = date('d-m-Y h:i:s A', time());
             $categoryId = $req->input('category');
             $category = HseCategory::find($categoryId);
@@ -155,7 +138,6 @@ class HseObservationController extends Controller
                 'division_id' => $division,
                 'area_id' => $sub_div,
                 'title' => $title,
-                'file' => $cer,
                 'area' => $area,
                 'observation' => $observation,
                 'duedate' => $due_date,
@@ -171,37 +153,31 @@ class HseObservationController extends Controller
                 'created_at' => now(),
                 'updated_at' => now(),
             );
-            HseIssue::create($data4);
-            $activity = "An issue is added with title " . $title;
-            $date = Carbon::now()->toDateTimeString();
-            $date = Carbon::parse($date);
-            $now = Carbon::now()->format('Y-m-d H:i:s');
-            $datas = array('name' => Auth::user()->name, 'email' => Auth::user()->email, 'date' => $date->format('Y-m-d'), 'time' => $date->format('H:i:s'), 'activity' => $activity, 'type' => 'admin', 'created_at' => $now, 'updated_at' => $now);
-            ViewActivity::insert($datas);
-            $code = strtoupper(substr($category, 0, 3));
-            $y = Date("Y");
-            $year = substr($y, -2);
-            $issueid = $code . $count . "/" . $year;
-            $data5 = array('issueid' => $issueid, 'year' => $y);
-            HseIssue::where('count', $count)->where('category_id', $categoryId)->update($data5);
-            $d = HseIssue::orderBy('id', 'desc')->first();
-            $ReviewDate = date('Y-m-d ', strtotime($d->postdate));
-            $data2 = array(
-                'Monthlyfreq' => $ReviewDate,
-                'Weeklyfreq' => $ReviewDate,
-            );
-            HseIssue::where('id', $d->id)->update($data2);
+            $year = date('Y');
+            $data4['issueid'] = 'PENDING-'.bin2hex(random_bytes(6));
+            $data4['year'] = $year;
+            $d = $attachments->save($req, ['issue_file'], public_path('storage/issue_hse'),
+                function (array $names) use ($data4) {
+                    $files = $names['issue_file'] ?? [];
+                    $issue = HseIssue::create($data4 + ['file' => $files ? implode(',', $files) : 'NULL']);
+                    $issue->forceFill(['issueid' => $issue->register_reference])->save();
+                    $reviewDate = date('Y-m-d', strtotime($issue->postdate));
+                    HseIssue::where('id', $issue->id)->update(['Monthlyfreq' => $reviewDate, 'Weeklyfreq' => $reviewDate]);
+                    foreach ($files as $file) {
+                        DB::table('multiplehseissues')->insert(['id' => $issue->id, 'issue_file' => $file]);
+                    }
+                    return $issue;
+                });
+            $activity = 'An issue is added with title '.$title;
+            $now = Carbon::now();
+            ViewActivity::insert([
+                'name' => Auth::user()->name, 'email' => Auth::user()->email, 'date' => $now->toDateString(),
+                'time' => $now->toTimeString(), 'activity' => $activity, 'type' => 'admin',
+                'created_at' => $now, 'updated_at' => $now,
+            ]);
             $id = $d->id;
             $postedby = $d->postedby;
             $name = Auth::user()->name;
-            $files = $d->file;
-            $expl = $files!="NULL" ? explode(',', $files) : [];
-            if(count($expl)>0){
-                foreach ($expl as $file) {
-                    $data1 = array('id' => $id, 'issue_file' => $file);
-                    DB::table('multiplehseissues')->insert($data1);
-                }
-            }
             $typename = DB::table('hsetypes')->where('id',$d->type)->value('hsetype');
             $hse_respon_emails = EmailNotification::where('module', 'hse')
                 ->where('item', 'HSE Response Notification')
@@ -221,7 +197,7 @@ class HseObservationController extends Controller
                 if ($notification) {
                     $noti = getNonDeletedUsersEmail(explode(',', $notification));
                     try{
-                        Mail::to($noti)->send(new HSEResponseNotification($mailData));
+                        \App\Services\ModuleMailer::sendAfterSave($noti, new HSEResponseNotification($mailData), 'hseobservation');
                     }catch(\Exception $e){
                         Log::info('Mail not sent to '.implode(',',$noti).' for issueid '.$d->issueid);
                     }
@@ -234,7 +210,7 @@ class HseObservationController extends Controller
                     $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                     if (count($userdatas) > 0) {
                         try{
-                            Mail::to($userdatas)->send(new HSEResponseNotification($mailData));
+                            \App\Services\ModuleMailer::sendAfterSave($userdatas, new HSEResponseNotification($mailData), 'hseobservation');
                         }catch(\Exception $e){
                             Log::info('Mail not sent to '.implode(',',$userdatas).' for issueid '.$d->issueid);
                         }
@@ -260,7 +236,7 @@ class HseObservationController extends Controller
                 );
                 if ($resp) {
                     try{
-                        Mail::to($resp)->send(new HSEAddIssue($mailData));
+                        \App\Services\ModuleMailer::sendAfterSave($resp, new HSEAddIssue($mailData), 'hseobservation');
                     }catch(\Exception $e){
                         Log::info('Mail not sent to responsible person for issueid '.$d->issueid);
                     }
@@ -272,7 +248,7 @@ class HseObservationController extends Controller
                     $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                     if (count($userdatas) > 0) {
                         try{
-                            Mail::to($userdatas)->send(new HSEAddIssue($mailData));
+                            \App\Services\ModuleMailer::sendAfterSave($userdatas, new HSEAddIssue($mailData), 'hseobservation');
                         }catch(\Exception $e){
                             Log::info('Mail not sent to '.implode(',',$userdatas).' for issueid '.$d->issueid);
                         }
@@ -287,7 +263,7 @@ class HseObservationController extends Controller
             return redirect()->back()->with('model', $models);
         }
     }
-    public function viewlist(string $type = null)
+    public function viewlist(?string $type = null)
     {
         $today = date('Y-m-d');
         //below is superadmin related codes
@@ -304,7 +280,7 @@ class HseObservationController extends Controller
         //Assessment
         $issuedocs = DB::table('multiplehseissues')->get();
         $actiondocs = DB::table('multiplehseactions')->get();
-        $issues = HseIssue::with(['approvedByHse', 'hseCategory','departmentHse'])->where(function ($query) use ($type) {
+        $issues = HseIssue::with(['approvedByHse', 'hseCategory', 'departmentHse', 'postedBy', 'closedByHse', 'responsible', 'division', 'subdiv'])->where(function ($query) use ($type) {
             if ($type != 'awaiting' && $type != 'proposed') {
                 $query->where('status', 'open');
             }
@@ -326,8 +302,24 @@ class HseObservationController extends Controller
                     $query->where('processstage', 'Actions Completed');
                 }
             })->where('category', '!=', 'Near Miss')
+            ->when(request()->boolean('management_decision'), function ($query) {
+                \App\Services\ManagementReviewInputs::agedSafetyActions($query, 'duedate', today('Asia/Riyadh'));
+            })
             ->orderBy('id', 'desc')
             ->get();
+        $overviewScope = request()->query('overview_scope');
+        if (in_array($overviewScope, ['open', 'overdue', 'in-review', 'awaiting', 'awaiting-closure'], true)) {
+            $overview = new \App\Services\SafetyOverview('hseobservation');
+            $issues = $overview->filterDepartment($issues, request()->query('department'));
+            $issues = $overview->filterCreatedYear($issues, request()->query('opened_year'));
+            if ($overviewScope === 'awaiting') {
+                $issues = $issues->where('processstage', 'Awaiting actions');
+            } else {
+                $group = ['overdue' => 'overdue', 'in-review' => 'review', 'awaiting-closure' => 'closure'][$overviewScope] ?? null;
+                $issues = $overview->filterQueue($issues, $group);
+            }
+            $issues = $issues->values();
+        }
         foreach ($issues as $dat) {
             if ($dat->duedate > $today) {
                 $freq = explode(',', $dat->frequency);
@@ -427,7 +419,7 @@ class HseObservationController extends Controller
             if ($d->responsibility) {
                 $noti = getNonDeletedUsersEmail($d->responsibility);
                 try{
-                    Mail::to($noti)->send(new HSEResponseNotification($mailData));
+                    \App\Services\ModuleMailer::sendAfterSave($noti, new HSEResponseNotification($mailData), 'hseobservation');
                 }catch(\Exception $e){
                     Log::info('Mail not sent to '.$d->responsibility.' for issueid '.$d->issueid);
                 }
@@ -440,7 +432,7 @@ class HseObservationController extends Controller
                 $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                 if (count($userdatas) > 0) {
                     try{
-                        Mail::to($userdatas)->send(new HSEResponseNotification($mailData));
+                        \App\Services\ModuleMailer::sendAfterSave($userdatas, new HSEResponseNotification($mailData), 'hseobservation');
                     }catch(\Exception $e){
                         Log::info('Mail not sent to '.implode(',',$userdatas).' for issueid '.$d->issueid);
                     }
@@ -450,31 +442,32 @@ class HseObservationController extends Controller
             Session::flash('msg', 'Mail Sending Blocked for HSE Response Notification');
         }
     }
-    public function saveMultipleFiles($request, $id, $model, $field, $name)
+    public function hseActionAttachment(Request $request, int $id, \App\Services\SafetyAttachmentUpload $upload, \App\Services\AttachmentFiles $files)
     {
-        if ($request->hasFile($name)) {
-            $file_array = $request->file($name);
-            $array_len = count($file_array);
-            $file = [];
-            for ($i = 0; $i < $array_len; $i++) {
-                $file_size = $file_array[$i]->getClientOriginalName();
-                $new_file_name = $file_size;
-                $destination_path = public_path('storage/issue_hse');
-                $file_array[$i]->move($destination_path, $new_file_name);
-                $file[] = $new_file_name;
-                $model::insert([
-                    'id' => $id,
-                    $field => $new_file_name,
-                ]);
+        return response()->json(['uploaded' => $upload->store($request, $id, true, $files)]);
+    }
+    public function downloadAttachment(string $name)
+    {
+        abort_unless(auth('admin')->check() || \Illuminate\Support\Facades\Gate::any(['hse-all-pages', 'enable-all']), 403);
+        abort_if($name !== basename($name) || strpos($name, chr(92)) !== false || in_array($name, ['.', '..'], true), 404);
+        $linked = DB::table('multiplehseissues')->where('issue_file', $name)->exists()
+            || DB::table('multiplehseactions')->where('action_file', $name)->exists();
+        abort_unless($linked, 404);
+        foreach ([storage_path('app/hse-attachments'), public_path('storage/issue_hse')] as $directory) {
+            $root = realpath($directory);
+            $path = $root ? realpath($root.DIRECTORY_SEPARATOR.$name) : false;
+            if ($path && strpos($path, $root.DIRECTORY_SEPARATOR) === 0 && is_file($path) && is_readable($path)) {
+                $headers = ['X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, no-store'];
+                $image = @getimagesize($path);
+                if ($image && in_array($image['mime'], ['image/jpeg','image/png','image/gif','image/webp','image/avif','image/bmp'], true)) {
+                    return response()->file($path, $headers + ['Content-Type' => $image['mime']]);
+                }
+                return response()->download($path, $name, $headers);
             }
         }
+        abort(404);
     }
-    public function hseActionAttachment(Request $request, int $id)
-    {
-        $this->saveMultipleFiles($request, $id, 'App\Multiplehseaction', 'action_file', 'fileToUpload');
-        $this->saveMultipleFiles($request, $id, 'App\Multiplehseissue', 'issue_file', 'fileToUpload1');
-        return response()->json(['data' => null]);
-    }
+
     //edit responsibility
     public function editresp(int $id)
     {
@@ -525,7 +518,7 @@ class HseObservationController extends Controller
             );
             if ($resp) {
                 try{
-                    Mail::to($resp)->send(new HSEResponsibilityChanged($mailData));
+                    \App\Services\ModuleMailer::sendAfterSave($resp, new HSEResponsibilityChanged($mailData), 'hseobservation');
                 }catch(\Exception $e){
                     Log::info('Mail not sent to for issueid '.$d->issueid);
                 }
@@ -537,7 +530,7 @@ class HseObservationController extends Controller
                 $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                 if (count($userdatas) > 0) {
                     try{
-                        Mail::to($userdatas)->send(new HSEResponsibilityChanged($mailData));
+                        \App\Services\ModuleMailer::sendAfterSave($userdatas, new HSEResponsibilityChanged($mailData), 'hseobservation');
                     }catch(\Exception $e){
                         Log::info('Mail not sent to '.implode(',',$userdatas).' for issueid '.$d->issueid);
                     }
@@ -556,6 +549,10 @@ class HseObservationController extends Controller
         //end of superadmin code
         Session::flash('msg', "Data edited successfully");
         $models = ModenaDisable::First();
+
+        if ($req->boolean('_dialog')) {
+            return view('shared.forms.task-saved', ['message' => 'Responsibility updated.']);
+        }
 
         return redirect()->back()->with('model', $models);
     }
@@ -604,6 +601,23 @@ class HseObservationController extends Controller
         ]);
     }
 
+    public function detail(int $id)
+    {
+        $issue = HseIssue::with(['postedBy', 'approvedByHse', 'closedByHse', 'departmentHse', 'responsible', 'division', 'subdiv', 'hseCategory'])
+            ->whereIn('status', ['open', 'closed', 'closed after due'])
+            ->where('category', '!=', 'Near Miss')
+            ->findOrFail($id);
+
+        return view('user.safety.detail', [
+            'safetyModule' => 'hseobservation',
+            'issue' => $issue,
+            'model' => ModenaDisable::first(),
+            'hsetypes' => DB::table('hsetypes')->where('id', $issue->type)->pluck('hsetype', 'id'),
+            'issuedocs' => DB::table('multiplehseissues')->where('id', $id)->get(),
+            'actiondocs' => DB::table('multiplehseactions')->where('id', $id)->get(),
+        ]);
+    }
+
     /**
      * @param $id
      * @return array
@@ -613,7 +627,7 @@ class HseObservationController extends Controller
     {
         $response = [];
         try {
-            $issue = HseIssue::with(['postedBy', 'approvedByHse', 'closedByHse','departmentHse'])->findOrFail($id);
+            $issue = HseIssue::with(['postedBy', 'approvedByHse', 'closedByHse', 'departmentHse', 'responsible', 'division', 'subdiv', 'hseCategory'])->findOrFail($id);
             $models = ModenaDisable::First();
             $issuedocs = DB::table('multiplehseissues')->where('id', $issue->id)->get();
             $actiondocs = DB::table('multiplehseactions')->where('id', $issue->id)->get();
@@ -636,7 +650,8 @@ class HseObservationController extends Controller
     public function openissue()
     {
         $de = Auth::user()->email;
-        $issues2 = HseIssue::where('responsibility', '=', $de)
+        $issues2 = HseIssue::with(['postedBy', 'approvedByHse', 'closedByHse', 'departmentHse', 'responsible', 'division', 'subdiv', 'hseCategory'])
+            ->where('responsibility', '=', $de)
             ->where('status', 'open')
             ->where('category', '!=', 'Near Miss')
             ->wherein('processstage', array(
@@ -651,6 +666,10 @@ class HseObservationController extends Controller
             ->where('status', '!=', 'removed')
             ->orderByDesc('id')
             ->get();
+        $overview = new \App\Services\SafetyOverview('hseobservation');
+        $issues2 = $overview->filterDepartment($issues2, request()->query('department'));
+        $issues2 = $overview->filterCreatedYear($issues2, request()->query('opened_year'));
+        $issues2 = $overview->filterQueue($issues2, request()->query('queue'));
         $issues2Ids = $issues2->pluck('id')->toArray();
         $issuedocs = DB::table('multiplehseissues')->whereIn('id', $issues2Ids)
             ->where('issue_file', '!=', 'NULL')
@@ -720,11 +739,11 @@ class HseObservationController extends Controller
     {
         if (isset($_GET['val'])) {
             $id = $_GET['val'];
-            $data = HseIssue::with('departmentHse')->find($id);
+            $data = HseIssue::with('departmentHse')->findOrFail($id);
             $resp = User::where('email', $data->responsibility)->value('name');
             $type = DB::table('hsetypes')->get();
-            $rec1 = DB::table('multiplehseissues')->where('id', $id)->select('issue_file')->distinct()->paginate(10);
-            $rec2 = DB::table('multiplehseactions')->where('id', $id)->select('action_file')->distinct()->paginate(10);
+            $rec1 = DB::table('multiplehseissues')->where('id', $id)->select('issue_file')->distinct()->get();
+            $rec2 = DB::table('multiplehseactions')->where('id', $id)->select('action_file')->distinct()->get();
             $models = ModenaDisable::First();
             $department = Departments::where('id', $data->department)->value('departmentname') ?? $data->department;
             $rootcorrectives = AuditRootCauseCorrectiveActionDetail::all();
@@ -750,23 +769,23 @@ class HseObservationController extends Controller
             'correctdata' => $corrective_action,
         ]);
     }
-    public function updateopen(Request $r)
+    public function updateopen(Request $r, \App\Services\AttachmentFiles $attachments)
     {
-        $cer = 'NULL';
-        if ($r->hasFile('action_file')) {
-            $file_array = $r->file('action_file');
-            $array_len = count($file_array);
-            $file = [];
-            for ($i = 0; $i < $array_len; $i++) {
-                $file_size = $file_array[$i]->getClientOriginalName();
-                $file_ext = $file_array[$i]->getClientOriginalExtension();
-                $new_file_name = $file_size;
-                $destination_path = public_path('storage/issue_hse');
-                $file_array[$i]->move($destination_path, $new_file_name);
-                $file[] = $new_file_name;
-            }
-            $cer = implode(',', $file);
-        }
+        $attachments->save($r, ['action_file'], public_path('storage/issue_hse'),
+            static function (array $names) use ($r) {
+                $issue = HseIssue::lockForUpdate()->findOrFail($r->input('posted'));
+                $files = $names['action_file'] ?? [];
+                if ($files) {
+                    $existing = array_filter(explode(',', (string) $issue->action_file), function ($file) {
+                        return trim($file) !== '' && strtolower(trim($file)) !== 'null';
+                    });
+                    $issue->action_file = implode(',', array_merge($existing, $files));
+                    $issue->save();
+                    foreach ($files as $file) {
+                        DB::table('multiplehseactions')->insert(['id' => $issue->id, 'action_file' => $file]);
+                    }
+                }
+            });
         //$updated_at = date('d-m-Y h:i:s A', time());
         $type = $r->input('type');
         $rootcause = $r->input('rootcause');
@@ -782,7 +801,7 @@ class HseObservationController extends Controller
                 'rootcause' => $rootcause,
                 'correctiveaction' => $correctiveaction,
                 'correction' => $correction,
-                'action_file' => $cer,
+
                 'processstage' => 'Actions Completed',
                 'impl_status' => 'Completed-100%',
                 'updated_at' => now(),
@@ -814,7 +833,7 @@ class HseObservationController extends Controller
                 );
                 if (count($reviewer) > 0) {
                     try{
-                        Mail::to($reviewer)->send(new HSEImplementationStatus($mailData));
+                        \App\Services\ModuleMailer::sendAfterSave($reviewer, new HSEImplementationStatus($mailData), 'hseobservation');
                     }catch(\Exception $e){
                         Log::info('Mail not sent to '.implode(',',$reviewer).' for issueid '.$updateddata->issueid);
                     }
@@ -826,7 +845,7 @@ class HseObservationController extends Controller
                     $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                     if (count($userdatas) > 0) {
                         try{
-                            Mail::to($userdatas)->send(new HSEImplementationStatus($mailData));
+                            \App\Services\ModuleMailer::sendAfterSave($userdatas, new HSEImplementationStatus($mailData), 'hseobservation');
                         }catch(\Exception $e){
                             Log::info('Mail not sent to '.implode(',',$userdatas).' for issueid '.$updateddata->issueid);
                         }
@@ -842,7 +861,7 @@ class HseObservationController extends Controller
                 'rootcause' => $rootcause,
                 'correctiveaction' => $correctiveaction,
                 'correction' => $correction,
-                'action_file' => $cer,
+
                 'processstage' => 'Actions Proposed',
                 'updated_at' => now(),
             );
@@ -865,7 +884,7 @@ class HseObservationController extends Controller
                 );
                 if (count($reviewer) > 0) {
                     try{
-                        Mail::to($reviewer)->send(new HSEProposed($mailData));
+                        \App\Services\ModuleMailer::sendAfterSave($reviewer, new HSEProposed($mailData), 'hseobservation');
                     }catch(\Exception $e){
                         Log::info('Mail not sent to '.implode(',',$reviewer).' for issueid '.$updateddata->issueid);
                     }
@@ -877,7 +896,7 @@ class HseObservationController extends Controller
                     $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                     if (count($userdatas) > 0) {
                         try{
-                            Mail::to($userdatas)->send(new HSEProposed($mailData));
+                            \App\Services\ModuleMailer::sendAfterSave($userdatas, new HSEProposed($mailData), 'hseobservation');
                         }catch(\Exception $e){
                             Log::info('Mail not sent to '.implode(',',$userdatas).' for issueid '.$updateddata->issueid);
                         }
@@ -894,12 +913,6 @@ class HseObservationController extends Controller
             $datas = array('name' => Auth::user()->name, 'email' => Auth::user()->email, 'date' => $date->format('Y-m-d'), 'time' => $date->format('H:i:s'), 'activity' => $activity, 'type' => 'admin', 'created_at' => $now, 'updated_at' => $now);
             ViewActivity::insert($datas);
         }
-        $action_files = $cer;
-        $expl_action = explode(',', $action_files);
-        foreach ($expl_action as $action_file) {
-            $data1 = array('id' => $id, 'action_file' => $action_file);
-            DB::table('multiplehseactions')->insert($data1);
-        }
         $models = ModenaDisable::First();
         return redirect('/user/hseobservation/issues')->with('model', $models);
     }
@@ -907,12 +920,12 @@ class HseObservationController extends Controller
     {
         if (isset($_GET['val'])) {
             $id = $_GET['val'];
-            $data = HseIssue::find($id);
+            $data = HseIssue::findOrFail($id);
             $resp = User::where('email', $data->responsibility)->value('name');
             $type = DB::table('hsetypes')->get();
             $department = Departments::where('id', $data->department)->value('departmentname') ?? $data->department;
-            $rec1 = DB::table('multiplehseissues')->where('id', $id)->select('issue_file')->distinct()->paginate(10);
-            $rec2 = DB::table('multiplehseactions')->where('id', $id)->select('action_file')->distinct()->paginate(10);
+            $rec1 = DB::table('multiplehseissues')->where('id', $id)->select('issue_file')->distinct()->get();
+            $rec2 = DB::table('multiplehseactions')->where('id', $id)->select('action_file')->distinct()->get();
             $models = ModenaDisable::First();
             return view('user.hseobservation.editrespondedissue',compact('department'))
                 ->withData($data)
@@ -923,7 +936,7 @@ class HseObservationController extends Controller
                 ->with('model', $models);
         }
     }
-    public function updaterespondedissue(Request $r)
+    public function updaterespondedissue(Request $r, \App\Services\AttachmentFiles $attachments)
     {
         $v = Validator::make($r->all(), [
             'rootcause' => 'required',
@@ -936,21 +949,21 @@ class HseObservationController extends Controller
 
             return redirect()->back()->withErrors($v->errors())->withInput()->with('model', $models);
         } else {
-            $cer = 'NULL';
-            if ($r->hasFile('action_file')) {
-                $file_array = $r->file('action_file');
-                $array_len = count($file_array);
-                $file = [];
-                for ($i = 0; $i < $array_len; $i++) {
-                    $file_size = $file_array[$i]->getClientOriginalName();
-                    $file_ext = $file_array[$i]->getClientOriginalExtension();
-                    $new_file_name = $file_size;
-                    $destination_path = public_path('storage/issue_hse');
-                    $file_array[$i]->move($destination_path, $new_file_name);
-                    $file[] = $new_file_name;
-                }
-                $cer = implode(',', $file);
-            }
+            $attachments->save($r, ['action_file'], public_path('storage/issue_hse'),
+                static function (array $names) use ($r) {
+                    $issue = HseIssue::lockForUpdate()->findOrFail($r->input('posted'));
+                    $files = $names['action_file'] ?? [];
+                    if ($files) {
+                        $existing = array_filter(explode(',', (string) $issue->action_file), function ($file) {
+                            return trim($file) !== '' && strtolower(trim($file)) !== 'null';
+                        });
+                        $issue->action_file = implode(',', array_merge($existing, $files));
+                        $issue->save();
+                        foreach ($files as $file) {
+                            DB::table('multiplehseactions')->insert(['id' => $issue->id, 'action_file' => $file]);
+                        }
+                    }
+                });
             $type = $r->input('type');
             $rootcause = $r->input('rootcause');
             $correctiveaction = $r->input('correctiveaction');
@@ -962,7 +975,7 @@ class HseObservationController extends Controller
                 'rootcause' => $rootcause,
                 'correctiveaction' => $correctiveaction,
                 'correction' => $correction,
-                'action_file' => $cer,
+
                 'status' => 'open',
                 'processstage' => 'Actions Proposed',
                 'updated_at' => now(),
@@ -970,14 +983,7 @@ class HseObservationController extends Controller
 
             HseIssue::where('id', $id)->update($data);
 
-            $d = HseIssue::latest('updated_at')->first();
-            $id = $d->id;
-            $action_files = $d->action_file;
-            $expl_action = explode(',', $action_files);
-            foreach ($expl_action as $action_file) {
-                $data1 = array('id' => $id, 'action_file' => $action_file);
-                DB::table('multiplehseactions')->insert($data1);
-            }
+            $d = HseIssue::findOrFail($id);
             $title = HseIssue::where('id', $id)->pluck('title');
             $activity = "An  issue " . $title . " process stage is updated as Actions Proposed and  status as open";
             $date = Carbon::now()->toDateTimeString();
@@ -1002,7 +1008,7 @@ class HseObservationController extends Controller
                 );
                 if (count($reviewer) > 0) {
                     try{
-                        Mail::to($reviewer)->send(new HSEUpdated($mailData));
+                        \App\Services\ModuleMailer::sendAfterSave($reviewer, new HSEUpdated($mailData), 'hseobservation');
                     }catch(\Exception $e){
                         Log::info('Mail not sent to '.implode(',',$reviewer).' for issueid '.$d->issueid);
                     }
@@ -1014,7 +1020,7 @@ class HseObservationController extends Controller
                     $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                     if (count($userdatas) > 0) {
                         try{
-                            Mail::to($userdatas)->send(new HSEUpdated($mailData));
+                            \App\Services\ModuleMailer::sendAfterSave($userdatas, new HSEUpdated($mailData), 'hseobservation');
                         }catch(\Exception $e){
                             Log::info('Mail not sent to '.implode(',',$userdatas).' for issueid '.$d->issueid);
                         }
@@ -1031,28 +1037,26 @@ class HseObservationController extends Controller
     }
     public function reviewstatus(int $id)
     {
-        $data = HseIssue::with('departmentHse')->find($id);
+        $data = HseIssue::with(['departmentHse', 'postedBy', 'responsible', 'hseCategory'])->findOrFail($id);
         $data->type = DB::table('hsetypes')->where('id', $data->type)->value('hsetype')??$data->type;
-        $rec1 = DB::table('multiplehseissues')->where('id', $id)->select('issue_file')->distinct()->paginate(10);
-        $rec2 = DB::table('multiplehseactions')->where('id', $id)->select('action_file')->distinct()->paginate(10);
+        $rec1 = DB::table('multiplehseissues')->where('id', $id)->select('issue_file')->distinct()->get();
+        $rec2 = DB::table('multiplehseactions')->where('id', $id)->select('action_file')->distinct()->get();
         $models = ModenaDisable::First();
         return view('user.hseobservation.statusreview')->withData($data)
             ->withRec1($rec1)
             ->withRec2($rec2)
             ->with('model', $models);
     }
-    public function actionreviewed_ok(Request $req)
+    public function actionreviewed_ok(Request $req, \App\Services\AttachmentFiles $attachments)
     {
 
-        $id = $req->input('id');
+        abort_unless(auth('admin')->check() || \Illuminate\Support\Facades\Gate::allows('hse-observation-reviewer'), 403);
+        $id = $req->validate(['id' => 'required|integer|min:1', 'correction' => 'required|string',
+            'rootcause' => 'required|string', 'correctiveaction' => 'required|string'])['id'];
         $data = array(
             'status' => 'open',
             'processstage' => 'Action Reviewed, OK',
             'active' => 'yes',
-            'title' => $req->input('title'),
-            'observation' => $req->input('observation'),
-            'agreedaction' => $req->input('agreedaction'),
-            'duedate' => $req->input('duedate'),
             'rootcause' => $req->input('rootcause'),
             'correctiveaction' => $req->input('correctiveaction'),
             'correction' => $req->input('correction'),
@@ -1060,7 +1064,14 @@ class HseObservationController extends Controller
             'updated_at' => now(),
             'impl_status' =>'Progress-25%'
         );
-        HseIssue::where('id', $id)->update($data);
+        $attachments->save($req, ['review_files'], public_path('storage/issue_hse'), function (array $names) use ($id, $data) {
+            $record = HseIssue::lockForUpdate()->findOrFail($id);
+            abort_unless($record->status === 'open' && $record->processstage === 'Actions Proposed', 409);
+            $record->forceFill($data)->save();
+            foreach ($names['review_files'] ?? [] as $file) {
+                DB::table('multiplehseactions')->insert(['id' => $id, 'action_file' => $file]);
+            }
+        });
         $reviewer = UserGate::where('key', 'hse-observation-reviewer')->pluck('users_id')->toArray();
         $reviewer = getNonDeletedUsersEmail($reviewer);
         $updateddata = HseIssue::where('id', $id)->first();
@@ -1081,7 +1092,7 @@ class HseObservationController extends Controller
             );
             if (count($reviewer) > 0) {
                 try{
-                    Mail::to($reviewer)->send(new HSEReviewStatusFoundOK($mailData));
+                    \App\Services\ModuleMailer::sendAfterSave($reviewer, new HSEReviewStatusFoundOK($mailData), 'hseobservation');
                 }catch(\Exception $e){
                     Log::info('Mail not sent to '.implode(',',$reviewer).' for issueid '.$updateddata->issueid);
                 }
@@ -1090,7 +1101,7 @@ class HseObservationController extends Controller
             $noti = getNonDeletedUsersEmail(explode(',', $notification));
             if (count($noti) > 0) {
                 try{
-                    Mail::to($noti)->send(new HSEReviewStatusFoundOK($mailData));
+                    \App\Services\ModuleMailer::sendAfterSave($noti, new HSEReviewStatusFoundOK($mailData), 'hseobservation');
                 }catch(\Exception $e){
                     Log::info('Mail not sent to '.implode(',',$reviewer).' for issueid '.$updateddata->issueid);
                 }
@@ -1102,7 +1113,7 @@ class HseObservationController extends Controller
                 $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                 if (count($userdatas) > 0) {
                     try{
-                        Mail::to($userdatas)->send(new HSEReviewStatusFoundOK($mailData));
+                        \App\Services\ModuleMailer::sendAfterSave($userdatas, new HSEReviewStatusFoundOK($mailData), 'hseobservation');
                     }catch(\Exception $e){
                         Log::info('Mail not sent to '.implode(',',$userdatas).' for issueid '.$updateddata->issueid);
                     }
@@ -1119,9 +1130,7 @@ class HseObservationController extends Controller
         $datas = array('name' => Auth::user()->name, 'email' => Auth::user()->email, 'date' => $date->format('Y-m-d'), 'time' => $date->format('H:i:s'), 'activity' => $activity, 'type' => 'admin', 'created_at' => $now, 'updated_at' => $now);
         ViewActivity::insert($datas);
 
-        Session::flash('msg', "Action reviewed successfully");
-        $models = ModenaDisable::First();
-        return redirect('/user/hseobservation/issues')->with('model', $models);
+        return $this->reviewSaved($req, 'Action approved.');
     }
     public function notok_remarks()
     {
@@ -1165,7 +1174,7 @@ class HseObservationController extends Controller
             );
             if (count($reviewer) > 0) {
                 try{
-                    Mail::to($reviewer)->send(new HSEReviewStatusFoundNotOK($mailData));
+                    \App\Services\ModuleMailer::sendAfterSave($reviewer, new HSEReviewStatusFoundNotOK($mailData), 'hseobservation');
                 }catch(\Exception $e){
                     Log::info('Mail not sent to '.implode(',',$reviewer).' for issueid '.$updateddata->issueid);
                 }
@@ -1174,7 +1183,7 @@ class HseObservationController extends Controller
             $noti = getNonDeletedUsersEmail(explode(',', $notification));
             if (count($noti) > 0) {
                 try{
-                    Mail::to($noti)->send(new HSEReviewStatusFoundNotOK($mailData));
+                    \App\Services\ModuleMailer::sendAfterSave($noti, new HSEReviewStatusFoundNotOK($mailData), 'hseobservation');
                 }catch(\Exception $e){
                     Log::info('Mail not sent to '.implode(',',$reviewer).' for issueid '.$updateddata->issueid);
                 }
@@ -1186,7 +1195,7 @@ class HseObservationController extends Controller
                 $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                 if (count($userdatas) > 0) {
                     try{
-                        Mail::to($userdatas)->send(new HSEReviewStatusFoundNotOK($mailData));
+                        \App\Services\ModuleMailer::sendAfterSave($userdatas, new HSEReviewStatusFoundNotOK($mailData), 'hseobservation');
                     }catch(\Exception $e){
                         Log::info('Mail not sent to '.implode(',',$userdatas).' for issueid '.$updateddata->issueid);
                     }
@@ -1203,17 +1212,15 @@ class HseObservationController extends Controller
         $datas = array('name' => Auth::user()->name, 'email' => Auth::user()->email, 'date' => $date->format('Y-m-d'), 'time' => $date->format('H:i:s'), 'activity' => $activity, 'type' => 'admin', 'created_at' => $now, 'updated_at' => $now);
         ViewActivity::insert($datas);
 
-        echo "<script>alert('Action reviewed successfully')</script>";
-        $models = ModenaDisable::First();
-        return redirect('/user/hseobservation/issues')->with('model', $models);
+        return $this->reviewSaved($req, 'Action rejected.');
     }
     public function closure(int $id)
     {
 
         $type = DB::table('hsetypes')->get();
-        $data = HseIssue::with('departmentHse')->find($id);
-        $rec1 = DB::table('multiplehseissues')->where('id', $id)->select('issue_file')->distinct()->paginate(10);
-        $rec2 = DB::table('multiplehseactions')->where('id', $id)->select('action_file')->distinct()->paginate(10);
+        $data = HseIssue::with(['departmentHse', 'postedBy', 'responsible', 'hseCategory'])->findOrFail($id);
+        $rec1 = DB::table('multiplehseissues')->where('id', $id)->select('issue_file')->distinct()->get();
+        $rec2 = DB::table('multiplehseactions')->where('id', $id)->select('action_file')->distinct()->get();
         $models = ModenaDisable::First();
         return view('user.hseobservation.closurereview')->withData($data)
             ->withType($type)
@@ -1231,6 +1238,8 @@ class HseObservationController extends Controller
     }
     public function suggestchanges(Request $req)
     {
+        abort_unless(auth('admin')->check() || \Illuminate\Support\Facades\Gate::allows('hse-observation-reviewer'), 403);
+        $req->validate(['id' => 'required|integer|min:1', 'remarks' => 'required|string|max:10000', 'action_modified' => 'required|in:yes,no']);
         if ($req->action_modified == "yes") {
             $remarks = $req->input('remarks');
             $id = $req->input('id');
@@ -1263,7 +1272,7 @@ class HseObservationController extends Controller
                 );
                 if (count($reviewer) > 0) {
                     try{
-                        Mail::to($reviewer)->send(new HSEReviewStatusFoundNotOK($mailData));
+                        \App\Services\ModuleMailer::sendAfterSave($reviewer, new HSEReviewStatusFoundNotOK($mailData), 'hseobservation');
                     }catch(\Exception $e){
                         Log::info('Mail not sent to '.implode(',',$reviewer).' for issueid '.$updateddata->issueid);
                     }
@@ -1272,7 +1281,7 @@ class HseObservationController extends Controller
                 $noti = getNonDeletedUsersEmail(explode(',', $notification));
                 if (count($noti) > 0) {
                     try{
-                        Mail::to($noti)->send(new HSEReviewStatusFoundNotOK($mailData));
+                        \App\Services\ModuleMailer::sendAfterSave($noti, new HSEReviewStatusFoundNotOK($mailData), 'hseobservation');
                     }catch(\Exception $e){
                         Log::info('Mail not sent to '.implode(',',$reviewer).' for issueid '.$updateddata->issueid);
                     }
@@ -1284,7 +1293,7 @@ class HseObservationController extends Controller
                     $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                     if (count($userdatas) > 0) {
                         try{
-                            Mail::to($userdatas)->send(new HSEReviewStatusFoundNotOK($mailData));
+                            \App\Services\ModuleMailer::sendAfterSave($userdatas, new HSEReviewStatusFoundNotOK($mailData), 'hseobservation');
                         }catch(\Exception $e){
                             Log::info('Mail not sent to '.implode(',',$userdatas).' for issueid '.$updateddata->issueid);
                         }
@@ -1331,7 +1340,7 @@ class HseObservationController extends Controller
                 );
                 if (count($reviewer) > 0) {
                     try{
-                        Mail::to($reviewer)->send(new HSEReviewStatusFoundOK($mailData));
+                        \App\Services\ModuleMailer::sendAfterSave($reviewer, new HSEReviewStatusFoundOK($mailData), 'hseobservation');
                     }catch(\Exception $e){
                         Log::info('Mail not sent to '.implode(',',$reviewer).' for issueid '.$updateddata->issueid);
                     }
@@ -1340,7 +1349,7 @@ class HseObservationController extends Controller
                 $noti = getNonDeletedUsersEmail(explode(',', $notification));
                 if (count($noti) > 0) {
                     try{
-                        Mail::to($noti)->send(new HSEReviewStatusFoundOK($mailData));
+                        \App\Services\ModuleMailer::sendAfterSave($noti, new HSEReviewStatusFoundOK($mailData), 'hseobservation');
                     }catch(\Exception $e){
                         Log::info('Mail not sent to '.implode(',',$reviewer).' for issueid '.$updateddata->issueid);
                     }
@@ -1352,7 +1361,7 @@ class HseObservationController extends Controller
                     $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                     if (count($userdatas) > 0) {
                         try{
-                            Mail::to($userdatas)->send(new HSEReviewStatusFoundOK($mailData));
+                            \App\Services\ModuleMailer::sendAfterSave($userdatas, new HSEReviewStatusFoundOK($mailData), 'hseobservation');
                         }catch(\Exception $e){
                             Log::info('Mail not sent to '.implode(',',$userdatas).' for issueid '.$updateddata->issueid);
                         }
@@ -1373,13 +1382,13 @@ class HseObservationController extends Controller
 
         }
 
-        $models = ModenaDisable::First();
-        return redirect('/user/hseobservation/issues')->with('model', $models);
+        return $this->reviewSaved($req, 'Closure feedback saved.');
     }
-    public function closed()
+    public function closed(Request $request, ?int $id = null)
     {
-        if (isset($_GET['val'])) {
-            $id = $_GET['val'];
+        abort_unless(auth('admin')->check() || \Illuminate\Support\Facades\Gate::allows('hse-observation-reviewer'), 403);
+        $id = $id ?? $request->query('val');
+        if ($id) {
             $date = date('Y-m-d');
             $closedby = Auth::user()->employeeid;
             $data = array(
@@ -1389,6 +1398,9 @@ class HseObservationController extends Controller
                 'closedby' => $closedby,
                 'updated_at' => now(),
             );
+            if (\Illuminate\Support\Facades\Schema::hasColumn('hseissues', 'closed_at')) {
+                $data['closed_at'] = now();
+            }
             HseIssue::where('id', $id)
                 ->update($data);
             $title = HseIssue::where('id', $id)->pluck('title');
@@ -1415,7 +1427,7 @@ class HseObservationController extends Controller
                 if ($updateddata->responsibility) {
                     $resp = getNonDeletedUsersEmail($updateddata->responsibility);
                     try{
-                        Mail::to($resp)->send(new HSEIssueClosed($mailData));
+                        \App\Services\ModuleMailer::sendAfterSave($resp, new HSEIssueClosed($mailData), 'hseobservation');
                     }catch(\Exception $e){
                         Log::info('Mail not sent to responsible person for issueid '.$updateddata->issueid);
                     }
@@ -1424,7 +1436,7 @@ class HseObservationController extends Controller
                     $noti = getNonDeletedUsersEmail(explode(',', $updateddata->notification));
                     if (count($noti) > 0) {
                         try{
-                            Mail::to($noti)->send(new HSEIssueClosed($mailData));
+                            \App\Services\ModuleMailer::sendAfterSave($noti, new HSEIssueClosed($mailData), 'hseobservation');
                         }catch(\Exception $e){
                             Log::info('Mail not sent to '.implode(',',$noti).' for issueid '.$updateddata->issueid);
                         }
@@ -1437,7 +1449,7 @@ class HseObservationController extends Controller
                     $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                     if (count($userdatas) > 0) {
                         try{
-                            Mail::to($userdatas)->send(new HSEIssueClosed($mailData));
+                            \App\Services\ModuleMailer::sendAfterSave($userdatas, new HSEIssueClosed($mailData), 'hseobservation');
                         }catch(\Exception $e){
                             Log::info('Mail not sent to '.implode(',',$userdatas).' for issueid '.$updateddata->issueid);
                         }
@@ -1446,11 +1458,19 @@ class HseObservationController extends Controller
             } else {
                 Session::flash('msg', 'Mail Sending Blocked for HSE Issue Closed');
             }
-            echo "<script>alert('Issue closed successfully')</script>";
-            $models = ModenaDisable::First();
-            return redirect('/user/hseobservation/issues')->with('model', $models);
+            return $this->reviewSaved($request, 'Observation closed.');
         }
     }
+    private function reviewSaved(Request $request, string $message)
+    {
+        $destination = route('hseobservation.index');
+        if ($request->boolean('_dialog')) {
+            return view('shared.forms.task-saved', ['message' => $message, 'destination' => $destination]);
+        }
+
+        return redirect()->to($destination)->with('msg', $message);
+    }
+
     public function search(Request $req)
     {
         $today = date('Y-m-d');
@@ -1556,7 +1576,7 @@ class HseObservationController extends Controller
                 );
                 if (count($reviewer) > 0) {
                     try{
-                        Mail::to($reviewer)->send(new HSEImplementationStatus($mailData));
+                        \App\Services\ModuleMailer::sendAfterSave($reviewer, new HSEImplementationStatus($mailData), 'hseobservation');
                     }catch(\Exception $e){
                         Log::info('Mail not sent to '.implode(',',$reviewer).' for issueid '.$updateddata->issueid);
                     }
@@ -1568,7 +1588,7 @@ class HseObservationController extends Controller
                     $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                     if (count($userdatas) > 0) {
                         try{
-                            Mail::to($userdatas)->send(new HSEImplementationStatus($mailData));
+                            \App\Services\ModuleMailer::sendAfterSave($userdatas, new HSEImplementationStatus($mailData), 'hseobservation');
                         }catch(\Exception $e){
                             Log::info('Mail not sent to '.implode(',',$userdatas).' for issueid '.$updateddata->issueid);
                         }
@@ -1661,7 +1681,7 @@ class HseObservationController extends Controller
             ->withRec2($rec2)
             ->with('model', $models);
     }
-    public function reopenissue(Request $req)
+    public function reopenissue(Request $req, \App\Services\AttachmentFiles $attachments)
     {
         $v = Validator::make($req->all(), [
             'title' => 'required',
@@ -1674,22 +1694,21 @@ class HseObservationController extends Controller
             $models = ModenaDisable::First();
             return redirect()->back()->withErrors($v->errors())->withInput()->with('model', $models);
         } else {
-            $cer = 'NULL';
-
-            if ($req->hasFile('file')) {
-                $file_array = $req->file('file');
-                $array_len = count($file_array);
-                $file = [];
-                for ($i = 0; $i < $array_len; $i++) {
-                    $file_size = $file_array[$i]->getClientOriginalName();
-                    $file_ext = $file_array[$i]->getClientOriginalExtension();
-                    $new_file_name = $file_size;
-                    $destination_path = public_path('storage/issue_hse');
-                    $file_array[$i]->move($destination_path, $new_file_name);
-                    $file[] = $new_file_name;
-                }
-                $cer = implode(',', $file);
-            }
+            $attachments->save($req, ['file'], public_path('storage/issue_hse'),
+                static function (array $names) use ($req) {
+                    $issue = HseIssue::lockForUpdate()->findOrFail($req->input('id'));
+                    $files = $names['file'] ?? [];
+                    if ($files) {
+                        $existing = array_filter(explode(',', (string) $issue->file), function ($file) {
+                            return trim($file) !== '' && strtolower(trim($file)) !== 'null';
+                        });
+                        $issue->file = implode(',', array_merge($existing, $files));
+                        $issue->save();
+                        foreach ($files as $file) {
+                            DB::table('multiplehseissues')->insert(['id' => $issue->id, 'issue_file' => $file]);
+                        }
+                    }
+                });
             $id = $req->input('id');
             $title = $req->input('title');
             $status = "open";
@@ -1726,7 +1745,7 @@ class HseObservationController extends Controller
                 'division_id' => $division ?? 0,
                 'area_id' => $area ?? 0,
                 'title' => $title,
-                'file' => $cer,
+
                 'observation' => $observation,
                 'duedate' => $due_date,
                 'agreedaction' => $agreedaction,
@@ -1743,19 +1762,6 @@ class HseObservationController extends Controller
             );
             HseIssue::where('id', $id)->update($data);
 
-
-            $d = HseIssue::latest('updated_at')->first();
-            $name = User::where('employeeid', $postedby)->get();
-            $id = $d->id;
-
-            $files = $d->file;
-
-            $expl = explode(',', $files);
-
-            foreach ($expl as $file) {
-                $data1 = array('id' => $id, 'issue_file' => $file);
-                DB::table('multiplehseissues')->insert($data1);
-            }
 
             Session::flash('msg', "Issue reopened successfully");
             $models = ModenaDisable::First();
@@ -1843,479 +1849,11 @@ class HseObservationController extends Controller
         $models = ModenaDisable::First();
         return redirect('/user/hseobservation/issues')->with('model', $models);
     }
-    public function analysis()
+    public function analysis(Request $request)
     {
-        $today = date('Y-m-d');
-        $hseDepartments = HseIssue::distinct()->pluck('department')->toArray();
-        $deptTables = Departments::pluck('id')->toArray();
-        $hseDeletedDepartments = array_diff($hseDepartments,$deptTables);
-        $disabledDepartments = Departments::where('is_active',false)->pluck('code')->toArray();
-        //Fetch the department codes from the database
-        $depcodes = DB::select("select code from departments order by departmentname ASC");
-        $depcode = [];
-        foreach ($depcodes as $key) {
-            array_push($depcode, $key->code);
-        }
-        $departmentNames = Departments::pluck('departmentname','code')->toArray();
-        $hseDeletedDepartmentNames = array_combine($hseDeletedDepartments, $hseDeletedDepartments);
-        $departmentNames = array_merge($departmentNames, $hseDeletedDepartmentNames);
-
-        //Getting the count of open issues for each department
-        $deptopen = DB::select("select s.id,COUNT(r.status)AS number
-                       FROM  hseissues AS r
-                       right JOIN departments AS s
-                       ON r.department = s.id
-                       and r.approvement='yes'and r.status='open'
-                       group by s.id, s.departmentname
-                       order by s.departmentname ASC
-                      ");
-        $dopen = [];
-        foreach ($deptopen as $key) {
-            array_push($dopen, $key->number);
-        }
-        //Getting the count of open issues for each deleted department and department codes
-        $deletedDeparmentCount = [];
-        $zeroRecordsDeletedDepartments = [];
-        foreach($hseDeletedDepartments as $department){
-            $count = HseIssue::where('department',$department)->where('approvement','yes')->where('status','open')->get('id')->count();
-            if($count > 0){
-                $deletedDeparmentCount[] = $count;
-            }else{
-                $zeroRecordsDeletedDepartments[] = $department;
-            }
-        }
-        $dopen = array_merge($dopen, $deletedDeparmentCount);
-        $depcodeForOpenDue = array_merge($depcode, array_diff($hseDeletedDepartments,$zeroRecordsDeletedDepartments));
-        //END of getting the count of open issues for each deleted department and department codes
-
-        //Getting the count of due issues for each department
-        $deptdue = DB::select("select s.id,COUNT(r.duedate)AS number
-                        FROM  hseissues AS r
-                        right JOIN departments AS s
-                        ON r.department = s.id
-                        and r.approvement='yes' and r.status='open' and r.duedate < '$today'
-                        group by s.id, s.departmentname
-                        order by s.departmentname ASC
-                        ");
-        $due = [];
-        foreach ($deptdue as $key) {
-            array_push($due, $key->number);
-        }
-        $deletedDeparmentCount = [];
-        foreach($hseDeletedDepartments as $department){
-            $count = HseIssue::where('department',$department)->where('approvement','yes')->where('status','open')->where('duedate','<',$today)->get('id')->count();
-            if($count > 0){
-                $deletedDeparmentCount[] = $count;
-            }
-        }
-        $due = array_merge($due, $deletedDeparmentCount);
-        //Getting the count of the awaiting actions for each department
-        $awaitings = DB::select("select s.id,COUNT(r.processstage)AS number
-                    FROM  hseissues AS r
-                    right JOIN departments AS s
-                    ON r.department = s.id
-                    and r.processstage='Awaiting actions'
-                    group by s.id, s.departmentname
-                    order by s.departmentname ASC
-                     ");
-        $awaiting = [];
-        foreach ($awaitings as $key) {
-            array_push($awaiting, $key->number);
-        }
-        //Getting count of the awaiting actions for each deleted department
-        $deletedDeparmentCount = [];
-        $departmentsForAwaiting = HseIssue::where('processstage', 'Awaiting actions')->pluck('department')->unique()->toArray();
-        $departmentsForAwaiting = array_diff($departmentsForAwaiting,$deptTables);
-
-        foreach($departmentsForAwaiting as $department){
-            $deletedDeparmentCount[] = HseIssue::where('department',$department)->where('approvement','yes')->where('processstage','Awaiting actions')->get('id')->count();
-        }
-        $awaiting = array_merge($awaiting, $deletedDeparmentCount);
-        $depcodeForAwaitingIssues = array_merge($depcode,$departmentsForAwaiting);
-
-        $names = DB::table('hsetypes')->pluck('hsetype','id');
-
-
-        $years = DB::select("select year from years order by id ASC");
-        $year = [];
-        foreach ($years as $key) {
-            array_push($year, $key->year);
-        }
-        $trends = DB::select("select s.year,COUNT(r.year)AS number
-                    FROM  hseissues AS r
-                    right JOIN years AS s
-                    ON r.year= s.year
-                    and r.approvement='yes'
-                    group by s.year
-                    order by s.year ASC
-                ");
-        $trend = [];
-        foreach ($trends as $key) {
-            array_push($trend, $key->number);
-        }
-        $types = DB::table('hsetypes')->pluck('hsetype');
-        //Getting count of the types for each deleted department
-        $hsetypes = DB::table('hsetypes')->pluck('id','hsetype')->toArray();
-        $departmentsForType = HseIssue::whereIn('type', array_values($hsetypes))->where('status','open')->pluck('department')->unique()->toArray();
-        $departmentsForType = array_diff($departmentsForType,$deptTables);
-        $depcodeForTypeIssues = array_merge($depcode,$departmentsForType);
-
-        $typeWiseData = [];
-        $typeDataArrays = [];
-
-        foreach ($hsetypes as $typeName => $typeId) {
-            $typeKey = strtolower($typeName);
-            // Query department-wise count for each type
-            $typeWiseData[$typeKey] = DB::select("
-                SELECT s.id, COUNT(r.type) AS number
-                FROM hseissues AS r
-                RIGHT JOIN departments AS s
-                    ON r.department = s.id
-                    AND r.type = ?
-                    AND r.approvement = 'yes'
-                    AND r.status = 'open'
-                GROUP BY s.id, s.departmentname
-                ORDER BY s.departmentname ASC
-            ", [$typeId]);
-
-            // Extract just the numbers into a flat array (similar to $dhigh, etc.)
-            $typeDataArrays[$typeKey] = array_map(function($item) { return $item->number; }, $typeWiseData[$typeKey]);
-        }
-        extract($typeDataArrays);
-        $highd = $high ?? [];
-        $moderated = $medium ?? [];
-        $lowd = $low ?? [];
-        //Getting the count of the deleted departments for each type
-        $typeKeys = array_keys($hsetypes);
-        $normalizedTypes = [];
-        foreach ($hsetypes as $typeName => $typeId) {
-            $normalizedTypes[strtolower($typeName)] = $typeId;
-        }
-        foreach (array_keys($normalizedTypes) as $key) {
-            ${$key . 'deleted'} = [];
-        }
-        $result = [];
-        foreach ($normalizedTypes as $typeKey => $typeId) {
-            $row = [];
-            foreach ($departmentsForType as $department) {
-                $count = HseIssue::where('department', $department)
-                    ->where('approvement', 'yes')
-                    ->where('status', 'open')
-                    ->where('type', $typeId)
-                    ->count();
-                $row[$department] = $count;
-            }
-            $result[$typeKey] = $row;
-        }
-        foreach ($normalizedTypes as $typeKey => $typeId) {
-            ${$typeKey . 'deleted'} = array_merge(
-                ${$typeKey . 'deleted'},
-                array_values($result[$typeKey] ?? [])
-            );
-        }
-        $highd = array_merge($highd, $highdeleted ?? []);
-        $moderated = array_merge($moderated, $mediumdeleted ?? []);
-        $lowd = array_merge($lowd, $lowdeleted ?? []);
-
-        $departmentsForType = HseIssue::whereIn('type', array_values($hsetypes))->pluck('department')->unique()->toArray();
-        $departmentsForType = array_diff($departmentsForType,$deptTables);
-        $depcodeForTotalTypeIssues = array_merge($depcode,$departmentsForType);
-
-        //Getting the count of the total types for each department
-        $typeWiseData = [];
-        $typeDataArrays = [];
-        foreach ($hsetypes as $typeName => $typeId) {
-            $typeKey = strtolower($typeName);
-            $typeWiseData[$typeKey] = DB::select("
-                SELECT s.id, COUNT(r.type) AS number
-                FROM hseissues AS r
-                RIGHT JOIN departments AS s
-                    ON r.department = s.id
-                    AND r.type = ?
-                GROUP BY s.id, s.departmentname
-                ORDER BY s.departmentname ASC
-            ", [$typeId]);
-            $typeDataArrays[$typeKey] = array_map(function($item) { return $item->number; }, $typeWiseData[$typeKey]);
-
-        }
-        extract($typeDataArrays);
-        $hightotal = $high ?? [];
-        $moderatetotal = $medium ?? [];
-        $lowtotal = $low ?? [];
-        //Getting the count of the total types for each department
-        $typeKeys = array_keys($hsetypes);
-        $normalizedTypes = [];
-        foreach ($hsetypes as $typeName => $typeId) {
-            $normalizedTypes[strtolower($typeName)] = $typeId;
-        }
-        foreach (array_keys($normalizedTypes) as $key) {
-            ${$key . 'totaldeleted'} = [];
-        }
-        $result = [];
-        foreach ($normalizedTypes as $typeKey => $typeId) {
-            $row = [];
-            foreach ($departmentsForType as $department) {
-                $count = HseIssue::where('department', $department)
-                    ->where('type', $typeId)
-                    ->count();
-                $row[$department] = $count;
-            }
-            $result[$typeKey] = $row;
-        }
-        foreach ($normalizedTypes as $typeKey => $typeId) {
-            ${$typeKey . 'totaldeleted'} = array_merge(
-                ${$typeKey . 'totaldeleted'},
-                array_values($result[$typeKey] ?? [])
-            );
-        }
-        $hightotal = array_merge($hightotal, $hightotaldeleted ?? []);
-        $moderatetotal = array_merge($moderatetotal, $mediumtotaldeleted ?? []);
-        $lowtotal = array_merge($lowtotal, $lowtotaldeleted ?? []);
-        //Get the count of the implementation status for each department
-        $depcodeForImplementStatusIssues = array_merge($depcode,$hseDeletedDepartments);
-        $zerop = DB::select("select s.id,COUNT(r.id)AS number
-                       FROM  hseissues AS r
-                       right JOIN departments AS s
-                       ON r.department= s.id
-                       and  r.impl_status='Not Started-0%' and r.approvement='yes'
-                       group by s.id, s.departmentname
-                       order by s.departmentname ASC
-                      ");
-        $tenp = DB::select("select s.id,COUNT(r.id)AS number
-                        FROM hseissues AS r
-                        right JOIN departments AS s
-                        ON r.department= s.id
-                        and  r.impl_status='Progress-10%' and r.approvement='yes'
-                        group by s.id, s.departmentname
-                        order by s.departmentname ASC
-                        ");
-        $twop = DB::select("select s.id,COUNT(r.id)AS number
-                        FROM hseissues AS r
-                        right JOIN departments AS s
-                        ON r.department= s.id
-                        and  r.impl_status='Progress-25%' and r.approvement='yes'
-                        group by s.id, s.departmentname
-                        order by s.departmentname ASC
-                        ");
-
-        $fivep = DB::select("select s.id,COUNT(r.id)AS number
-                        FROM  hseissues AS r
-                        right JOIN departments AS s
-                        ON r.department= s.id
-                        and  r.impl_status='Partially Completed-50%' and r.approvement='yes'
-                        group by s.id, s.departmentname
-                        order by s.departmentname ASC
-                    ");
-        $hundredp = DB::select("select s.id,COUNT(r.id)AS number
-                        FROM  hseissues AS r
-                        right JOIN departments AS s
-                        ON r.department= s.id
-                        and  r.impl_status='Completed-100%' and r.approvement='yes'
-                        group by s.id, s.departmentname
-                        order by s.departmentname ASC
-                    ");
-        $zero = [];
-        foreach ($zerop as $key) {
-            array_push($zero, $key->number);
-        }
-        $deletedDeparmentCount = [];
-        foreach($hseDeletedDepartments as $department){
-            $deletedDeparmentCount[] = HseIssue::where('department',$department)->where('impl_status','Not Started-0%')->get('id')->count();
-        }
-        $zero = array_merge($zero, $deletedDeparmentCount);
-        $ten = [];
-        foreach ($tenp as $key) {
-            array_push($ten, $key->number);
-        }
-        $deletedDeparmentCount = [];
-        foreach($hseDeletedDepartments as $department){
-            $deletedDeparmentCount[] = HseIssue::where('department',$department)->where('impl_status','Progress-10%')->get('id')->count();
-        }
-        $ten = array_merge($ten, $deletedDeparmentCount);
-        $two = [];
-        foreach ($twop as $key) {
-            array_push($two, $key->number);
-        }
-        $deletedDeparmentCount = [];
-        foreach($hseDeletedDepartments as $department){
-            $deletedDeparmentCount[] = HseIssue::where('department',$department)->where('impl_status','Progress-25%')->get('id')->count();
-        }
-        $two = array_merge($two, $deletedDeparmentCount);
-        $five = [];
-        foreach ($fivep as $key) {
-            array_push($five, $key->number);
-        }
-        $deletedDeparmentCount = [];
-        foreach($hseDeletedDepartments as $department){
-            $deletedDeparmentCount[] = HseIssue::where('department',$department)->where('impl_status','Partially Completed-50%')->get('id')->count();
-        }
-        $five = array_merge($five, $deletedDeparmentCount);
-        $hundred = [];
-        foreach ($hundredp as $key) {
-            array_push($hundred, $key->number);
-        }
-        $deletedDeparmentCount = [];
-        foreach($hseDeletedDepartments as $department){
-            $deletedDeparmentCount[] = HseIssue::where('department',$department)->where('impl_status','Completed-100%')->get('id')->count();
-        }
-        $hundred = array_merge($hundred, $deletedDeparmentCount);
-
-        $deptbefore = DB::select("select s.id,COUNT(r.duedate)AS number
-                        FROM  hseissues AS r
-                        right JOIN departments AS s
-                        ON r.department = s.id
-                        and r.approvement='yes' and r.status='closed' and r.closed <= r.duedate
-                        group by s.id, s.departmentname
-                        order by s.departmentname ASC
-                        ");
-        $deptafter = DB::select("select s.id,COUNT(r.status)AS number
-                       FROM  hseissues AS r
-                       right JOIN departments AS s
-                       ON r.department = s.id
-                       and r.approvement='yes'and r.status='closed'and r.closed > r.duedate
-                       group by s.id, s.departmentname
-                       order by s.departmentname ASC
-                      ");
-        $before = [];
-        foreach ($deptbefore as $key) {
-            array_push($before, $key->number);
-        }
-        //Getting the count of open issues for each deleted department and department codes
-        $deletedDeparmentCount = [];
-        $zeroRecordsDeletedDepartments = [];
-        foreach($hseDeletedDepartments as $department){
-            $count = HseIssue::where('department',$department)->where('approvement','yes')->where('status','closed')->whereColumn('closed', '<=', 'duedate')->get('id')->count();
-            if($count > 0){
-                $deletedDeparmentCount[] = $count;
-            }else{
-                $zeroRecordsDeletedDepartments[] = $department;
-            }
-        }
-        $before = array_merge($before, $deletedDeparmentCount);
-        $after = [];
-        foreach ($deptafter as $key) {
-            array_push($after, $key->number);
-        }
-        $deletedDeparmentCount = [];
-        $zeroRecordsDeletedDepartments = [];
-        foreach($hseDeletedDepartments as $department){
-            $count = HseIssue::where('department',$department)->where('approvement','yes')->where('status','closed')->whereColumn('closed', '>', 'duedate')->get('id')->count();
-            if($count > 0){
-                $deletedDeparmentCount[] = $count;
-            }else{
-                $zeroRecordsDeletedDepartments[] = $department;
-            }
-        }
-        $after = array_merge($after, $deletedDeparmentCount);
-        $departmentsForClosed = HseIssue::where('status', 'closed')->pluck('department')->unique()->toArray();
-        $departmentsForClosed = array_diff($departmentsForClosed,$deptTables);
-        $depcodeForClosedIssues = array_merge($depcode,$departmentsForClosed);
-        $data = HseIssue::with('departmentHse')->whereNotNull('updated_at')->orderByDesc('updated_at')->limit(10)->get();
-        $nmdepts = HseIssue::pluck('department')->unique();
-        $departmentDB = Departments::pluck('departmentname','id')->toArray();
-        $months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-        $currentyear = date('Y');
-        $lastyear = $currentyear - 1;
-        $twoyear = $lastyear - 1;
-        $threeyear = $lastyear - 2;
-        //Closure trend
-        $CurrentYearMonthlyClosed = HseIssue::where('status','Closed')->whereYear('closed', $currentyear)->pluck('closed');
-        $closuretrend = $this->getCounts($CurrentYearMonthlyClosed, $months);
-        //Monthly trend current year
-        $postdate = HseIssue::whereRaw("YEAR(STR_TO_DATE(postdate, '%d-%m-%Y %h:%i:%s %p')) = ?", [$currentyear])->pluck('postdate');
-        $monthtrend = $this->getCounts($postdate, $months);
-        //Monthly Trend last year
-        $updatedat = HseIssue::whereRaw("YEAR(STR_TO_DATE(postdate, '%d-%m-%Y %h:%i:%s %p')) = ?", [$lastyear])->pluck('postdate');
-        $closuretrendlast = $this->getCounts($updatedat, $months);
-
-        //Monthly Trend two year
-        $updatedat = HseIssue::whereRaw("YEAR(STR_TO_DATE(postdate, '%d-%m-%Y %h:%i:%s %p')) = ?", [$twoyear])->pluck('postdate');
-        $closuretrendtwo = $this->getCounts($updatedat, $months);
-        //three year
-        $updatedat = HseIssue::whereRaw("YEAR(STR_TO_DATE(postdate, '%d-%m-%Y %h:%i:%s %p')) = ?", [$threeyear])->pluck('postdate');
-        $closuretrendthree = $this->getCounts($updatedat, $months);
-        $counts = HseIssue::select(
-            DB::raw("COUNT(CASE WHEN impl_status = 'Completed-100%' THEN 1 END) AS hundredcount"),
-            DB::raw("COUNT(CASE WHEN impl_status = 'Partially Completed-50%' THEN 1 END) AS fivecount"),
-            DB::raw("COUNT(CASE WHEN impl_status = 'Progress-25%' THEN 1 END) AS twcount"),
-            DB::raw("COUNT(CASE WHEN impl_status = 'Progress-10%' THEN 1 END) AS tencount"),
-            DB::raw("COUNT(CASE WHEN impl_status = 'Not Started-0%' THEN 1 END) AS zerocount"),
-            DB::raw("COUNT(CASE WHEN status = 'closed' THEN 1 END) AS closecount"),
-            DB::raw("COUNT(CASE WHEN status = 'closed' AND closed <= duedate THEN 1 END) AS closebeforecount"),
-            DB::raw("COUNT(CASE WHEN status = 'closed' AND closed > duedate THEN 1 END) AS closeaftercount"),
-            DB::raw("COUNT(CASE WHEN status = 'open' THEN 1 END) AS opencount"),
-            DB::raw("COUNT(CASE WHEN status = 'open' AND duedate < '$today' THEN 1 END) AS nmdue"),
-            DB::raw("COUNT(CASE WHEN processstage IN ('Approved', 'Awaiting actions') THEN 1 END) AS awaitingactions"),
-            DB::raw("COUNT(CASE WHEN processstage = 'Actions Proposed' THEN 1 END) AS proposed"),
-            DB::raw("COUNT(CASE WHEN processstage = 'Actions Completed' THEN 1 END) AS awaitingclosure")
-        )->first();
-        $users = User::get();
-        $cons = DB::select(" SELECT postedby as number
-                    FROM hseissues
-                    GROUP BY  postedby
-                    ORDER BY COUNT(postedby) DESC LIMIT 10");
-        $con = [];
-        foreach ($cons as $key) {
-            array_push($con, $key->number);
-        }
-        $models = ModenaDisable::First();
-        return view('user.hseobservation.analysis',compact('departmentDB'))->with('model', $models)->with('users', $users)->with('con', $con)
-            ->with([
-                'depcodeForOpenDue'=>json_encode($depcodeForOpenDue, JSON_NUMERIC_CHECK),
-                'hseDeletedDepartments'=>implode(',',$hseDeletedDepartments),
-                'disabledDepartments'=>implode(',',$disabledDepartments),
-                'departmentNamesKeys' => implode(',',array_keys($departmentNames)),
-                'departmentNamesValues' => implode(',',array_values($departmentNames)),
-                'depcodeForClosedIssues' => json_encode($depcodeForClosedIssues, JSON_NUMERIC_CHECK),
-                'depcodeForAwaitingIssues'=> json_encode($depcodeForAwaitingIssues, JSON_NUMERIC_CHECK),
-                'depcodeForTotalTypeIssues'=> json_encode($depcodeForTotalTypeIssues, JSON_NUMERIC_CHECK),
-                'depcodeForTypeIssues'=> json_encode($depcodeForTypeIssues, JSON_NUMERIC_CHECK),
-                'depcodeForImplementStatusIssues'=> json_encode($depcodeForImplementStatusIssues, JSON_NUMERIC_CHECK),
-                'twocount' => $counts->twcount, 'tencount' => $counts->tencount,
-                'ten' => json_encode($ten, JSON_NUMERIC_CHECK),
-            ])
-            ->with('data', $data)->with('types', $types)->with('nmdepts', $nmdepts)
-            ->with('opencount', $counts->opencount)->with('closecount', $counts->closecount)
-            ->with('closebeforecount', $counts->closebeforecount)
-            ->with('closeaftercount', $counts->closeaftercount)
-            ->with('nmdue', $counts->nmdue)->with('actions', $counts->awaitingactions)
-            ->with('proposed', $counts->proposed)->with('awaitingclosure', $counts->awaitingclosure)
-            ->with('names', $names)->with('hundredcount', $counts->hundredcount)->with('fivecount', $counts->fivecount)
-            ->with('zerocount', $counts->zerocount)
-            ->with('monthtrend', json_encode($monthtrend, JSON_NUMERIC_CHECK))
-            ->with('closuretrend', json_encode($closuretrend, JSON_NUMERIC_CHECK))
-            ->with('closuretrendlast', json_encode($closuretrendlast, JSON_NUMERIC_CHECK))
-            ->with('closuretrendtwo', json_encode($closuretrendtwo, JSON_NUMERIC_CHECK))
-            ->with('closuretrendthree', json_encode($closuretrendthree, JSON_NUMERIC_CHECK))
-            ->with('dopen', json_encode($dopen, JSON_NUMERIC_CHECK))
-            ->with('due', json_encode($due, JSON_NUMERIC_CHECK))
-            ->with('awaiting', json_encode($awaiting, JSON_NUMERIC_CHECK))
-            ->with('depcode', json_encode($depcode, JSON_NUMERIC_CHECK))
-            ->with('trend', json_encode($trend, JSON_NUMERIC_CHECK))
-            ->with('year', json_encode($year, JSON_NUMERIC_CHECK))
-            ->with('highd', json_encode($highd, JSON_NUMERIC_CHECK))
-            ->with('moderated', json_encode($moderated, JSON_NUMERIC_CHECK))
-            ->with('lowd', json_encode($lowd, JSON_NUMERIC_CHECK))
-            ->with('hightotal', json_encode($hightotal, JSON_NUMERIC_CHECK))
-            ->with('moderatetotal', json_encode($moderatetotal, JSON_NUMERIC_CHECK))
-            ->with('lowtotal', json_encode($lowtotal, JSON_NUMERIC_CHECK))
-            ->with('zero', json_encode($zero, JSON_NUMERIC_CHECK))
-            ->with('two', json_encode($two, JSON_NUMERIC_CHECK))
-            ->with('five', json_encode($five, JSON_NUMERIC_CHECK))
-            ->with('hundred', json_encode($hundred, JSON_NUMERIC_CHECK))
-            ->with('before', json_encode($before, JSON_NUMERIC_CHECK))
-            ->with('after', json_encode($after, JSON_NUMERIC_CHECK));
+        return app(\App\Services\RecordWorkflowAnalysis::class)->show($request, 'hseobservation');
     }
-    private function getCounts($data, $months){
-        $monthMap = array_fill_keys($months, 0);
-        foreach ($data as $date) {
-            $month = date('M', strtotime($date));
-            if (isset($monthMap[$month])) {
-                $monthMap[$month]++;
-            }
-        }
-        return array_values($monthMap);
-    }
+
     public function getListDetails($id)
     {
         $issue = HseIssue::with('postedBy', 'approvedBy')->where('id', $id)->first();

@@ -8,6 +8,9 @@
 <script src="{{ asset('js/plugins/ckeditor5-classic/build/ckeditor.js') }}">
 </script>
 @php
+    $riskReturnIsMine = request()->query('return_view') === 'mine';
+    $riskReturnFilters = array_filter(request()->only(['scope', 'rank', 'riskgroup', 'backlog', 'opened_year']), 'is_scalar');
+    $riskReturnUrl = route($riskReturnIsMine ? 'risk.mine' : 'risk.index', $riskReturnFilters);
     $toneFor = function ($value) { return ['High' => 'high', 'Moderate' => 'moderate', 'Low' => 'low'][$value ?? ''] ?? 'neutral'; };
     $displayDate = function ($value) { if (!$value) return 'Not set'; try { return \Carbon\Carbon::parse($value)->format('d M Y'); } catch (\Exception $exception) { return 'Not set'; } };
     $completedActions = $risk->mitigations->filter(function ($action) { return (int) $action->progress >= 100 || $action->status === config('constants.risk_management.mitigation.closed'); })->count();
@@ -18,9 +21,7 @@
 <div class="content risk-detail-page rd-workspace risk-module-page" id="risk-detail-workspace">
     <header class="rd-hero">
         <div class="rd-hero-top">
-<a href="{{ route('risk.index') }}" class="rd-back">
-<i class="fa fa-arrow-left" aria-hidden="true">
-</i>Risk register</a>
+@include('shared.forms.back-link', ['backLinkUrl' => $riskReturnUrl, 'backLinkLabel' => $riskReturnIsMine ? 'Back to My risks' : 'Back to risk register', 'backLinkClass' => 'rd-back'])
 <div class="rd-hero-actions">
 <button type="button" class="btn rd-button" onclick="window.print()">
 <i class="fa fa-print mr-1" aria-hidden="true">
@@ -31,7 +32,9 @@
 </div>
 </div>
         <div class="rd-identity">
-<span class="rd-record-id">{{ $risk->grp_id ?: 'Risk record' }}</span> <span class="rd-badge rd-tone-{{ $toneFor($risk->rank) }}" aria-label="Saved risk rating">{{ $risk->rank ?: 'Unassessed' }}</span>
+<span class="rd-record-id" title="{{ !empty($risk->legacy_reference)?'Previously: '.$risk->legacy_reference:'Permanent risk reference' }}">{{ $risk->grp_id ?: 'Risk record' }}</span> <span class="rd-badge rd-tone-{{ $toneFor($risk->rank) }}" aria-label="Saved risk rating">{{ $risk->rank ?: 'Unassessed' }}</span>
+
+@include('shared.forms.module-label',['moduleName'=>'Risk management'])
 <h1>{{ $risk->riskname }}</h1>
 <div class="rd-context">
 <span>{{ $risk->riskgroup ?: 'Group not assigned' }}</span>
@@ -59,6 +62,7 @@
 </div>
 </dl>
     </header>
+@include('user.risks.section-navigation')
     <nav class="rd-navigation" aria-label="Risk detail sections">
 <a href="#risk-overview">Overview</a>
 <a href="#risk-assessment">Assessment</a>
@@ -68,6 +72,25 @@
 <a href="#risk-discussion">Discussion <span>{{ $risk_comments_count }}</span>
 </a>
 </nav>
+    @php $riskNext=app(\App\Services\RiskWorkflow::class)->present($risk,$risk->mitigations->count()); @endphp
+    @php $reviewStatus=app(\App\Services\RiskReviewStatus::class)->present($risk,$risk->mitigations); @endphp
+    <section class="rd-card rd-review-status" aria-label="Review deadlines">
+     <div><strong>{{ ['closed'=>'Risk closed','unscheduled'=>'Review not scheduled','overdue'=>'Risk review overdue','due soon'=>'Risk review due within 30 days','scheduled'=>'Next scheduled review'][$reviewStatus['state']] }}</strong><span>{{ $reviewStatus['due'] ? $displayDate($reviewStatus['due']) : 'Set a deadline during the next risk review.' }}</span></div>
+     @if($reviewStatus['overdue_actions'])<a href="#risk-actions">{{ $reviewStatus['overdue_actions'] }} overdue mitigation {{ $reviewStatus['overdue_actions']===1?'action':'actions' }} <i class="fa fa-arrow-down" aria-hidden="true"></i></a>@endif
+    </section>
+    <section class="rd-card rd-next-action" aria-label="Next workflow action">
+     <div class="rd-section-heading"><div><span class="rd-eyebrow">NEXT ACTION</span><h2>{{ $riskNext['title'] }}</h2></div>
+     @php
+         $riskReviewActions = app(\App\Services\RegisterWorkflowActions::class)->riskReview($risk);
+     @endphp
+     @if($riskReviewActions)
+         @include('user.record-workflow.action-links', ['workflowActions' => $riskReviewActions, 'workflowActionClass' => 'btn btn-primary rd-button'])
+     @elseif($risk->action_status!=='Closed')<a class="btn rd-button" href="#risk-actions">Open mitigation actions</a>@endif</div>
+     <p>{{ $riskNext['hint'] }}</p>
+     @if($risk->action_status!=='Closed')<p class="mb-0"><strong>Next responsible:</strong> @if($riskNext['reviewer'])@include('shared.people.person',['person'=>$risk->riskreviewer??'Reviewer not assigned'])@else @forelse($riskOwnerData as $owner)@include('shared.people.person',['person'=>$owner])@if(!$loop->last), @endif @empty Owner not assigned @endforelse @endif</p>@endif
+    </section>
+    @include('user.risks.controls.risk-summary')
+    @include('user.risks.kri.risk-summary')
     <div class="rd-layout">
         <div class="rd-main">
             <section class="rd-card" id="risk-overview" aria-labelledby="risk-overview-title">
@@ -136,7 +159,7 @@
 <small>{{ $mitigation->action_id }}</small>
 </td>
 <td>{{ ucfirst($mitigation->priority_level ?: 'Not set') }}</td>
-<td>{{ $displayDate($mitigation->due_date) }}</td>
+<td>{{ $displayDate($mitigation->due_date) }}@php $actionDue=app(\App\Services\RiskReviewStatus::class)->date($mitigation->due_date); @endphp @if($actionDue && $actionDue->lt(now()->startOfDay()) && $mitigation->status!==config('constants.risk_management.mitigation.closed'))<small class="rd-overdue-label">Overdue{{ (int)$mitigation->progress===100?' · awaiting review':'' }}</small>@endif</td>
 <td>@include('user.risks.mitigation._status')</td>
 <td>
 <a class="rd-text-link" href="{{ route('mitigations.detail', $mitigation->id) }}" aria-label="View action {{ $mitigation->action_name }}" title="View action"><i class="far fa-eye" aria-hidden="true"></i></a>
@@ -182,13 +205,13 @@
 </div>
 <h3>Risk owners</h3>
 <div class="rd-people">@forelse($riskOwnerData as $owner)<div class="rd-person">
-<span class="rd-person-avatar" aria-hidden="true">{{ mb_substr($owner['name'],0,1) }}</span>
+@include('shared.people.person',['person'=>$owner,'personShowName'=>false])
 <div>
 <strong>{{ $owner['name'] }}</strong>@if($owner['employeeid'] ?? null)<small>{{ $owner['employeeid'] }}</small>@endif</div>
 </div>@empty<p class="rd-muted">No owner assigned.</p>@endforelse</div>
 <div class="rd-reviewer">
 <h3>Risk reviewer</h3>
-<p>{{ $risk->riskreviewer->name ?? 'Not assigned' }}</p>
+<p>@include('shared.people.person',['person'=>$risk->riskreviewer??'Not assigned'])</p>
 </div>
 </section>
             <section class="rd-card" aria-labelledby="risk-escalations-title">
@@ -222,7 +245,7 @@
 </span>
 <div>
 <strong>Risk recorded</strong>
-<p>{{ $risk->postedby == '' ? 'Administrator' : ($risk->postedByRisk->name ?? 'Not recorded') }}<span>{{ $displayDate($risk->created_at) }}</span>
+<p>@include('shared.people.person',['person'=>$risk->postedby==''?['name'=>'Administrator']:($risk->postedByRisk??'Not recorded')])<span>{{ $displayDate($risk->created_at) }}</span>
 </p>
 </div>
 </div>
@@ -231,7 +254,7 @@
 </span>
 <div>
 <strong>Initial review</strong>
-<p>{{ $risk->approvedByRisk->name ?? 'Reviewer not recorded' }}<span>{{ $displayDate($risk->review_date) }}</span>
+<p>@include('shared.people.person',['person'=>$risk->approvedByRisk??'Reviewer not recorded'])<span>{{ $displayDate($risk->review_date) }}</span>
 </p>
 </div>
 </div>
@@ -369,7 +392,7 @@
                                             @endif
                                         </td>
                                         <td class="text-center">{{ date('d-m-Y',strtotime($riskHistory->created_at)) }}</td>
-                                        <td class="text-danger font-weight-bold">{{ $riskHistory->riskOwner ? $riskHistory->riskOwner->name : '--' }}</td>
+                                        <td class="text-danger font-weight-bold">@include('shared.people.person',['person'=>$riskHistory->riskOwner??'--'])</td>
                                     </tr>
                                 @endforeach
                                 @else
@@ -379,6 +402,7 @@
                                 @endif
                             </tbody>
                         </table></div>@if($risk->disapprovereason)<div class="rd-review-note"><h3>Disapproval reason</h3><p class="rd-prose">{{ $risk->disapprovereason }}</p></div>@endif</section>
+@include('shared.forms.change-history',['historyModule'=>'risk','historyRecordId'=>$risk->Rid])
             <section class="block block-rounded rd-card rd-discussion" id="risk-discussion" aria-label="Risk discussion">
                 <ul class="nav nav-tabs nav-tabs-alt align-items-center comment-padding" data-toggle="tabs" role="tablist" id="myTab">
                     <li class="nav-item">
@@ -415,7 +439,8 @@
                                 </div>
                             </div>
                         </form>
-                        <script>
+
+    <script>
                             ClassicEditor
                                 .create(document.querySelector('#comment'), {
                                     toolbar: ['heading', 'bold', 'italic', 'link', 'bulletedList',

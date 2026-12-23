@@ -11,7 +11,7 @@ class UserEmailVerificationlink extends Mailable
 {
     use Queueable, SerializesModels;
 
-    public $subject = 'Email Verification Mail from CGBOD';
+    public $subject = 'Email Verification Mail from cgbod';
     public $data=array();
 
     /**

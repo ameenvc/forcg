@@ -125,7 +125,7 @@
     <div class="form-group col-sm-12 col-md-6 col-lg-3">
         <label class="col-sm-12 col-form-label" style="font-size: 13px;" for="type">Type</label>
         <div class="col-sm-12">
-            <select class="form-control js-select2" style="font-size: 13px;width:100%;" id="type" name="type" placeholder="Choose Type">
+            <select data-choice-cards class="form-control " style="font-size: 13px;width:100%;" id="type" name="type" placeholder="Choose Type">
                 <option value="" selected>Choose Type</option>
                 <option value="High" <?= $data->type == "High" ? 'selected' : '' ?>>High</option>
                 <option value="Moderate" <?= $data->type == "Moderate" ? 'selected' : '' ?>>Moderate</option>
@@ -289,7 +289,7 @@
     <div class="form-group col-sm-12 col-md-4">
         <label class="col-sm-12 col-form-label" for="responsibility" style="font-size: 13px;">Responsibility <span class="text-danger">*</span></label>
         <div class="col-sm-12">
-            <select class="js-select2 form-select w-100" id="responsibility" name="responsibility" style="font-size: 13px;width:100%;" required="">
+            <select data-people-select class="js-select2 form-select w-100" id="responsibility" name="responsibility" style="font-size: 13px;width:100%;" required="">
                 <option value="">Select Responsible Person</option>
                 @if(count($user)> 0 )
                 @foreach($user as $use)

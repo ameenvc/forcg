@@ -33,6 +33,8 @@ class AuditChecklist extends Model
     {
         return $this->belongsTo('App\User','approved_by_user_id','id');
     }
+    public function questions(){return $this->hasMany('App\AuditChecklistPoints','checklist_id');}
+    public function records(){return $this->hasMany('App\AuditChecklistNewRecord','checklist_id');}
     public function scopeNotDeleted($query)
     {
         return $query->where('is_deleted', false);

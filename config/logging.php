@@ -35,6 +35,13 @@ return [
     */
 
     'channels' => [
+        'performance' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/performance.log'),
+            'formatter' => Monolog\Formatter\JsonFormatter::class,
+            'level' => 'debug',
+            'days' => 7,
+        ],
         'stack' => [
             'driver' => 'stack',
             'channels' => ['single'],

@@ -1,5 +1,10 @@
 @extends('layouts.backend')
 @section('content')
+@include('user.assessment.header', [
+    'assessmentModule' => 'Environmental Aspects',
+    'assessmentTitle' => 'Delete aspects',
+    'assessmentIcon' => 'clipboard',
+])
 <!doctype html>
 <html lang="en">
 
@@ -27,7 +32,7 @@
     <!-- END Hero -->
 
     <!-- Page Content -->
-    <div class="content">
+    <div class="content assessment-workflow-page">
 
 
         <!-- Horizontal -->
@@ -41,19 +46,7 @@
 
 
                         {{csrf_field()}}
-                        @if(count($errors) >0 )
-                        @foreach($errors->all() as $error)
-                        <div class='alert alert-warning'>
-                            {{ $error }}
-                        </div>
-                        @endforeach
-                        @endif
-                        @if(Session::has('msg'))
-                        <div class="alert alert-primary">
-                            <a class="close" data-dismiss="alert">×</a>
-                            {!!Session::get('msg')!!}
-                        </div>
-                        @endif
+                        @include('user.assessment.notices')
 
                         @if(count($data)>0)
 
@@ -148,7 +141,7 @@
                             <?php  $a=$dat2->slno; ?>
 
                             <tr>
-                                <form class="mb-5" action="{{route('aspect.delete')}}" method="POST" onsubmit="return validation()">
+                                <form class="mb-5 risk-module-form assessment-entry-form" action="{{route('aspect.delete')}}" method="POST" onsubmit="return validation()">
                                     {{csrf_field()}}
 
                                     <td class="text-center " style="font-size:12px;width: 200px;">
@@ -306,7 +299,7 @@
         <!-- END Apps Modal -->
 
 </body>
-<script src="http://ajax.googleapis.com/ajax/libs/jquery/1.10.1/jquery.min.js"></script>
+<script src="{{ asset('js/jquery.min.js') }}"></script>
 <script>
     $(document).ready(function() {
         $("#otherunit").hide();

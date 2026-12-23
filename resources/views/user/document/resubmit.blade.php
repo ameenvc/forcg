@@ -1,5 +1,9 @@
 @extends('layouts.backend')
 @section('content')
+<div class="content risk-module-page document-workspace" data-document-page="resubmit">
+@include('user.document.shared.header',['documentTitle'=>'Resubmit document request'])
+@include('user.document.shared.request-workflow')
+
 <!doctype html>
 <html lang="en">
 <body>
@@ -99,7 +103,7 @@
                                 <div class="col-sm-12">
 
                                     <button type="button" class="btn btn-secondary btn-small" style="font-size:13px;" data-toggle="modal" data-id="{{ $dat->id }}" data-target="#viewDocs{{$dat->id}}"><strong>Attachments</strong> </button>
-                                    <div id="viewDocs{{$dat->id}}" class="modal fadebd-example-modal-lg" tabindex="-1" role="dialog" aria-hidden="false">
+                                    <div id="viewDocs{{$dat->id}}" class="modal fade" tabindex="-1" role="dialog" aria-hidden="false">
                                         <div class="modal-dialog modal-lg">
                                             <div class="modal-content">
                                                 <div class="modal-header">
@@ -122,7 +126,7 @@
                                                             <tr>
                                                                 <td style="font-size:15px;width: ;">{{ $no=$no+1}}</td>
                                                                 <td style="font-size:15px;width: 100%;">{{ $doc->documents }}</td>
-                                                                <td><a style="margin-left:70px;font-size:11px;width: 80px;" class="btn btn-success" href="{{asset("storage/documents/".$doc->documents)}}" download="{{$doc->documents}}">Download</a></td>
+                                                                <td><a style="margin-left:70px;font-size:11px;width: 80px;" class="btn btn-success" href="{{asset("storage/documents/" . rawurlencode($doc->documents))}}" download="{{$doc->documents}}">Download</a></td>
                                                             </tr>
                                                         </tbody>
                                                         @endif
@@ -144,7 +148,7 @@
                                 </div>
                             </div>
                             <div class="form-group" style="display:inline-block;width:49%;">
-                                <label class="col-sm-12 col-form-label" for="documents">Attach files(avoid '#' and '&' in file names)</label>
+                                <label class="col-sm-12 col-form-label" for="documents">Attach files</label>
                                 <div class="col-sm-12">
                                     <input type="file" class="form-control" name="documents[]" multiple>
                                 </div>
@@ -255,11 +259,11 @@
                         </div>
                         <div class="col-6">
                             <!-- Payments -->
-                            <a class="block block-rounded block-link-shadow bg-body mb-2" href="{{ route('doc.explorer')}}">
+                            <a class="block block-rounded block-link-shadow bg-body mb-2" href="{{ route('doc.files')}}">
                                 <div class="block-content text-center">
                                     <i class="fa fa-folder-open fa-2x text-primary"></i>
                                     <p class="font-w600 font-size-sm mt-2 mb-3">
-                                        Explorer
+                                        Document files
                                     </p>
                                 </div>
                             </a>
@@ -284,4 +288,6 @@
     </div>
 </div>
 </html>
+
+</div>
 @endsection

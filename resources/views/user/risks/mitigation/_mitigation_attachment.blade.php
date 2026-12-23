@@ -3,17 +3,17 @@
 @endonce
 @if(isset($mitigation))
     <div id="viewModalAttachment{{ $mitigation->id }}"
-         class="modal fade bd-example-modal-lg modal-second" tabindex="-1" role="dialog" aria-hidden="false">
+         class="risk-module-form modal fade bd-example-modal-lg modal-second" tabindex="-1" role="dialog" aria-hidden="true" aria-labelledby="mitigation-attachments-title-{{ $mitigation->id }}">
         <div class="modal-dialog modal-lg">
             <div class="modal-content">
                 <div class="modal-header" style="display:flex; justify-content:space-between; align-items:center;">
-                    <h3 class="modal-title">Attachments</h3>
+                    <h3 class="modal-title" id="mitigation-attachments-title-{{ $mitigation->id }}"><span class="rf-modal-icon" aria-hidden="true"><i class="fa fa-paperclip"></i></span>Attachments</h3>
                     <button type="button" class="btn-block-option btn-close" data-dismiss="modal" aria-label="Close" style="padding:0 10px;">
                         <i class="si si-close" style="font-size:20px;"></i>
                     </button>
                 </div>
                 <div class="modal-body">
-                    <table class="risk-module-table table table-hover table-bordered table-striped" style="font-size:100%;font-family: Arial, Helvetica, sans-serif">
+                    <table class="risk-module-table table table-hover table-bordered table-striped" >
                         <thead>
                         <tr class="table-secondary">
                             <th>S.No</th>
@@ -28,7 +28,7 @@
                                     <td>{{ $loop->index + 1 }}</td>
                                     <td>{{ $attachment->attachment }}</td>
                                     <td class="text-center">
-                                        <a href="{{ asset("storage/mitigation/" . $attachment->attachment)}}"
+                                        <a href="{{ asset("storage/mitigation/" . rawurlencode($attachment->attachment))}}"
                                            download="{{ $attachment->attachment }}"
                                            class="btn btn-sm btn-alt-dark"
                                            data-toggle="tooltip" style="font-size:11px;"

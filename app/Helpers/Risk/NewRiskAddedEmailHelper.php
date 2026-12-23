@@ -42,6 +42,7 @@ class NewRiskAddedEmailHelper
                 'riskarea' => Departments::where('id', $data->riskarea)->value('departmentname'),
                 'riskname' => $data->riskname,
                 'riskdec' => $data->riskdec,
+                'risk_record_id' => $data->Rid,
                 'grp_id' => $data->grp_id,
                 'item' => $mails->item,
                 'email_content' => $mails->email_content,

@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests\Vendor;
 
+use App\Services\VendorWorkflow;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 use App\ModenaDisable;
 
 class ReviewRequest extends FormRequest
@@ -22,12 +24,30 @@ class ReviewRequest extends FormRequest
      *
      * @return array
      */
+    protected function prepareForValidation()
+    {
+        if (auth('admin')->check()) {
+            foreach (['vendor_account_number', 'vendor_legal_entity'] as $field) {
+                if (is_string($this->input($field))) {
+                    $this->merge([$field => strtoupper(trim($this->input($field))) ?: null]);
+                }
+            }
+        }
+    }
+
     public function rules()
     {
-        return [
+        $identity = auth('admin')->check() ? [
+            'vendor_account_number' => 'nullable|required_with:vendor_legal_entity|string|max:80',
+            'vendor_legal_entity' => 'nullable|required_with:vendor_account_number|string|max:80',
+        ] : [];
+        return $identity + [
             "vendor_id" => ['required', 'integer', 'exists:vendor,id'],
+            'contact_name' => 'nullable|string|max:150',
+            'prior_approval_reference' => 'nullable|string|max:150',
+            'trial_order_reference' => 'nullable|string|max:150',
             "vendorname" => ['required', 'string', 'max:255'],
-            "vendorappr" => ['nullable', 'date'],
+            "vendorappr" => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
             "vendorscope" => ['required', 'string', 'max:255'],
             "vendoradd" => ['required', 'string', 'max:1000'],
             "vendorloc" => ['required', 'string', 'max:255'],
@@ -39,7 +59,7 @@ class ReviewRequest extends FormRequest
             // "vendor_yoe" => ['nullable', 'digits:4', 'integer', 'min:'. config('constants.vendor.start_year'), 'max:' . (date("Y") + 1)],
             "vendor_yoe" => ['nullable'],
             "vendortype" => ['required', 'in:critical,semi_critical,non_critical'],
-            "vendor_eval" => ['required', 'in:quarterly,half_year,one_year,one_half_year,two_year,three_year,four_year,five_year'],
+            "vendor_eval" => ['required', Rule::in(array_keys(VendorWorkflow::EVALUATION_MONTHS))],
             "vendor_trial" => ['nullable', 'in:yes,no'],
             "vendoroutcome" => ['nullable', 'in:good,satisfactory,poor'],
             "vendorbasis_appr" => ['nullable', 'array'],

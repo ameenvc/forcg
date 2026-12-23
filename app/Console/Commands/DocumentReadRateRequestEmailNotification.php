@@ -53,6 +53,8 @@ class DocumentReadRateRequestEmailNotification extends Command
             foreach($notifications as $notification){
                 $document_name = GovernanceHub::where('id',$notification->governance_hub_id)->value('document_name');
                 $user_exists = User::where('id', $notification->user_id)->first();
+                if (!$document_name || !$user_exists || !$user_exists->approved || !$user_exists->is_email_verified) continue;
+                if (!GovernanceHubReadRequestDetail::where('id', $notification->id)->where('review_completed', false)->exists()) continue;
                 $app_url = BaseController::addSlashToEndOfURL();
                 $maildata = [
                     'sender_name' => $this->getuserdetails($notification->read_request_submitted_by),

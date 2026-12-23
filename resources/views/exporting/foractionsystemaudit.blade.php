@@ -679,6 +679,7 @@ function fnCovertTable(type)
         tab_text = tab_text.replace(/<img[^>]*>/gi, ""); // remove if u want images in your table
         tab_text= tab_text.replace(/<input[^>]*>|<\/input>/gi, ""); // reomves input params
         if (type == 'excel') {
+            if(window.CGBODExportBranding){window.CGBODExportBranding.excel(tab.outerHTML);return false;}
             tab_text = "<style>.text-center{ text-align: center }</style><table border='1' style='border-collapse:collapse;' bordercolor='black'  align='center' >";
             var textRange;
             var j = 0;
@@ -698,7 +699,7 @@ function fnCovertTable(type)
             if (msie > 0 || !!navigator.userAgent.match(/Trident.*rv\:11\./))      // If Internet Explorer
             {
                 txtArea1.document.open("txt/html", "replace");
-                txtArea1.document.write(tab_text);
+                txtArea1.document.write(window.CGBODExportBranding?window.CGBODExportBranding.html(tab_text):tab_text);
                 txtArea1.document.close();
                 txtArea1.focus();
                 sa = txtArea1.document.execCommand("SaveAs", true, "Say Thanks to Sumit.xls");
@@ -716,10 +717,11 @@ function fnCovertTable(type)
                 link.download = "excelsavedby_" + currentUsername + ".xls"; // Specify the file name
                 link.click();
                 URL.revokeObjectURL(url); // Clean up
-                // sa = window.open('data:application/vnd.ms-excel,' + encodeURIComponent(tab_text));
+                // sa = window.open('data:application/vnd.ms-excel,' + encodeURIComponent(window.CGBODExportBranding?window.CGBODExportBranding.html(tab_text):tab_text));
             }
 
         } else if (type == 'word') {
+            if(window.CGBODExportBranding){window.CGBODExportBranding.word(tab.outerHTML);return false;}
             var ua = window.navigator.userAgent;
             var msie = ua.indexOf("MSIE ");
             const orientation = document.getElementById('orientation').value;
@@ -733,7 +735,7 @@ function fnCovertTable(type)
             if (msie > 0 || !!navigator.userAgent.match(/Trident.*rv\:11\./))      // If Internet Explorer
             {
                 txtArea1.document.open("txt/html", "replace");
-                txtArea1.document.write(tab_text);
+                txtArea1.document.write(window.CGBODExportBranding?window.CGBODExportBranding.html(tab_text):tab_text);
                 txtArea1.document.close();
                 txtArea1.focus();
                 sa = div.innerHTML.document.execCommand("SaveAs", true, "Setilas.doc");
@@ -749,12 +751,12 @@ function fnCovertTable(type)
             }
         } else if (type == 'print') {
             var oldPage = document.body.innerHTML;
-            document.body.innerHTML = tab_text;
+            document.body.innerHTML=window.CGBODExportBranding?window.CGBODExportBranding.html(tab_text):tab_text;
             window.print();
             document.body.innerHTML = oldPage;
         } else if (type == "screenshot") {
             oldpage = document.body.innerHTML;
-            document.body.innerHTML = tab_text;
+            document.body.innerHTML=window.CGBODExportBranding?window.CGBODExportBranding.html(tab_text):tab_text;
             document.body.innerHTML = document.body.innerHTML + "<br/><button value='10' style='float:right'  class='btn btn-success' onclick='saveme()' id='save' download='file-name.png'>Save</button><span></span><button style='float:right' class='btn btn-success' onclick='back()'>Back</button><a id='blank'></a>";
         } else if (type == "pdf") {
             // tab_text = "<style>.text-center{ text-align: center }</style><table border='1' width='50%' style='border-collapse:collapse;' bordercolor='black'  align='center' >";

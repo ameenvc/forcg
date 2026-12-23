@@ -19,11 +19,18 @@ class CustomerHistory extends Model
         'answers',
         'is_deleted',
         'created_at',
-        'updated_at'
+        'updated_at',
+        'survey_register_id',
+        'survey_data',
     ];
 
     protected $casts = [
         'answers' => 'array'
     ];
+
+    public function customerSurveyRegister()
+    {
+        return $this->belongsTo('App\Models\CustomerSurveyRegister', 'survey_register_id');
+    }
 
 }

@@ -1,8 +1,10 @@
-@extends('layouts.backend')
+@extends(request()->boolean('_dialog') ? 'layouts.module-dialog' : 'layouts.backend')
+@section('record-workflow-module', 'corrective')
+@section('record-workflow-title', 'Record review findings')
 @section('content')
-<!doctype html>
-<html lang="en">
-<head>
+
+
+
     <style>
         .breadcrumb>li+li:before {
             display: none !important;
@@ -40,8 +42,6 @@
         }
 
     </style>
-</head>
-<body>
 
 
     <!-- Hero -->
@@ -68,36 +68,24 @@
     <!-- Page Content -->
     <div class="content">
         <!-- Your Block -->
-        <div class="block block-rounded" style="box-shadow: 0px 0px 15px;background-color: #ffffff;">
-            <nav aria-label="breadcrumb" style="display: flex; justify-content: space-between; background: #f6f7f9;">
-                <ol class="breadcrumb">
-                    <li class="breadcrumb-item font-w700">
-                        <a href="/user/corrective/corrissues" class="text-black">
-                            NCR & Corrective Actions
-                        </a>
-                    </li>
-                    <li class="breadcrumb-item" aria-current="page">
-                        Add Remarks
-                    </li>
-                </ol>
-                {{-- <ol class="breadcrumb">
-                    <li class="breadcrumb-item">
-                        <a href="/user/corrective/corrissues">Corrective Management</a>
-                    </li>
-                </ol> --}}
-            </nav>
+        <div class="block block-rounded record-intake-card">
 
-            <form action="{{url('user/corrective/reviewed_notok')}}" method="post">
-                {{ csrf_field() }}
-
-                <div class="block-content">
-                    <textarea rows="8" class="form-control" name="action_remarks" style="font-size:13px;" required style="font-size:13px;"></textarea>
-                    <br>
-                    <input type="hidden" name="id" value="{{$id}}">
-                    <input type="submit" value="Submit" class="btn btn-primary" style="font-size:13px;margin-left:92%;" onclick="return confirm('Are You Sure To Submit')">
-                    <br><br>
-                </div>
-            </form>
+            <div class="block-content block-content-full">
+                <form class="record-workflow-form risk-module-form" action="{{ url('user/corrective/reviewed_notok') }}" method="post">
+                    @if(request()->boolean('_dialog'))
+                        <input type="hidden" name="_dialog" value="1">
+                    @endif
+                    @csrf
+                    <input type="hidden" name="id" value="{{ $id }}">
+                    <div class="form-group">
+                        <label for="action_remarks">Review remarks</label>
+                        <textarea rows="4" class="form-control" id="action_remarks" name="action_remarks" required></textarea>
+                    </div>
+                    <div class="record-intake-actions">
+                        <button type="submit" class="btn btn-primary" onclick="return confirm('Are You Sure To Submit')">Submit</button>
+                    </div>
+                </form>
+            </div>
         </div>
         <!-- END Your Block -->
     </div>
@@ -176,6 +164,5 @@
     </div>
     <!-- END Apps Modal -->
 
-</body>
-</html>
+
 @endsection

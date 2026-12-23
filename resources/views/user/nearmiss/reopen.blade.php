@@ -1,25 +1,11 @@
 @extends('layouts.multiselect')
 
 @section('content')
+<div class="content safety-workspace safety-form cgbod-form">
+@include('user.safety.header', ['safetyModule' => 'nearmiss', 'safetyPage' => 'reopen', 'safetyTitle' => 'Reopen record'])
 
-      <div class="bg-body-light">
-                    <div class="content content-full">
-                        <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center" style="height:0px;">
 
-                            <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
-                                <ol class="breadcrumb breadcrumb-alt">
-                                    <li class="breadcrumb-item">Near Miss</li>
-                                    <li class="breadcrumb-item" aria-current="page">
-                                        <a class="link-fx" href="">Reopen</a>
-                                    </li>
-                                    <li class="breadcrumb-item" aria-current="page">
-                                        <a class="link-fx" href="{{ route('nearmiss.index')}}">Back</a>
-                                    </li>
-                                </ol>
-                            </nav>
-                        </div>
-                    </div>
-                </div>
+
                 <!-- END Hero -->
 
                 <!-- Page Content -->
@@ -32,7 +18,7 @@
                             <div class="row">
                                 <div class="col-lg-10">
                                     <!-- Form Horizontal - Default Style -->
-                                    <form class="mb-5" action="{{ route('nearmiss.reopen_post')}}" method="post">
+                                    <form data-safety-workflow-form class="mb-5" action="{{ route('nearmiss.reopen_post')}}" method="post">
                                         {{csrf_field()}}
                                         @if(count($errors) >0 )
                                             @foreach($errors->all() as $error)
@@ -108,7 +94,7 @@
                                                     <div class="form-group" style="display:inline-block;width:49%;">
                                                         <label class="col-sm-12 col-form-label" for="responsibility"  style="font-size:13px;" >Responsibility</label>
                                                             <div class="col-sm-12">
-                                                            <select class="form-control" name = "responsibility" required="true"  style="font-size:13px;" >
+                                                            <select data-people-select class="form-control" name = "responsibility" required="true"  style="font-size:13px;" >
                                                                 @if(count($user)> 0 )
                                                                     @foreach($user as $use)
                                                                        <option    value=" {{$use->email}}"  style="font-size:13px;" > {{ $use->name }}</option><br>
@@ -137,7 +123,7 @@
                                                     <div class="form-group" style="display:inline-block;width:49%;">
                                                         <label class="col-sm-12 col-form-label" for="notification"  style="font-size:13px;" >Send notifications to:</label>
                                                         <div class="col-sm-12">
-                                                            <select class="js-select2 form-control"  style="font-size:13px;"  id="example-select2-multiple" name="notification[]" style="width: 100%;" data-placeholder="Choose many.." multiple>
+                                                            <select data-people-select class="js-select2 form-control"  style="font-size:13px;"  id="example-select2-multiple" name="notification[]" style="width: 100%;" data-placeholder="Choose many.." multiple>
                                                                 @if(count($user)> 0 )
                                                                     @foreach($user as $use)
                                                                         <option value=" {{$use->email}}"  style="font-size:13px;"  > {{ $use->name }}</option><br>
@@ -150,7 +136,7 @@
                                                     <div class="form-group" style="display:inline-block;width:49%;">
                                                         <label class="col-sm-12 col-form-label" for="targetdate"  style="font-size:13px;" >Target date</label>
                                                         <div class="col-sm-12">
-                                                            <input type="date" class="js-datepicker form-control"  style="font-size:13px;"  id="targetdate" name="targetdate" data-week-start="1" data-autoclose="true" data-today-highlight="true" data-date-format="dd/mm/yy" placeholder="dd/mm/yy" value="{{$dat->targetdate}}" >
+                                                            <input type="date" class="form-control"  style="font-size:13px;"  id="targetdate" name="targetdate" data-week-start="1" data-autoclose="true" data-today-highlight="true" data-date-format="dd/mm/yy" placeholder="dd/mm/yy" value="{{$dat->targetdate}}" >
                                                         </div>
                                                     </div>
 
@@ -212,14 +198,14 @@
 
 
                                                                                             @if(File::exists(public_path('/storage/nearmiss/'.$value1)))
-                                                                                                <td><a style="margin-left:70px;font-size:11px;width: 80px;" class="btn btn-success"  href="{{asset("storage/nearmiss/".$value1)}}"  download="{{$value1}}" >Download</a></td>
+                                                                                                <td><a style="margin-left:70px;font-size:11px;width: 80px;" class="btn btn-success"  href="{{asset("storage/nearmiss/" . rawurlencode($value1))}}"  download="{{$value1}}" >Download</a></td>
 
                                                                                              @else
-                                                                                                <td><a style="margin-left:70px;font-size:11px;width: 80px;" class="btn btn-success"   href="{{asset("storage/issue_files/".$value1)}}" download="{{$value1}}" >Download</a></td>
+                                                                                                <td><a style="margin-left:70px;font-size:11px;width: 80px;" class="btn btn-success"   href="{{asset("storage/issue_files/" . rawurlencode($value1))}}" download="{{$value1}}" >Download</a></td>
 
                                                                                             @endif
 
-                                                                                            {{-- <td><a style="margin-left:70px;font-size:11px;width: 80px;" class="btn btn-success"  href="{{asset("storage/nearmiss/".$value1)}}" href="{{asset("storage/issue_files/".$value1)}}" download="{{$value1}}" >Download</a></td> --}}
+                                                                                            {{-- <td><a style="margin-left:70px;font-size:11px;width: 80px;" class="btn btn-success"  href="{{asset("storage/nearmiss/" . rawurlencode($value1))}}" href="{{asset("storage/issue_files/" . rawurlencode($value1))}}" download="{{$value1}}" >Download</a></td> --}}
                                                                                         </tr>
                                                                                     </tbody>
                                                                                     @else
@@ -278,13 +264,13 @@
                                                                                         <tr>
                                                                                             <td style="font-size:10px; ;">{{ $o=$o+1}}</td>
                                                                                             <td style="font-size:15px;width: 100%;">{{ $value2}}</td>
-                                                                                            {{-- <td><a style="margin-left:70px;font-size:11px;width: 80px;" class="btn btn-success"  href="{{asset("storage/nearmiss/".$value2)}}" download="{{$value2}}" >Download</a></td> --}}
+                                                                                            {{-- <td><a style="margin-left:70px;font-size:11px;width: 80px;" class="btn btn-success"  href="{{asset("storage/nearmiss/" . rawurlencode($value2))}}" download="{{$value2}}" >Download</a></td> --}}
 
                                                                                             @if(File::exists(public_path('/storage/nearmiss/'.$value2)))
-                                                                                            <td><a style="margin-left:70px;font-size:11px;width: 80px;" class="btn btn-success"  href="{{asset("storage/nearmiss/".$value2)}}"  download="{{$value2}}" >Download</a></td>
+                                                                                            <td><a style="margin-left:70px;font-size:11px;width: 80px;" class="btn btn-success"  href="{{asset("storage/nearmiss/" . rawurlencode($value2))}}"  download="{{$value2}}" >Download</a></td>
 
                                                                                          @else
-                                                                                            <td><a style="margin-left:70px;font-size:11px;width: 80px;" class="btn btn-success"   href="{{asset("storage/issue_files/".$value2)}}" download="{{$value2}}" >Download</a></td>
+                                                                                            <td><a style="margin-left:70px;font-size:11px;width: 80px;" class="btn btn-success"   href="{{asset("storage/issue_files/" . rawurlencode($value2))}}" download="{{$value2}}" >Download</a></td>
 
                                                                                         @endif
                                                                                         </tr>
@@ -312,7 +298,7 @@
                                                 </div>
 
                                                 <div class="form-group" style="display:inline-block;width:98.5%;">
-                                                    <label class="col-sm-12 col-form-label" for="action_file"  style="font-size:13px;"  >Attach action files(avoid '#' and '&' in file names)</label>
+                                                    <label class="col-sm-12 col-form-label" for="action_file"  style="font-size:13px;"  >Attach action files</label>
                                                     <div class="col-sm-12">
                                                         <input type="file" class="form-control" id="action_file" style="font-size: 13px;" name="action_file[]"   multiple>
                                                     </div>
@@ -426,4 +412,5 @@
     });
     });
 </script>
-   @endsection
+   </div>
+@endsection

@@ -13,6 +13,6 @@ class DetectionStageLabelModel extends Model
         'name',
         'deleted_at'
     ];
-    protected $casts = ['deleted_at' => 'datetime'];
+    protected $casts = ['deleted_at' => 'datetime'];  
     public $timestamps = true;
 }

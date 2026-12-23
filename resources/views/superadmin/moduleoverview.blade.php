@@ -1,6 +1,7 @@
 @extends('superadmin.datatable')
 
 @section('content')
+<div class="content"><a class="btn btn-outline-primary" href="{{ route('superadmin.edmodules') }}">Energy Management module controls</a> <span>Energy register page loads: {{ $modpageload[0]->energyperformance??0 }}</span></div>
  <!-- Main Container -->
 
                 <!-- END Hero -->
@@ -39,7 +40,7 @@
 ?>
 @if(count($modpageload)>0)
 <?php
-  $total=$modpageload[0]->correctiveaction+$modpageload[0]->riskmanagement+$modpageload[0]->objectives+$modpageload[0]->opportunity+$modpageload[0]->compliance+$modpageload[0]->enviaspects+$modpageload[0]->auditmanagement+$modpageload[0]->ohsrisk+$modpageload[0]->documentmanagement+$modpageload[0]->contextmanagement+$modpageload[0]->complaintmanagement+$modpageload[0]->vendormanagement+$modpageload[0]->incidentreport+$modpageload[0]->hse+$modpageload[0]->hr+$modpageload[0]->maintainance+$modpageload[0]->calibration+$modpageload[0]->occhealth+$modpageload[0]->wastemanagement;
+  $total=($modpageload[0]->energyperformance??0)+$modpageload[0]->correctiveaction+$modpageload[0]->riskmanagement+$modpageload[0]->objectives+$modpageload[0]->opportunity+$modpageload[0]->compliance+$modpageload[0]->enviaspects+$modpageload[0]->auditmanagement+$modpageload[0]->ohsrisk+$modpageload[0]->documentmanagement+$modpageload[0]->contextmanagement+$modpageload[0]->complaintmanagement+$modpageload[0]->vendormanagement+$modpageload[0]->incidentreport+$modpageload[0]->hse+$modpageload[0]->hr+$modpageload[0]->maintainance+$modpageload[0]->calibration+$modpageload[0]->occhealth+$modpageload[0]->wastemanagement;
   $correctiveaction=($modpageload[0]->correctiveaction/$total)*100;
   $riskmanagement=($modpageload[0]->riskmanagement/$total)*100;
   $objectives=($modpageload[0]->objectives/$total)*100;
@@ -410,7 +411,7 @@
                                         <div class="item item-1x item-rounded  text-white mx-auto" style="background-color:rgba(233,159,642,1.0)">
                                             <i class="fa-2x fab fa-contao"></i>
                                         </div>
-                                        <div class="font-size-h6 font-w600 pt-3 mb-0 text-muted" style="font-size:13px;">Context Management</div>
+                                        <div class="font-size-h6 font-w600 pt-3 mb-0 text-muted" style="font-size:13px;">{{ \App\Services\ContextRegister::MODULE_NAME }}</div>
                                         <div class="font-size-h6 font-w600 pt-3 mb-0 text-muted" style="font-size:13px;">Utilized   <span style="font-size:13px;">{{round($contextmanagement,2)}} %</span></div>
                                         <div class="font-size-h6 font-w600 pt-3 mb-0 text-muted" style="font-size:13px;">Page Loads <span style="font-size:13px;">{{$modpageload[0]->contextmanagement}} Times</span></div>
                                     </div>

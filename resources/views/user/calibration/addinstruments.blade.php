@@ -1,34 +1,10 @@
 @extends('layouts.multiselect')
+@section('record-workflow-module', 'calibration')
+@section('record-workflow-title', 'Add instrument')
 @section('content')
-<style>
-    .breadcrumb>li+li:before {
-        display: none !important;
-    }
-
-    .breadcrumb {
-        font-size: 15px;
-        padding: 0.75rem 1.25rem;
-        background: #F6F7F9;
-        border-bottom-right-radius: 0;
-        border-bottom-left-radius: 0;
-    }
-</style>
 <div class="content">
-    <div class="block block-rounded" style="box-shadow: 0px 0px 15px;background-color: #ffffff;">
-        <!-- Header starts -->
-        <nav aria-label="breadcrumb" style="display: flex; justify-content: space-between; background: #f6f7f9;">
-            <ol class="breadcrumb">
-                <li class="breadcrumb-item">
-                    <a href="/user/calibrationmgmt" class="text-black">
-                        Calibration Management
-                    </a>
-                </li>
-                <li class="breadcrumb-item font-w700" aria-current="page">
-                    Add Instrument
-                </li>
-            </ol>
-        </nav>
-        <!-- Ends Header -->
+    <div class="block block-rounded record-intake-card">
+
 
         <div class="block-content block-content-full">
             <div class="row">
@@ -46,18 +22,23 @@
                             {!!Session::get('message')!!}
                         </div>
                     @endif
-                    <form class="mb-5" action="{{route('calibration.instruments.store')}}" enctype="multipart/form-data" method="POST" files="true">
+                    <form class="record-workflow-form risk-module-form mb-5" action="{{route('calibration.instruments.store')}}" enctype="multipart/form-data" method="POST" files="true">
+                        @include('user.record-workflow.form-section', ['heading' => 'Calibration method', 'description' => 'Choose who will calibrate the instrument.'])
                         {{csrf_field()}}
-                        <div class="form-group">
-                            <div class="col-sm-12">
-                                <input type="radio" value="external" id="typeext" name="type" checked onclick="typedisplay()">
-                                    <label class="col-form-label">&nbsp;&nbsp;External</label>&nbsp;&nbsp;
-                                <input type="radio" value="internal" id="typeint" name="type" onclick="typedisplay()">
-                                    <label class="col-form-label">&nbsp;&nbsp;Internal</label>
-                            </div>
-                        </div>
+                        <fieldset class="record-calibration-method">
+                            <legend class="sr-only">Calibration method</legend>
+                            <label class="record-calibration-choice" for="typeext">
+                                <input type="radio" value="external" id="typeext" name="type" {{ old('type', 'external') === 'external' ? 'checked' : '' }} onchange="typedisplay()">
+                                <span><strong>External</strong><small>A service provider calibrates the instrument.</small></span>
+                            </label>
+                            <label class="record-calibration-choice" for="typeint">
+                                <input type="radio" value="internal" id="typeint" name="type" {{ old('type') === 'internal' ? 'checked' : '' }} onchange="typedisplay()">
+                                <span><strong>Internal</strong><small>Your team calibrates the instrument on site.</small></span>
+                            </label>
+                        </fieldset>
                         <!-- External form starts -->
                         <div id="external_form">
+                            @include('user.record-workflow.form-section', ['heading' => 'Instrument details and schedule', 'description' => 'Enter the existing instrument number and describe the instrument. Add its custodian or location and calibration dates.'])
                             <div class="row sortable-field-external">
                                 @if ($calibrationFieldRules['Instrument_no']['enable_field'])
                                     <div class="form-group col-sm-6" data-index="{{array_shift($externalFieldIndex)}}">
@@ -91,7 +72,7 @@
                                     <label class="col-sm-12 col-form-label" style="font-size: 13px;">Department <span style="color:red">*</span></label>
                                     <div class="col-sm-12">
                                         <select class="form-control" id="department_ext" name="department_ext" style="font-size: 13px;width:100%;" >
-                                            <option value="" style="font-size: 13px;">Choose a Department</option>
+                                            <option value="" style="font-size: 13px;">Select a department</option>
                                             @if(count($departments)> 0 )
                                             @foreach($departments as $value)
                                             <option value="{{$value->id}}" {{ intval(old('department_ext')) === $value->id ? 'selected' : '' }}> {{ $value->departmentname }}</option>
@@ -129,10 +110,10 @@
                                 @endif
 
                                 <div class="form-group col-sm-6" data-index="{{array_shift($externalFieldIndex)}}">
-                                    <label class="col-sm-12 col-form-label" style="font-size: 13px;">Frequency <span style="color:red">*</span></label>
+                                    <label class="col-sm-12 col-form-label" style="font-size: 13px;">Calibration frequency <span style="color:red">*</span></label>
                                     <div class="col-sm-12">
                                         <select class="form-control" id="instfrequency_ext" name="instfrequency_ext" style="width:100%;font-size: 13px;" >
-                                            <option value="" style="font-size: 13px;">Choose frequency</option>
+                                            <option value="" style="font-size: 13px;">Select a calibration frequency</option>
                                             @if(count($freq)> 0 )
                                             @foreach($freq as $value)
                                             <option value="{{$value->frequency}}" {{ old('instfrequency_ext') === $value->frequency ? 'selected' : '' }}> {{ $value->frequency}}</option></br>
@@ -142,7 +123,7 @@
                                     </div>
                                 </div>
                                 <div class="form-group col-sm-6" id="externalfiles" name="externalfiles" data-index="{{array_shift($externalFieldIndex)}}">
-                                    <label class="col-sm-12 col-form-label" for="externalfiles" style="font-size: 13px;">Attach files(avoid '#' and '&' in file names)</label>
+                                    <label class="col-sm-12 col-form-label" for="externalfiles" style="font-size: 13px;">Attach files</label>
                                     <div class="col-sm-12">
                                         <input type="file" style="font-size: 13px;" class="form-control" name="externalfiles[]" multiple>
                                     </div>
@@ -157,7 +138,7 @@
                                     </div>
                                 @endif
                                 <div class="form-group col-sm-6" data-index="{{array_shift($externalFieldIndex)}}">
-                                    <label class="col-sm-12 col-form-label" for="standard_edition_ext" style="font-size: 13px;">Standard Edition</label>
+                                    <label class="col-sm-12 col-form-label" for="standard_edition_ext" style="font-size: 13px;">Standard edition</label>
                                     <div class="col-sm-12">
                                         <input type="text" name="standard_edition_ext" id="standard_edition_ext" class="form-control" style="font-size: 13px;"
                                                 placeholder="Enter Standard Edition" value="{{ old('standard_edition_ext') }}">
@@ -165,37 +146,37 @@
                                 </div>
 
                                 <div class="form-group col-sm-6" data-index="{{array_shift($externalFieldIndex)}}">
-                                    <label class="col-sm-12 col-form-label" for="acceptance_criteria_ext" style="font-size: 13px;">Acceptance Criteria</label>
+                                    <label class="col-sm-12 col-form-label" for="acceptance_criteria_ext" style="font-size: 13px;">Acceptance criteria</label>
                                     <div class="col-sm-12">
                                         <input class="form-control" type="text" name="acceptance_criteria_ext" id="acceptance_criteria_ext"
                                                 style="font-size: 13px;" placeholder="Enter Acceptance Criteria" value="{{ old('acceptance_criteria_ext') }}">
                                     </div>
                                 </div>
                                 <div class="form-group col-sm-6" data-index="{{array_shift($externalFieldIndex)}}">
-                                    <label class="col-sm-12 col-form-label" style="font-size: 13px;">Least Count</label>
+                                    <label class="col-sm-12 col-form-label" style="font-size: 13px;">Least count</label>
                                     <div class="col-sm-12">
                                         <input type="text" class="form-control" id="least_count_ext" name="least_count_ext" style="font-size: 13px;"
                                         placeholder="Enter Least count" value="{{ old('least_count_ext') }}">
                                     </div>
                                 </div>
                                 <div class="form-group col-sm-6" data-index="{{array_shift($externalFieldIndex)}}">
-                                    <label class="col-sm-12 col-form-label" style="font-size: 13px;">Date of First Use</label>
+                                    <label class="col-sm-12 col-form-label" style="font-size: 13px;">First use date</label>
                                     <div class="col-sm-12">
-                                        <input type="date" class="form-control" id="date_of_first_use_ext" name="date_of_first_use_ext" style="font-size: 13px;"
-                                        placeholder="dd/mm/yyyy" value="{{ old('date_of_first_use_ext') }}">
+                                        <input type="date" data-date-display="d-M-Y" class="form-control" id="date_of_first_use_ext" name="date_of_first_use_ext" style="font-size: 13px;"
+                                        placeholder="DD-MMM-YYYY" value="{{ old('date_of_first_use_ext') }}">
                                     </div>
                                 </div>
                                 <div class="form-group col-sm-6" data-index="{{array_shift($externalFieldIndex)}}">
                                     <label class="col-sm-12 col-form-label" style="font-size: 13px;" for="instrument_calibrated_external">
-                                    Is this instrument Calibrated <span style="color:red">*</span>
-                                    <input type="radio" class="ml-2 mr-2" value="yes" id="yes2" onclick="display2()" name="calibrated_ext" checked><label style="font-size: 13px;">Yes</label>
-                                    <input type="radio" class="ml-2 mr-2" value="no" id="no2" onclick="display2()" name="calibrated_ext"><label style="font-size: 13px;">No</label>
+                                    Has this instrument been calibrated? <span style="color:red">*</span>
+                                    <input type="radio" class="ml-2 mr-2" value="yes" id="yes2" onclick="display2()" name="calibrated_ext" {{ old('calibrated_ext', 'yes') === 'yes' ? 'checked' : '' }}><label style="font-size: 13px;">Yes</label>
+                                    <input type="radio" class="ml-2 mr-2" value="no" id="no2" onclick="display2()" name="calibrated_ext" {{ old('calibrated_ext') === 'no' ? 'checked' : '' }}><label style="font-size: 13px;">No</label>
                                     </label>
                                      <div class="col-sm-12 p-0" id="yescalibrated">
-                                        <label class="col-sm-12 col-form-label" style="font-size: 13px;">Date of Calibration <span style="color:red">*</span></label>
+                                        <label class="col-sm-12 col-form-label" style="font-size: 13px;">Calibration date <span style="color:red">*</span></label>
                                         <div class="col-sm-12">
-                                            <input type="date" class="form-control" id="dateofcalibration_ext"
-                                                    style="font-size: 13px;" name="dateofcalibration_ext" placeholder="Enter date of calibration" >
+                                            <input type="date" data-date-display="d-M-Y" class="form-control" id="dateofcalibration_ext"
+                                                    style="font-size: 13px;" name="dateofcalibration_ext" value="{{ old('dateofcalibration_ext') }}" placeholder="Enter date of calibration" >
                                         </div>
                                     </div>
                                 </div>
@@ -207,6 +188,7 @@
                         <!-- Ends External form -->
                         <!-- Internal form starts -->
                         <div id="internal_form" style="display:none;">
+                            @include('user.record-workflow.form-section', ['heading' => 'Instrument details and schedule', 'description' => 'Enter the existing instrument number and describe the instrument. Add its custodian or location and calibration dates.'])
                             <div class="row sortable-field-internal">
                                 @if ($calibrationFieldRules['Instrument_no']['enable_field'])
                                     <div class="form-group col-sm-6" data-index="{{array_shift($internalFieldIndex)}}">
@@ -240,7 +222,7 @@
                                     <label class="col-sm-12 col-form-label" style="font-size: 13px;">Department <span style="color:red">*</span></label>
                                     <div class="col-sm-12">
                                         <select class="form-control " id="department_int" name="department_int" style="font-size: 13px;width:100%;" >
-                                            <option value="" style="font-size: 13px;">Choose a Department</option>
+                                            <option value="" style="font-size: 13px;">Select a department</option>
                                             @if(count($departments)> 0 )
                                             @foreach($departments as $value)
                                             <option value=" {{$value->id}}" {{ intval(old('department_int')) === $value->id ? 'selected' : '' }}> {{ $value->departmentname }}</option>
@@ -269,10 +251,10 @@
                                 @endif
 
                                 <div class="form-group col-sm-6" data-index="{{array_shift($internalFieldIndex)}}">
-                                    <label class="col-sm-12 col-form-label" style="font-size: 13px;">Frequency <span style="color:red">*</span></label>
+                                    <label class="col-sm-12 col-form-label" style="font-size: 13px;">Calibration frequency <span style="color:red">*</span></label>
                                     <div class="col-sm-12">
                                         <select class="form-control " id="instfrequency_int" name="instfrequency_int" style="width:100%;font-size: 13px;" >
-                                            <option value="" style="font-size: 13px;">Choose frequency</option>
+                                            <option value="" style="font-size: 13px;">Select a calibration frequency</option>
                                             @if(count($freq)> 0 )
                                             @foreach($freq as $value)
                                             <option value=" {{$value->frequency}}" {{ old('instfrequency_int') === $value->frequency ? 'selected' : '' }}> {{ $value->frequency}}</option></br>
@@ -291,7 +273,7 @@
                                     </div>
                                 @endif
                                 <div class="form-group col-sm-6" data-index="{{array_shift($internalFieldIndex)}}">
-                                    <label class="col-sm-12 col-form-label" for="standardedition" style="font-size: 13px;">Standard Edition</label>
+                                    <label class="col-sm-12 col-form-label" for="standardedition" style="font-size: 13px;">Standard edition</label>
                                     <div class="col-sm-12">
                                         <input type="text" name="standard_edition_int" id="standard_edition_int" class="form-control" style="font-size: 13px;"
                                         placeholder="Enter Standard Edition" value="{{ old('standard_edition_int') }}">
@@ -299,7 +281,7 @@
                                 </div>
 
                                 <div class="form-group col-sm-6" data-index="{{array_shift($internalFieldIndex)}}">
-                                    <label class="col-sm-12 col-form-label" for="acceptancecriteria" style="font-size: 13px;">Acceptance Criteria</label>
+                                    <label class="col-sm-12 col-form-label" for="acceptancecriteria" style="font-size: 13px;">Acceptance criteria</label>
                                     <div class="col-sm-12">
                                         <input class="form-control" type="text" name="acceptance_criteria_int" id="acceptance_criteria_int"
                                         style="font-size: 13px;" placeholder="Enter Acceptance Criteria" value="{{ old('acceptance_criteria_int') }}">
@@ -307,30 +289,30 @@
                                 </div>
 
                                 <div class="form-group col-sm-6" data-index="{{array_shift($internalFieldIndex)}}">
-                                    <label class="col-sm-12 col-form-label" style="font-size: 13px;">Least Count</label>
+                                    <label class="col-sm-12 col-form-label" style="font-size: 13px;">Least count</label>
                                     <div class="col-sm-12">
                                         <input type="text" class="form-control" id="least_count_int" name="least_count_int" style="font-size: 13px;"
                                         placeholder="Enter Least count" value="{{ old('least_count_int') }}">
                                     </div>
                                 </div>
                                 <div class="form-group col-sm-6" data-index="{{array_shift($internalFieldIndex)}}">
-                                    <label class="col-sm-12 col-form-label" style="font-size: 13px;">Date of First Use</label>
+                                    <label class="col-sm-12 col-form-label" style="font-size: 13px;">First use date</label>
                                     <div class="col-sm-12">
-                                        <input type="date" class="form-control" id="date_of_first_use_int" name="date_of_first_use_int" style="font-size: 13px;"
-                                        placeholder="dd/mm/yyyy" value="{{ old('date_of_first_use_int') }}">
+                                        <input type="date" data-date-display="d-M-Y" class="form-control" id="date_of_first_use_int" name="date_of_first_use_int" style="font-size: 13px;"
+                                        placeholder="DD-MMM-YYYY" value="{{ old('date_of_first_use_int') }}">
                                     </div>
                                 </div>
 
                                 <div class="form-group col-sm-6" data-index="{{array_shift($internalFieldIndex)}}">
                                     <label class="col-sm-12 col-form-label" style="font-size: 13px;" for="instrument_calibrated_internal">
-                                    Is this instrument Calibrated <span style="color:red">*</span>
-                                    <input type="radio" class="ml-2 mr-2" value="yes" id="yesint" onclick="display3()" name="calibrated_int" checked><label style="font-size: 13px;">Yes</label>
-                                    <input type="radio" class="ml-2 mr-2" value="no" id="noint" onclick="display3()" name="calibrated_int"><label style="font-size: 13px;">No</label>
+                                    Has this instrument been calibrated? <span style="color:red">*</span>
+                                    <input type="radio" class="ml-2 mr-2" value="yes" id="yesint" onclick="display3()" name="calibrated_int" {{ old('calibrated_int', 'yes') === 'yes' ? 'checked' : '' }}><label style="font-size: 13px;">Yes</label>
+                                    <input type="radio" class="ml-2 mr-2" value="no" id="noint" onclick="display3()" name="calibrated_int" {{ old('calibrated_int') === 'no' ? 'checked' : '' }}><label style="font-size: 13px;">No</label>
                                     </label>
                                     <div class="col-sm-12 p-0" id="yescalibratedint">
-                                        <label class="col-sm-12 col-form-label" style="font-size: 13px;">Date of Calibration <span style="color:red">*</span></label>
+                                        <label class="col-sm-12 col-form-label" style="font-size: 13px;">Calibration date <span style="color:red">*</span></label>
                                         <div class="col-sm-12">
-                                            <input type="date" class="form-control" id="dateofcalibration_int" style="font-size: 13px;" name="dateofcalibration_int"
+                                            <input type="date" data-date-display="d-M-Y" class="form-control" id="dateofcalibration_int" style="font-size: 13px;" name="dateofcalibration_int" value="{{ old('dateofcalibration_int') }}"
                                             placeholder="Enter date of Calibration">
                                         </div>
                                     </div>
@@ -339,14 +321,22 @@
                             </div>
                         </div>
                         <!-- Ends Internal form -->
+                        @include('user.record-workflow.form-section', ['heading' => 'Instrument photo', 'description' => 'Add a photo to help people identify the instrument when viewing its details.'])
+                        <div class="form-group">
+                            <label class="col-sm-12 col-form-label" for="instrument_image">Instrument image</label>
+                            <div class="col-sm-12">
+                                <input type="file" class="form-control" id="instrument_image" name="instrument_image"
+                                       accept="image/jpeg,image/png,image/webp" aria-describedby="instrument-image-help">
+                                <small class="form-text text-muted" id="instrument-image-help">Optional. JPG, PNG, or WebP up to 5 MB.</small>
+                            </div>
+                        </div>
                         <div class="row">
                             <div class="form-group col-sm-12 text-right mr-2">
-                                <input type="hidden" name="calibration_field_rules" value='@json($calibrationFieldRules)' />
                                 <button id="ext_store" type="submit" class="btn btn-primary"  style="font-size:13px;" >Submit</button>
                                 <button id="int_store" type="submit" class="btn btn-primary d-none"  style="font-size:13px;" >Submit</button>
                                 <button for="reset" type="reset" class="btn btn-white text-primary border border-primary" style="font-size:13px;">Cancel</button>
                             </div>
-                        <div>
+                        </div>
                     </form>
                 </div>
             </div>
@@ -422,35 +412,17 @@
                     }
                 });
             }
-            var savedOrder = @json($indefaultFieldIndex);
-            var $container = $('.sortable-field-internal');
-            var $allFields = $container.children('.form-group');
-            // Map of index to element
-            var fieldMap = {};
-            $allFields.each(function () {
-                var index = $(this).data('index');
-                if (index !== undefined) {
-                    fieldMap[index] = $(this);
-                }
-            });
-            // Remove all fields from container
-            $allFields.detach();
-            // Append elements in saved order
-            if (Array.isArray(savedOrder)) {
-                savedOrder.forEach(function (index) {
-                    if (fieldMap[index]) {
-                        $container.append(fieldMap[index]);
-                        delete fieldMap[index];
-                    }
-                });
-            }
-            // Append remaining fields (not in savedOrder)
-            $.each(fieldMap, function (index, $el) {
-                $container.append($el);
-            });
         }
+        const isExternal = document.getElementById('typeext').checked;
+        display2();
+        display3();
+        document.getElementById('dateofcalibration_ext').disabled = !isExternal;
+        document.getElementById('dateofcalibration_int').disabled = isExternal;
     }
     typedisplay();
+    document.querySelector('.record-workflow-form').addEventListener('reset', () => {
+        setTimeout(typedisplay, 0);
+    });
     function display2() {
         if (document.getElementById('yes2').checked) {
             document.getElementById('yescalibrated').style.display = "";
@@ -504,31 +476,16 @@
 </script>
 <script>
     $(document).ready(function () {
-        var exsavedOrder = @json($exdefaultFieldIndex);
-        var $excontainer = $('.sortable-field-external');
-        var $exallFields = $excontainer.children('.form-group');
-        // Map of index to element
-        var exfieldMap = {};
-        $exallFields.each(function () {
-            var index = $(this).data('index');
-            if (index !== undefined) {
-                exfieldMap[index] = $(this);
-            }
-        });
-        // Remove all fields from container
-        $exallFields.detach();
-        // Append elements in saved order
-        if (Array.isArray(exsavedOrder)) {
-            exsavedOrder.forEach(function (index) {
-                if (exfieldMap[index]) {
-                    $excontainer.append(exfieldMap[index]);
-                    delete exfieldMap[index];
-                }
-            });
-        }
-        // Append remaining fields (not in savedOrder)
-        $.each(exfieldMap, function (index, $el) {
-            $excontainer.append($el);
+        const fieldOrders = [
+            ['.sortable-field-external', @json($exdefaultFieldIndex)],
+            ['.sortable-field-internal', @json($indefaultFieldIndex)]
+        ];
+        fieldOrders.forEach(([selector, savedOrder]) => {
+            const container = document.querySelector(selector);
+            const positions = new Map(savedOrder.map((index, position) => [String(index), position]));
+            const position = field => positions.get(field.dataset.index) ?? savedOrder.length;
+            const fields = [...container.children].sort((a, b) => position(a) - position(b));
+            container.append(...fields);
         });
     });
 </script>

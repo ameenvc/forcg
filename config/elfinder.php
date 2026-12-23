@@ -10,7 +10,7 @@ return array(
     | The dir where to store the images (relative from public)
     |
     */
-    'dir' => ['files'],
+    'dir' => ['files','storage/documents'],
 
     /*
     |--------------------------------------------------------------------------
@@ -41,7 +41,7 @@ return array(
     'route' => [
         'prefix' => 'elfinder',
         // 'middleware' => array('web',admin, 'auth'), //Set to null to disable middleware filter
-        'middleware' => array('web'),
+        'middleware' => ['web','auth:web,admin','mfa',\App\Http\Middleware\DocumentFileAccess::class],
     ],
 
     /*

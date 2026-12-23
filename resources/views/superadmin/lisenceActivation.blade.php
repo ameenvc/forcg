@@ -165,6 +165,7 @@ font-size:13px ;
                   <td><div class="form-group">
                     <div class="icheckbox_flat-green">
                       <input style="float:right;margin-right:60px;" type="checkbox" id="obj" name="obj" value="0" style="float:right;" >
+<label><input type="checkbox" name="energyperformance" value="1"> Energy Management (EnPIs / baselines)</label>
                     </div>
                   </div></td>
 
@@ -257,12 +258,16 @@ font-size:13px ;
                     </div></td>
                 </tr>
                 <tr>
-                    <td><h4><span class="label label-success">Context Management</span></h4></td>
+                    <td><h4><span class="label label-success">{{ \App\Services\ContextRegister::MODULE_NAME }}</span></h4></td>
                     <td><div class="form-group">
                       <div class="icheckbox_flat-green">
                      <input style="float:right;margin-right:60px;" type="checkbox" name="cntx" id="cntx" value="0" style="float:right;">
                       </div>
                     </div></td>
+                </tr>
+                <tr>
+                    <td><h4><span class="label label-success">{{ \App\Services\ContextRegister::CHANGE_LOG_NAME }}</span></h4></td>
+                    <td><input style="float:right;margin-right:60px;" type="checkbox" name="change_log" aria-label="Enable Change Management"></td>
                 </tr>
                 <tr>
 
@@ -490,6 +495,7 @@ font-size:13px ;
                   <td><div class="form-group">
                     <div class="icheckbox_flat-green">
                       <input style="float:right;margin-right:60px;" type="checkbox" id="obj" name="obj" value="0" style="float:right;" >
+<label><input type="checkbox" name="energyperformance" value="1"> Energy Management (EnPIs / baselines)</label>
                     </div>
                   </div></td>
 
@@ -582,12 +588,16 @@ font-size:13px ;
                     </div></td>
                 </tr>
                 <tr>
-                    <td><h4><span class="label label-success">Context Management</span></h4></td>
+                    <td><h4><span class="label label-success">{{ \App\Services\ContextRegister::MODULE_NAME }}</span></h4></td>
                     <td><div class="form-group">
                       <div class="icheckbox_flat-green">
                      <input style="float:right;margin-right:60px;" type="checkbox" name="cntx" id="cntx" value="0" style="float:right;">
                       </div>
                     </div></td>
+                </tr>
+                <tr>
+                    <td><h4><span class="label label-success">{{ \App\Services\ContextRegister::CHANGE_LOG_NAME }}</span></h4></td>
+                    <td><input style="float:right;margin-right:60px;" type="checkbox" name="change_log" aria-label="Enable Change Management"></td>
                 </tr>
                 <tr>
 
@@ -766,6 +776,8 @@ function countmodules(){
     if(document.getElementById('cmpl').checked)
     count=count+1;
     if(document.getElementById('cntx').checked)
+    count=count+1;
+    if(document.querySelector('input[name="change_log"]:checked'))
     count=count+1;
     if(document.getElementById('vendor').checked)
     count=count+1;

@@ -1,42 +1,45 @@
 @extends('layouts.multiselect')
 @section('content')
-      
-    
+<div class="content risk-module-page audit-workspace risk-form-page" data-audit-legacy="addchecklistsuggestions">
+@include('user.audit.shared.legacy',['auditLegacyView'=>'user.internalaudit.addchecklistsuggestions'])
+<div class="audit-legacy-content">
+
+
                 <div class="bg-body-light">
                     <div class="content content-full">
-                        <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center" style="height:0px;">
-                           
+                        <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center">
+
                           <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
                                 <ol class="breadcrumb breadcrumb-alt">
                                     <li class="breadcrumb-item">Audit Management</li>
                                     <li class="breadcrumb-item" aria-current="page">
                                         <a class="link-fx" href=""> Checklist Library</a>
                                     </li>
-                                    
+
 
                                    <li class="breadcrumb-item" aria-current="page">
                                         <a class="link-fx" href="{{url('user/checklistlibrary')}}">Suggest Improvements</a>
-                                    </li> 
+                                    </li>
                                     <li class="breadcrumb-item" aria-current="page">
                                         <a class="link-fx" href="{{url('/user/internalaudit/checklistdetails/'.$checklist->id)}}">Back</a>
-                                    </li> 
+                                    </li>
                                 </ol>
                             </nav>
                         </div>
                     </div>
                 </div>
-               
+
                 <div class="content">
-                  
+
 
                     <div class="block block-rounded">
-                       
+
                         <div class="block-content block-content-full">
                             <div class="row">
-                                
+
                                 <div class="col-lg-10">
-                                  
-                                    <form class="mb-5" action="{{route('storechecklistimprovements')}}" enctype="multipart/form-data"  method="POST" files="true">
+
+                                    <form data-draft-module="audit" class="risk-module-form mb-5" action="{{route('storechecklistimprovements')}}" enctype="multipart/form-data"  method="POST" files="true">
                                         {{csrf_field()}}
                                         @if(count($errors) >0 )
                                         @foreach($errors->all() as $error)
@@ -44,50 +47,50 @@
                                                 {{ $error }}
                                         </div>
                                         @endforeach
-                                    @endif	
+                                    @endif
                                     @if(Session::has('msg'))
                                         <div class="alert alert-primary">
                                             <a class="close" data-dismiss="alert">×</a>
                                             {!!Session::get('msg')!!}
                                         </div>
                                     @endif
-                                                                          
-                                        <div class="form-group" style="display:inline-block;width:49%;">
-                                            <label class="col-sm-12 col-form-label"style="font-size:13px;"  for="department">Department</label>
+
+                                        <div class="form-group">
+                                            <label class="col-sm-12 col-form-label"  for="department">Department</label>
                                             <div class="col-sm-12">
-                                               <input type="text" class="form-control"style="font-size: 13px;" id="department" name="department" value="{{$checklist->departmentdetails?ucfirst($checklist->departmentdetails->departmentname):''}}" readonly>
+                                               <input type="text" class="form-control" id="department" name="department" value="{{$checklist->departmentdetails?ucfirst($checklist->departmentdetails->departmentname):''}}" readonly>
                                             </div>
                                         </div>
 
-                                        <div class="form-group" style="display:inline-block;width:49%;">
-                                            <label class="col-sm-12 col-form-label"style="font-size:13px;"  for="checklist">Checklist</label>
+                                        <div class="form-group">
+                                            <label class="col-sm-12 col-form-label"  for="checklist">Checklist</label>
                                             <div class="col-sm-12">
-                                               <input type="text" class="form-control"style="font-size: 13px;" id="checklist_name" name="checklist_name" value="{{$checklist->checklist_name}}" readonly>
+                                               <input type="text" class="form-control" id="checklist_name" name="checklist_name" value="{{$checklist->checklist_name}}" readonly>
                                             </div>
-                                        </div>                                                      
-         
-                                        <div class="form-group" style="display:inline-block;width:49%;">
-                                            <label class="col-sm-12 col-form-label"style="font-size:13px;">Please suggest improvements</label>
+                                        </div>
+
+                                        <div class="form-group">
+                                            <label class="col-sm-12 col-form-label">Please suggest improvements</label>
                                             <div class="col-sm-12">
-                                               <textarea type="text" class="form-control" id="suggest_improvements" name="suggest_improvements" required  style="font-size:13px;"></textarea>
+                                               <textarea type="text" class="form-control" id="suggest_improvements" name="suggest_improvements" required></textarea>
                                             </div>
-                                        </div>     
+                                        </div>
 
 
                                     </div>
                                 </div>
 
-                                
+
                                 <input type="hidden" name="checklistid" value="{{$checklist->id}}"/>
-                                <div style="text-align:center;">
-                                    <button type="submit" class="btn btn-primary" style="font-size:13px;margin-left:54%;">Submit</button>                        
+                                <div>
+                                    <button type="submit" class="btn btn-primary">Submit</button>
                                 </div>
-                                       
+
                                     </form>
                                    </div>
                             </div>
                         </div>
-                        
+
 
             <div class="modal fade" id="one-modal-apps" tabindex="-1" role="dialog" aria-labelledby="one-modal-apps" aria-hidden="true">
                 <div class="modal-dialog modal-sm" role="document">
@@ -103,7 +106,7 @@
                             </div>
                             <div class="block-content block-content-full">
                                 <div class="row gutters-tiny">
-                                   
+
                                  <div class="col-6">
                                     <a class="block block-rounded block-link-shadow bg-body" href="/user/auditschedule">
                                         <div class="block-content text-center">
@@ -125,7 +128,7 @@
                                         </div>
                                      </a>
                                   </div>
-                                                                      
+
                                   <div class="col-6">
                                     <a class="block block-rounded block-link-shadow bg-body mb-0" href="/user/internalaudit/auditlog">
                                         <div class="block-content text-center">
@@ -154,8 +157,8 @@
                                                     Analysis
                                                 </p>
                                             </div>
-                                        </a>                        
-                                    </div> 
+                                        </a>
+                                    </div>
 
                                 </div>
                             </div>
@@ -163,8 +166,8 @@
                     </div>
                 </div>
             </div>
-          
-            <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+
+
 
             <script>
               function addreason()
@@ -181,6 +184,8 @@
                     }
                 }
 
-           </script>  
-            
+           </script>
+
+</div>
+</div>
 @endsection

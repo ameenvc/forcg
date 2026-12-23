@@ -14,6 +14,9 @@
 </style>
 @endsection
 @section('content')
+<div class="content safety-workspace safety-form cgbod-form">
+@include('user.safety.header', ['safetyModule' => 'nearmiss', 'safetyPage' => 'initialreview', 'safetyTitle' => 'Initial review'])
+
 <script src="https://unpkg.com/sweetalert/dist/sweetalert.min.js"></script>
 <script>
     function validation() {
@@ -63,23 +66,12 @@
 <div class="content">
     <!-- Horizontal -->
     <div class="block block-rounded" style="box-shadow: 0px 0px 15px;background-color: #ffffff;">
-        <nav aria-label="breadcrumb" style="display: flex; justify-content: space-between; background: #f6f7f9;">
-            <ol class="breadcrumb">
-                <li class="breadcrumb-item font-w700">
-                    <a href="{{ route('nearmiss.index')}}" class="text-black">
-                       Near Miss
-                    </a>
-                </li>
-                <li class="breadcrumb-item" aria-current="page">
-                    Initial Review
-                </li>
-            </ol>
-        </nav>
+
         <div class="block-content block-content-full">
             <div class="row">
                 <div class="col-lg-12 pr-5 pl-5">
                     <!-- Form Horizontal - Default Style -->
-                    <form class="mb-5" action="{{url('/user/nearmiss/initial_reviewed_ok')}}" enctype="multipart/form-data" onsubmit="return validation()" method="POST" files="true">
+                    <form data-safety-workflow-form class="mb-5" action="{{url('/user/nearmiss/initial_reviewed_ok')}}" enctype="multipart/form-data" onsubmit="return validation()" method="POST" files="true">
                         {{csrf_field()}}
                         @include('sweet::alert')
                         @if(Session::has('msg'))
@@ -195,7 +187,7 @@
                             <div class="form-group col-sm-6">
                                 <label class="col-sm-12 col-form-label" style="font-size:13px;" for="responsibility">Responsibility <span class="text-danger">*</span></label>
                                 <div class="col-sm-12">
-                                    <select class="js-select2 form-control w-100" id="responsibility" name="responsibility" data-placeholder="Choose Responsibility" required="true" style="font-size:13px;">
+                                    <select data-people-select class="js-select2 form-control w-100" id="responsibility" name="responsibility" data-placeholder="Choose Responsibility" required="true" style="font-size:13px;">
                                         <option value=""></option>
                                         @if(count($user)> 0)
                                         @foreach($user as $use)
@@ -219,7 +211,7 @@
                                 </div>
                             </div>
                             {{-- <div class="form-group col-sm-6">
-                                <label class="col-sm-12 col-form-label" for="issue_file" style="font-size:13px;">Attach issue related files(avoid '#' and '&' in file names)</label>
+                                <label class="col-sm-12 col-form-label" for="issue_file" style="font-size:13px;">Attach issue related files</label>
                                 <div class="col-sm-12">
                                     <input type="file" class="form-control" id="issue_file" style="font-size:13px;" name="issue_file[]" multiple>
                                 </div>
@@ -257,7 +249,7 @@
                                                                 @php
                                                                     $filePath = File::exists(public_path('storage/nearmiss/'.$value))
                                                                         ? asset('storage/nearmiss/'.$value)
-                                                                        : asset('storage/issue_files/'.$value);
+                                                                        : asset('storage/issue_files/' . rawurlencode($value));
                                                                 @endphp
 
                                                                 <tr>
@@ -299,7 +291,7 @@
                             <div class="form-group col-sm-6">
                                 <label class="col-sm-12 col-form-label" for="reviewauthority" style="font-size:13px;">Action Review Authority<span class="text-danger">*</span></label>
                                 <div class="col-sm-12">
-                                    <select class="js-select2 form-control" id="reviewauthority" name="reviewauthority[]" style="font-size:13px;" multiple data-placeholder="Select Action Review Authority" required>
+                                    <select data-people-select class="js-select2 form-control" id="reviewauthority" name="reviewauthority[]" style="font-size:13px;" multiple data-placeholder="Select Action Review Authority" required>
                                         @if(count($issuereviewers)> 0 )
                                         @foreach($issuereviewers as $reviewers)
                                         <option value=" {{$reviewers->email}}" style="font-size:13px;"> {{ $reviewers->name }}</option>
@@ -498,4 +490,5 @@
         });
     }
 </script>
+</div>
 @endsection

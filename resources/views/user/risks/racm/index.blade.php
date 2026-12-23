@@ -369,15 +369,18 @@
                                 <td class="racm-stage-cell">
                                     <span class="racm-stage" data-stage="{{ $riskAcm->status ?: 'Draft' }}">{{ $riskAcm->status ?: 'Draft' }}</span>
                                     @if(count($totalreviewers) && in_array($riskAcm->status, ['Review Requested', 'Reviewed']))
-                                    <small>{{ count($reviewedreviewers) }} of {{ count($totalreviewers) }} reviewed</small>
-                                    <progress value="{{ count($reviewedreviewers) }}" max="{{ count($totalreviewers) }}" aria-label="Completed criteria reviews">{{ count($reviewedreviewers) }} / {{ count($totalreviewers) }}</progress>
+                                    @include('shared.module-progress', [
+                                        'percent' => round(100 * count($reviewedreviewers) / count($totalreviewers)),
+                                        'caption' => count($reviewedreviewers).' of '.count($totalreviewers).' reviewed',
+                                        'label' => 'Criteria review progress',
+                                    ])
                                     @endif
                                 </td>
                                 <td class="text-center" data-search="">
-                                    <div class="btn-group m-auto d-flex justify-content-center">
+                                    <div class="btn-group m-auto d-flex justify-content-center module-row-action-group">
                                         <!-- Action: Edit/Delete  -->
                                         <div class="dropdown">
-                                            <a href="#" class="btn btn-sm btn-alt-primary" data-toggle="dropdown" data-display="static" aria-haspopup="true" aria-expanded="false"
+                                            <a href="#" class="btn btn-sm btn-alt-primary module-row-icon" data-toggle="dropdown" data-display="static" aria-haspopup="true" aria-expanded="false"
                                                style="border-radius: 0;"
                                                data-placement="top" title="Actions" id="drop{{ $riskAcm->id }}">
                                                 <i class="fa fa-fw fa-ellipsis-v" style="font-size:10px;cursor:pointer"></i>
@@ -398,7 +401,7 @@
                                                 </a>
                                             </div>
                                         </div>
-                                        <a href="#" class="btn btn-sm btn-alt-primary"
+                                        <a href="#" class="btn btn-sm btn-alt-primary module-row-icon"
                                            data-id="{{ $riskAcm->id }}" data-toggle="tooltip" data-placement="top"
                                            title="View assessment criteria" aria-label="View assessment criteria" onclick="ViewBtn('{{$riskAcm->id}}')">
                                             <i class="far fa-eye text-center" style="font-size:10px;cursor:pointer"></i>
@@ -565,7 +568,7 @@
                             <div class="form-group col-sm-12">
                                 <label class="col-sm-12 col-form-label" style="font-size:13px;padding-left:0;" for="reviewers">Reviewers <span class="text-danger">*</span></label>
                                 <div class="col-sm-12 row">
-                                    <select class="select2 form-control" id="reviewers" required
+                                    <select data-people-select class="select2 form-control" id="reviewers" required
                                             name="reviewers" style="font-size: 13px;width:100%" multiple data-placeholder="Choose Reviewers name">
                                         @foreach($users as $user)
                                             <option value="{{ $user->id }}">
@@ -579,7 +582,7 @@
                             <div class="form-group col-sm-12">
                                 <label class="col-sm-12 col-form-label" style="font-size:13px;padding-left:0;" for="approver">Approver <span class="text-danger">*</span></label>
                                 <div class="col-sm-12 row">
-                                    <select class="select2 form-control" id="approver" required
+                                    <select data-people-select class="select2 form-control" id="approver" required
                                             name="approver" style="font-size: 13px;width:100%">
                                         <option value="" selected disabled>Choose Approver name</option>
                                         @foreach($users as $user)
@@ -647,9 +650,8 @@
                             $('.racm-area').html(data.view)
                             const modalEle = $(`#racmModal`);
                             $('.racm-area').find('.js-select2').each(function() {
-                                $(this).select2({
-                                    width: '100%',
-                                });
+                                $(this).select2({width:'100%',dropdownParent:$(this).closest('.modal'),tags:false,closeOnSelect:!this.multiple});
+                                if(this.multiple&&window.riskRefreshChoice)window.riskRefreshChoice(this);
                             });
                             modalEle.modal('show');
                         } else {
@@ -724,9 +726,8 @@
                             $('.racm-area').html(data.view)
                             const modalEle = $(`#racmModal`);
                             $('.racm-area').find('.js-select2').each(function() {
-                                $(this).select2({
-                                    width: '100%',
-                                });
+                                $(this).select2({width:'100%',dropdownParent:$(this).closest('.modal'),tags:false,closeOnSelect:!this.multiple});
+                                if(this.multiple&&window.riskRefreshChoice)window.riskRefreshChoice(this);
                             });
                             const risk_factor_title = modalEle.find('#risk_factor_title').val();
                             modalEle.find('.auto-fill_risk-factor-name').each(function() {

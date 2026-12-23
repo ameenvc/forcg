@@ -1,4 +1,6 @@
 @extends('layouts.multiselect')
+@section('record-workflow-module', 'complaint')
+@section('record-workflow-title', 'Resubmit complaint')
 @section('content')
 <style>
     .border-3 {
@@ -122,19 +124,7 @@
         $isAdmin = DB::table('admins')->where('email',Auth::user()->email)->first();
         $isAdminResult = $isAdmin ? true : false;
     @endphp
-    <div class="block block-rounded" style="box-shadow: 0px 0px 15px;background-color: #ffffff;">
-        <nav aria-label="breadcrumb" style="display: flex; justify-content: space-between; background: #f6f7f9;">
-            <ol class="breadcrumb">
-                <li class="breadcrumb-item font-w700">
-                    <a href="/user/complaintmgmt" class="text-black">
-                        Customer Complaint
-                    </a>
-                </li>
-                <li class="breadcrumb-item" aria-current="page">
-                    Resubmit Complaint
-                </li>
-            </ol>
-        </nav>
+    <div class="block block-rounded record-intake-card">
         <div class="block-content block-content-full space-y-3">
             <nav class="d-flex custom-flex-row flex-column flex-lg-row items-center justify-content-between gap-2">
                 <a href="javascript:void(0)" class="btn btn-lg btn-alt-secondary bg-transparent w-100 text-start fs-sm d-flex align-items-center justify-content-between gap-3">
@@ -197,12 +187,12 @@
         <div class="block-content block-content-full">
             <div class="row">
                 <div class="col-lg-12">
-                    <form id="complaintForm" class="mb-5" onsubmit="return attachments(event)" action="{{url('/user/complaint/resubmit')}}" method="post" enctype="multipart/form-data">
+                    <form id="complaintForm" class="record-workflow-form risk-module-form mb-5" onsubmit="return attachments(event)" action="{{url('/user/complaint/resubmit')}}" method="post" enctype="multipart/form-data">
 
                         {{csrf_field()}}
                         <?php
                             $activeComplaintTemplateId = $data->complaint_template_id;
-                            $complaintTemplateSectionFields = json_decode($data->complaint_template_section_field_rules, true);
+                            $complaintTemplateSectionFields = \App\Helpers\Complaint\ComplaintFormConfigurationHelper::savedFields($data->complaint_template_section_field_rules);
                         ?>
 
                         @if(count($errors) >0 )
@@ -243,7 +233,7 @@
                             <div class="form-group col-sm-4" id="crbDiv">
                                 <label class="col-sm-12 col-form-label" for="employee" style="font-size: 13px;">Complaint Received by</label>
                                 <div class="col-sm-12">
-                                    <select class="form-control js-select2" id="employee" name="employee" style="font-size: 13px;width:100%;">
+                                    <select data-people-select class="form-control js-select2" id="employee" name="employee" style="font-size: 13px;width:100%;">
                                         <option value="" selected>Choose Employee</option>
                                         @if(count($employees)> 0 )
                                         @foreach($employees as $e)
@@ -286,7 +276,7 @@
 
                         <div class="row">
                             <div class="form-group col-sm-4">
-                                <label class="col-sm-12 col-form-label" for="file" style="font-size: 13px;">Attach issue related files(avoid '#' and '&' in file names)</label>
+                                <label class="col-sm-12 col-form-label" for="file" style="font-size: 13px;">Attach issue related files</label>
                                 <div class="col-sm-12">
                                     <input type="file" class="form-control" id="file" style="font-size: 13px;" name="file[]" multiple>
                                 </div>
@@ -297,7 +287,7 @@
                                     @if(count($files)>0)
                                     <a data-toggle="modal"  data-target="#viewModal"  data-id="{{ $data->id }}" class="btn btn-secondary text-white btn-small col-sm-12" style="font-size:11px;width: 180px;"><strong>View Complaint Files</strong></a>
                                     @endif
-                                    <a class="btn btn-secondary btn-small text-white" style="font-size:11px;width: 180px;" data-toggle="modal" data-id="{{ $data->id }}" data-target="#viewModal10"><strong>View Attachments(Issues)</strong> </a>
+                                    <a class="btn btn-outline-primary d-inline-flex align-items-center justify-content-center text-center" data-toggle="modal" data-id="{{ $data->id }}" data-target="#viewModal10"><strong>View issue attachments</strong> </a>
                                     <div id="viewModal10" class="modal fadebd-example-modal-lg" tabindex="-1" role="dialog" aria-hidden="false">
                                         <div class="modal-dialog modal-lg">
                                             <div class="modal-content">
@@ -323,7 +313,7 @@
                                                                 <td style="font-size:10px;">{{$sno=$sno+1}}</td>
                                                                 <td style="font-size:13px;">{{ $value1->issue_file}}</td>
                                                                 <td>
-                                                                    <a style="font-size:11px;" class="btn btn-success" href="{{asset("storage/complaint/".$value1->issue_file)}}" download="{{$value1->issue_file}}">Download</a>
+                                                                    <a style="font-size:11px;" class="btn btn-success" href="{{asset("storage/complaint/" . rawurlencode($value1->issue_file))}}" download="{{$value1->issue_file}}">Download</a>
                                                                     @if(Gate::allows('delete-complaint') || Gate::allows('delete-all') || in_array(Auth::user()->email,$issue_reviewers) || $data->addedby==Auth::user()->employeeid)
                                                                     <button class="btn btn-secondary remove-issue-attachment" data-fileid="{{ $value1->id }}" style="font-size:11px;">Remove</button>
                                                                     @endif
@@ -506,7 +496,7 @@
                                                     <td style="font-size:10px;">{{ $o=$o+1}}</td>
                                                     <td style="font-size:13px;">{{ $f->files}}</td>
                                                     <td style="font-size:11px;">
-                                                        <a style="font-size:11px;width: 80px;" class="btn btn-success" href="{{asset('storage/complaint/'.$f->files)}}" download="{{$f->files}}">Download</a>
+                                                        <a style="font-size:11px;width: 80px;" class="btn btn-success" href="{{asset('storage/complaint/' . rawurlencode($f->files))}}" download="{{$f->files}}">Download</a>
                                                         @if(Gate::allows('delete-complaint') || Gate::allows('delete-all') || in_array(Auth::user()->email,$issue_reviewers) || $data->addedby==Auth::user()->employeeid)
                                                         <button class="btn btn-secondary remove-attachment" data-fileid="{{ $f->sno }}" style="font-size:11px;" title="Delete">Remove</button>
                                                         @endif
@@ -1337,7 +1327,7 @@
 
         @if(isset($complaintTemplateSectionFields['job_history']))
             jobHistoryEnabled = true;
-            jobHistoryRequired = {{ $complaintTemplateSectionFields['job_history']['field_is_mandatory'] ? 'true' : 'false' }};
+            jobHistoryRequired = {{ ($complaintTemplateSectionFields['job_history']['field_is_mandatory'] ?? false) ? 'true' : 'false' }};
         @endif
 
         function moveToErrorMessage($fieldId) {

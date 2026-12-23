@@ -1,0 +1,18 @@
+.module-form-workspace{max-width:1600px;margin-inline:auto}
+.module-form-workspace .module-form-banner{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:18px 22px;border:1px solid var(--risk-line,#dce3f0);border-top:3px solid #5e61cb;border-radius:12px;background:var(--risk-panel,#fff);margin-bottom:12px}
+.module-form-links,.module-form-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.module-form-actions{justify-content:flex-end;margin-top:16px}
+.module-form-workspace .module-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px}
+.module-form-grid>.form-group{min-width:0;margin-bottom:0}
+.module-form-grid>.module-full{grid-column:1/-1}
+.module-form-workspace .module-register-scroll{overflow-x:auto;max-width:100%}
+.module-form-workspace .module-register-scroll>.dataTables_wrapper{min-width:680px}
+[data-validation-summary] a{color:inherit;text-decoration:underline}
+[data-attachment-list]+small,[data-file-names]{overflow-wrap:anywhere}
+@media(max-width:680px){.module-form-workspace .module-form-grid{grid-template-columns:1fr}.module-form-workspace .module-form-banner{padding:14px}}
+
+html body #main-container .module-workflow-page > .assessment-heading {
+    width: 100%;
+    max-width: none;
+    margin: 0 0 12px;
+}

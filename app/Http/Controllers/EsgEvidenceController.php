@@ -7,13 +7,24 @@ use Illuminate\Support\Facades\Storage;
 class EsgEvidenceController extends Controller
 {
     public function __construct(){ $this->middleware(['auth:web,admin,superadmin','mfa','throttle:30,1']); }
-    public function index(EsgEvidenceService $service)
+    public function index(Request $request, EsgEvidenceService $service)
     {
         $ready=$service->ready();$canReview=$service->canReview();
-        $records=$ready?DB::table('esg_evidence')->orderByDesc('id')->paginate(20):null;
+        $filters = $request->validate([
+            'status' => 'nullable|in:pending,accepted,rejected,withdrawn',
+            'kind' => 'nullable|in:evidence,emission,rating',
+        ]);
+        $records = null;
+        if ($ready) {
+            $query = DB::table('esg_evidence');
+            foreach (array_filter($filters) as $column => $value) {
+                $query->where($column, $value);
+            }
+            $records = $query->orderByDesc('id')->paginate(20)->appends($filters);
+        }
         $events=$ready?DB::table('esg_evidence_events')->whereIn('evidence_id',$records->pluck('id'))->orderBy('id')->get()->groupBy('evidence_id'):collect();
         $actor=$service->actor();$inventory=$service->inventory();$model=\Illuminate\Support\Facades\Schema::hasTable('modenadisable')?DB::table('modenadisable')->first():null;
-        return response()->view('user.esg-evidence',compact('ready','canReview','records','inventory','model','events','actor'))->header('Cache-Control','private, no-store');
+        return response()->view('user.esg-evidence',compact('ready','canReview','records','inventory','model','events','actor','filters'))->header('Cache-Control','private, no-store');
     }
     public function store(Request $r,EsgEvidenceService $s)
     {

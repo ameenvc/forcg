@@ -46,6 +46,7 @@ class Kernel extends HttpKernel
      * @var array
      */
     protected $middleware = [
+        \App\Http\Middleware\MeasureRequestPerformance::class,
         \App\Http\Middleware\TrustProxies::class,
         \App\Http\Middleware\EnsureTenantContext::class,
         \Illuminate\Http\Middleware\HandleCors::class,
@@ -69,6 +70,7 @@ class Kernel extends HttpKernel
             \Illuminate\View\Middleware\ShareErrorsFromSession::class,
             \App\Http\Middleware\VerifyCsrfToken::class,
             \Illuminate\Routing\Middleware\SubstituteBindings::class,
+            \App\Http\Middleware\ActiveDepartmentAssignments::class,
             \App\Http\Middleware\LastUserActivity::class,
             \App\Http\Middleware\LastSeenUserActivity::class,
         ],
@@ -104,6 +106,7 @@ class Kernel extends HttpKernel
         'verified' => \Illuminate\Auth\Middleware\EnsureEmailIsVerified::class,
         'isverified' => \App\Http\Middleware\IsVerified::class,
         'is_verify_email' => \App\Http\Middleware\IsVerifyEmail::class,
+        'module.workflow' => \App\Http\Middleware\ModuleWriteSafety::class,
         'track.activity' => \App\Http\Middleware\TrackModuleActivity::class,
         'protect.riskInitialReview' => \App\Http\Middleware\Risk\ProtectRiskInitialReviewUrlMiddleware::class,
         'protect.opportunityInitialReview' => \App\Http\Middleware\Opportunity\ProtectOpportunityInitialReviewUrlMiddleware::class,

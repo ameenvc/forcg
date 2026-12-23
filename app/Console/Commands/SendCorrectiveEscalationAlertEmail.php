@@ -126,6 +126,16 @@ class SendCorrectiveEscalationAlertEmail extends Command
     private function sendEscalationAlertEmail($data, $escalation_email,$users,$issue_reviewers,$userdatas,$appUrl)
     {
         try {
+            $notified = [];
+            $send = function (array $group, array $payload) use (&$notified) {
+                foreach (\App\Services\ModuleMailer::reminderRecipients($group) as $recipient) {
+                    $key = strtolower($recipient);
+                    if (isset($notified[$key])) continue;
+                    Mail::to($recipient)->send(new EscalationAlert($payload));
+                    $notified[$key] = true;
+                }
+            };
+
             // Logic to fetch overdue corrective actions and send escalation alert emails
             $emailData = [
                 'item' => $escalation_email->item,
@@ -147,7 +157,7 @@ class SendCorrectiveEscalationAlertEmail extends Command
                         $emailData['url'] = $appUrl . 'user/corrective/proposeaction?val='.$data->id;
                         $emailData['btn_text'] = 'Propose Action';
                     }
-                    Mail::to($responsibilities)->send(new EscalationAlert($emailData));
+                    $send($responsibilities, $emailData);
                 }
             }
             if($data->responsibility){
@@ -156,7 +166,7 @@ class SendCorrectiveEscalationAlertEmail extends Command
                     $emailData['url'] = $appUrl . 'user/corrective/editrespondedissue?val='.$data->id;
                     $emailData['btn_text'] = 'Edit Propose Action';
                     if($data->processstage != 'Awaiting actions'){
-                        Mail::to($responsibilities)->send(new EscalationAlert($emailData));
+                        $send($responsibilities, $emailData);
                     }
                 }
             }
@@ -171,7 +181,7 @@ class SendCorrectiveEscalationAlertEmail extends Command
                     Log::info("Notification: ".json_encode($emailData,JSON_PRETTY_PRINT));
                     $emailData['url'] = $appUrl . 'user/corrective/corrissues/'.$data->id.'/detail';
                     $emailData['btn_text'] = 'View Issue Details';
-                    Mail::to($notificationUsers)->send(new EscalationAlert($emailData));
+                    $send($notificationUsers, $emailData);
                 }
             }
             if (count($userdatas) > 0) {
@@ -180,7 +190,7 @@ class SendCorrectiveEscalationAlertEmail extends Command
                 if (count($userdatas)>0) {
                     $emailData['url'] = $appUrl . 'user/corrective/corrissues/'.$data->id.'/detail';
                     $emailData['btn_text'] = 'View Issue Details';
-                    Mail::to($userdatas)->send(new EscalationAlert($emailData));
+                    $send($userdatas, $emailData);
                 }
             }
         } catch (\Exception $e) {

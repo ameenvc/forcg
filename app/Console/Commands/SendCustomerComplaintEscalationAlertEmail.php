@@ -107,6 +107,16 @@ class SendCustomerComplaintEscalationAlertEmail extends Command
 
     private function sendEscalationAlertEmail($escalation_email, $data, $complaint_reviewers, $escalationEmailNotificationUsersEmail, $appUrl) {
         try {
+            $notified = [];
+            $send = function (array $group, array $payload) use (&$notified) {
+                foreach (\App\Services\ModuleMailer::reminderRecipients($group) as $recipient) {
+                    $key = strtolower($recipient);
+                    if (isset($notified[$key])) continue;
+                    Mail::to($recipient)->send(new ComplaintEscalationAlert($payload));
+                    $notified[$key] = true;
+                }
+            };
+
             info('sending mail');
             $responsiblePersonsEmail = getNonDeletedUsersEmail(explode(',',$data->responsibility));
             $responsiblePersons = User::whereIn('email', $responsiblePersonsEmail)->get()->pluck('name')->filter()->implode(', ');
@@ -132,12 +142,12 @@ class SendCustomerComplaintEscalationAlertEmail extends Command
                     $emailData['url'] = $appUrl . "user/complaint/editproposeaction?val={$emailData['id']}";
                     $emailData['btn_text'] = 'Edit Propose Action';
                 }
-                Mail::to($responsiblePersonsEmail)->send(new ComplaintEscalationAlert($emailData));
+                $send($responsiblePersonsEmail, $emailData);
             }
             if ($sendNotificationsTo) {
                 $emailData['url'] = $appUrl . "user/complaint/{$emailData['id']}/detail";
                 $emailData['btn_text'] = 'View Complaint Details';
-                Mail::to($sendNotificationsTo)->send(new ComplaintEscalationAlert($emailData));
+                $send($sendNotificationsTo, $emailData);
             }
             if ($complaint_reviewers) {
                 $emailData['url'] = $appUrl . "user/complaint/{$emailData['id']}/detail";
@@ -147,7 +157,7 @@ class SendCustomerComplaintEscalationAlertEmail extends Command
             if ($escalationEmailNotificationUsersEmail) {
                 $emailData['url'] = $appUrl . "user/complaint/{$emailData['id']}/detail";
                 $emailData['btn_text'] = 'View Complaint Details';
-                Mail::to($escalationEmailNotificationUsersEmail)->send(new ComplaintEscalationAlert($emailData));
+                $send($escalationEmailNotificationUsersEmail, $emailData);
             }
             info('sent mail');
         } catch (\Exception $e) {

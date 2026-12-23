@@ -1,18 +1,19 @@
 @extends('layouts.backend')
-@section('exportadd')
-<div class="input-group input-group-sm">
-    <a href="" class="btn btn-sm btn-dual" style="margin-left:0px;" onclick="return fnCovertTable('print')">
-        <i class="fa fa-print  fa-1x" style="color:grey"></i>
-    </a>
-</div>
 
-@endsection
 @section('content')
+<div class="content risk-module-page document-workspace" data-document-page="procedures">
+@include('user.document.shared.header',['documentTitle'=>'Document details'])
+@php
+ $procedureRows = \App\GovernanceHubDocumentContentRichText::whereIn('content_id',$relatedDocumentIds??[])->orderBy('position','asc')->get()->groupBy('content_id');
+ $doc_privileged = app(\App\Services\DocumentWorkspace::class)->canControl(Auth::user());
+@endphp
+
+
 <!doctype html>
 <html lang="en">
 
 <head>
-    <link href="https://cdn.jsdelivr.net/npm/summernote@0.8.18/dist/summernote-bs4.min.css" rel="stylesheet">
+    <link href="{{ versionedCache('js/plugins/summernote/summernote-bs4.min.css') }}" rel="stylesheet">
     <script async charset="utf-8" src="//cdn.embedly.com/widgets/platform.js"></script>
     <style>
     .rich_text_container table tr td {
@@ -68,15 +69,16 @@
       font-size:12px;
     }
     </style>
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/summernote@0.8.18/dist/summernote-bs4.min.js"></script>
-    <script src="{{ asset('js/plugins/ckeditor5-classic/build/ckeditor.js') }}"></script>
-    <script src="https://ckeditor.com/apps/ckfinder/3.5.0/ckfinder.js"></script>
+
+    <script src="{{ versionedCache('js/plugins/summernote/summernote-bs4.min.js') }}"></script>
+    <script src="{{ asset('js/document-editor-typography.js') }}?v={{ sha1_file(public_path('js/document-editor-typography.js')) }}"></script>
     <script src="{{ asset('js/document/editor.js') }}"></script>
     <script>
-        const createEditor = (containerId) => {
-            editorInit(containerId);
-        }
+        $(document).on('shown.bs.modal', '.edit-content-modal', function () {
+            $(this).find('textarea.rich_list').each(function () {
+                if (!$(this).data('summernote')) editorInit(this);
+            });
+        });
     </script>
 </head>
 
@@ -92,47 +94,12 @@
             Document Content deletion process failed
         </div>
         <div class="content content-boxed" style="margin-top:-3%;">
-                <div class="row" style="margin-left:85px;margin-bottom:14px;">
-                    <div class="col-lg-12 col-md-6" align="right">
-                        <form class="d-none d-md-inline-block" action="{{url('/user/doc/search/procedures/'.$id)}}" method="GET">
-                            <div class="input-group input-group-sm">
-                                <input type="text" class="form-control" placeholder="Search.." style="border-color:#5179d6;" 
-                                    id="search" name="search" value="{{$serchval}}">
-                                    <div class="input-group-append">
-                                         <button type="submit" class="btn btn-primary btn btn-sm">
-                                            <i class="fa fa-fw fa-search" style="font-size:12px;"></i>
-                                        </button>
-                                    </div>
-                            </div>
-                        </form>
-                    </div>
-                </div>
             <div class="row">
                 <div class="col">
                     <div class="block block-rounded">
-                        <div class="block-header block-header-default">
-                            <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center">
-                                <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
-                                    <ol class="breadcrumb breadcrumb-alt">
-                                        <li class="breadcrumb-item">
-                                            <a class="link-fx btn btn-sm btn-alt-primary" href="{{ route('doc.governancehub')}}"><i style="font-size:1.3em;color: #3366CC;" class="fa fa-2x fa-arrow-left"></i></a>
-                                        </li>
-                                    </ol>
-                                </nav>
-                            </div>
-                            <h3 class="block-title text-center" style="font-size:1.1em;color: #3366CC;word-wrap: break-word;padding-left:10%;padding-right:10%;">{{$docname->document_name}}  </h3>
-                            <div class="block-options" >
-                                <div class="input-group input-group-sm" style="font-size:1em;">
-                                    <a href="{{route('doc.exportdocumentreportpdf',['id'=>$docname->id])}}" class="btn btn-sm btn-alt-primary pdf-export-btn" 
-                                        data-toggle="tooltip"  title="Export to Pdf" onclick="return handlePdfExport(event)">
-                                          <i class="fa fa-file-export fa-1x" style="color:#3366CC;"></i>
-                                     </a> 
-                                    &nbsp;&nbsp;
-                                    <button type="button" class="btn-block-option" data-toggle="block-option" data-action="fullscreen_toggle"></button>
-                                </div>
-                                
-                            </div>
-                        </div>
+                        <div class="block-header block-header-default procedure-document-heading">
+@include('user.document.shared.procedure-heading')
+                             </div>
                         <div class="block-content">
                             @if(Session::has('msg'))
                                 <div class="alert alert-success">
@@ -142,40 +109,35 @@
                             @endif
                             @if(count($documentContents)>0)
                             <div class="table-responsive">
-                                <table class="table table-bordered" width="100%">
+                                <table class="table table-bordered document-procedure-table" width="100%">
                                     <tbody>
                                         @php $i = 0; $n = 1; @endphp
                                         @foreach ($documentContents as $documentContent)
                                         @php
                                             if (isset($relatedDocumentIds) && isset($relatedDocumentIds[$i])) {
-                                                $contents = \App\GovernanceHubDocumentContentRichText::where('content_id',$relatedDocumentIds[$i])
-                                                ->orderBy('position', 'asc')->get();
+                                                $contents = $procedureRows->get($relatedDocumentIds[$i],collect());
                                             } else {
                                                 $contents = [];
                                             }
                                         @endphp
                                         
                                         <tr class="table-active">
-                                            <td class="text-center" style="width:50px;border-right: 1px solid #D3D3D3;">
+                                            <td class="text-center" style="width:50px;border-right: 1px solid #D3D3D3;background:var(--procedure-section-fill, #eae5fb) !important;">
                                                 <span style="color: #3366CC;font-size:13px;" class="font-w600"><?php printf("%.1f", $n); ?></span>
                                             </td>
-                                            <td class="text-left"  style="width:230px;border-right: 1px solid #D3D3D3;">
+                                            <td class="text-left"  style="width:230px;border-right: 1px solid #D3D3D3;background:var(--procedure-section-fill, #eae5fb) !important;">
                                                 <span  class="font-w600 text-uppercase">Responsibility</span>
                                             </td>
-                                            <td class="text-left">
-                                                <span  class="font-w600">{{ucfirst($documentContent->title)}} </span>
+                                            <td class="text-left" style="background:var(--procedure-section-fill, #eae5fb) !important;">
+                                                <span class="procedure-section-title">{{ucfirst($documentContent->title)}} </span>
                                             </td>
-                                            @php
-                                            $email = Auth::user()->email;
-                                            $docAccess = \App\Doccontroller::where('email', $email)->first();
-                                            $doc_privileged = $docAccess?true:false;
-                                            @endphp
-                                            <td class="text-right" style="width:50px;">
+
+                                            <td class="text-right" style="width:50px;background:var(--procedure-section-fill, #eae5fb) !important;">
                                                 @if(Gate::allows('edit-doc') || $doc_privileged)
                                                 <a href="#" class="font-w600" style="font-size:10px;cursor:pointer;" data-id="{{$i}}" data-toggle="modal" data-target="#edit_content_{{$i}}" title="Edit content"><i class="fa fa-2x fa-edit" style="color:grey;"></i></a>
                                                 @endif
                                             </td>
-                                            <td class="text-right" style="width:50px;">
+                                            <td class="text-right" style="width:50px;background:var(--procedure-section-fill, #eae5fb) !important;">
                                                 @if(Gate::allows('delete-doc') || $doc_privileged)
                                                 <a href="#" class="font-w600" style="font-size:10px;cursor:pointer;" title="Delete" data-title=<?= $relatedDocumentIds[$i] ?>><i class="fas fa-2x fa-trash" style="color:red;"></i></a>
                                                 @endif
@@ -184,16 +146,28 @@
 
                                             @php $m = 1; @endphp
                                             @foreach($contents as $con)
-                                            <?php
-                                               $pointsvalue  = str_ireplace($serchval,"<span class='badge badge-warning'>$serchval</span>",$con->rich_text);
-                                            ?>
+                                            @php
+                                                $pointsvalue = (string) $con->rich_text;
+                                                if (filled($serchval)) {
+                                                    $parts = preg_split("~(<(?:[^>\"']|\"[^\"]*\"|'[^']*')*>)~", $pointsvalue, -1, PREG_SPLIT_DELIM_CAPTURE);
+                                                    foreach ($parts as $index => &$part) {
+                                                        if ($index % 2 === 0) {
+                                                            $part = preg_replace_callback('~'.preg_quote(e($serchval), '~').'~iu', function ($match) {
+                                                                return '<span class="badge badge-warning">'.$match[0].'</span>';
+                                                            }, $part);
+                                                        }
+                                                    }
+                                                    unset($part);
+                                                    $pointsvalue = implode('', $parts);
+                                                }
+                                            @endphp
                                                 <tr>
                                                     <td class="text-center">
                                                         <span style="font-size:13px;">@php echo $n . '.' . $m; $m++; @endphp</span>
                                                     </td>
                                                     <td class="text-left">
                                                         @if(isset($con->responsibility))
-                                                        <span style="word-wrap:break-word;font-size:13px;">{{ucfirst($con->responsibility)}}</span>
+                                                        @include('user.document.shared.procedure-responsibility', ['responsibility' => $con->responsibility])
                                                         @else
                                                         <span>-</span>
                                                         @endif
@@ -257,9 +231,6 @@
                                                                                         @endif
                                                                                     </td>
                                                                                 </tr>
-                                                                                <script>
-                                                                                    createEditor("#rich_text_{{$i}}{{$rows}}");
-                                                                                </script>
                                                                                 @php $rows++; @endphp
                                                                                 @endforeach 
                                                                                 <tr>
@@ -302,7 +273,7 @@
                                                     
                                                         $('#dynamic_field{{$i}}').append(newField);
                                                         $(document).ready(function() {
-                                                                $('#rich_text'+j).summernote({
+                                                                initDocumentRichText($('#rich_text'+j), {
                                                                     height: 200,
                                                                     dialogsInBody: true
                                                                 });
@@ -379,98 +350,51 @@
                             <div class="block-content tab-content">
                                 <div class="tab-pane pull-x active comment-padding" id="ecom-product-info"
                                     role="tabpanel">
-                                    <table class="table table-striped table-borderless">
-                                        <tbody>
-                                            <tr>
-                                                <td style="width: 20%;" class="font-size-sm">Document Name</td>
-                                                <td class="font-size-sm">
-                                                    <span>{{$docname->document_name}}</span>
-                                                </td>
-                                            </tr>
-                                            <tr>
-                                                <td class="font-size-sm">Document Number</td>
-                                                <td class="font-size-sm">
-                                                    <span>{{$docname->document_number}}</span>
-                                                </td>
-                                            </tr>
-                                            <tr>
-                                                <td class="font-size-sm">Revision #</td>
-                                                <td class="font-size-sm">
-                                                    <span>{{$docname->revision}}</span>
-                                                </td>
-                                            </tr>
-                                            <tr>
-                                                @php
-                                                   $prepared_by_emails = explode(',',$docname->prepared_by);
-                                                @endphp
-                                                <td class="font-size-sm">Prepared By</td>
-                                                <td>
-                                                    @foreach($prepared_by_emails as $prepared_by_email)
-                                                    @php
-                                                       $prepared = App\User::where('email', $prepared_by_email)->first();
-                                                    @endphp
-                                                    @if($prepared)
-                                                    <img class="img-avatar img-avatar32"
-                                                        src="{{ $prepared->profile_picture ? '/storage/profile/' . $prepared->profile_picture : asset('media/avatars/avatar1.jpg')}}"
-                                                        alt="" title="{{ $prepared->name }}">
-                                                    @else
-                                                    <img class="img-avatar img-avatar32"
-                                                        src="{{ asset('media/avatars/avatar1.jpg')}}"
-                                                        alt="" title="User Deleted">&nbsp;&nbsp;
-                                                    @endif
-                                                    @endforeach
-                                                </td>
-                                            </tr>
-                                            <tr>
-                                                @php
-                                                $email = $docname->reviewed_by;
-                                                $emails = explode(',', $email);
-                                                @endphp
-                                                <td class="font-size-sm">Reviewed By</td>
-                                                <td>
-                                                    @foreach($emails as $e)
-                                                    @php
-                                                    $reviewed = App\User::where('email', $e)->first();
-                                                    @endphp
-                                                    @if($reviewed)
-                                                    <img class="img-avatar img-avatar32"
-                                                        src="{{ $reviewed->profile_picture ? '/storage/profile/' . $reviewed->profile_picture : asset('media/avatars/avatar1.jpg')}}"
-                                                        alt="" title="{{ $reviewed->name }}">&nbsp;&nbsp;
-                                                    @else
-                                                    <img class="img-avatar img-avatar32"
-                                                        src="{{ asset('media/avatars/avatar1.jpg')}}"
-                                                        alt="" title="User Deleted">&nbsp;&nbsp;
-                                                    @endif
-                                                    @endforeach
-                                                </td>
-                                            </tr>
-                                            <tr>
-                                                @php
-                                                $email = $docname->approved_by;
-                                                $approved = App\User::where('email', $email)->first();
-                                                @endphp
-
-                                                <td class="font-size-sm">Approved By</td>
-                                                <td>
-                                                    @if($approved)
-                                                    <img class="img-avatar img-avatar32"
-                                                        src="{{ $approved->profile_picture ? '/storage/profile/' . $approved->profile_picture : asset('media/avatars/avatar1.jpg') }}"
-                                                        alt="" title="{{ $approved->name }}">
-                                                    @else
-                                                    <img class="img-avatar img-avatar32"
-                                                        src="{{ asset('media/avatars/avatar1.jpg')}}"
-                                                        alt="" title="User deleted">&nbsp;&nbsp;
-                                                    @endif
-                                                </td>
-                                            </tr>
-                                            <tr>
-                                                <td class="font-size-sm">Revision Date</td>
-                                                <td class="font-size-sm">
-                                                    <span>{{date('d-m-Y',strtotime($docname->date))}}</span> 
-                                                </td>
-                                            </tr>
-                                        </tbody>
-                                    </table>
+                                    @php
+                                        $procedureRoles = [
+                                            'Prepared by' => $docname->prepared_by,
+                                            'Reviewed by' => $docname->reviewed_by,
+                                            'Approved by' => $docname->approved_by,
+                                        ];
+                                        $procedureRoleEmails = collect($procedureRoles)->map(function ($value) {
+                                            return array_values(array_unique(array_filter(array_map('trim', explode(',', (string) $value)))));
+                                        });
+                                        $procedureEmails = $procedureRoleEmails->flatten()->unique()->all();
+                                        $procedurePeople = $procedureEmails
+                                            ? \App\User::withTrashed()->whereIn('email', $procedureEmails)->get()->keyBy('email')
+                                            : collect();
+                                        $procedureFields = [
+                                            'Document name' => $docname->document_name,
+                                            'Document number' => $docname->document_number,
+                                            'Revision' => $docname->revision,
+                                            'Revision date' => \App\Helpers\DocumentDate::display($docname->date),
+                                        ];
+                                    @endphp
+                                    @once
+                                        <link rel="stylesheet" href="{{ asset('css/module-people.css') }}">
+                                    @endonce
+                                    <dl class="procedure-info-grid">
+                                        @foreach($procedureFields as $label => $value)
+                                            <div class="procedure-info-item">
+                                                <dt>{{ $label }}</dt>
+                                                <dd>{{ filled($value) ? $value : 'Not recorded' }}</dd>
+                                            </div>
+                                        @endforeach
+                                    </dl>
+                                    <dl class="procedure-info-grid procedure-info-people">
+                                        @foreach($procedureRoleEmails as $label => $emails)
+                                            <div class="procedure-info-item">
+                                                <dt>{{ $label }}</dt>
+                                                <dd>
+                                                    @forelse($emails as $email)
+                                                        @include('shared.people.person', ['person' => $procedurePeople->get($email), 'personShowName' => true])
+                                                    @empty
+                                                        <span class="procedure-info-empty">Not recorded</span>
+                                                    @endforelse
+                                                </dd>
+                                            </div>
+                                        @endforeach
+                                    </dl>
                                 </div>
                                 <!-- END Info -->
                                 <!-- Comments -->
@@ -494,7 +418,7 @@
                                             <div class="media-body">
                                                 <a class="font-w600" href="javascript:void(0)">
                                                     @if($comment->user)
-                                                    {{ ucfirst($comment->user->name) }}
+                                                    {{ ucfirst($comment->user->name) }} @include('shared.people.badges', ['badgeEmployeeId' => $comment->user->id])
                                                     @elseif($comment->admin)
                                                     {{ ucfirst($comment->admin->name) }}
                                                     @endif
@@ -524,7 +448,7 @@
                                                     <div class="media-body">
                                                         <a class="font-w600" href="javascript:void(0)">
                                                             @if($reply->user)
-                                                            {{ ucfirst($reply->user->name)}}
+                                                            {{ ucfirst($reply->user->name)}} @include('shared.people.badges', ['badgeEmployeeId' => $reply->user->id])
                                                             @elseif($reply->admin)
                                                             {{ ucfirst($reply->admin->name) }}
                                                             @endif
@@ -544,7 +468,7 @@
                                     @endif
                                     @endif
                                     @endforeach
-                                    <form id='comment_form' method="post" action="{{ route('documentcomment.store') }}"
+                                    <form data-document-comment-form id='comment_form' method="post" action="{{ route('documentcomment.store') }}"
                                         enctype="multipart/form-data">
                                         <div class="form-group" id="comment_div">
                                             <div class="input-group">
@@ -572,7 +496,7 @@
 
                                         });
                                     </script>
-                                    <form id='reply_form' method="post" action="{{ route('documentcomment.store') }}"
+                                    <form data-document-comment-form id='reply_form' method="post" action="{{ route('documentcomment.store') }}"
                                         enctype="multipart/form-data" class="d-none">
                                         <div class="form-group" id="reply_div">
                                             <div class="input-group">
@@ -1177,7 +1101,7 @@
             let document_id = "{{ $doc->id }}";
             let store_comment_url = "{{ route('documentcomment.store') }}";
             reply_comment_id.value = null;
-            $("form#comment_form").submit(function(e) {
+            $("form#comment_form").off("submit.documentComment").on("submit.documentComment",function(e) {
                 e.preventDefault();
                 console.log("in comment form: ");
                 $.ajax({
@@ -1214,7 +1138,7 @@
             let document_id = "{{ $doc->id }}";
             let store_comment_url = "{{ route('documentcomment.store') }}";
             console.log($('#comment_id').val());
-            $("form#reply_form").submit(function(e) {
+            $("form#reply_form").off("submit.documentReply").on("submit.documentReply",function(e) {
                 e.preventDefault();
                 console.log("in reply form: " + $('#comment_id').val());
                 $.ajax({
@@ -1662,44 +1586,45 @@
             const overlay = document.getElementById('pdfExportOverlay');
             overlay.style.display = 'flex';
 
-            let attempts = 0;
-            const maxAttempts = 300;
-            
-            const checkDownloadStatus = setInterval(function() {
-                attempts++;
-                
-                fetch('{{ route("doc.checkPdfDownloadStatus") }}', {
-                    method: 'GET',
-                    headers: {
-                        'X-Requested-With': 'XMLHttpRequest',
-                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
-                    },
-                    credentials: 'same-origin'
-                })
-                .then(response => response.json())
-                .then(data => {
-                    if (!data.in_progress || attempts >= maxAttempts) {
-                        clearInterval(checkDownloadStatus);
-                        overlay.style.display = 'none';
-                        
-                        if (attempts >= maxAttempts) {
-                            console.warn('PDF download check timed out after 5 minutes');
-                        }
-                    }
-                })
-                .catch(error => {
-                    console.error('Error checking PDF download status:', error);
-                    if (attempts >= 10) {
-                        clearInterval(checkDownloadStatus);
-                        overlay.style.display = 'none';
-                    }
-                });
+            let failures = 0;
+            let pending = false;
+            let finished = false;
+            const controller = new AbortController();
+            function finish() {
+                finished = true;
+                clearInterval(checkDownloadStatus);
+                clearTimeout(deadline);
+                controller.abort();
+                overlay.style.display = 'none';
+            }
+
+            const deadline = setTimeout(finish, 300000);
+            const checkDownloadStatus = setInterval(async function() {
+                if (pending || finished) return;
+                pending = true;
+                try {
+                    const response = await fetch('{{ route("doc.checkPdfDownloadStatus") }}', {
+                        headers: {'X-Requested-With': 'XMLHttpRequest'},
+                        credentials: 'same-origin',
+                        signal: controller.signal
+                    });
+                    if (!response.ok) throw new Error('PDF status request failed');
+                    const data = await response.json();
+                    if (!data.in_progress) finish();
+                    else failures = 0;
+                } catch (error) {
+                    if (!finished && ++failures >= 10) finish();
+                } finally {
+                    pending = false;
+                }
             }, 1000);
-            
+
             return true;
         }
     </script>
 </body>
 
 </html>
+
+</div>
 @endsection

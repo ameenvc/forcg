@@ -1,73 +1,38 @@
-@extends('layouts.multiselect')
+@extends(request()->boolean('_dialog') ? 'layouts.module-dialog' : 'layouts.multiselect')
+@section('record-workflow-module', 'opportunity')
+@section('record-workflow-title', 'Decline opportunity')
+@section('record-workflow-record', 'true')
 @section('content')
-<!doctype html>
-<html lang="en">
-    
-                <!-- Hero -->
-                <div class="bg-body-light">
-                    <div class="content content-full">
-                        <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center" style="height:0px;">
-                            
-                            <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
-                                <ol class="breadcrumb breadcrumb-alt">
-                                    <li class="breadcrumb-item">Opportunity</li>
-                                    <li class="breadcrumb-item" aria-current="page">
-                                        <a class="link-fx" href="">Disapproving</a>
-                                    </li>
-                                    <li class="breadcrumb-item" aria-current="page">
-                                        <a class="link-fx" href="{{ route('opportunity.oppindex') }}">Back</a>
-                                    </li>
-                                </ol>
-                            </nav>
-                        </div>
-                    </div>
+<div class="content">
+    <div class="block block-rounded record-intake-card">
+        <div class="block-content block-content-full">
+            <form class="record-workflow-form risk-module-form" action="{{ route('opportunity.disapproveopp_post') }}" method="post">
+                @if(request()->boolean('_dialog'))
+                    <input type="hidden" name="_dialog" value="1">
+                @endif
+                @csrf
+                <input type="hidden" name="id" value="{{ $id }}">
+                <p class="record-intake-hint">Record why the opportunity is being declined.</p>
+                @include('shared.forms.submission-errors')
+                <div class="form-group">
+                    <label for="decline-reason">Reason for declining</label>
+                    <textarea id="decline-reason" rows="5" class="form-control" name="reason" required></textarea>
                 </div>
-                <!-- END Hero -->
-
-                <!-- Page Content -->
-                <div class="content">
-                  
-
-                   <!-- Horizontal -->
-                    <div class="block block-rounded">
-                       
-                        <div class="block-content block-content-full">
-                            <div class="row">
-                                
-                                <div class="col-lg-8">
-<form action="{{route('opportunity.disapproveopp_post')}}" method="post" >
-    {{ csrf_field() }}
-    <div class="container">
-              <input type="hidden" name="id" value="{{$id}}">
-              <div class="form-group" style="display:inline-block;width:98.5%">
-												<label class="col-sm-12 col-form-label" for="benefit"style="font-size:13px;">Reason For Disapproving</label>
-												<div class="col-sm-12"> 
-                                                <textarea rows="10"  class="form-control" name="reason" required "></textarea>
-											</div>
-									</div>
-            <div class="form-group" style="display:inline-block;width:98.5%;">
-												<label class="col-sm-12 col-form-label" for="benefit"style="font-size:13px;">Additional email notification</label>
-												<div class="col-sm-12"> 
-                                                    <select class="js-select2 form-control" id="example-select2-multiple" style="font-size:13px;" name="additional[]"  multiple >
-														    @foreach($user as $u)
-																<option value=" {{$u->email}}"> {{ $u->name }}</option></br>
-															@endforeach
-														
-													</select>
-											</div>
-									</div>
-                                    <div style="text-align:center;">
-                <button type="submit" class="btn btn-primary"style="font-size:13px;margin-left:84%;">Submit</button>
-               
-            </div>  
-            </div>
-        </form>
-                
+                <div class="form-group">
+                    <label for="example-select2-multiple">Additional email notification</label>
+                    <select data-people-select class="js-select2 form-control" id="example-select2-multiple" name="additional[]" multiple>
+                        @foreach($user as $u)
+                            <option value=" {{ $u->email }}">{{ $u->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="record-intake-actions">
+                    <button type="submit" class="btn btn-primary">Submit</button>
+                </div>
+            </form>
+        </div>
     </div>
 </div>
-</div>
-</div>
-
 <div class="modal fade" id="one-modal-apps" tabindex="-1" role="dialog" aria-labelledby="one-modal-apps" aria-hidden="true">
                 <div class="modal-dialog modal-sm" role="document">
                     <div class="modal-content">
@@ -123,7 +88,4 @@
             </div>
 <!-- END Apps Modal -->
 
-</body>
-
-</html>
 @endsection

@@ -31,7 +31,6 @@ use DB;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Lang;
-use Illuminate\Support\Facades\Mail;
 use Session;
 use Illuminate\Support\Facades\Validator;
 use App\Http\Requests\Incident\AddInvestigatorRequest;
@@ -60,17 +59,10 @@ class IncidentReportController extends Controller
     public function index()
     {
         //below is superadmin related codes
-        $incident = DB::table('modpageload')->where('id', 1)->get();
-        if (sizeof($incident) == 0) {
-            DB::table('modpageload')->insert(['id' => 1, 'incidentreport' => 1]);
-        } else {
-            $incident = DB::table('modpageload')->where('id', 1)->First();
-            $incident->incidentreport = $incident->incidentreport + 1;
-            DB::table('modpageload')->update(['incidentreport' => $incident->incidentreport]);
-        }
+        app(\App\Services\PageLoadCounter::class)->record('incidentreport');
         //end of superadmin codes
 
-        $incidents = IncidentReport::with([
+        $query = IncidentReport::with([
             'departmentOfIncident',
             'investigator.user',
             'injuredPersonOthDepartment',
@@ -78,9 +70,15 @@ class IncidentReportController extends Controller
             'correctives',
             'division',
             'subdiv'
-        ])->withCount('correctives')
-            ->where('reviewed','!=','Closed')
-            ->latest('created_at')->get();
+        ])->withCount('correctives');
+        if (request()->query('scope') === 'management-decision') {
+            $query->managementDecision();
+        } elseif (request()->query('scope') === 'investigations-in-progress') {
+            $query->investigationsInProgress();
+        } else {
+            $query->where('reviewed', '!=', 'Closed');
+        }
+        $incidents = $query->latest('created_at')->get();
         $reviewers = DB::table('incident_reviewer')->get();
         $departments = DB::table('departments')->get();
         $models = DB::table('modenadisable')->First();
@@ -129,10 +127,10 @@ class IncidentReportController extends Controller
         $models = DB::table('modenadisable')->First();
         $approvers = DB::table('incident_approvers')->get();
         $reviewers = DB::table('incident_reviewer')->get();
-        $depts = DB::table('departments')->pluck('departmentname');
+        $depts = DB::table('departments')->where('is_active', 1)->pluck('departmentname');
         //$depname = DB::table('departments')->select('id','departmentname')->orderBy('id', 'ASC')->get();
-        $depname = DB::table('departments')->select('id', 'departmentname')->get();
-        $departments = DB::table('departments')->get();
+        $depname = DB::table('departments')->where('is_active', 1)->select('id', 'departmentname')->get();
+        $departments = DB::table('departments')->where('is_active', 1)->get();
         return view('user.incident.addreport')
             ->with('approvers', $approvers)->with('reviewers', $reviewers)
             ->with('incidents', $incidents)->with('model', $models)
@@ -142,6 +140,7 @@ class IncidentReportController extends Controller
 
     public function addreportconfirm(Request $request)
     {
+        $titleFields = $request->validate(['title' => 'required|string|max:120'], [], ['title' => 'incident title']);
         $data = [];
         if ($request->hasfile('filenames')) {
             $dir = str_replace('/', '_', $request->rid);
@@ -196,6 +195,7 @@ class IncidentReportController extends Controller
         }
 
         IncidentReport::create([
+            'title' => $titleFields['title'],
             'addedby' => $request->addedby,
             'addeddate' => $request->addeddate,
             'department' => $request->department,
@@ -242,13 +242,13 @@ class IncidentReportController extends Controller
             'line2' => Lang::get('Dear ' . $request->addedby),
             'line3' => Lang::get('Incident Report with Report  Number ' . $request->rid . ' is Added Successfully.'),
         );
-        Mail::to(Auth::user()->email)->send(new AddIncident($data1));
+        \App\Services\ModuleMailer::sendAfterSave(Auth::user()->email, new AddIncident($data1), 'incidentreport');
         $data2 = array(
             'line1' => Lang::get('2'),
             'line2' => Lang::get('Dear ' . $reviewer->name),
             'line3' => Lang::get('Incident Report ' . $request->rid . ' is added for review. Please Start your review process'),
         );
-        Mail::to($reviewer->email)->send(new AddIncident($data2));
+        \App\Services\ModuleMailer::sendAfterSave($reviewer->email, new AddIncident($data2), 'incidentreport');
 
         $models = DB::table('modenadisable')->first();
 
@@ -330,6 +330,7 @@ class IncidentReportController extends Controller
 
     public function reviewedReport(Request $request)
     {
+        $titleFields = $request->validate(['title' => 'sometimes|required|string|max:120'], [], ['title' => 'incident title']);
         $data = [];
         $approver = DB::table('incident_approvers')->where('email', $request->approver)->First();
         $reviewer = DB::table('incident_reviewer')->where('email', $request->reviewer)->First();
@@ -420,7 +421,7 @@ class IncidentReportController extends Controller
             //$status = "Approved";
             $status = "Reviewed";
             if ($request->investigation == "no") {
-                DB::table('incident_reports')->where('report_no', $rid)->update([
+                DB::table('incident_reports')->where('report_no', $rid)->update($titleFields + [
                     'reviewed' => $status, 'justification' => $request->justification, 'reviewed_by' => Auth::user()->email, 'reviewed_at' => $today->format('d/m/Y'), 'pubrec' => substr($request->pubrec, 0, strrpos($request->pubrec, "/")),
                     'eval' => substr($request->eval, 0, strrpos($request->eval, "/")),
                     'probablity' => substr($request->prob, 0, strrpos($request->prob, "/")),
@@ -504,7 +505,7 @@ class IncidentReportController extends Controller
                     DB::table('investigators')->insert(['tleader' => $tleader, 'tmembers' => $members, 'targetdate' => $tdate, 'report_no' => $rid, 'tmembersnames' => implode(',', $tmembernames), 'tleadername' => $tleadername]);
                 }
 
-                DB::table('incident_reports')->where('report_no', $rid)->update([
+                DB::table('incident_reports')->where('report_no', $rid)->update($titleFields + [
                     'reviewed' => $status, 'reviewed_by' => Auth::user()->email, 'reviewed_at' => $today->format('d/m/Y'),
                     'justification' => null,
                     'pubrec' => substr($request->pubrec, 0, strrpos($request->pubrec, "/")),
@@ -564,16 +565,16 @@ class IncidentReportController extends Controller
                     'line3' => Lang::get('Your are receiving this mail because your appointed as Team Leader to investigate the Incident Report ' . $rid . ' with Target Date ' . $date->format('d-m-Y') . '. So please start your Investigation process.'),
 
                 );
-                Mail::to($tleader)->send(new ForInvestigate($data, $tleader));
+                \App\Services\ModuleMailer::sendAfterSave($tleader, new ForInvestigate($data, $tleader), 'incidentreport');
                 //mail to team members
                 $datateam = array('inc_id' => $rid, 'tardate' => $tdate);
                 foreach ($tmember as $tm) {
-                    Mail::to($tm)->send(new IncidentTeamMember($datateam));
+                    \App\Services\ModuleMailer::sendAfterSave($tm, new IncidentTeamMember($datateam), 'incidentreport');
                 }
             }
         } else {
             $status = "Need Improvement";
-            DB::table('incident_reports')->where('report_no', $rid)->update([
+            DB::table('incident_reports')->where('report_no', $rid)->update($titleFields + [
                 'reviewed' => $status, 'reviewed_by' => Auth::user()->email, 'reviewed_at' => $today->format('d/m/Y'),
                 'justification' => null,
                 'pubrec' => substr($request->pubrec, 0, strrpos($request->pubrec, "/")),
@@ -678,13 +679,13 @@ class IncidentReportController extends Controller
             'line2' => Lang::get('Dear ' . $tleadername),
             'line3' => Lang::get('Your are receiving this mail because your appointed as Team Leader to investigate the Incident Report ' . $request->rid . ' with Target Date ' . $inves->targetdate . '. So please start your Investigation process.'),
         );
-        Mail::to($request->tleader)->send(new ForInvestigate($data));
+        \App\Services\ModuleMailer::sendAfterSave($request->tleader, new ForInvestigate($data), 'incidentreport');
 
         //mail to team members
         //  dd($teammember);
         $datateam = array('inc_id' => $request->rid, 'tardate' => $inves->targetdate);
         foreach ($tmemb as $tm) {
-            Mail::to($tm)->send(new IncidentTeamMember($datateam));
+            \App\Services\ModuleMailer::sendAfterSave($tm, new IncidentTeamMember($datateam), 'incidentreport');
         }
 
         // $data= array(
@@ -705,6 +706,10 @@ class IncidentReportController extends Controller
         DB::table('viewactivity')->insert($datas);
 
         Session::flash('msg', "Investigation team changed successfully");
+        if ($request->boolean('_dialog')) {
+            return view('shared.forms.task-saved', ['message' => 'Investigation team updated.']);
+        }
+
         return redirect()->back();
     }
     public function updateIncidentReport($id)
@@ -826,7 +831,7 @@ class IncidentReportController extends Controller
             'line1' => Lang::get('Dear ' . $incident_r->reviewer_name),
             'line2' => Lang::get('Investigation Process for Incident Report ' . $request->rid . ' is completed and added for secondary review. So please start your Review process.'),
         );
-        Mail::to($incident_r->reviewer_email)->send(new ReviewInvestigationReport($data));
+        \App\Services\ModuleMailer::sendAfterSave($incident_r->reviewer_email, new ReviewInvestigationReport($data), 'incidentreport');
 
         // Session::flash('msg', 'Incident Report Updated Successfully');
         // return redirect()->back();
@@ -845,10 +850,11 @@ class IncidentReportController extends Controller
         $investigators = DB::table('investigators')->get();
         return view('user.incident.incidentregister')->with('departments', $departments)->with('reviewers', $reviewers)->with('model', $models)->with('incidents', $incidents)->with('users', $users)->with('investigators', $investigators);
     }
-    public function deleteIncidentReport()
+    public function deleteIncidentReport(Request $request)
     {
-        if (isset($_GET['val'])) {
-            $id = $_GET['val'];
+        abort_unless(auth('admin')->check() || \Illuminate\Support\Facades\Gate::any(['delete-incident', 'delete-all']), 403);
+        $id = $request->validate(['val' => 'required|string|exists:incident_reports,report_no'])['val'];
+        if ($id !== '') {
             //  inserting data to activities table
             $activity = 'Incident report ' . $id . ' is deleted';
             $date = Carbon::now()->toDateTimeString();
@@ -1026,7 +1032,7 @@ $existinig_witness -= 1;
             'line1' => Lang::get('Dear ' . $incident_r->reviewer_name),
             'line2' => Lang::get('Investigation Process for Incident Report ' . $request->rid . ' is completed and added for secondary review. So please start your Review process.'),
         );
-        Mail::to($incident_r->reviewer_email)->send(new ReviewInvestigationReport($data));
+        \App\Services\ModuleMailer::sendAfterSave($incident_r->reviewer_email, new ReviewInvestigationReport($data), 'incidentreport');
 
         // Session::flash('msg', 'Investigation Report Updated');
         // return redirect()->back();
@@ -1082,7 +1088,7 @@ $existinig_witness -= 1;
                 'line1' => Lang::get('Dear ' . $appro->approver_name),
                 'line2' => Lang::get('Secondary Review for Incident Report ' . $rid . ' is completed and added for Approval Process. So please start your Approval process'),
             );
-            Mail::to($appro->approver_email)->send(new ApproveIncidentReport($data));
+            \App\Services\ModuleMailer::sendAfterSave($appro->approver_email, new ApproveIncidentReport($data), 'incidentreport');
         } else {
             $improve_investigation = $request->improvement;
             $invest_status = "Need Improvement";
@@ -1096,14 +1102,14 @@ $existinig_witness -= 1;
                 'reason' => $improve_investigation,
                 'line2' => Lang::get('Investigation for Incident Report ' . $rid . ' is rejected by the Reviewer. So please update your Investigation Report as soon as possible.'),
             );
-            Mail::to($inves->tleader)->send(new InvestigationRejected($data));
+            \App\Services\ModuleMailer::sendAfterSave($inves->tleader, new InvestigationRejected($data), 'incidentreport');
             foreach ($teammembers as $tm) {
                 $data = array(
                     'line1' => Lang::get('Dear ' . $tm),
                     'reason' => $improve_investigation,
                     'line2' => Lang::get('Investigation for Incident Report ' . $rid . ' is rejected by the Reviewer. So please update your Investigation Report as soon as possible.'),
                 );
-                Mail::to($tm)->send(new InvestigationRejected($data));
+                \App\Services\ModuleMailer::sendAfterSave($tm, new InvestigationRejected($data), 'incidentreport');
             }
         }
 
@@ -1160,6 +1166,7 @@ $existinig_witness -= 1;
 
     public function updatedReviewedReport(Request $request)
     {
+        $titleFields = $request->validate(['title' => 'sometimes|required|string|max:120'], [], ['title' => 'incident title']);
         $data = [];
         if ($request->hasfile('filenames')) {
             $dir = str_replace('/', '_', $request->rid);
@@ -1236,7 +1243,7 @@ $existinig_witness -= 1;
 
         $incidentdate = Carbon::parse($request->input('incidentdate'))->format('d/m/Y');
         DB::table('incident_reports')->where('report_no', $request->rid)
-            ->update([
+            ->update($titleFields + [
                 'addedby' => $request->addedby,
                 'addeddate' => $request->addeddate,
                 'department' => $request->department,
@@ -1273,7 +1280,7 @@ $existinig_witness -= 1;
             'line2' => Lang::get('Dear ' . $rev->reviewer_name),
             'line3' => Lang::get('Incident Report ' . $request->rid . ' is Updated and added for Review. Please Start your review process'),
         );
-        Mail::to($rev->reviewer_email)->send(new AddIncident($data2));
+        \App\Services\ModuleMailer::sendAfterSave($rev->reviewer_email, new AddIncident($data2), 'incidentreport');
 
         // Session::flash('msg', 'Incident report updated successfully');
         // return redirect()->back();
@@ -1307,11 +1314,12 @@ $existinig_witness -= 1;
 
     public function mrEditedIncident(Request $request)
     {
+        $titleFields = $request->validate(['title' => 'sometimes|array', 'title.*' => 'required|string|max:120']);
         $totalreports = count($request->rid);
         $i = 0;
         while ($totalreports > $i) {
             $incidentdate = Carbon::parse($request->input('incidentdate')[$i])->format('d/m/Y');
-            DB::table('incident_reports')->where('report_no', $request->rid[$i])->update(['department' => $request->department[$i], 'area' => $request->area[$i], 'injuredperson' => $request->person[$i], 'empid' => $request->empid[$i], 'hospital' => $request->empid[$i], 'incidentplace' => $request->place[$i], 'incidentdate' => $incidentdate, 'emplyoer' => $request->employer[$i], 'trade_or_occupation' => $request->trade[$i], 'incidentdesc' => $request->desc[$i], 'actions' => $request->action[$i], 'local_regulation' => $request->localreg[$i], 'time' => $request->time[$i]]);
+            DB::table('incident_reports')->where('report_no', $request->rid[$i])->update((isset($titleFields['title'][$i]) ? ['title' => $titleFields['title'][$i]] : []) + ['department' => $request->department[$i], 'area' => $request->area[$i], 'injuredperson' => $request->person[$i], 'empid' => $request->empid[$i], 'hospital' => $request->empid[$i], 'incidentplace' => $request->place[$i], 'incidentdate' => $incidentdate, 'emplyoer' => $request->employer[$i], 'trade_or_occupation' => $request->trade[$i], 'incidentdesc' => $request->desc[$i], 'actions' => $request->action[$i], 'local_regulation' => $request->localreg[$i], 'time' => $request->time[$i]]);
             $i += 1;
         }
         session::flash('editmsg', 'Reports successfully updated');
@@ -1355,7 +1363,7 @@ $existinig_witness -= 1;
                 'line1' => Lang::get('Dear ' . $adder->addedby),
                 'line2' => Lang::get('Your Incident Report ' . $rid . ' is Approved By Approver on ' . Date('d/m/Y') . '.'),
             );
-            Mail::to($adder->adder_email)->send(new IncidentReportApproval($data));
+            \App\Services\ModuleMailer::sendAfterSave($adder->adder_email, new IncidentReportApproval($data), 'incidentreport');
         } else {
             $rejreason = $request->rejreason;
             $invest_status = "Rejected";
@@ -1365,7 +1373,7 @@ $existinig_witness -= 1;
                 'line1' => Lang::get('Dear ' . $adder->addedby),
                 'line2' => Lang::get('Your Incident Report ' . $rid . ' is Rejected By Approver on ' . Date('d/m/Y') . ' with Rejection Reason as ' . $rejreason),
             );
-            Mail::to($adder->adder_email)->send(new IncidentReportApproval($data));
+            \App\Services\ModuleMailer::sendAfterSave($adder->adder_email, new IncidentReportApproval($data), 'incidentreport');
         }
 
         DB::table('incident_reports')->where('report_no', $rid)->update([
@@ -1446,7 +1454,7 @@ return view('user.incident.closedincident')->with('witnesses', $witnesses)->with
         $user = User::all();
         $categories = Categories::all();
         $models = DB::table('modenadisable')->First();
-        $incidentreport = DB::table('incident_reports')->where('id', $id)->First();
+        $incidentreport = IncidentReport::findOrFail($id);
         return view('user.incident.addincidentcorrective')->withDepartments($departments)
             ->withType($type)
             ->withCategories($categories)
@@ -1458,18 +1466,27 @@ return view('user.incident.closedincident')->with('witnesses', $witnesses)->with
     public function correctedAction(Request $req)
     {
         $v = Validator::make($req->all(), [
+            'incident_id' => 'nullable|integer|min:1',
             'department' => 'required',
             'type'=>'required',
             'responsibility' => 'required',
             'observation' => 'required',
             'agreedaction'=>'required',
             'duedate' => 'required|date|after:tomorrow',
+        ], [], [
+            'responsibility' => 'responsible person',
+            'agreedaction' => 'agreed action',
+            'duedate' => 'due date',
         ]);
 
         if ($v->fails()) {
             $models = DB::table('modenadisable')->First();
             return redirect()->back()->withErrors($v->errors())->withInput()->with('model', $models);
         } else {
+            $incidentReport = $req->filled('incident_id')
+                ? IncidentReport::findOrFail($req->input('incident_id'))
+                : IncidentReport::where('report_no', $req->input('title'))->firstOrFail();
+
             $cer = 'NULL';
             $agreedaction = 'NULL';
             if ($req->hasFile('issue_file')) {
@@ -1496,7 +1513,7 @@ return view('user.incident.closedincident')->with('witnesses', $witnesses)->with
             $department = $req->input('department');
             $division = $req->input('division');
             $area = $req->input('area');
-            $title = $req->input('title');
+            $title = $incidentReport->report_no;
             $observation = $req->input('observation');
             $agreedaction = $req->input('agreedaction');
             $correction_target_date = $req->input('duedate');
@@ -1521,8 +1538,6 @@ return view('user.incident.closedincident')->with('witnesses', $witnesses)->with
             $name = DB::table('users')->where('employeeid', $postedby)->get();
 
             //generating corrective issue id
-            $incident_report_data = IncidentReport::where('report_no',$title)->first();
-            $incident_report_id = $incident_report_data->id;
             $current_year = date('Y');
             $corrective_exist = Corrective::where('category', 'Incident Investigation')->latest()->first();
             if($corrective_exist){
@@ -1530,21 +1545,7 @@ return view('user.incident.closedincident')->with('witnesses', $witnesses)->with
             }else{
                 $count = 1;
             }
-            //------------------------------------Id generation part start ------------------------------------------
-            // Retrieve all records for today's date
-            $today = date('Y-m-d');
-            $todayLatestCorrective = Corrective::whereDate('created_at', $today)->orderByDesc('created_at')->first();
-            if ($todayLatestCorrective) {
-                $lastFormatValue = intval(substr($todayLatestCorrective->issueid, -4));
-                $formatValue = str_pad($lastFormatValue + 1, 4, '0', STR_PAD_LEFT);
-            } else {
-                $formatValue = "0001";
-            }
-            do {
-                $issueId = 'CA-' . date('Ymd') . '-' . $formatValue;
-                $formatValue = str_pad(intval($formatValue) + 1, 4, '0', STR_PAD_LEFT);
-            } while (Corrective::where('issueid', $issueId)->exists());
-            //------------------------------------Id generation part end ------------------------------------------
+            $issueId = app(\App\Services\PermanentModuleReferences::class)->next('corrective')[1];
             //inserting data to corrective table
             $postdate = date('d-m-Y h:i:s A', time());
             $ReviewDate = date('Y-m-d', strtotime($postdate));
@@ -1570,33 +1571,30 @@ return view('user.incident.closedincident')->with('witnesses', $witnesses)->with
                 'year' => $current_year,
                 'status' => $status,
                 'postdate' => $postdate,
-                'incident_id' => $incident_report_id,
+                'incident_id' => $incidentReport->id,
                 'Monthlyfreq' => $ReviewDate,
                 'Weeklyfreq' => $ReviewDate,
             );
-            Corrective::create($data4);
+            $correct_id = DB::transaction(function () use ($incidentReport, $data4, $count, $issueId, $title, $category, $current_year, $cer) {
+                $incident = IncidentReport::lockForUpdate()->findOrFail($incidentReport->id);
+                $corrective = Corrective::create($data4);
 
-            //fetching id from corrective table
-            $correct_id = Corrective::where('issueid', $issueId)->select('id')->First()->id;
+                IncidentCorrective::create([
+                    'count' => $count,
+                    'issueid' => $issueId,
+                    'incident_reportno' => $title,
+                    'corrective_id' => $corrective->id,
+                    'category' => $category,
+                    'year' => $current_year,
+                    'file_name' => $cer,
+                ]);
 
-            //inserting data to incident_corrective table
-            $data = [
-                        'count' => $count,
-                        'issueid' => $issueId,
-                        'incident_reportno' => $title,
-                        'corrective_id' => $correct_id,
-                        'category' => $category,
-                        'year' => $current_year,
-                        'file_name' => $cer,
-                    ];
-            IncidentCorrective::create($data);
+                if ($incident->reviewed === 'Closed') {
+                    $incident->update(['reviewed' => 'Actions Open']);
+                }
 
-            //checking status of that particular incident in incident_reports table
-            $reviw_status = DB::table('incident_reports')->where('report_no', $title)->select('reviewed')->First()->reviewed;
-            if ($reviw_status == "Closed") {
-                $new_status = "Actions Open";
-                DB::table('incident_reports')->where('report_no', $title)->update(['reviewed' => $new_status]);
-            }
+                return $corrective->id;
+            });
 
             //inserting values to activity table superadmin code
             $activity = "New Issue is Inserted with Title as " . $title . ", with Status as " . $status . " and with Process Stage as " . $processstage;
@@ -1636,14 +1634,14 @@ return view('user.incident.closedincident')->with('witnesses', $witnesses)->with
                                          'department' => $depname,
                                          'duedate' => date("d-m-Y", strtotime($correction_target_date)),
                                      );
-                            Mail::to($resp)->send(new CorrectiveResponseNotification($data));
+                            \App\Services\ModuleMailer::sendAfterSave($resp, new CorrectiveResponseNotification($data), 'incidentreport');
 
                             $userdatas = EmailNotificationsUserDetails::where('notification_id',$corr_respon_emails->id)->get();
                             if (count($userdatas) > 0) {
                                 $adminaddedusers = $userdatas->pluck('user_id')->toArray();
                                 $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                                 if (count($userdatas) > 0) {
-                                    Mail::to($userdatas)->send(new CorrectiveResponseNotification($data));
+                                    \App\Services\ModuleMailer::sendAfterSave($userdatas, new CorrectiveResponseNotification($data), 'incidentreport');
                                 }
                             }
                     }else{
@@ -1670,7 +1668,7 @@ return view('user.incident.closedincident')->with('witnesses', $witnesses)->with
                     if ($notification && $notification != '') {
                         $noti = explode(',', $notification);
                         if (count($noti) > 0) {
-                            Mail::to($noti)->send(new CorrectiveAddIssue($data));
+                            \App\Services\ModuleMailer::sendAfterSave($noti, new CorrectiveAddIssue($data), 'incidentreport');
                         }
                     }
                     $m = 1;
@@ -1679,7 +1677,7 @@ return view('user.incident.closedincident')->with('witnesses', $witnesses)->with
                         $adminaddedusers = $userdatas->pluck('user_id')->toArray();
                         $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                         if (count($userdatas) > 0) {
-                            Mail::to($userdatas)->send(new CorrectiveAddIssue($data));
+                            \App\Services\ModuleMailer::sendAfterSave($userdatas, new CorrectiveAddIssue($data), 'incidentreport');
                         }
                     }
 
@@ -1702,14 +1700,7 @@ return view('user.incident.closedincident')->with('witnesses', $witnesses)->with
         $postedby_image = null;
         $responsible_image = null;
         //below is superadmin related code
-        $correctiveaction = DB::table('modpageload')->where('id', 1)->get();
-        if (sizeof($correctiveaction) == 0) {
-            DB::table('modpageload')->insert(['id' => 1, 'correctiveaction' => 1, 'riskmanagement' => 0, 'objectives' => 0, 'opportunity' => 0, 'compliance' => 0, 'enviaspects' => 0, 'auditmanagement' => 0, 'ohsrisk' => 0, 'documentmanagement' => 0]);
-        } else {
-            $correctiveaction = DB::table('modpageload')->where('id', 1)->First();
-            $correctiveaction->correctiveaction = $correctiveaction->correctiveaction + 1;
-            DB::table('modpageload')->update(['correctiveaction' => $correctiveaction->correctiveaction]);
-        }
+        app(\App\Services\PageLoadCounter::class)->record('correctiveaction');
         //superadmin code ends
 
         $rec1 = DB::table('multiplecorr_issues')->distinct()->get();
@@ -1720,6 +1711,7 @@ return view('user.incident.closedincident')->with('witnesses', $witnesses)->with
         $types = Type::all();
 
         $issues = DB::table('corrective')->where('id', $id)->First();
+        $relatedIncident = $issues->incident_id ? IncidentReport::find($issues->incident_id) : null;
 
         $today = date('Y-m-d');
 
@@ -1737,17 +1729,17 @@ return view('user.incident.closedincident')->with('witnesses', $witnesses)->with
             }
             foreach ($freq as $f) {
                 if ($f == 'Monthly' && $today == date("Y-m-d", strtotime($issues->Monthlyfreq . ' + 31 days'))) {
-                    Mail::to($issues->responsibility)->send(new CorrectiveResponseNotification($data));
+                    \App\Services\ModuleMailer::sendAfterSave($issues->responsibility, new CorrectiveResponseNotification($data), 'incidentreport');
                     $Monthlyfreq = date('Y-m-d');
                     $data1 = array('Monthlyfreq' => $Monthlyfreq);
                     DB::table('corrective')->where('id', $issues->id)->update($data1);
                 } elseif ($f == 'Weekly' && $today == date("Y-m-d", strtotime($issues->Weeklyfreq . ' + 7 days'))) {
-                    Mail::to($issues->responsibility)->send(new CorrectiveResponseNotification($data));
+                    \App\Services\ModuleMailer::sendAfterSave($issues->responsibility, new CorrectiveResponseNotification($data), 'incidentreport');
                     $Weeklyfreq = date('Y-m-d');
                     $data1 = array('Weeklyfreq' => $Weeklyfreq);
                     DB::table('corrective')->where('id', $issues->id)->update($data1);
                 } elseif ($f == '2 Days Before' && $today == date("Y-m-d", strtotime($issues->duedate . ' - 2 days')) && $issues->Dayfreq == '0') {
-                    Mail::to($issues->responsibility)->send(new CorrectiveResponseNotification($data));
+                    \App\Services\ModuleMailer::sendAfterSave($issues->responsibility, new CorrectiveResponseNotification($data), 'incidentreport');
                     $Dayfreq = '1';
                     $data1 = array('Dayfreq' => $Dayfreq);
                     DB::table('corrective')->where('id', $issues->id)->update($data1);
@@ -1759,7 +1751,7 @@ return view('user.incident.closedincident')->with('witnesses', $witnesses)->with
         $issuedocs = DB::table('multiplecorr_issues')->get();
         $actiondocs = DB::table('multiplecorr_actions')->get();
 
-        return view('user.incident.incidentcorrections', compact('types', 'departments', 'issuereviewers'))->with('issue', $issues)->with('issuedocs', $issuedocs)->with('actiondocs', $actiondocs)->withRec1($rec1)->withRec2($rec2)->with('model', $models)->withMr($mr);
+        return view('user.incident.incidentcorrections', compact('types', 'departments', 'issuereviewers', 'relatedIncident'))->with('issue', $issues)->with('issuedocs', $issuedocs)->with('actiondocs', $actiondocs)->withRec1($rec1)->withRec2($rec2)->with('model', $models)->withMr($mr);
         //return view('user.incident.test')->with('issue',$issues)->with('model',$models);
 
     }
@@ -1792,48 +1784,34 @@ return view('user.incident.closedincident')->with('witnesses', $witnesses)->with
      */
     public function mycorractions()
     {
-        $corrections = Corrective::with('dept', 'postedByCorrective', 'approvedByCorrective', 'closedByCorrective', 'incidentReport')->where('category','Incident Investigation')
-                                 ->where('status','Open')
+        $corrections = Corrective::with('dept', 'postedByCorrective', 'approvedByCorrective', 'closedByCorrective', 'incidentReport', 'typ')->where(function ($query) {
+                                     $query->whereNotNull('incident_id')->where('incident_id', '>', 0)
+                                         ->orWhere('category', 'Incident Investigation');
+                                 })
+                                 ->where(function ($query) {
+                                     $query->whereNull('status')->orWhereRaw("LOWER(TRIM(status)) <> ?", ['closed']);
+                                 })
                                  ->latest('created_at')
                                  ->get();
-        $increport = DB::table('incident_reports')->get();
-        //$investigators = DB::table('investigators')->get();
-        $issuedocs = DB::table('multiplecorr_issues')->get();
-        $actiondocs = DB::table('multiplecorr_actions')->get();
-        $users = User::all();
-        $departments = DB::table('departments')->get();
-        $models = DB::table('modenadisable')->First();
-        return view('user.incident.correctiveaction')
-            ->with('corrections', $corrections)
-            ->with('incrpt', $increport)
-            ->with('issuedocs', $issuedocs)
-            ->with('actiondocs', $actiondocs)
-            ->with('users', $users)
-            ->with('departments', $departments)
-            ->with('model', $models);
+        return view('user.incident.correctiveaction', [
+            'corrections' => $corrections,
+            'model' => DB::table('modenadisable')->first(),
+        ]);
     }
 
     public function closedcorrections()
     {
-        $corrections = Corrective::with('dept', 'postedByCorrective', 'approvedByCorrective', 'closedByCorrective', 'incidentReport')->where('category','Incident Investigation')
-                                    ->where('status', 'Closed')
+        $corrections = Corrective::with('dept', 'postedByCorrective', 'approvedByCorrective', 'closedByCorrective', 'incidentReport', 'typ')->where(function ($query) {
+                                     $query->whereNotNull('incident_id')->where('incident_id', '>', 0)
+                                         ->orWhere('category', 'Incident Investigation');
+                                 })
+                                    ->whereRaw('LOWER(TRIM(status)) = ?', ['closed'])
                                     ->latest('closed')
                                     ->get();
-        $increport = DB::table('incident_reports')->get();
-        //$investigators = DB::table('investigators')->get();
-        $issuedocs = DB::table('multiplecorr_issues')->get();
-        $actiondocs = DB::table('multiplecorr_actions')->get();
-        $users = User::all();
-        $departments = DB::table('departments')->get();
-        $models = DB::table('modenadisable')->First();
-        return view('user.incident.closedcorrections')
-            ->with('corrections', $corrections)
-            ->with('incrpt', $increport)
-            ->with('issuedocs', $issuedocs)
-            ->with('actiondocs', $actiondocs)
-            ->with('users', $users)
-            ->with('departments', $departments)
-            ->with('model', $models);
+        return view('user.incident.closedcorrections', [
+            'corrections' => $corrections,
+            'model' => DB::table('modenadisable')->first(),
+        ]);
     }
 
     public function editcorractions($id)
@@ -1849,27 +1827,29 @@ return view('user.incident.closedincident')->with('witnesses', $witnesses)->with
     public function corrupdate(Request $request)
     {
 
-        $corr_file = 'NULL';
+        $request->validate([
+            'corrfiles' => 'nullable|array|max:5',
+            'corrfiles.*' => 'required|file|mimes:jpg,jpeg,png,pdf,doc,docx,xls,xlsx|max:5120',
+        ]);
+        $changes = [
+            'rootcause' => $request->root, 'corrective_act' => $request->corrective,
+            'corr_implement_status' => $request->impl_status,
+        ];
 
         if ($request->hasFile('corrfiles')) {
             $file_array = $request->file('corrfiles');
             $array_len = count($file_array);
             $file = [];
             for ($i = 0; $i < $array_len; $i++) {
-                $file_size = $file_array[$i]->getClientOriginalName();
-                $file_ext = $file_array[$i]->getClientOriginalExtension();
-                $new_file_name = $file_size;
+                $new_file_name = (string) \Illuminate\Support\Str::uuid().'.'.$file_array[$i]->extension();
                 $destination_path = public_path('storage/IncidentFiles');
                 $file_array[$i]->move($destination_path, $new_file_name);
                 $file[] = $new_file_name;
             }
-            $corr_file = implode(',', $file);
+            $changes['corrfiles'] = implode(',', $file);
         }
         DB::table('incident_reports')->where('report_no', $request->rid)
-            ->update([
-                'rootcause' => $request->root, 'corrective_act' => $request->corrective,
-                'corr_implement_status' => $request->impl_status, 'corrfiles' => $corr_file,
-            ]);
+            ->update($changes);
         Session::flash('msg', 'Report Updated Successfully');
         return redirect()->back();
     }
@@ -1877,7 +1857,8 @@ return view('user.incident.closedincident')->with('witnesses', $witnesses)->with
     //change reviewer
     public function changereviewer($id)
     {
-        $data = DB::table('incident_reports')->where('id', $id)->first();
+        $data = IncidentReport::findOrFail($id);
+        $status = $data->reviewed ?: '—';
         if($data->reviewed=='Under review' || $data->reviewed=='Rejected') {
             $status = 'Incident Under Review';
         }
@@ -1927,17 +1908,22 @@ return view('user.incident.closedincident')->with('witnesses', $witnesses)->with
 
         $incident_data = DB::table('incident_reports')->where('id', $request->incident_id)->first();
         $data = array('inc_id' => $incident_data->report_no, 'name' => $reviewer_name);
-        Mail::to($reviewer)->send(new IncidentReviewerChanged($data));
+        \App\Services\ModuleMailer::sendAfterSave($reviewer, new IncidentReviewerChanged($data), 'incidentreport');
 
         Session::flash('msg', "Reviewer Changed successfully");
         $models = DB::table('modenadisable')->First();
+        if ($request->boolean('_dialog')) {
+            return view('shared.forms.task-saved', ['message' => 'Reviewer updated.']);
+        }
+
         return redirect()->back()->with('model', $models);
     }
 
     //change approver
     public function changeapprover($id)
     {
-        $data = DB::table('incident_reports')->where('id', $id)->first();
+        $data = IncidentReport::findOrFail($id);
+        $status = $data->reviewed ?: '—';
         if(($data->reviewed=='Reviewed' || $data->reviewed=='Approved') && $data->investigation_status=='Under Investigation'){
             $status = 'Investigation Assigned';
         }
@@ -1985,10 +1971,14 @@ return view('user.incident.closedincident')->with('witnesses', $witnesses)->with
 
         $incident_data = DB::table('incident_reports')->where('id', $request->incident_id)->first();
         $data = array('inc_id' => $incident_data->report_no, 'name' => $approver_name);
-        Mail::to($approver)->send(new IncidentApproverChanged($data));
+        \App\Services\ModuleMailer::sendAfterSave($approver, new IncidentApproverChanged($data), 'incidentreport');
 
         Session::flash('msg', "Approver Changed successfully");
         $models = DB::table('modenadisable')->First();
+        if ($request->boolean('_dialog')) {
+            return view('shared.forms.task-saved', ['message' => 'Approver updated.']);
+        }
+
         return redirect()->back()->with('model', $models);
     }
 
@@ -2070,12 +2060,12 @@ return view('user.incident.closedincident')->with('witnesses', $witnesses)->with
             'line2' => Lang::get('Dear '.$tleader_name),
             'line3' => Lang::get('Your are receiving this mail because you are appointed as Team Leader to investigate the Incident Report ' . $report_no . ' with Target Date ' . $targetdate. '. So please start your Investigation process.'),
             );
-            Mail::to($leader)->send(new ForInvestigate($data, $leader));
+            \App\Services\ModuleMailer::sendAfterSave($leader, new ForInvestigate($data, $leader), 'incidentreport');
 
             //mail to team members
             $datateam = array('inc_id' => $report_no, 'tardate' => $targetdate);
             foreach ($request->members as $tm) {
-                Mail::to($tm)->send(new IncidentTeamMember($datateam));
+                \App\Services\ModuleMailer::sendAfterSave($tm, new IncidentTeamMember($datateam), 'incidentreport');
             }
 
             return response()->json([
@@ -2087,7 +2077,15 @@ return view('user.incident.closedincident')->with('witnesses', $witnesses)->with
 
     public function confirmclosurereview(Request $request)
     {
-        IncidentReport::where('id',$request->main_incident_id)->update(['reviewed'=>'Closed']);
+        $changes = ['reviewed' => 'Closed'];
+        if (\Illuminate\Support\Facades\Schema::hasColumns('incident_reports', ['achievement_closed_at', 'achievement_closed_by'])) {
+            $changes['achievement_closed_at'] = now();
+            $changes['achievement_closed_by'] = Auth::user() instanceof \App\User ? Auth::id() : null;
+        }
+        IncidentReport::where('id', $request->main_incident_id)
+            ->where(function ($query) {
+                $query->whereNull('reviewed')->orWhere('reviewed', '<>', 'Closed');
+            })->update($changes);
         $models = DB::table('modenadisable')->First();
         return redirect('user/incidents/register')
             ->with('model', $models)
@@ -2098,7 +2096,8 @@ return view('user.incident.closedincident')->with('witnesses', $witnesses)->with
     //change investigation reviewer
     public function changeinvestigationreviewer($id)
     {
-        $data = IncidentReport::where('id', $id)->first();
+        $data = IncidentReport::findOrFail($id);
+        $status = $data->reviewed ?: '—';
         if($data->reviewed=='Under review' || $data->reviewed=='Rejected') {
             $status = 'Incident Under Review';
         }
@@ -2148,17 +2147,22 @@ return view('user.incident.closedincident')->with('witnesses', $witnesses)->with
 
         $incident_data = IncidentReport::where('id', $request->incident_id)->first();
         $data = array('inc_id' => $incident_data->report_no, 'name' => $reviewer_name);
-        Mail::to($reviewer)->send(new IncidentInvestigationReviewerchanged($data));
+        \App\Services\ModuleMailer::sendAfterSave($reviewer, new IncidentInvestigationReviewerchanged($data), 'incidentreport');
 
         Session::flash('msg', "Investigation Reviewer Changed successfully");
         $models = DB::table('modenadisable')->First();
+        if ($request->boolean('_dialog')) {
+            return view('shared.forms.task-saved', ['message' => 'Investigation reviewer updated.']);
+        }
+
         return redirect()->back()->with('model', $models);
     }
 
     //change investigation approver
     public function changeinvestigationapprover($id)
     {
-        $data = IncidentReport::where('id', $id)->first();
+        $data = IncidentReport::findOrFail($id);
+        $status = $data->reviewed ?: '—';
         if(($data->reviewed=='Reviewed' || $data->reviewed=='Approved') && $data->investigation_status=='Under Investigation'){
             $status = 'Investigation Assigned';
         }
@@ -2206,10 +2210,14 @@ return view('user.incident.closedincident')->with('witnesses', $witnesses)->with
 
         $incident_data = IncidentReport::where('id', $request->incident_id)->first();
         $data = array('inc_id' => $incident_data->report_no, 'name' => $approver_name);
-        Mail::to($approver)->send(new IncidentInvestigationApproverChanged($data));
+        \App\Services\ModuleMailer::sendAfterSave($approver, new IncidentInvestigationApproverChanged($data), 'incidentreport');
 
         Session::flash('msg', "Investigation Approver Changed successfully");
         $models = DB::table('modenadisable')->First();
+        if ($request->boolean('_dialog')) {
+            return view('shared.forms.task-saved', ['message' => 'Investigation approver updated.']);
+        }
+
         return redirect()->back()->with('model', $models);
     }
 

@@ -1,4 +1,4 @@
-@component('mail::message')
+@component('mail::message', ['workflowModule' => 'managementreview'])
 Module: Management Review
 
 <strong>{{$data['item']}}</strong>

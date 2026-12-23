@@ -7,7 +7,6 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\File;
 use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Lang;
 use Illuminate\Http\UploadedFile;
 
@@ -84,7 +83,7 @@ class WasteController extends Controller
     public function addwastemaster()
     {
 
-        $departments = Departments::all();
+        $departments = Departments::active()->get();
         $wastedesc = DB::table('wastedesc')->get();
         $wastetypes = Wastetype::get();
         $users = User::all();
@@ -244,7 +243,14 @@ class WasteController extends Controller
 
     public function insertwasterequest(Request $req)
     {
-        $validator = Validator::make($req->all(), []);
+        $validator = Validator::make($req->all(), [
+            'qty' => ['required', 'numeric', 'between:0.01,999999.99', 'regex:/^\d+(?:\.\d{1,2})?$/'],
+            'dept' => 'required|integer|exists:departments,id',
+            'use' => 'required|string',
+            'rev' => 'required|array|min:1',
+            'rev.*' => 'required|email|distinct',
+            'appr' => 'required|email',
+        ]);
 
         if ($validator->fails()) {
             //below code related to superadmin
@@ -317,7 +323,7 @@ class WasteController extends Controller
             $hodname = DB::table('departments')->where('departmentname', $dept)->value('hodname');
             $maildata = array('request_no' => $request_no, 'hodname' => $hodname, 'dept' => $dept, 'yr' => $year);
             if ($hod != "") {
-                Mail::to($hod)->send(new WasteApprovalHOD($maildata));
+                \App\Services\ModuleMailer::sendAfterSave($hod, new WasteApprovalHOD($maildata), 'waste');
             }
 
             /*
@@ -328,14 +334,14 @@ class WasteController extends Controller
                     {
                         if($toreviewer!="")
                         {
-                            Mail::to($toreviewer)->send(new WasteReview($maildata));
+                            \App\Services\ModuleMailer::sendAfterSave($toreviewer, new WasteReview($maildata), 'waste');
                         }
                     }
 
                 //sending email to approver
                     if($appr!="")
                     {
-                        Mail::to($appr)->send(new WasteApproverEmail($maildata));
+                        \App\Services\ModuleMailer::sendAfterSave($appr, new WasteApproverEmail($maildata), 'waste');
                     }
                 */
 
@@ -408,14 +414,7 @@ class WasteController extends Controller
     public function register()
     {
         //below is superadmin related codes
-        $wastemanagement = DB::table('modpageload')->where('id', 1)->get();
-        if (sizeof($wastemanagement) == 0) {
-            DB::table('modpageload')->insert(['id' => 1, 'wastemanagement' => 1]);
-        } else {
-            $wastemanagement = DB::table('modpageload')->where('id', 1)->First();
-            $wastemanagement->wastemanagement = $wastemanagement->wastemanagement + 1;
-            DB::table('modpageload')->update(['wastemanagement' => $wastemanagement->wastemanagement]);
-        }
+        app(\App\Services\PageLoadCounter::class)->record('wastemanagement');
         //end of superadmin codes
         $data = Wastemaster::latest('created_at')->get();
         $representatives = Representative::pluck('email');
@@ -606,7 +605,7 @@ public function reviewcheck()
             );
 
             if ($requested_by != "") {
-                Mail::to($requested_by)->send(new WasteRequestHODRejected($maildata));
+                \App\Services\ModuleMailer::sendAfterSave($requested_by, new WasteRequestHODRejected($maildata), 'waste');
             }
 
 
@@ -668,7 +667,7 @@ public function reviewcheck()
          $maildata = array('request_no' => $requestnum);
          if($hod!="")
          {
-            Mail::to($hod)->send(new WasteRequestUpdatedApproverEmail($maildata));
+            \App\Services\ModuleMailer::sendAfterSave($hod, new WasteRequestUpdatedApproverEmail($maildata), 'waste');
          }
 
       //sending email to reviewers when transfer request is updated
@@ -678,14 +677,14 @@ public function reviewcheck()
         {
             if($toreviewer!="")
             {
-                Mail::to($toreviewer)->send(new WasteRequestUpdatedReviewerEmail($maildata));
+                \App\Services\ModuleMailer::sendAfterSave($toreviewer, new WasteRequestUpdatedReviewerEmail($maildata), 'waste');
             }
         }
 
       //sending email to approver when transfer request is updated
         if($approver!="")
         {
-            Mail::to($approver)->send(new WasteRequestUpdatedApproverEmail($maildata));
+            \App\Services\ModuleMailer::sendAfterSave($approver, new WasteRequestUpdatedApproverEmail($maildata), 'waste');
         }
         */
 
@@ -758,13 +757,13 @@ public function reviewcheck()
 
         foreach ($revmail as $toreviewer) {
             if ($toreviewer != "") {
-                Mail::to($toreviewer)->send(new WasteReview($maildata));
+                \App\Services\ModuleMailer::sendAfterSave($toreviewer, new WasteReview($maildata), 'waste');
             }
         }
 
         //sending email to approver
         if ($approver != "") {
-            Mail::to($approver)->send(new WasteApproverEmail($maildata));
+            \App\Services\ModuleMailer::sendAfterSave($approver, new WasteApproverEmail($maildata), 'waste');
         }
 
 
@@ -888,7 +887,7 @@ public function reviewcheck()
                 'line1' => Lang::get('Dear ' . $requestedby_name),
                 'line2' => Lang::get('Waste Transfer Request for Request Number - ' . $reqnum . ' has been rejected due to  ' . $reject_reason),
             );
-            Mail::to($requested_by)->send(new WasteReviewRejected($data));
+            \App\Services\ModuleMailer::sendAfterSave($requested_by, new WasteReviewRejected($data), 'waste');
 
             $models = DB::table('modenadisable')->First();
             return redirect('/user/waste/transferschedule/' . $yr)->with('model', $models);
@@ -978,7 +977,7 @@ public function reviewcheck()
                 'line1' => Lang::get('Dear ' . $requestedby_name),
                 'line2' => Lang::get('Waste Transfer Request for Request Number - ' . $reqnum . ' has been rejected due to  ' . $reject_reason),
             );
-            Mail::to($requested_by)->send(new WasteReviewRejected($data));
+            \App\Services\ModuleMailer::sendAfterSave($requested_by, new WasteReviewRejected($data), 'waste');
 
             $models = DB::table('modenadisable')->First();
             return redirect('/user/waste/transferschedule/' . $yr)->with('model', $models);
@@ -1043,13 +1042,13 @@ public function reviewcheck()
 
         foreach ($revmail as $toreviewer) {
             if ($toreviewer != "") {
-                Mail::to($toreviewer)->send(new WasteRequestUpdatedReviewerEmail($maildata));
+                \App\Services\ModuleMailer::sendAfterSave($toreviewer, new WasteRequestUpdatedReviewerEmail($maildata), 'waste');
             }
         }
 
         //sending email to approver when transfer request is updated
         if ($approver != "") {
-            Mail::to($approver)->send(new WasteRequestUpdatedApproverEmail($maildata));
+            \App\Services\ModuleMailer::sendAfterSave($approver, new WasteRequestUpdatedApproverEmail($maildata), 'waste');
         }
 
         $models = DB::table('modenadisable')->First();
@@ -1227,10 +1226,10 @@ public function reviewcheck()
             'transfer_requests_under_review_count' => $transfer_requests_under_review_count,
             'awaiting_sales_request_approval_count' => $awaiting_sales_request_approval_count,
             'awaiting_disposal_request_approval_count' => $awaiting_disposal_request_approval_count,
-            'waste_types' => json_encode($waste_types),
-            'data_type' => json_encode($data_type),
-            'two_years_before' => json_encode($two_years_before),
-            'data_year' => json_encode($data_year)
+            'waste_types' => $waste_types,
+            'data_type' => $data_type,
+            'two_years_before' => $two_years_before,
+            'data_year' => $data_year
         ]);
     }
 }

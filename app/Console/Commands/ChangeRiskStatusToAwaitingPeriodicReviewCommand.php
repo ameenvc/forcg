@@ -64,12 +64,14 @@ class ChangeRiskStatusToAwaitingPeriodicReviewCommand extends Command
 
         foreach ($riskWithoutPeriodicReviewDate as $risk) {
             $risk->where('Rid',$risk->Rid)->update(['action_status' => 'Awaiting Periodic Review','updated_at'=>$updated_at]);
+            app(\App\Services\ModuleRegisterIndex::class)->refresh('risk',[(int)$risk->Rid]);
             Log::channel('command')->info('Risk ID: ' . $risk->Rid);
             $this->info('● [' . $risk->Rid . ']: DONE');
             Log::channel('command')->info('● [' . $risk->Rid . ']: DONE');
         }
         foreach ($riskWithPeriodicReviewDate as $risk) {
             $risk->where('Rid',$risk->Rid)->update(['action_status' => 'Awaiting Periodic Review','updated_at'=>$updated_at]);
+            app(\App\Services\ModuleRegisterIndex::class)->refresh('risk',[(int)$risk->Rid]);
             Log::channel('command')->info('Risk ID: ' . $risk->Rid);
             $this->info('● [' . $risk->Rid . ']: DONE');
             Log::channel('command')->info('● [' . $risk->Rid . ']: DONE');

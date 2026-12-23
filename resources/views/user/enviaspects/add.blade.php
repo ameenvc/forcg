@@ -1,6 +1,18 @@
 @extends('layouts.multiselect')
 
+@section('assessment-form-page', 'true')
 @section('content')
+@php($fromChangeRequest = isset($changeRequestAssessment))
+<div class="content risk-module-page assessment-entry-workspace">
+@include('user.assessment.header', [
+    'assessmentModule' => 'Environmental Aspects',
+    'assessmentTitle' => 'Add environmental assessment',
+    'assessmentBack' => $fromChangeRequest ? route('user.context.changelogreg') : null,
+    'assessmentBackLabel' => 'Back to change requests',
+    'assessmentContext' => $fromChangeRequest ? 'Change request '.$changeRequestAssessment['reference'] : null,
+    'assessmentIcon' => 'clipboard',
+])
+@include('user.assessment.hazard-picker', ['aspectPicker' => true])
 <style>
     .breadcrumb>li+li:before {
         display: none !important;
@@ -55,86 +67,39 @@
 <!-- Main Container -->
 
 <!-- Page Content -->
-<div class="content" style="width: 98%;">
+<div class="assessment-entry-workspace-body">
     <!-- Horizontal -->
-    <div class="block block-rounded" style="box-shadow: 0px 0px 15px;background-color: #ffffff;">
-        <nav aria-label="breadcrumb" style="display: flex; justify-content: space-between; background: #f6f7f9;">
-            <ol class="breadcrumb">
-                <li class="breadcrumb-item font-w700">
-                    <a href="/user/enviaspects/folder" class="text-black">
-                        Environmental Aspect
-                    </a>
-                </li>
-                <li class="breadcrumb-item" aria-current="page">
-                    Add
-                </li>
-            </ol>
-        </nav>
-
-        <div class="block-content block-content-full space-y-3">
-            <nav class="d-flex flex-column flex-lg-row items-center justify-content-between gap-2">
-                <a href="javascript:void(0)" class="btn btn-lg btn-alt-secondary bg-transparent w-100 text-start fs-sm d-flex align-items-center justify-content-between gap-3">
-                    <div class="flex-grow-0 rounded-circle border border-3 border-primary d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
-                        1
-                    </div>
-                    <div class="flex-grow-1 text-left ml-2">
-                        <div class="font-15">Identify Aspect</div>
-                        <div class="fw-normal">All aspects</div>
-                    </div>
-                </a>
-
-                <a href="javascript:void(0)" class="btn btn-lg btn-alt-secondary bg-transparent w-100 text-start fs-sm d-flex align-items-center justify-content-between gap-3">
-                    <div class="flex-grow-0 rounded-circle bg-body-dark d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
-                        2
-                    </div>
-                    <div class="flex-grow-1 text-left ml-2">
-                        <div class="font-15">Review Aspect</div>
-                        <div class="fw-normal">by reviewer</div>
-                    </div>
-                </a>
-
-                <a href="javascript:void(0)" class="btn btn-lg btn-alt-secondary bg-transparent w-100 text-start fs-sm d-flex align-items-center justify-content-between gap-3">
-                    <div class="flex-grow-0 rounded-circle bg-body-dark d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
-                        3
-                    </div>
-                    <div class="flex-grow-1 text-left ml-2">
-                        <div class="font-15">Approve Aspect</div>
-                        <div class="fw-normal">by Approver</div>
-                    </div>
-                </a>
-            </nav>
-        </div>
-
+    <div class="block block-rounded">
         <div class="block-content block-content-full">
 
             <!-- Form Horizontal - Default Style -->
-            <form class="mb-5" action="{{url('/user/enviaspects/adddcr')}}" onsubmit="return validation()" method="POST">
+            <form class="mb-5 risk-module-form assessment-entry-form" action="{{ $changeRequestAssessment['action'] ?? url('/user/enviaspects/adddcr') }}" method="POST">
+                            @if($fromChangeRequest)
+                                <input type="hidden" name="context_id" value="{{ $changeRequestAssessment['id'] }}">
+                                <input type="hidden" name="context_crid" value="{{ $changeRequestAssessment['reference'] }}">
+                            @endif
+                            @include('user.assessment.notices')
+                            @include('user.assessment.entry-steps', ['entryEnvironmental' => true])
+
                 {{csrf_field()}}
                 <div class="col-lg-12">
-                    @if(count($errors) >0 )
-                    @foreach($errors->all() as $error)
-                    <div class='alert alert-warning'>
-                        {{ $error }}
-                    </div>
-                    @endforeach
-                    @endif
-                    @if(Session::has('msg'))
-                    <div class="alert alert-primary">
-                        <a class="close" data-dismiss="alert">×</a>
-                        {!!Session::get('msg')!!}
-                    </div>
-                    @endif
-                    <div class="row">
+                    <div class="row" data-entry-panel="details" aria-labelledby="assessment-details-title">
+                        <div class="col-12">@include('shared.forms.section-heading', [
+                                'number' => '01',
+                                'headingId' => 'assessment-details-title',
+                                'title' => 'Activity details',
+                                'description' => 'Choose where the activity takes place and describe the work being assessed.',
+                            ])</div>
                         <div class="form-group col-sm-4">
                             <label class="col-sm-12 col-form-label" for="riskname" style="font-size: 13px;">Date</label>
                             <div class="col-sm-12">
-                                <input type="date" style="font-size:13px;" class="js-datepicker form-control" id="date" name="date" data-week-start="1" data-autoclose="true" data-today-highlight="true" data-date-format="dd/mm/yy" placeholder="dd/mm/yy" value="<?php echo date("Y-m-d");?>" readonly>
+                                <input type="date" style="font-size:13px;" class="form-control" id="date" name="date" data-week-start="1" data-autoclose="true" data-today-highlight="true" data-date-format="dd/mm/yy" placeholder="dd/mm/yy" value="{{ now()->timezone('Asia/Riyadh')->format('Y-m-d') }}" readonly>
                             </div>
                         </div>
                         <div class="form-group col-sm-4">
-                            <label class="col-sm-12 col-form-label" for="category" style="font-size:13px;">Team</label>
+                            <label class="col-sm-12 col-form-label" for="example-select2-multiple" style="font-size:13px;">Team</label>
                             <div class="col-sm-12">
-                                <select class="js-select2 form-select" id="example-select2-multiple" name="team[]" style="font-size:13px;width:100%;" data-placeholder="Choose Team" multiple>
+                                <select data-people-select class="js-select2 form-select" id="example-select2-multiple" name="team[]" aria-describedby="assessment-help-team" style="font-size:13px;width:100%;" data-placeholder="Choose Team" multiple>
                                     <option></option>
                                     @if(count($users)> 0 )
                                     @foreach($users as $use)
@@ -142,23 +107,31 @@
                                     @endforeach
                                     @endif
                                 </select>
+                                <small class="assessment-field-hint" id="assessment-help-team">Select the people who helped assess the activity.</small>
                             </div>
                         </div>
                         <div class="form-group col-sm-4">
-                            <label class="col-sm-12 col-form-label" style="font-size: 13px;" for="riskgroup">Department</label>
+                            <label class="col-sm-12 col-form-label" style="font-size: 13px;" for="department">Department</label>
                             <div class="col-sm-12">
 
-                                <select class="form-control" id="department" name="department" style="font-size: 13px;" onchange="chooseDivision($(this).val(), this)">
-                                    <option value="none" selected disabled hidden>
+                                @if($fromChangeRequest)
+                                    <select class="form-control" id="department" name="department" aria-describedby="assessment-help-department">
+                                        <option value="{{ $changeRequestAssessment['department_id'] }}">{{ $changeRequestAssessment['department'] }}</option>
+                                    </select>
+                                @else
+                                <select class="form-control" id="department" name="department" aria-describedby="assessment-help-department" style="font-size: 13px;" onchange="chooseDivision($(this).val(), this)">
+                                    <option value="" selected disabled hidden>
                                         Choose a Department
                                     </option>
                                     @if(count($departments)> 0 )
                                     @foreach($departments as $value)
 
-                                    <option value=" {{$value->id}}" style="font-size: 13px;"> {{ $value->departmentname }}</option></br>
+                                    <option value="{{$value->id}}" style="font-size: 13px;"> {{ $value->departmentname }}</option></br>
                                     @endforeach
                                     @endif
                                 </select>
+                                @endif
+                                <small class="assessment-field-hint" id="assessment-help-department">{{ $fromChangeRequest ? 'Department linked to the change request.' : 'Choose the department responsible for the activity.' }}</small>
                             </div>
                         </div>
                         <div class="form-group d-none col-sm-4" id="division">
@@ -178,25 +151,36 @@
                             </div>
                         </div>
                         <div class="form-group col-sm-4">
-                            <label class="col-sm-12 col-form-label" for="riskname" style="font-size: 13px;">Location <span class="text-danger">*</span></label>
+                            <label class="col-sm-12 col-form-label" for="location" style="font-size: 13px;">Location <span class="text-danger">*</span></label>
                             <div class="col-sm-12">
-                                <input class="form-control" type="text" name="location" style="font-size: 13px;" required placeholder="Enter location">
+                                <input class="form-control" type="text" id="location" name="location" aria-describedby="assessment-help-location" style="font-size: 13px;" required placeholder="Enter location">
+                                <small class="assessment-field-hint" id="assessment-help-location">Specify where the activity takes place.</small>
                             </div>
                         </div>
                         <div class="form-group col-sm-12">
-                            <label class="col-sm-12 col-form-label" for="riskdec" style="font-size: 13px;">Environmental activity <span class="text-danger">*</span></label>
+                            <label class="col-sm-12 col-form-label" for="activity" style="font-size: 13px;">Environmental activity <span class="text-danger">*</span></label>
                             <div class="col-sm-12">
-                                <textarea type="text" class="form-control" id="activity" style="font-size: 13px;" name="activity" required placeholder="Enter description"></textarea>
+                                <textarea type="text" class="form-control" id="activity" style="font-size: 13px;" name="activity" aria-describedby="assessment-help-activity" required placeholder="Enter description"></textarea>
+                                <small class="assessment-field-hint" id="assessment-help-activity">Describe the activity that interacts with the environment.</small>
                             </div>
                         </div>
-                        <div class="table-responsive col-sm-12">
-                            <table class="table /*table-responsive*/ table-bordered table-striped table-vcenter" id="dynamicTable">
+                        </div>
+                        <div data-entry-panel="items" aria-labelledby="assessment-items-title">
+                        <div class="table-responsive">
+                            @include('shared.forms.section-heading', [
+                                    'number' => '02',
+                                    'headingId' => 'assessment-items-title',
+                                    'title' => 'Aspects and impacts',
+                                    'description' => 'Describe each aspect and its impact, then choose the five significance factors.',
+                                ])
+                                @include('user.assessment.entry-tools', ['entryEnvironmental' => true])
+                                <table class=" assessment-form-matrix table /*table-responsive*/ table-bordered table-striped table-vcenter" id="dynamicTable">
                                 <thead style="background-color:#FFFFFF;">
                                     <tr>
-                                        <th class="text-center" style="font-size:12px;text-transform:capitalize;width:17%;">Environmental Aspects</th>
-                                        <th class="text-center" style="font-size:12px;text-transform:capitalize;width:15%;">Emergency / Non Emergency</th>
-                                        <th class="text-center" style="font-size:12px;text-transform:capitalize;width:18%;">Impact</th>
-                                        <th colspan="3" class="text-center" style="font-size:12px;text-transform:capitalize;width:49%;">Details</th>
+                                        <th class="text-center" style="font-size:12px;text-transform:capitalize;width:17%;">{{ config('assessment_fields.labels.enviaspects') }}</th>
+                                        <th class="text-center" style="font-size:12px;text-transform:capitalize;width:15%;">{{ config('assessment_fields.labels.ER') }}</th>
+                                        <th class="text-center" style="font-size:12px;text-transform:capitalize;width:18%;">{{ config('assessment_fields.labels.potential') }}</th>
+                                        <th colspan="3" class="text-center" style="font-size:12px;text-transform:capitalize;width:49%;">{{ config('assessment_fields.labels.details') }}</th>
                                         <th style="width:1%;"></th>
                                     </tr>
                                 </thead>
@@ -263,42 +247,23 @@
                                         <td class="px-1">
                                             <div id="F" class="btn btn-alt-success" style="font-size:11px;width:100%;color:#000;pointer-events:none;">
                                             </div>
-                                            
+
                                         </td>
                                     </tr>
                                 </tbody>
                             </table>
 
                         </div>
-                        <div class="col-sm-12" style="padding-bottom:10px;">
-                            @php
-                            $m = 0;
-                            $items_per_row = 5;
-                            @endphp
-                            <input type="hidden" id="count_val" value="0">
-                            @foreach($environmental_impact_details as $item)
-                            <button type="button" class="btn btn-sm btn-outline-primary" style="margin-right:4px;margin-bottom:10px;" onclick="return passvalue('{{$item->id}}');">{{$item->title}}</button>
-
-                            @php
-                            $m++;
-                            @endphp
-
-                            @endforeach
-
-                        </div>
                     </div>
-                    <div class="row">
-                        <div class="text-right col-sm-12">
-                            <button for="reset" type="reset" class="btn btn-white border-primary border-2 text-primary" style="font-size:13px;">Reset</button>
-                            <button type="submit" class="btn btn-primary ml-auto" style="font-size:13px;" data-toggle="click-ripple" onclick="return confirm('Do you want to proceed?')">Submit</button>
-                        </div>
-                    </div>
+                    @include('user.assessment.entry-review', ['entryEnvironmental' => true])
+                            @include('user.assessment.entry-navigation', ['entryModule' => 'enviaspects', 'entryDraftKey' => $fromChangeRequest ? 'change-request-'.$changeRequestAssessment['id'] : 'new'])
                 </div>
             </form>
 
             <!-- END Form Horizontal - Default Style -->
         </div>
     </div>
+</div>
 </div>
 <!-- Apps Modal -->
 <!-- Opens from the modal toggle button in the header -->
@@ -458,7 +423,6 @@
     let enviaspect_control_measures_text = '{!! $enviaspect_control_measures_text !!}';
     $("#add").click(function() {
         ++i;
-        $('#count_val').val(i);
         $("#dynamicTable").append(`
             <tr id="first_tr${i}">
                 <td class="px-1">
@@ -612,58 +576,6 @@
         });
     }
 
-
-    function passvalue(id) {
-        let count_val = $('#count_val').val();
-        $.ajax({
-            data: {
-                "data_id": id
-                , _token: CSRF_TOKEN
-            }
-            , url: "{{ route('enviaspects.displayimpactdetailajax')}}"
-            , type: "POST"
-            , success: function(response) {
-                if (response.status == 200) {
-                    var titlelist = response.title;
-                    var titlehtmldatas = '';
-
-                    if (titlelist.length > 0) {
-                        titlehtmldatas = titlelist;
-                    } else {
-                        titlehtmldatas = null;
-                    }
-
-
-                    var impactlist = response.impact;
-                    var impacthtmldatas = '';
-
-                    if (impactlist.length > 0) {
-                        impacthtmldatas = impactlist;
-                    } else {
-                        impacthtmldatas = null;
-                    }
-
-                    var detailslist = response.details;
-                    var detailshtmldatas = '';
-                    const removespace = new RegExp(/\s{3,}/, 'ig');
-                    const detailslistdisplay = detailslist.replace(removespace, '\n');
-
-                    if (detailslist.length > 0) {
-                        detailshtmldatas = detailslistdisplay;
-                    } else {
-                        detailshtmldatas = null;
-                    }
-                    let lastRow = $('#dynamicTable tr').eq(-2);
-                    console.log(lastRow);
-                    lastRow.find('input.potential').val(impacthtmldatas).css('background-color','#e8f0fe');
-                    lastRow.find('textarea.details').val(detailshtmldatas).css('background-color','#e8f0fe'); 
-                    lastRow.find('input.enviaspects').val(titlehtmldatas).css('background-color','#e8f0fe'); 
-                }
-
-            }
-
-        });
-    }
 
     function changeAddedRowSelectedColor(self) {
         if (self.value !== '') {

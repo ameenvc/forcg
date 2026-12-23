@@ -1,4 +1,4 @@
-<table class="table table-bordered parent-table" width="100%">
+<table class="table table-bordered parent-table document-procedure-table" width="100%">
     <tbody>
     @php $i = 0; $n = 1; @endphp
     @foreach ($documentContents as $documentContent)
@@ -18,20 +18,20 @@
             @if(isset($mode) && $mode == "dragdrop")
                 <span class="drag-handle" title="Drag to reorder">⋮⋮</span>
             @endif
-            <td class="text-center" style="width:50px;border-right: 1px solid #D3D3D3;">
+            <td class="text-center" style="width:50px;border-right: 1px solid #D3D3D3;background:var(--procedure-section-fill, #eae5fb) !important;">
                 <span style="color: #3366CC;font-size:13px;" class="font-w600"><?php printf("%.1f", $n); ?></span>
             </td>
-            <td class="text-left" style="width:230px;border-right: 1px solid #D3D3D3;">
+            <td class="text-left" style="width:230px;border-right: 1px solid #D3D3D3;background:var(--procedure-section-fill, #eae5fb) !important;">
                 <span  class="font-w600 text-uppercase">Responsibility</span>
             </td>
-            <td class="text-left">
-                <span  class="font-w600">{{ucfirst($documentContent->title)}}</span>
+            <td class="text-left" style="background:var(--procedure-section-fill, #eae5fb) !important;">
+                <span class="procedure-section-title">{{ucfirst($documentContent->title)}}</span>
             </td>
 
-            <td class="text-right" style="width:50px;">
+            <td class="text-right" style="width:50px;background:var(--procedure-section-fill, #eae5fb) !important;">
                 <a href="#" class="font-w600 edit-content-btn" style="font-size:10px;cursor:pointer;" data-id="{{$i}}" title="Edit content"><i class="fa fa-2x fa-edit" style="color:grey;"></i></a>
             </td>
-            <td class="text-right" style="width:50px;">
+            <td class="text-right" style="width:50px;background:var(--procedure-section-fill, #eae5fb) !important;">
                 <a href="#" class="font-w600" style="font-size:10px;cursor:pointer;" title="Delete" data-title=<?= $relatedDocumentIds[$i] ?>><i class="fas fa-2x fa-trash" style="color:red;"></i></a>
             </td>
         </tr>
@@ -50,7 +50,7 @@
                 </td>
                 <td class="text-left">
                     @if(isset($con['responsibility']))
-                        <span style="word-wrap:break-word;font-size:13px;"><b>{{ucfirst($con['responsibility'])}}</b></span>
+                        @include('user.document.shared.procedure-responsibility', ['responsibility' => $con['responsibility']])
                     @else
                         <span>-</span>
                     @endif
@@ -77,14 +77,38 @@
 <script>
     $('body').on('click', '.btn_remove', function() {
         const parentElement = $(this).closest('.dynamic-added');
-        const responsibility = parentElement.find('.res_list').val();
-        const richText = parentElement.find('.rich_list').val();
-        if(responsibility !== '' || richText !== '') {
+        const responsibility = parentElement.find('.res_list').val() || '';
+        const $richTextArea = parentElement.find('.rich_list');
+        var richText = '';
+        if ($richTextArea.length) {
+            if ($richTextArea.next().hasClass('note-editor')) {
+                richText = $richTextArea.summernote('isEmpty') ? '' : $richTextArea.summernote('code');
+            } else {
+                richText = $richTextArea.val() || '';
+            }
+        }
+
+        function doRemove() {
+            var textId = parentElement.find('input[name="text_id[]"]').val();
+            var $form = parentElement.closest('.dynamic-form');
+            var formId = $form.attr('id');
+
+            if (textId && textId !== 'null' && textId !== '') {
+                if (!window.deletedRecords) window.deletedRecords = {};
+                if (!window.deletedRecords[formId]) window.deletedRecords[formId] = [];
+                window.deletedRecords[formId].push(textId);
+
+                $form.append('<input type="hidden" name="deleted_records[]" value="' + textId + '">');
+            }
+            parentElement.remove();
+        }
+
+        if (responsibility.trim() !== '' || (richText && richText.trim() !== '' && richText !== '<p><br></p>')) {
             if (confirm('Are you sure you want to remove this content?')) {
-                parentElement.remove();
+                doRemove();
             }
         } else {
-            parentElement.remove();
+            doRemove();
         }
     });
 </script>
@@ -315,53 +339,35 @@
             var contentId = $row.data('content-id');
             var documentId = $row.data('document-id');
             
-            $('#modal_loading_' + index).modal('show');
-            
+            if ($btn.attr('aria-busy') === 'true') return;
+            $btn.attr('aria-busy', 'true').addClass('disabled');
             $.ajax({
                 url: '{{ route("doc.load_edit_modal") }}',
                 method: 'POST',
+                dataType: 'json',
+                timeout: 30000,
                 data: {
                     index: index,
                     content_id: contentId,
                     document_id: documentId,
                     _token: $('meta[name="csrf-token"]').attr('content')
-                },
-                success: function(response) {
-                    if (response.success) {
-                        var $loadingModal = $('#modal_loading_' + index);
-                        $loadingModal.modal('hide');
-                        $loadingModal.on('hidden.bs.modal', function() {
-                            $(this).remove();
-                            $('.modal-backdrop').remove();
-                            $('body').removeClass('modal-open');
-                        });
-                        setTimeout(function() {
-                            $('#' + response.modalId).remove();
-                            $('.edit-area').append(response.html);
-                            $('#' + response.modalId).modal('show');
-                        }, 300);
-                    } else {
-                        var $loadingModal = $('#modal_loading_' + index);
-                        $loadingModal.modal('hide');
-                        $loadingModal.on('hidden.bs.modal', function() {
-                            $(this).remove();
-                            $('.modal-backdrop').remove();
-                        });
-                        alert('Failed to load modal: ' + (response.message || 'Unknown error'));
-                    }
-                },
-                error: function(xhr, status, error) {
-                    var $loadingModal = $('#modal_loading_' + index);
-                    $loadingModal.modal('hide');
-                    $loadingModal.on('hidden.bs.modal', function() {
-                        $(this).remove();
-                        $('.modal-backdrop').remove();
-                    });
-                    alert('Error loading modal: ' + error);
                 }
+            }).done(function(response) {
+                if (!response.success || !response.html) {
+                    alert(response.message || 'Unable to open the section. Try again.');
+                    return;
+                }
+                $('#' + response.modalId).remove();
+                $('.edit-area').append(response.html);
+                $('#' + response.modalId).data('instructionRows', response.contents).modal('show');
+            }).fail(function(xhr, status) {
+                alert(status === 'timeout' ? 'Opening the section took too long. Try again.'
+                    : (xhr.responseJSON?.message || 'Unable to open the section. Try again.'));
+            }).always(function() {
+                $btn.removeAttr('aria-busy').removeClass('disabled');
             });
         });
-        
+
         // Handle modal show event - load content via AJAX
         $(document).on('show.bs.modal', '.edit-content-modal', function(e) {
             var $modal = $(this);
@@ -377,86 +383,38 @@
                 $loadingIndicator.show();
                 $contentContainer.hide();
                 
-                $.ajax({
-                    url: '{{ route("doc.get_content_for_edit") }}',
-                    method: 'POST',
-                    data: {
-                        content_id: contentId,
-                        _token: $('meta[name="csrf-token"]').attr('content')
-                    },
-                    success: function(response) {
-                        if (response.success && response.contents) {
-                            try {
-                                var $addMoreRow = $dynamicField.find('tr').last();
-                                
-                                var initPromises = [];
-                                
-                                response.contents.forEach(function(con, index) {
-                                    var isFirst = (index === 0);
-                                    var escapedResponsibility = $('<div>').text(con.responsibility || '').html();
-                                    
-                                    var rowHtml = '<tr class="dynamic-added">' +
-                                        '<input type="hidden" class="form-control col-sm-12" name="text_id[]" value="' + (con.id || '') + '" />' +
-                                        '<td>' +
-                                        '<label for="responsibility" class="col-sm-12 col-form-label px-0 pt-0">Responsibility(Position)</label>' +
-                                        '<input type="text" class="form-control res_list col-sm-12" name="responsibility[]" value="' + escapedResponsibility + '"/>' +
-                                        '</td>' +
-                                        '<td>' +
-                                        '<textarea class="form-control rich_list col-sm-12 needs-editor" id="rich_text_' + modalIndex + '_' + index + '" name="rich_text[]"></textarea>' +
-                                        '</td>' +
-                                        '<td>' +
-                                        (!isFirst ? '<button type="button" class="btn btn-danger btn_remove" data-toggle="tooltip" title="remove">X</button>' : '') +
-                                        '</td>' +
-                                        '</tr>';
-                                    $addMoreRow.before(rowHtml);
-                                    $('#rich_text_' + modalIndex + '_' + index).val(con.rich_text || '');
-                                });
-                                var currentIndex = 0;
-                                function initNextEditor() {
-                                    if (currentIndex < response.contents.length) {
-                                        var editorId = '#rich_text_' + modalIndex + '_' + currentIndex;
-                                        
-                                        $(editorId).summernote({
-                                            height: 200,
-                                            dialogsInBody: true,
-                                            callbacks: {
-                                                onInit: function() {
-                                                    currentIndex++;
-                                                    setTimeout(initNextEditor, 50);
-                                                }
-                                            }
-                                        });
-                                    } else {
-                                        finishLoading();
-                                    }
-                                }
-                                
-                                function finishLoading() {
-                                    console.log('All rows processed successfully');
-                                    var formId = $modal.find('.dynamic-form').attr('id');
-                                    if (!window.originalFormData) window.originalFormData = {};
-                                    if (!window.changedRecords) window.changedRecords = {};
-                                    
-                                    window.originalFormData[formId] = JSON.parse(JSON.stringify(response.contents));
-                                    window.changedRecords[formId] = new Set();
-                                    $modal.attr('data-content-loaded', 'true');
-                                    $loadingIndicator.hide();
-                                    $contentContainer.show();
-                                }
-                                initNextEditor();
-                            } catch (error) {
-                                alert('Error processing content: ' + error.message);
-                                $modal.modal('hide');
-                            }
-                        } else {
-                            alert('Failed to load content: Invalid response');
-                            $modal.modal('hide');
-                        }
-                    },
-                    error: function(xhr, status, error) {
-                        alert('Error loading content: ' + error);
-                        $modal.modal('hide');
-                    }
+                var rows = $modal.data('instructionRows');
+                if (!Array.isArray(rows)) {
+                    $loadingIndicator.hide();
+                    alert('Unable to load the instructions. Try opening the section again.');
+                    return;
+                }
+
+                var $addMoreRow = $dynamicField.find('tr').last();
+                rows.forEach(function(con, index) {
+                    var row = $('<tr class="dynamic-added"><td><label class="col-form-label">Responsibility (position)</label></td><td></td><td></td></tr>');
+                    row.find('td').eq(0).prepend($('<input type="hidden" name="text_id[]">').val(con.id || ''))
+                        .append($('<input type="text" class="form-control res_list" name="responsibility[]" aria-label="Responsibility (position)">').val(con.responsibility || ''));
+                    row.find('td').eq(1).append($('<textarea class="form-control rich_list" name="rich_text[]" aria-label="Instruction">').val(con.rich_text || ''));
+                    if (index > 0) row.find('td').eq(2).append('<button type="button" class="btn btn-danger btn_remove" aria-label="Remove instruction">X</button>');
+                    $addMoreRow.before(row);
+                });
+
+                var fields = $dynamicField.find('textarea.rich_list');
+                var formId = $modal.find('.dynamic-form').attr('id');
+                window.originalFormData = window.originalFormData || {};
+                window.changedRecords = window.changedRecords || {};
+                window.deletedRecords = window.deletedRecords || {};
+                window.originalFormData[formId] = rows;
+                window.changedRecords[formId] = new Set();
+                window.deletedRecords[formId] = [];
+                $modal.attr('data-content-loaded', 'true');
+                $loadingIndicator.hide();
+                $contentContainer.show();
+                $modal.one('shown.bs.modal', function() {
+                    fields.each(function() {
+                        initDocumentRichText($(this), {height: 200, dialogsInBody: true});
+                    });
                 });
             } else {
                 $modal.find('.loading-indicator').hide();
@@ -470,7 +428,7 @@
             var targetBodyId = $(this).data('target-body');
             var uniqueId = Date.now() + '_' + globalRowCounter;
             
-            var newField = '<tr id="row' + uniqueId + '" class="dynamic-added">' +
+            var newField = '<tr id="row' + uniqueId + '" class="dynamic-added row-modified">' +
                 '<input type="hidden" class="form-control col-sm-12" name="text_id[]" value="null" />' +
                 '<td>' +
                 '<label for="responsibility" class="col-sm-12 col-form-label px-0 pt-0">Responsibility(Position)</label>' +
@@ -486,13 +444,13 @@
             var $targetBody = $('#' + targetBodyId);
             var $addMoreRow = $targetBody.find('tr').last();
             $addMoreRow.before(newField);
-            $('#rich_text' + uniqueId).summernote({
+            initDocumentRichText($('#rich_text' + uniqueId), {
                 height: 200,
                 dialogsInBody: true
             });
         });
         
-        $(document).on('input change', '.res_list', function() {
+        $(document).on('input change keyup paste', '.res_list', function() {
             var $row = $(this).closest('.dynamic-added');
             var $form = $(this).closest('.dynamic-form');
             var formId = $form.attr('id');
@@ -500,11 +458,11 @@
             
             if (window.changedRecords && window.changedRecords[formId]) {
                 window.changedRecords[formId].add(rowIndex);
-                $row.addClass('row-modified').css('background-color', '#fff3cd');
             }
+            $row.addClass('row-modified').css('background-color', '#fff3cd');
         });
         
-        $(document).on('summernote.change', '.rich_list', function() {
+        $(document).on('input summernote.change summernote.keyup summernote.paste', '.rich_list', function() {
             var $row = $(this).closest('.dynamic-added');
             var $form = $(this).closest('.dynamic-form');
             var formId = $form.attr('id');
@@ -512,8 +470,8 @@
             
             if (window.changedRecords && window.changedRecords[formId]) {
                 window.changedRecords[formId].add(rowIndex);
-                $row.addClass('row-modified').css('background-color', '#fff3cd');
             }
+            $row.addClass('row-modified').css('background-color', '#fff3cd');
         });
         
         
@@ -611,23 +569,45 @@
         $submitBtn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm"></span> Processing images...');
         
         var changedData = [];
-        if (window.changedRecords && window.changedRecords[formId]) {
-            for (let rowIndex of window.changedRecords[formId]) {
-                var $row = $form.find('.dynamic-added').eq(rowIndex);
-                var textId = $row.find('input[name="text_id[]"]').val();
-                var responsibility = $row.find('.res_list').val();
-                var $richTextArea = $row.find('.rich_list');
-                var richText = $richTextArea.summernote('code');
-                
-                richText = await processBase64ImagesInHtml(richText);
-                
-                changedData.push({
-                    text_id: textId,
-                    responsibility: responsibility,
-                    rich_text: richText
-                });
+        var $modifiedRows = $form.find('.dynamic-added.row-modified');
+        
+        for (let i = 0; i < $modifiedRows.length; i++) {
+            var $row = $($modifiedRows[i]);
+            var textId = $row.find('input[name="text_id[]"]').val();
+            var responsibility = $row.find('.res_list').val() || '';
+            var $richTextArea = $row.find('.rich_list');
+            var richText = '';
+            if ($richTextArea.length && $richTextArea.next().hasClass('note-editor')) {
+                richText = $richTextArea.summernote('code');
+            } else {
+                richText = $richTextArea.val() || '';
             }
+            
+            if ((!textId || textId === 'null') && responsibility.trim() === '' && (!richText || richText.trim() === '' || richText === '<p><br></p>')) {
+                continue;
+            }
+            
+            richText = await processBase64ImagesInHtml(richText);
+            
+            changedData.push({
+                text_id: textId,
+                responsibility: responsibility,
+                rich_text: richText
+            });
         }
+        
+        var deletedIds = [];
+        if (window.deletedRecords && window.deletedRecords[formId]) {
+            deletedIds = window.deletedRecords[formId].slice();
+        }
+        $form.find('input[name="deleted_records[]"]').each(function() {
+            var val = $(this).val();
+            if (val && val !== 'null' && deletedIds.indexOf(val) === -1) {
+                deletedIds.push(val);
+            }
+        });
+        
+        var hasChanges = (changedData.length > 0 || deletedIds.length > 0);
         
         $submitBtn.html('<span class="spinner-border spinner-border-sm"></span> Saving...');
         var formData = {
@@ -636,7 +616,8 @@
             document_id: $form.find('input[name="document_id"]').val(),
             title: $form.find('input[name="title"]').val(),
             changed_records: JSON.stringify(changedData),
-            has_changes: changedData.length > 0 ? '1' : '0'
+            deleted_records: JSON.stringify(deletedIds),
+            has_changes: hasChanges ? '1' : '0'
         };
         $.ajax({
             url: $form.attr('action'),
@@ -646,7 +627,9 @@
             success: function(response) {
                 $('#successBtn' + modalIndex).show().delay(3000).fadeOut();
                 
-                window.changedRecords[formId] = new Set();
+                if (window.changedRecords) window.changedRecords[formId] = new Set();
+                if (window.deletedRecords) window.deletedRecords[formId] = [];
+                $form.find('input[name="deleted_records[]"]').remove();
                 $form.find('.row-modified').removeClass('row-modified').css('background-color', '');
                 
                 setTimeout(function() {

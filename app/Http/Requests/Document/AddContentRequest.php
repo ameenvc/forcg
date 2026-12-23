@@ -1,12 +1,12 @@
 <?php
 
 namespace App\Http\Requests\Document;
-use App\ModenaDisable;
 use Illuminate\Validation\Rule;
 use Illuminate\Foundation\Http\FormRequest;
 
 class AddContentRequest extends FormRequest
 {
+    use ValidatesSectionRows;
     /**
      * Determine if the user is authorized to make this request.
      *
@@ -44,26 +44,24 @@ class AddContentRequest extends FormRequest
             ],
             
             'type' => ['required', 'string','max:255'],
-            'responsibility' => ['required', 'array'],
-            'rich_text' => ['required', 'array'],
+            'responsibility' => ['required', 'array','min:1','max:30'],
+            'responsibility.*'=>['nullable','string','max:255'],
+            'rich_text' => ['required', 'array','min:1','max:30'],
+            'rich_text.*'=>['required','string','max:2000000'],
+            'after_save'=>['nullable','in:continue,view'],
         ];
         
-    }
-    public function withValidator($validator)
-    {
-        if ($validator->fails()) {
-            $models = ModenaDisable::first();
-
-            return redirect()->back()->withErrors($validator->errors())->withInput()->with('models', $models);
-        }
     }
     public function messages()
     {
         return [
+            'rich_text.*.required'=>'Each instruction must contain text, an image or supported media.',
+            'rich_text.max'=>'A section can contain up to 30 instructions.',
+            'responsibility.*.max'=>'A responsible role may contain up to 255 characters.',
             'rich_text.required' => 'The content should not be empty',
             'title.required' => 'The title should not be empty',
             'type.required' => 'The document type should not be empty',
-            'title' => 'The title should not be duplicated.',
+            'title.unique' => 'A section with this title already exists in this procedure.',
 
         ];
     }

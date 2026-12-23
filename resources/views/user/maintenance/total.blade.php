@@ -1,77 +1,27 @@
 @extends('pages.datatables')
-@section('exportadd')
-<div class="input-group input-group-sm">
-    <a href="" class="btn btn-sm btn-dual" style="margin-left:0px;" onclick="return fnCovertTable('print')">
-
-        <i class="fa fa-print  fa-1x" style="color:grey"></i>
-
-    </a>
-</div>
-<div class="input-group input-group-sm">
-    <button type="button" class=" btn-sm btn-dual btn btn-default dropdown-toggle mr-0 mb-0" style="margin-left:8px; " data-toggle="dropdown">
-        <i class="fa fa-file-export fa-1x" style="color:grey;"></i>
-    </button>
-    <ul class="dropdown-menu" role="menu" style="min-width:10px;text-align:center;">
-        <li>
-            <!--change route as below-->
-            <form method="post" action="{{url('/user/convert/file/'.'tvalue1')}}" style="margin-bottom: 0px">
-                @csrf
-                <button onclick="return fnCovertTable('pdf')" style="width:60px;  font-size:10px;border:none;background-color:white;">Pdf</i></button>
-                <!--change hidden input type id as below-->
-                <input type="hidden" id="tvalue1" name="tvalue1" />
-            </form>
-        </li>
-        <li><button onclick="fnCovertTable('excel')" style="width:60px;  font-size:10px;border:none;background-color:white;">Excel</button></li>
-        <li><button onclick="fnCovertTable('word')" style="width:60px;  font-size:10px;border:none;background-color:white;">Word</button></li>
-    </ul>
-</div>
-
-<div class="input-group input-group-sm">
-    <a type="button" href="{{url('/user/maintenance/addtotal')}}" class="btn btn-sm btn-dual" style="margin-left:8px;" style="">
-        <i class="fa fa-1x fa-plus" style="color:grey;"></i>
-    </a>
-</div>
-@endsection
 @section('content')
-<!doctype html>
-<html lang="en">
-<head>
-
-    <style>
-        body {
-            overflow-y: auto;
-        }
-
-    </style>
-</head>
-
-<body>
+@include('shared.forms.assets')
+@include('shared.forms.field-feedback')
     <?php
     $data1=[];
     $data2=[];
     $data3=[];
     ?>
     <input type="hidden" value="a1" id="tabselected">
-    <div class="content" style="width:100%">
-        <div class="block block-rounded" style="margin-left:-1%;">
+    <div class="content cgbod-form risk-module-page module-form-workspace">
+      <div class="assessment-connected-panel">
+        @include('user.maintenance._workspace-header', ['maintenanceTitle' => 'Equipment register', 'maintenanceSection' => 'equipment'])
+        <div class="block block-rounded assessment-results-card">
             <div class="block-content block-content-full">
-                <div style="overflow-x:hidden;overflow-y:auto;" id="content">
-                    <table class="move" width="15%" style="margin-left:670px">
-                        <tr>
-
-                            <th>
-                                <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
-                                    <ol class="breadcrumb breadcrumb-alt" style="margin-right:-200px;margin-bottom:-250px;">
-                                        <li class="breadcrumb-item" style="margin-left:-600px;margin-top:-8px">Maintenance Management</li>
-                                        <li class="breadcrumb-item" aria-current="page" style="margin-top:-8px">
-                                            <a class="link-fx" href="/user/maintenance/mechlist">Total Equipment List</a>
-                                        </li>
-                                    </ol>
-                                </nav>
-                            </th>
-                        </tr>
-                    </table>
-                    <table class="table table-bordered table-striped table-vcenter js-dataTable-full">
+                <a class="btn btn-primary mb-3" href="{{ url('/user/maintenance/addtotal') }}">Add equipment</a>
+                @if(count($data))
+                    @include('shared.tables.legacy-register-export')
+                @else
+                    <p class="text-muted text-center py-3 mb-0">No equipment registered yet.</p>
+                @endif
+                <div class="module-register-scroll" id="content" @if(!count($data)) hidden @endif>
+                    @if(session('msg'))<p class="alert alert-success" role="status">{{ session('msg') }}</p>@endif
+                    <table class="table risk-module-table table-vcenter js-dataTable-full">
 
                         <thead>
                             <tr>
@@ -255,6 +205,7 @@
                 </div>
             </div>
         </div>
+      </div>
         <!-- END Dynamic Table Full -->
     </div>
 
@@ -403,12 +354,6 @@
             }
         });
 
-        function autoResizeDiv(height) {
-            document.getElementById('content').style.height = (height) + 'px';
-        }
-        window.onresize = autoResizeDiv;
-        autoResizeDiv(window.innerHeight - 100);
-
     </script>
 
     <script>
@@ -479,6 +424,6 @@
     </script>
 
 
-</body>
-</html>
+
+
 @endsection

@@ -1,4 +1,4 @@
-@component('mail::message')
+@component('mail::message', ['workflowModule' => 'auditmanagement'])
 Module: Audit Management.
 
 An issue belonging to your department is resubmitted.

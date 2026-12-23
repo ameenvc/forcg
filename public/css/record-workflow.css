@@ -1,0 +1,1869 @@
+.record-workflow { --record-line: var(--app-line, #dce3f0); --record-muted: var(--app-muted, #64748a); }
+.record-workflow > .record-workflow-header { padding: 0; margin: 0 0 16px; }
+.record-workflow-header > .rf-page-heading { padding: 18px 20px; }
+.record-detail-navigation { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 12px; border-top: 1px solid var(--record-line); }
+.record-detail-navigation a { display: inline-flex; align-items: center; gap: 7px; padding: 8px 10px; border-radius: 7px; color: var(--record-muted); font-size: 13px; }
+.record-detail-navigation a[aria-current="page"] { background: var(--app-raised, #eef3ff); color: var(--risk-link, #365fd1); font-weight: 600; }
+html body #main-container .record-workflow .content { width: 100% !important; max-width: none; min-width: 0; padding-inline: 0; margin-inline: 0 !important; }
+.record-workflow .table-responsive { max-width: 100%; }
+.record-workflow .dataTables_wrapper .dataTables_filter input { max-width: min(100%, 320px); }
+.record-workflow .record-intake { margin: 0; }
+.record-workflow .record-intake [hidden] { display: none !important; }
+.record-intake-steps {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    padding: 8px 16px;
+    border-bottom: 1px solid var(--record-line);
+    border-radius: 12px 12px 0 0;
+    background: var(--record-surface, #fff);
+}
+.record-intake-card > .record-intake-steps {
+    position: sticky;
+    top: 0;
+    z-index: 1020;
+}
+.record-intake-steps button {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 10px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--record-muted);
+    font-family: inherit;
+    font-size: 12px;
+    line-height: 18px;
+    white-space: nowrap;
+    cursor: pointer;
+}
+.record-intake-steps button[aria-current="step"] {
+    background: var(--record-raised, #f5f7fc);
+    color: var(--risk-link, #365fd1);
+}
+.record-intake-step-number { font-weight: 600; font-variant-numeric: tabular-nums; }
+.record-intake-panel { min-width: 0; margin-bottom: 16px; }
+.record-intake-review { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); gap: 10px; }
+.record-intake-review > div { padding: 10px; border: 1px solid var(--record-line); border-radius: 8px; overflow-wrap: anywhere; }
+.record-intake-review dt { font-size: 12px; color: var(--record-muted); }
+.record-intake-review dd { margin: 3px 0 0; white-space: pre-wrap; }
+.record-intake-actions { display: flex; justify-content: flex-end; gap: 8px; padding-top: 10px; border-top: 1px solid var(--record-line); }
+.record-intake-hint { display: block; margin-top: 5px; color: var(--record-muted); font-size: 12px; }
+@media print { .record-workflow-header, .record-intake-steps, .record-intake-actions { display: none !important; } }
+.record-intake-actions [data-record-submit-area] { width: auto; padding: 0; margin: 0; }
+.record-intake-actions [data-record-submit-area] .form-group { margin: 0; padding: 0; }
+.record-intake-panel .cgbod-section-heading { --cgbod-ink: var(--rf-ink); --cgbod-muted: var(--rf-muted); --cgbod-accent: var(--risk-link, #365fd1); --cgbod-accent-soft: var(--rf-soft); margin-bottom: 16px; }
+.record-intake-panel h2 { scroll-margin-top: 84px; }
+
+.record-workflow .btn-view-detail,
+.record-workflow a[data-toggle="dropdown"][title="Actions"] {
+    display: inline-grid;
+    place-items: center;
+    min-width: 34px;
+    min-height: 34px;
+    border: 1px solid var(--record-line);
+    border-radius: 6px;
+    background: var(--app-raised, #f4f6fb);
+    color: var(--risk-link, #365fd1);
+}
+.record-workflow .btn-view-detail:focus-visible,
+.record-workflow .record-intake-steps button:focus-visible {
+    outline: 2px solid var(--risk-link, #365fd1);
+    outline-offset: 2px;
+}
+.record-workflow .dataTables_wrapper :is(.dataTables_filter, .dataTables_length, .dataTables_info) {
+    font-size: 12px;
+    color: var(--record-muted);
+}
+.record-workflow .dataTables_wrapper :is(.dataTables_filter input, .dataTables_length select) {
+    border: 1px solid var(--record-line);
+    border-radius: 8px;
+}
+.record-workflow .record-detail-navigation {
+    margin-bottom: 10px;
+    border: 1px solid var(--record-line);
+    border-radius: 9px;
+    background: var(--app-surface, #fff);
+}
+.record-workflow [id^="record-"] { scroll-margin-top: 88px; }
+.record-workflow .block.block-rounded > .block-content-full { min-width: 0; }
+.record-workflow .status { white-space: normal; border-radius: 6px; }
+@media print { .record-detail-navigation { display: none !important; } }
+.record-intake-title { margin-bottom: 10px; font-weight: 600; overflow-wrap: anywhere; }
+.record-review-edit { margin-top: 4px; padding: 0; border: 0; background: transparent; color: var(--risk-link, #365fd1); font: inherit; font-size: 12px; cursor: pointer; }
+.record-review-edit:hover { text-decoration: underline; }
+.record-detail-navigation a[hidden] { display: none !important; }
+.record-workflow-header > .rf-page-heading { flex-wrap: wrap; }
+.record-workflow-header-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-inline-start: auto; }
+.record-workflow-header-actions .btn { min-height: 36px; border-radius: 8px; }
+.record-workflow :is(.nav-tabs-alt, .nav-tabs) { row-gap: 4px; }
+.record-workflow .nav-tabs-alt > .nav-item > .nav-link { padding: 9px 12px; }
+
+html body #main-container .record-workflow table.record-action-cards { display: block; width: 100% !important; min-width: 0 !important; margin-inline: 0 !important; border: 0; }
+.record-action-cards > thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+.record-action-cards > tbody { display: block; }
+.record-action-cards > tbody > tr[data-record-action-ready] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 8px 12px;
+    padding: 10px;
+    margin-bottom: 10px;
+    border: 1px solid var(--record-line);
+    border-radius: 8px;
+    background: var(--app-surface, #fff);
+}
+html body #main-container :is(#risk-register, .record-workflow) table.record-action-cards > tbody > tr[data-record-action-ready] > td {
+    width: auto !important;
+    height: auto !important;
+    flex: 1 1 180px;
+    max-width: 100%;
+    min-width: 0;
+    border: 0 !important;
+    background: transparent !important;
+    text-align: start !important;
+}
+.record-action-cards > tbody > tr[data-record-action-ready] > td:first-child { flex-basis: 100%; }
+.record-action-cards > tbody > tr[data-record-action-ready] > td:has(> textarea) { flex: 2 1 270px; }
+.record-workflow :is(.record-action-cards, .record-responsibility-action) textarea.form-control {
+    width: 100%;
+    field-sizing: content;
+}
+.record-action-cards .select2-container { width: 100% !important; max-width: 100%; }
+.record-workflow :is(.table-responsive, .table-responsive-2):has(> .record-action-cards) {
+    height: auto !important;
+    max-height: none !important;
+}
+.record-action-cards > tbody > tr.record-action-collapsed > td:not(:first-child) { display: none; }
+.record-action-cards td[data-record-action-label]::before { content: attr(data-record-action-label); display: block; margin-bottom: 4px; font-size: 12px; }
+.record-action-summary::after { content: attr(data-action-summary); margin-inline-start: 8px; overflow-wrap: anywhere; }
+.record-action-toggle { padding: 4px; border: 0; background: transparent; color: var(--risk-link, #365fd1); cursor: pointer; }
+.record-action-toggle::before { content: "▸"; }
+.record-action-toggle[aria-expanded="true"]::before { content: "▾"; }
+.record-register-count { display: inline-block; margin-inline-start: 4px; padding: 1px 6px; border-radius: 5px; background: var(--app-raised, #eef3ff); color: var(--record-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.record-workflow > .content { padding-block-start: 0; }
+
+.record-workflow {
+    --record-surface: var(--app-surface, #fff);
+    --record-raised: var(--app-raised, #f2f5fa);
+    --record-ink: var(--app-ink, #233451);
+    --record-accent: var(--risk-link, #365fd1);
+}
+.record-workflow .record-register-tools {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+.record-workflow .record-register-tabs { margin-top: 10px; }
+.record-workflow .record-register-tabs > .tab-pane { overflow-x: auto; }
+.record-workflow .block:has(.record-register-table) {
+    border: 1px solid var(--record-line);
+    border-radius: 12px;
+    background: var(--record-surface);
+    box-shadow: none;
+}
+.record-workflow .dataTables_wrapper:has(.record-register-table) { min-width: 0; }
+.record-workflow .dataTables_wrapper:has(.record-register-table) > .row:first-child:has(.dataTables_filter, .dataTables_length) {
+    align-items: center;
+    row-gap: 8px;
+    margin-bottom: 10px;
+}
+.record-workflow .dataTables_wrapper:has(.record-register-table) > .row:first-child > :has(.dataTables_filter) { order: -1; }
+.record-workflow .dataTables_wrapper:has(.record-register-table) > .row:first-child .dataTables_filter { text-align: start; }
+.record-workflow .dataTables_wrapper:has(.record-register-table) > .row:first-child .dataTables_length { text-align: end; }
+.record-workflow .dataTables_wrapper:has(.record-register-table) .dataTables_filter label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    max-width: 100%;
+    margin-bottom: 0;
+}
+.record-workflow .dataTables_wrapper:has(.record-register-table) .dataTables_filter input {
+    width: min(250px, 48vw);
+    min-height: 36px;
+    margin: 0;
+    padding-inline: 10px;
+    background: var(--record-raised);
+    color: var(--record-ink);
+}
+.record-workflow .dataTables_wrapper:has(.record-register-table) .dataTables_length select {
+    min-height: 34px;
+    background: var(--record-surface);
+    color: var(--record-ink);
+}
+.record-workflow .dataTables_wrapper:has(.record-register-table) .paginate_button .page-link {
+    border-color: var(--record-line);
+    border-radius: 6px;
+    color: var(--record-accent);
+}
+.record-workflow .dataTables_wrapper:has(.record-register-table) .paginate_button.active .page-link {
+    background: var(--record-accent);
+    color: white;
+}
+html body #main-container .record-workflow .record-register-table {
+    border: 1px solid var(--record-line);
+    color: var(--record-ink);
+    font-size: 13px;
+}
+html body #main-container .record-workflow .record-register-table > thead > tr > :is(th, td) {
+    padding: 10px 12px !important;
+    border: 0;
+    border-bottom: 1px solid var(--record-line);
+    background: var(--record-raised) !important;
+    color: var(--record-ink);
+    font-size: 12px !important;
+    font-weight: 600;
+    text-align: start !important;
+    text-transform: none;
+    vertical-align: middle;
+}
+html body #main-container .record-workflow .record-register-table > tbody > tr > :is(th, td) {
+    padding: 9px 12px !important;
+    border: 0;
+    border-bottom: 1px solid var(--record-line);
+    background: var(--record-surface) !important;
+    color: var(--record-ink);
+    font-size: 13px !important;
+    text-align: start !important;
+    vertical-align: middle;
+}
+html body #main-container .record-workflow .record-register-table > tbody > tr:hover > :is(th, td) {
+    background: var(--record-raised) !important;
+}
+.record-workflow .record-register-table :is(select.headingselect, .date-filter, .cke-filter, .module-column-filter-trigger) {
+    color: var(--record-accent);
+    background-color: var(--record-raised) !important;
+}
+.record-workflow .record-register-table .corrective-stage-cell .status {
+    max-width: 100%;
+    text-align: start;
+    overflow-wrap: break-word;
+    vertical-align: middle;
+}
+.record-workflow .record-register-table thead .filter-container:has(> .module-column-choice) {
+    background: transparent;
+}
+.record-workflow .record-register-table thead .filter-header.module-column-choice {
+    font: inherit;
+    font-weight: 500;
+}
+.record-workflow .record-register-table thead .correction-target-date .module-column-choice {
+    min-width: max-content;
+    white-space: nowrap;
+}
+.record-workflow .record-register-table .record-reference,
+.record-workflow .record-reference,
+.record-quick-view .record-reference {
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 12px !important;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.record-workflow .record-workflow-form { margin-bottom: 0 !important; }
+.record-workflow .record-workflow-form > .form-group { margin-bottom: 16px; }
+.record-workflow .record-workflow-form textarea { resize: vertical; }
+.record-workflow .record-workflow-form,
+.record-responsibility-dialog { --rf-short-width: 100%; }
+.record-workflow .record-workflow-form .form-group > .col-sm-12 {
+    padding-inline: 0;
+}
+.record-workflow .record-workflow-form .form-group > .select2-container,
+.record-workflow .record-workflow-form .form-group > .col-sm-12 > .select2-container {
+    width: 100% !important;
+}
+.record-intake-actions { flex-wrap: wrap; }
+.record-field-legend { font-size: 13px; font-weight: 600; }
+.record-field-options { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.record-field-options label { display: inline-flex; align-items: center; gap: 6px; }
+.record-workflow .record-attachment-button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 46px;
+    max-width: 100%;
+    margin-inline-end: 4px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.swal2-popup.record-attachment-dialog {
+    width: min(500px, 100%);
+    padding: 20px 24px;
+    border: 1px solid var(--app-line, #dce3f0);
+    border-radius: 12px;
+    background: var(--app-surface, #fff);
+    color: var(--app-ink, #233451);
+    font-family: var(--app-font, inherit);
+}
+.record-attachment-dialog .swal2-title { font-size: 20px; color: inherit; }
+.record-attachment-dialog :is(.swal2-content, .swal2-html-container) {
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    color: inherit;
+}
+.record-attachment-field { margin-top: 16px; text-align: start; }
+.record-attachment-field label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 600; }
+.record-attachment-field input {
+    width: 100%;
+    min-width: 0;
+    padding: 5px;
+    border: 1px solid var(--app-line, #dce3f0);
+    border-radius: 8px;
+    background: var(--app-raised, #f2f5fa);
+    font: inherit;
+    font-size: 13px;
+}
+.record-attachment-field input::file-selector-button {
+    margin-inline-end: 8px;
+    padding: 6px 10px;
+    border: 1px solid var(--app-line, #dce3f0);
+    border-radius: 6px;
+    background: var(--app-surface, #fff);
+    color: inherit;
+    cursor: pointer;
+}
+.record-attachment-dialog .swal2-actions { width: 100%; justify-content: flex-end; gap: 8px; }
+.record-attachment-dialog :is(.swal2-confirm, .swal2-cancel) {
+    min-height: 38px;
+    padding: 8px 14px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.record-attachment-dialog .swal2-confirm { background: #325bcc; color: #fff; }
+.record-attachment-dialog .swal2-cancel {
+    border: 1px solid var(--app-line, #dce3f0);
+    background: var(--app-surface, #fff);
+    color: inherit;
+}
+.record-responsibility-dialog .modal-dialog { max-width: 760px; }
+.record-responsibility-action {
+    min-width: 0;
+    padding: 16px;
+    margin-top: 20px;
+    border: 1px solid var(--rf-line);
+    border-radius: 10px;
+}
+.record-responsibility-action legend {
+    width: auto;
+    padding-inline: 6px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.record-workflow .record-detail-card {
+    overflow: hidden;
+    border: 1px solid var(--record-line);
+    border-radius: 12px;
+    background: var(--record-surface);
+    box-shadow: none;
+}
+.record-detail-summary {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--record-line);
+    background: var(--record-raised);
+}
+.record-workflow .record-detail-card [id^="record-"] {
+    color: var(--record-ink);
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.record-quick-view .modal-header { gap: 12px; align-items: center; }
+.record-quick-view .modal-header .modal-title { overflow-wrap: anywhere; }
+.record-quick-view > .modal-dialog > .modal-content > .modal-body { padding: 12px 16px; }
+.record-quick-view > .modal-dialog > .modal-content > .modal-body > table {
+    font-size: 13px;
+    color: var(--app-ink, #233451);
+}
+.record-quick-view > .modal-dialog > .modal-content > .modal-body > table > tbody > tr > :is(th, td) {
+    border-color: var(--app-line, #dce3f0);
+    vertical-align: top;
+}
+.record-quick-view .modal-footer { gap: 8px; }
+
+.record-register-table .record-reference a { color: inherit; }
+.record-register-table .record-reference a:hover { text-decoration: underline; }
+
+.record-action-cards > tbody > tr[data-record-action-ready] > td:first-child {
+    padding: 5px 8px;
+    border-inline-start: 3px solid var(--record-accent);
+    border-radius: 6px;
+    background: var(--record-raised);
+    font-weight: 600;
+}
+.record-action-cards > tbody > tr.record-action-collapsed > td:first-child {
+    border-inline-start-color: transparent;
+    background: color-mix(in srgb, var(--record-surface) 96%, var(--record-ink));
+}
+
+.record-closure-evidence { margin: 16px 0; padding: 12px; border: 1px solid var(--record-line); border-radius: 8px; }
+.record-closure-evidence legend { width: auto; padding-inline: 5px; }
+.record-closure-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 10px; }
+.record-closure-fields label { display: block; }
+.record-draft-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-inline-end: auto; }
+.record-draft-tools small { color: var(--record-muted); }
+.record-clear-filters { margin-inline-start: 8px; }
+.record-clear-filters[hidden] { display: none !important; }
+
+.record-workflow-connected {
+    --register-table-inset: 16px;
+    min-width: 0;
+    border: 1px solid var(--record-line);
+    border-radius: 12px;
+    background: var(--record-surface);
+}
+.record-workflow-connected > .record-workflow-header {
+    margin: 0;
+    padding: 0;
+    border-inline: 0;
+    border-radius: 11px 11px 0 0;
+    box-shadow: none;
+}
+.record-workflow-connected .block:has(.record-register-table) {
+    border-inline: 0;
+    border-radius: 0;
+    margin-bottom: 0;
+}
+.record-workflow-connected .record-register-tools { padding: 10px 16px 0; }
+.record-workflow .record-register-tabbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid var(--record-line);
+}
+.record-workflow .record-register-menu {
+    max-width: calc(100vw - 32px);
+    max-height: min(320px, 55vh);
+    overflow-x: hidden;
+    overflow-y: auto;
+}
+.record-workflow .record-register-menu .dropdown-item {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.record-workflow .record-register-tabbar > .nav { flex: 1 1 auto; border: 0; margin: 0; }
+.record-workflow .record-register-tabbar > .record-register-tools { padding: 0; margin: 0; }
+.record-workflow-connected .block:has(.record-register-table) > .block-content-full {
+    padding: 16px var(--register-table-inset) 16px;
+}
+.record-workflow .record-register-table .btn-group:has(.btn-view-detail) { display: inline-flex; gap: 4px; }
+.record-workflow .record-register-table .btn-group:has(.btn-view-detail) > .btn {
+    margin: 0;
+    border-radius: 6px;
+}
+@media (max-width: 767px) {
+    .record-workflow-connected { --register-table-inset: 12px; }
+}
+.record-workflow-header-actions > .input-group { width: auto; }
+.record-workflow .record-intake-panel { padding-block: 6px; }
+.record-workflow .record-workflow-form .form-control:focus,
+.record-workflow .record-intake .form-control:focus { border-color: var(--record-accent); }
+.record-analysis-card { padding: 16px; border: 1px solid var(--record-line); border-radius: 12px; background: var(--record-surface); }
+.record-analysis-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin-bottom: 16px; }
+.record-analysis-filters label { margin: 0; }
+.record-analysis-metrics, .record-analysis-breakdown { display: grid; gap: 12px; }
+.record-analysis-metrics { grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); }
+.record-analysis-metrics > div { padding: 12px; border: 1px solid var(--record-line); border-radius: 8px; background: var(--record-raised); }
+.record-analysis-metrics dd { margin: 4px 0 0; font-size: 24px; font-weight: 600; }
+.record-analysis-breakdown { grid-template-columns: repeat(auto-fit, minmax(min(330px, 100%), 1fr)); }
+.record-analysis-breakdown section { min-width: 0; }
+.record-analysis-bar { display: block; width: 100%; height: 6px; margin-top: 4px; accent-color: var(--record-accent); }
+
+.record-workflow .record-intake-card {
+    border: 1px solid var(--record-line);
+    border-radius: 12px;
+    background: var(--record-surface);
+    box-shadow: none;
+}
+
+.record-intake select:not(.select2-hidden-accessible),
+.record-intake select + .select2-container {
+    width: 100% !important;
+    max-width: 100%;
+    min-width: 0;
+}
+
+.record-analysis-charts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
+    gap: 12px;
+    margin-bottom: 18px;
+}
+.record-analysis-chart {
+    min-width: 0;
+    padding: 14px;
+    border: 1px solid var(--record-line);
+    border-radius: 8px;
+    background: var(--record-surface);
+}
+.record-analysis-chart-note { color: var(--record-muted); font-size: 12px; margin-bottom: 8px; }
+.record-analysis-chart-bars { margin: 0; }
+.record-analysis-chart-bars > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(100px, 1fr);
+    align-items: center;
+    gap: 10px;
+    padding-block: 5px;
+}
+.record-analysis-chart-bars dt { font-size: 12px; font-weight: 500; overflow-wrap: anywhere; }
+.record-analysis-chart-bars dd { display: flex; align-items: center; gap: 8px; margin: 0; font-variant-numeric: tabular-nums; }
+.record-analysis-chart-bars dd span { min-width: 2ch; }
+.record-analysis-chart-bars progress { width: 100%; height: 7px; accent-color: var(--record-accent); }
+.record-analysis-chart-bars[data-tone="overdue"] progress { accent-color: #b63854; }
+
+.record-workflow .record-intake-card > .block-content-full {
+    padding: clamp(12px, 2vw, 24px);
+}
+.record-form-back {
+    padding: 12px clamp(12px, 2vw, 24px) 0;
+}
+.record-responsibility-form .record-form-table {
+    max-height: none !important;
+    height: auto !important;
+    margin-top: 8px;
+}
+.record-responsibility-form .record-form-table > table:not(.record-action-cards) {
+    min-width: 720px;
+}
+@media (max-width: 767px) {
+    .record-responsibility-form > .form-group {
+        display: block !important;
+        width: 100% !important;
+    }
+}
+.record-workflow .record-intake .row > .form-group > :is(.col-form-label, .col-sm-12) { padding-inline: 0; }
+.record-intake .select2-selection { min-height: 40px; }
+.record-intake .record-intake-panel > .row { margin-inline: -8px; }
+.record-intake .record-intake-panel > .row > .form-group { padding-inline: 8px; }
+
+.record-workflow .opportunity-register > .opportunity-results {
+    border: 0;
+    border-radius: 0 0 12px 12px;
+}
+.record-workflow .opportunity-register .headingselect {
+    width: 100%;
+    min-width: 0;
+    padding: 3px 0;
+    border: 0;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+.opportunity-register :is(.opportunity-date, .opportunity-date .status, .opportunity-row-control) { white-space: nowrap; }
+.opportunity-register .opportunity-date { font-variant-numeric: tabular-nums; }
+.opportunity-register .opportunity-stage { min-width: 110px; }
+.opportunity-register .opportunity-stage .status { word-break: normal; overflow-wrap: normal; }
+.opportunity-register .opportunity-name { min-width: 165px; }
+.opportunity-register .btn-view-detail,
+.opportunity-register a[data-toggle="dropdown"][title="Actions"] { font-size: 14px; }
+.opportunity-register td > .dropdown:not(:has(.dropdown-item)) { visibility: hidden; }
+
+.record-workflow-notices:empty { display: none; }
+.record-workflow .record-table-toolbar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    padding-bottom: 12px;
+}
+.record-workflow .record-table-toolbar .dataTables_filter { flex: 0 1 360px; min-width: 0; text-align: start; }
+.record-workflow .record-table-toolbar .record-table-search {
+    color: #8494b0;
+}
+.record-workflow .record-table-toolbar .record-table-search > input {
+    flex: 1;
+    max-width: none;
+    margin: 0;
+}
+.record-workflow .record-table-options {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin-inline-start: auto;
+    color: var(--record-muted);
+    font-size: 12px;
+}
+.record-workflow .record-table-options label { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
+.record-workflow .record-table-options select { width: auto; max-width: 160px; min-height: 34px; margin: 0; }
+.record-workflow .record-table-toolbar .record-clear-filters { margin: 0; }
+@media (max-width: 767px) {
+    .record-workflow .record-table-toolbar .dataTables_filter { flex: 1 1 100%; }
+    .record-workflow .record-table-options { margin-inline-start: 0; }
+}
+/* Legacy register views pinned these controls to the viewport while the table scrolled. */
+.record-workflow .record-table-toolbar :is(#tabledata_filter, .dataTables_filter),
+.record-workflow .record-table-toolbar :is(#tabledata_length, .dataTables_length) {
+    position: static !important;
+    text-align: start !important;
+}
+
+html body #main-container .record-workflow .record-workflow-connected > .content,
+html body #main-container .record-workflow .record-workflow-connected > #My_open > .content {
+    padding-block-start: 0;
+}
+.record-workflow .record-register-tabbar:not(:has(> *)) { display: none; }
+.record-workflow .record-table-toolbar:has(> .record-toolbar-actions) {
+    display: grid;
+    grid-template-columns: minmax(0, 360px) auto minmax(0, 1fr);
+}
+.record-workflow .record-table-toolbar[hidden] { display: none !important; }
+.record-toolbar-actions,
+.record-toolbar-actions :is(.record-table-actions, .record-register-tools) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 0;
+    margin: 0;
+}
+.record-toolbar-actions {
+    justify-self: end;
+    grid-column: 3;
+    grid-row: 1;
+}
+.record-table-toolbar:has(> .record-toolbar-actions) > .record-table-options {
+    grid-column: 3;
+    grid-row: 2;
+    justify-self: end;
+}
+@media (max-width: 767px) {
+    .record-workflow .record-table-toolbar:has(> .record-toolbar-actions) { display: flex; }
+    .record-toolbar-actions,
+    .record-table-toolbar:has(> .record-toolbar-actions) > .record-table-options { margin-inline-start: auto; }
+}
+
+.complaint-intake .complaint-intake-subheading {
+    margin: 14px 0 10px;
+    padding-block-start: 12px;
+    border-top: 1px solid var(--record-line);
+    font-size: 14px;
+    font-weight: 600;
+}
+.complaint-intake .complaint-intake-fieldset {
+    width: 100%;
+    min-width: 0;
+    margin: 0 8px 12px;
+    padding: 8px 12px 0;
+    border: 1px solid var(--record-line);
+    border-radius: 8px;
+}
+.complaint-intake .complaint-intake-fieldset legend {
+    width: auto;
+    margin: 0;
+    padding-inline: 5px;
+    color: var(--record-ink);
+    font-size: 13px;
+    font-weight: 600;
+}
+.complaint-intake .complaint-intake-choices { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 10px; }
+.complaint-intake .complaint-intake-choices label {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 36px;
+    margin: 0;
+    padding: 6px 12px;
+    border: 1px solid var(--record-line);
+    border-radius: 7px;
+    cursor: pointer;
+}
+.complaint-intake .complaint-intake-choices label:has(input:checked) {
+    background: var(--form-selected-background);
+    border-color: var(--form-selected-border);
+}
+.complaint-intake .flatpickr-input + input { cursor: text; }
+.complaint-intake .note-editable { min-height: 95px; }
+.record-table-actions[data-opportunity-bulk-actions] {
+    display: flex;
+    gap: 8px;
+    padding: 10px 16px 0;
+}
+.record-table-actions[data-opportunity-bulk-actions][hidden] { display: none; }
+.record-intake .record-intake-files {
+    margin: 7px 0 0;
+    padding-inline-start: 20px;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+[data-risk-theme="dark"] .record-intake-calendar {
+    background: var(--app-surface, #1b2739);
+    box-shadow: 0 0 0 1px var(--app-line, #3c4c68), 0 8px 24px #0006;
+}
+[data-risk-theme="dark"] .record-intake-calendar :is(.flatpickr-weekday, .flatpickr-month, .flatpickr-day:not(.selected, .prevMonthDay, .nextMonthDay, .flatpickr-disabled)) {
+    color: var(--app-ink, #e1e9f8);
+}
+[data-risk-theme="dark"] .record-intake-calendar .flatpickr-day:not(.selected):hover {
+    background: var(--app-raised, #243249);
+    border-color: var(--app-line, #3c4c68);
+}
+[data-risk-theme="dark"] .record-intake-calendar :is(.flatpickr-next-month, .flatpickr-prev-month) svg {
+    fill: var(--app-ink, #e1e9f8);
+}
+
+.record-stage-status {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+    color: var(--record-muted);
+    font-size: 12px;
+}
+.record-review-summary {
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: var(--record-raised);
+    color: var(--record-ink);
+}
+.record-review-summary[data-state="incomplete"],
+.record-intake-review > [data-missing] { border: 1px solid #b78a46; }
+.record-review-section { margin-bottom: 16px; }
+.record-review-section h3 { font-size: 14px; font-weight: 600; margin: 0 0 8px; }
+.record-review-section .record-intake-review { margin-bottom: 0; }
+@media (max-width: 575px) {
+    .record-intake-steps { padding: 7px 8px; }
+    .record-intake-steps button { padding-inline: 9px; font-size: 11px; }
+    .record-intake-actions { flex-wrap: wrap; }
+    .record-intake-actions .record-draft-tools { flex-basis: 100%; }
+}
+.record-workflow .record-register-table [data-record-column="reference"] { min-width: 108px; }
+.record-workflow .record-register-table [data-record-column="title"] { min-width: 160px; }
+.record-workflow .record-register-table [data-record-column="workflow"] { min-width: 78px; }
+html body .record-intake .record-intake-date-display:not(:placeholder-shown, :disabled, :invalid) {
+    background: var(--form-selected-background, #f1f5ff);
+    border-color: var(--form-selected-border, #9aafe6);
+}
+/* Keep the cell positions available to the configurable column and export controls. */
+.record-register-table:has(> thead > tr > [data-record-serial]:first-child) > :is(thead, tbody) > tr > :first-child,
+.record-register-table:has(> thead > tr > [data-record-serial]:nth-child(2)) > :is(thead, tbody) > tr > :nth-child(2) {
+    display: none !important;
+}
+.record-register-table > tbody > tr > td.dataTables_empty { display: table-cell !important; }
+
+.record-workflow .record-register-table :is(.register-view-button, .register-action-menu) {
+    display: inline-grid;
+    place-items: center;
+    width: 34px;
+    min-width: 34px;
+    min-height: 34px;
+    padding: 0;
+    font-size: 14px;
+}
+.record-workflow .record-register-table :is(.register-view-button, .register-action-menu) i { font-size: 14px !important; }
+.record-workflow :is(.record-workflow-form, .record-intake) .form-group > label,
+.record-workflow :is(.record-workflow-form, .record-intake) .col-form-label {
+    color: var(--record-ink);
+    font-weight: 600;
+}
+.record-workflow :is(.record-workflow-form, .record-intake) textarea.form-control {
+    min-height: 84px;
+    line-height: 1.5;
+    resize: vertical;
+}
+.record-workflow :is(.record-workflow-form, .record-intake) :is(input, select).form-control:not([type="hidden"]) {
+    min-height: 40px;
+}
+.record-workflow select[data-choice-cards] + .rf-choices .rf-choice-title {
+    font-weight: 600;
+}
+.record-workflow select[data-choice-cards] + .rf-choices button {
+    padding: 10px 22px 10px 10px;
+    text-align: start;
+}
+.record-workflow select[data-choice-cards] + .rf-choices button::before {
+    inset: 9px 7px auto auto;
+    transform: none;
+}
+
+.record-workflow .opportunity-table-scroll [data-opportunity-register] {
+    width: 100% !important;
+    min-width: 1040px;
+}
+.record-workflow .opportunity-table-scroll [data-opportunity-register] :is(th, td) {
+    vertical-align: middle;
+}
+.record-workflow .opportunity-table-scroll .opportunity-name { min-width: 200px; }
+.record-workflow .opportunity-table-scroll .opportunity-reference { white-space: nowrap; }
+.record-workflow .opportunity-table-scroll .opportunity-row-control { min-width: 64px; }
+
+.record-intake-subheading {
+    margin: 6px 0 12px;
+    font-size: 15px;
+    font-weight: 600;
+}
+.record-field-error { color: var(--bs-danger, #b62945); }
+[data-record-positive-impact] output {
+    display: inline-block;
+    padding: 6px 10px;
+    border-radius: 7px;
+    background: var(--record-raised);
+    color: var(--record-ink);
+}
+[data-record-positive-impact] output[data-rating="high"] { background: #fce8ed; color: #a32642; }
+[data-record-positive-impact] output[data-rating="moderate"] { background: #fff0d7; color: #805219; }
+[data-record-positive-impact] output[data-rating="low"] { background: #e3f2ea; color: #185d47; }
+
+.record-intake-group {
+    min-width: 0;
+    margin-bottom: 14px;
+    padding: 14px 16px 2px;
+    border: 1px solid var(--record-line);
+    border-radius: 10px;
+    background: var(--record-surface);
+}
+.record-intake-group > .row { margin-inline: -8px; }
+.record-intake-group > .row > .form-group { padding-inline: 8px; }
+.record-intake-group .record-intake-subheading { margin: 0 0 12px; color: var(--record-ink); }
+.record-review-group-heading {
+    margin: 12px 0 8px;
+    color: var(--record-muted);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.record-quick-view .record-quick-assessment {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-bottom: 12px;
+}
+@media (max-width: 575px) {
+    .record-intake-group { padding-inline: 10px; }
+}
+
+.record-workflow-subnavigation {
+    padding: 0 12px;
+    border-top: 1px solid var(--record-line);
+    background: var(--record-surface);
+}
+.record-workflow-subnavigation .nav-tabs { gap: 5px; border-bottom: 0; }
+.record-workflow-subnavigation .nav-link { padding: 9px 12px; color: var(--record-muted); }
+.record-workflow-subnavigation .nav-link.active { color: var(--risk-link, #365fd1); }
+.record-workflow .complaint-register-controls > .record-register-tools { margin-inline-start: auto; }
+
+/* Match the register grid and keep paired row actions together. */
+html body #main-container .record-workflow .record-register-table > :is(thead, tbody) > tr > :is(th, td) {
+    border-inline-end: 1px solid var(--record-line);
+}
+html body #main-container .record-workflow .record-register-table > thead > tr > :is(th, td) {
+    background: var(--module-head, #eef2fc) !important;
+}
+.record-workflow .opportunity-register td > .module-row-action-group > .dropdown:not(:has(.dropdown-item)) {
+    display: none;
+}
+
+.corrective-detail-workspace {
+    display: grid;
+    gap: 14px;
+    color: var(--record-ink);
+    font-size: 13px;
+}
+.corrective-detail-section {
+    min-width: 0;
+    padding: 18px;
+    border: 1px solid var(--record-line);
+    border-radius: 10px;
+    background: var(--record-surface);
+    scroll-margin-top: 90px;
+}
+.corrective-detail-section h2 { margin: 0 0 12px; font-size: 17px; color: var(--record-ink); }
+.corrective-detail-section h3 { margin: 0 0 8px; font-size: 14px; }
+.corrective-detail-toolbar,
+.corrective-detail-tool-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.corrective-detail-toolbar { justify-content: space-between; margin-bottom: 16px; }
+.corrective-detail-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.corrective-detail-facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr));
+    gap: 8px;
+    margin: 0;
+}
+.corrective-detail-facts > div,
+.corrective-review-remarks > div {
+    min-width: 0;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: var(--record-raised);
+}
+.corrective-detail-facts dt { color: var(--record-muted); font-size: 12px; font-weight: 500; }
+.corrective-detail-facts dd { margin: 4px 0 0; overflow-wrap: anywhere; }
+.corrective-detail-facts small { display: block; color: var(--record-muted); }
+.corrective-detail-prose { line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+.corrective-detail-prose:last-child { margin-bottom: 0; }
+#rootcauseTable { display: grid; gap: 14px; }
+.corrective-detail-action + .corrective-detail-action {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--record-line);
+}
+.corrective-step-number { margin-inline-end: 6px; color: var(--record-muted); }
+.corrective-review-remarks { margin-top: 12px; }
+.corrective-detail-support .px-adjust { padding-inline: 0 !important; }
+@media (max-width: 640px) {
+    .corrective-detail-columns { grid-template-columns: minmax(0, 1fr); }
+    .corrective-detail-section { padding: 12px; }
+}
+@media print {
+    .corrective-detail-toolbar { display: none !important; }
+    .corrective-detail-action, .corrective-detail-facts > div { break-inside: avoid; }
+}
+
+html body #main-container .record-workflow .opportunity-table-scroll [data-opportunity-register] :is(th, td) {
+    padding: 8px 10px !important;
+}
+html body #main-container .record-workflow [data-opportunity-register] thead th:is(.sorting, .sorting_asc, .sorting_desc) {
+    padding-inline-end: 24px !important;
+    vertical-align: middle;
+}
+.record-workflow [data-opportunity-register] thead th:is(.sorting, .sorting_asc, .sorting_desc)::before,
+.record-workflow [data-opportunity-register] thead th:is(.sorting, .sorting_asc, .sorting_desc)::after {
+    top: 50%;
+    bottom: auto;
+    transform: translateY(-50%);
+}
+.record-workflow .opportunity-table-scroll .opportunity-date { min-width: 112px; white-space: nowrap; }
+.record-workflow .opportunity-table-scroll td.opportunity-name { min-width: 200px; }
+.record-workflow .opportunity-table-scroll .opportunity-row-control { min-width: 88px; }
+.record-workflow .opportunity-table-scroll .opportunity-reference { min-width: 122px; }
+
+.corrective-attachment-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--record-line);
+    overflow-wrap: anywhere;
+}
+.corrective-attachment-line:last-child { border-bottom: 0; }
+
+.complaint-detail-workspace .record-detail-card > .corrective-detail-section {
+    border: 0;
+    border-bottom: 1px solid var(--record-line);
+    border-radius: 0;
+}
+.complaint-detail-content .corrective-detail-section > :is(.corrective-detail-action, .corrective-detail-prose) { font-size: 13px; }
+.complaint-detail-content .corrective-detail-section[id] {
+    font-size: 13px !important;
+    font-weight: 400 !important;
+}
+.complaint-detail-workspace :is(#record-customer, #record-attachments, #record-closure) { scroll-margin-top: 90px; }
+
+/* The module header already supplies the outside border. */
+html body .record-workflow-header > nav.module-section-navigation {
+    margin: 0;
+    border-inline: 0;
+    border-bottom: 0;
+}
+html body .record-workflow-header > nav.module-section-navigation:has(+ .record-workflow-subnavigation) {
+    border-radius: 0;
+}
+
+.record-workflow .record-table-toolbar:has(> .register-rating-tabs) {
+    display: grid;
+    grid-template-columns: minmax(0, 360px) auto minmax(0, 1fr);
+}
+.record-workflow .record-table-toolbar > .register-rating-tabs { grid-column: 1 / 3; grid-row: 2; }
+.record-workflow .record-table-toolbar:has(> .register-rating-tabs) > .record-table-options { grid-column: 3; grid-row: 2; }
+@media (max-width: 767px) {
+    .record-workflow .record-table-toolbar:has(> .register-rating-tabs) { display: flex; }
+    .record-workflow .record-table-toolbar > .register-rating-tabs { flex: 1 1 100%; flex-wrap: wrap; }
+}
+
+.complaint-detail-content {
+    display: grid;
+    min-width: 0;
+    gap: 14px;
+    padding: 16px;
+}
+.complaint-detail-rich { line-height: 1.65; overflow-wrap: anywhere; }
+.complaint-detail-rich > :last-child { margin-bottom: 0; }
+.complaint-detail-rich img { max-width: 100%; height: auto; }
+.complaint-product-scroll table { min-width: 600px; }
+.complaint-investigation-modal .modal-title { font-size: 18px; }
+@media (max-width: 640px) {
+    .complaint-detail-content { padding: 10px; gap: 10px; }
+}
+
+.complaint-report-facts { grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); }
+.record-date { white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+.record-workflow .record-workflow-connected .customer-register-card { border-top: 0; box-shadow: none; }
+.customer-table-scroll .record-register-table { min-width: 720px; }
+.customer-select-column, .customer-action-column { width: 1%; white-space: nowrap; }
+.customer-name-column { min-width: 200px; }
+.customer-name-link {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--risk-link, #365fd1);
+    font: inherit;
+    font-weight: 600;
+    text-align: start;
+}
+.customer-name-link:hover { text-decoration: underline; }
+@media print {
+    .customer-table-scroll :is(.dataTables_filter, .dataTables_length, .record-table-toolbar, .dataTables_paginate, .customer-select-column, .customer-action-column) { display: none !important; }
+    .customer-table-scroll .record-register-table { min-width: 0; }
+    .customer-table-scroll { overflow: visible !important; }
+}
+
+/* Keep the register controls and footer in the padded card and align the grid to its edges. */
+.record-workflow-connected .record-register-tabs:has(.record-register-viewport) { margin-top: 0; }
+.record-workflow-connected .record-register-table-container:has(.record-register-viewport) {
+    height: auto;
+    max-height: none;
+    overflow: visible;
+}
+.record-register-viewport {
+    position: relative;
+    margin-inline: calc(-1 * var(--register-table-inset));
+    max-height: min(68vh, 720px);
+    overflow: auto;
+    border-top: 1px solid var(--module-grid, var(--record-line));
+}
+.record-register-viewport > .record-register-table {
+    width: 100% !important;
+    margin: 0 !important;
+}
+html body #main-container .record-workflow .record-register-viewport thead > tr > :is(th, td) {
+    position: sticky;
+    top: 0 !important;
+    z-index: 2;
+    height: var(--register-header-height, 50px) !important;
+    padding: 10px var(--register-cell-inline, 12px) !important;
+    line-height: 18px !important;
+}
+.record-register-viewport table[data-operational-register] thead :is(th, .module-column-choice) {
+    white-space: nowrap;
+}
+@media (min-width: 768px) {
+    .record-workflow .record-register-table-toolbar {
+        display: grid;
+        grid-template-columns: minmax(0, 360px) auto minmax(0, 1fr);
+        grid-template-rows: minmax(38px, auto) minmax(34px, auto);
+    }
+    .record-register-table-toolbar > .record-table-options {
+        grid-column: 3;
+        grid-row: 2;
+    }
+}
+@media print {
+    .record-register-table-toolbar { display: none !important; }
+    .record-register-viewport { max-height: none; overflow: visible; }
+}
+
+.record-workflow-connected:has(> .opportunity-register-header) { --register-table-inset: 22px; }
+.opportunity-register-header .register-header {
+    border-inline: 0;
+    border-bottom: 0;
+    border-radius: 11px 11px 0 0;
+}
+.record-workflow-header > .risk-page-banner:has(#operational-analysis-export) {
+    overflow: visible;
+}
+.record-workflow-header > .risk-page-banner:has(#operational-analysis-export)::before {
+    border-radius: inherit;
+}
+html body .record-workflow-header.opportunity-register-header > nav.module-section-navigation {
+    border-top: 1px solid var(--record-line);
+    border-bottom: 1px solid var(--record-line);
+    border-radius: 0;
+}
+.record-workflow-connected:has(> .opportunity-register-header) .record-table-toolbar { row-gap: 12px; }
+.record-workflow-connected:has(> .opportunity-register-header) .register-menu-body {
+    max-width: calc(100vw - 32px);
+    max-height: min(320px, 55vh);
+    overflow-y: auto;
+}
+.opportunity-print-option {
+    width: 100%;
+    padding: 8px;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: inherit;
+    font-size: 12px;
+    text-align: start;
+}
+.opportunity-print-option:hover,
+[data-opportunity-column-choices] label:hover { background: var(--cgbod-primary-soft); }
+@media (max-width: 767px) {
+    .record-workflow-connected:has(> .opportunity-register-header) { --register-table-inset: 14px; }
+}
+
+.corrective-next-step {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.corrective-next-step { justify-content: space-between; }
+.corrective-next-step p { margin: 0; }
+@media print {
+    .corrective-next-step { display: none !important; }
+}
+
+.record-register-table :is(.corrective-work-reference, .corrective-work-progress, .corrective-work-action-column) {
+    width: 1%;
+    white-space: nowrap;
+}
+.record-register-table .corrective-work-title { min-width: 180px; }
+.record-register-table .corrective-work-stage { width: 17%; min-width: 145px; }
+.record-workflow .record-register-table .record-row-menu {
+    position: fixed !important;
+    inset: var(--record-menu-top) auto auto var(--record-menu-left) !important;
+    transform: none !important;
+    margin: 0;
+    max-width: calc(100vw - 16px);
+    max-height: calc(100vh - 16px);
+    overflow-y: auto;
+    z-index: 1050;
+}
+.record-register-viewport thead .freezelastcolumn { z-index: 6 !important; }
+
+/* Keep the divider flush with the table while retaining the footer's text inset. */
+html body #main-container :is(#risk-register, .record-workflow) .record-workflow-connected .module-table-footer {
+    margin-inline: calc(-1 * var(--register-footer-outset, var(--register-table-inset))) !important;
+    padding-inline: calc(var(--register-table-inset) + 16px) !important;
+}
+.record-workflow-connected .block-content-full:has(.record-register-viewport):has(.module-table-footer) {
+    padding-bottom: 0;
+}
+@media (max-width: 767px) {
+    html body #main-container :is(#risk-register, .record-workflow) .record-workflow-connected .module-table-footer {
+        padding-inline: calc(var(--register-table-inset) + 12px) !important;
+    }
+}
+
+.record-workflow .record-toolbar-actions > .record-operational-columns {
+    position: relative;
+}
+.record-workflow .record-toolbar-actions > .record-operational-columns > summary {
+    cursor: pointer;
+    list-style: none;
+}
+.record-workflow .record-toolbar-actions > .record-operational-columns > .register-menu-body {
+    position: absolute;
+    inset-inline-end: 0;
+    top: calc(100% + 4px);
+    z-index: 20;
+    display: grid;
+    gap: 8px;
+    min-width: 180px;
+    max-height: 300px;
+    overflow: auto;
+    padding: 12px;
+    background: var(--record-surface);
+    border: 1px solid var(--record-line);
+    border-radius: 8px;
+}
+.record-workflow .record-toolbar-actions .record-operational-columns label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+}
+.record-workflow .record-register-table[data-operational-register] .register-action-menu {
+    flex: 0 0 auto;
+}
+.operational-workflow-header .register-header-main {
+    min-width: 0;
+    flex: 1 1 auto;
+}
+.operational-workflow-header .register-header > .input-group {
+    width: auto;
+    flex: 0 1 auto;
+}
+.operational-workflow-header .register-header > .input-group:not(:has(a, button, input)) {
+    display: none;
+}
+.operational-workflow-header .record-workflow-navigation {
+    flex-wrap: wrap;
+}
+.operational-workflow-header .register-header {
+    flex-wrap: wrap;
+}
+.record-workflow .risk-quick-view > .modal-dialog > .modal-content > .table {
+    display: block;
+    min-width: 0;
+    overflow: auto;
+}
+
+.record-workflow-form .record-form-field {
+    display: inline-block;
+    width: 49%;
+    vertical-align: top;
+}
+.record-workflow-form .record-form-field-full {
+    width: 100%;
+}
+@media (max-width: 767.98px) {
+    .record-workflow-form .record-form-field {
+        width: 100%;
+    }
+}
+
+.record-workflow [data-operational-toolbar] .record-table-search {
+    width: min(100%, 360px);
+}
+.record-workflow [data-operational-toolbar] .register-toolbar-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 38px;
+    white-space: nowrap;
+}
+.record-workflow [data-operational-toolbar] .register-menu-body {
+    color: var(--record-ink);
+    background: var(--record-surface);
+    border-color: var(--record-line);
+}
+.record-workflow [data-operational-toolbar] .register-menu:not([open]) > .register-menu-body {
+    display: none;
+}
+.record-workflow [data-operational-toolbar] .register-menu-body button {
+    border-radius: 6px;
+    color: inherit;
+    font-size: 13px;
+}
+.record-workflow [data-operational-toolbar] .register-menu-body button:hover,
+.record-workflow [data-operational-toolbar] .register-menu-body button:focus-visible {
+    background: var(--record-raised);
+}
+.record-workflow [data-operational-toolbar] [data-tone="status"] strong {
+    border-radius: 5px;
+    padding-inline: 5px;
+    color: var(--record-ink);
+    background: var(--record-raised);
+}
+html[data-risk-theme=dark] .record-workflow [data-operational-toolbar] [data-tone="status"] strong {
+    color: var(--risk-text, #dee8f8);
+    background: var(--risk-raised, #20314b);
+}
+html body #main-container .record-workflow [data-operational-register] > tbody > tr > :is(th, td) {
+    font-size: 12px !important;
+}
+.record-workflow [data-operational-register] > tbody > tr > td :is(em, span, a)[style*="font-size"] {
+    font-size: inherit !important;
+}
+.record-workflow [data-operational-register] > tbody > tr > td > em {
+    font-style: normal;
+}
+.record-workflow [data-operational-register] .record-operational-title {
+    font-weight: 600;
+    color: var(--record-ink);
+}
+.record-workflow [data-operational-register] :is(th, td) .module-record-reference {
+    white-space: nowrap;
+}
+.record-workflow [data-operational-register] th:has(> input[type="checkbox"]),
+.record-workflow [data-operational-register] td:has(> input[name="id[]"]) {
+    width: 36px !important;
+    min-width: 36px;
+}
+
+.record-workflow-connected .record-register-table-container:has(.record-register-viewport > [data-operational-register]) {
+    height: auto !important;
+    overflow: visible !important;
+}
+.record-workflow [data-operational-register] > thead > tr > th:has(> :is(.module-column-choice, input[type="checkbox"]))::before,
+.record-workflow [data-operational-register] > thead > tr > th:has(> :is(.module-column-choice, input[type="checkbox"]))::after {
+    display: none !important;
+}
+.record-workflow [data-operational-register] [data-record-row-actions] {
+    width: 100px !important;
+}
+.record-workflow [data-operational-register] > tbody > tr > td:last-child > .btn-group {
+    gap: 6px;
+}
+.record-workflow [data-operational-register] > tbody > tr > td:last-child > .btn-group > .register-view-button {
+    margin: 0;
+    border-radius: 6px;
+}
+html body #main-container .record-workflow .incident-register-table {
+    min-width: 720px !important;
+    table-layout: fixed !important;
+}
+.record-workflow .incident-register-table > thead > tr > [data-record-column="reference"] {
+    width: 110px !important;
+}
+.record-workflow .incident-register-table > thead > tr > [data-record-column="title"] {
+    width: auto !important;
+}
+.record-workflow .incident-register-table > thead > tr:not(:has(> [data-record-column="title"])) > [data-record-column="reference"] {
+    width: auto !important;
+}
+
+/* Let the grid reach the card edges at every nesting depth. */
+.record-workflow-connected .block-content:has(.record-register-viewport > [data-operational-register]) {
+    padding-inline: 0;
+}
+.record-workflow-connected .block-content.tab-content:has(.record-register-viewport > [data-operational-register]) {
+    padding-block-start: 0;
+}
+.record-workflow-connected .record-register-viewport:has(> [data-operational-register]) {
+    margin-inline: 0;
+    border-top-color: var(--module-grid);
+}
+.record-workflow-connected:has([data-operational-register]) [data-operational-toolbar] {
+    padding-inline: var(--register-card-gutter, 22px);
+}
+.record-workflow-connected:has(.record-register-viewport > [data-operational-register]) {
+    --register-footer-outset: 0px;
+}
+html body #main-container .record-workflow .record-register-table[data-operational-register] {
+    border: 0;
+    --record-line: var(--module-grid);
+    --record-raised: var(--module-head);
+    --record-surface: var(--module-surface);
+}
+html body #main-container .record-workflow [data-operational-register] > tbody > tr:hover > :is(th, td) {
+    background: var(--module-hover) !important;
+}
+.record-workflow [data-operational-register] .record-operational-title {
+    color: var(--register-title-ink) !important;
+}
+.record-workflow [data-operational-register] > thead > tr > :is(th, td)[data-orderable="false"]:empty::before,
+.record-workflow [data-operational-register] > thead > tr > :is(th, td)[data-orderable="false"]:empty::after {
+    display: none !important;
+}
+.record-workflow [data-operational-register] > tbody > tr > td:last-child > .btn-group {
+    justify-content: flex-start !important;
+    flex-wrap: nowrap;
+}
+.record-workflow [data-operational-toolbar] .record-clear-filters {
+    border: 0;
+    background: none;
+    color: var(--module-accent);
+    padding: 4px 0;
+    font-size: 12px;
+    white-space: nowrap;
+}
+html body #main-container .record-workflow .record-register-table[data-operational-register] > tbody .module-record-reference {
+    display: inline-flex !important;
+    align-items: center;
+    min-height: 26px !important;
+    padding: 3px 7px !important;
+    white-space: nowrap !important;
+    overflow-wrap: normal !important;
+}
+
+.record-workflow .operational-selection-bar {
+    margin: 0 var(--register-card-gutter, 22px) 8px;
+}
+.record-table-toolbar[hidden] + .operational-selection-bar,
+.operational-selection-bar[hidden] {
+    display: none !important;
+}
+html body #main-container .record-workflow .incident-register-table {
+    min-width: 1000px !important;
+}
+html body #main-container .record-workflow [data-operational-register] > tbody > tr > td {
+    height: 48px !important;
+}
+.record-workflow [data-operational-register] > tbody > tr > td > :is(.record-operational-title, .btn-group) {
+    margin-block: 0 !important;
+}
+.record-workflow [data-operational-register] .record-operational-title:not(td) {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+}
+html body #main-container .record-workflow .record-register-table[data-operational-register="instruments"] {
+    min-width: 1250px !important;
+}
+html body #main-container .record-workflow .record-register-table[data-operational-register="emergency records"] {
+    min-width: 950px !important;
+}
+.record-workflow [data-operational-register] > tbody > tr > td:last-child > .btn-group {
+    width: max-content;
+}
+html body #main-container .record-workflow [data-operational-register="instruments"] th[data-record-instrument-number] {
+    width: 132px !important;
+    min-width: 132px;
+}
+.record-workflow [data-operational-register="instruments"] .tag-style {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+html body #main-container .record-workflow-connected:has([data-module-navigation="incident"])
+    [data-operational-register] > :is(thead, tbody) > tr > :is(th, td).d-sm-table-cell {
+    display: table-cell !important;
+}
+@media (max-width: 767px) {
+    html body #main-container .record-workflow-connected:has([data-module-navigation="incident"]) .record-register-table[data-operational-register] {
+        min-width: 1000px !important;
+    }
+}
+
+.record-workflow-form .record-form-section {
+    grid-column: 1 / -1;
+    margin-block: 16px 12px;
+    padding: 12px 16px;
+    border-block-start: 1px solid var(--record-line, var(--app-line, #dce3f0));
+    background: var(--record-raised, var(--app-raised, #f4f7fc));
+    border-radius: 8px;
+}
+.record-workflow-form .record-form-section h2 {
+    margin: 0 0 4px;
+    color: var(--record-ink, var(--risk-text, #233451));
+    font-size: 15px;
+    font-weight: 600;
+}
+.record-workflow-form .record-form-section p {
+    margin: 0;
+    color: var(--record-muted, var(--risk-muted, #63768f));
+    font-size: 13px;
+    line-height: 1.5;
+}
+.record-instrument-audit summary {
+    cursor: pointer;
+}
+.record-instrument-audit ol {
+    margin: 8px 0 0;
+    padding-inline-start: 20px;
+}
+.record-register-table .record-instrument-link:hover,
+.record-register-table .record-instrument-link:focus-visible {
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+}
+
+.record-calibration-method {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+    gap: 12px;
+    margin: 0 0 18px;
+    padding: 0;
+    border: 0;
+}
+.record-calibration-choice {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    min-width: 0;
+    margin: 0;
+    padding: 14px 16px;
+    border: 1px solid var(--record-line, #dce3f0);
+    border-radius: 9px;
+    background: var(--record-surface, #fff);
+    cursor: pointer;
+}
+.record-calibration-choice:has(:checked) {
+    border-color: var(--record-accent, #5270d6);
+    background: var(--record-raised, #eef2ff);
+}
+.record-calibration-choice:focus-within {
+    outline: 2px solid var(--record-accent, #5270d6);
+    outline-offset: 2px;
+}
+.record-calibration-choice input { margin-top: 4px; }
+.record-calibration-choice strong,
+.record-calibration-choice small { display: block; }
+.record-calibration-choice small {
+    margin-top: 3px;
+    color: var(--record-muted, #63768f);
+}
+
+.record-drill-steps {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    padding: 0;
+    margin: 0 0 16px;
+    list-style: none;
+}
+.record-drill-steps li {
+    padding: 10px;
+    border: 1px solid var(--record-line, #dce3f0);
+    border-radius: 8px;
+    text-align: center;
+    color: var(--record-muted, #60718c);
+}
+.record-drill-steps li[aria-current="step"] {
+    background: var(--record-raised, #eef2ff);
+    color: var(--record-ink, #233451);
+    font-weight: 600;
+}
+.record-drill-form .record-form-field-full > .col-sm-6 { max-width: 100%; flex-basis: 100%; }
+#single-scenario-fields[hidden] { display: none !important; }
+
+.record-incident-sections .record-intake-group { padding: 8px 16px 12px; }
+.record-incident-sections .record-form-section { margin-top: 4px; }
+@media (max-width: 575.98px) {
+    .record-incident-sections .record-intake-group { padding-inline: 10px; }
+}
+
+.record-instrument-edit-table { margin-bottom: 12px; }
+.record-instrument-edit-table td { border-color: var(--record-line, #dce3f0); }
+.record-instrument-edit-table td:first-child { width: 30%; }
+.record-instrument-photo { padding-bottom: 16px; }
+.record-instrument-photo > .record-form-section { margin-top: 0; }
+.record-calibration-facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit,minmax(min(100%, 200px),1fr));
+    gap: 12px;
+    margin: 0 0 16px;
+}
+.record-calibration-facts > div {
+    min-width: 0;
+    padding: 10px 12px;
+    border-radius: 7px;
+    background: var(--record-raised, #f4f7fc);
+}
+.record-calibration-facts dt { color: var(--record-muted, #63768f); font-size: 12px; }
+.record-calibration-facts dd { margin: 4px 0 0; overflow-wrap: anywhere; white-space: pre-line; }
+.record-calibration-precision { width: min(100%, 180px); }
+.record-calibration-readings input { min-width: 105px; }
+.record-calibration-readings output { font-variant-numeric: tabular-nums; }
+
+.record-workflow .incident-action-register :is(.module-record-reference, .server-rating, .status, time) {
+    white-space: nowrap;
+}
+.record-workflow .incident-action-register .module-col-title {
+    min-width: 12rem;
+}
+.record-workflow .incident-action-register a.module-record-reference:hover,
+.record-workflow .incident-action-register a.module-record-reference:focus-visible {
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+}
+.record-workflow .incident-action-register .register-row-actions .btn-group {
+    display: flex;
+    gap: 6px;
+}
+.record-workflow .incident-action-register .incident-action-empty {
+    color: var(--record-muted, #63768f);
+}
+
+.record-instrument-detail { display: grid; gap: 16px; }
+.record-instrument-detail > section { min-width: 0; padding: clamp(16px, 2vw, 24px); }
+.record-instrument-detail h2 { margin: 0 0 14px; font-size: 17px; font-weight: 650; }
+.instrument-profile { display: grid; gap: 24px; align-items: start; }
+.instrument-profile:has(.instrument-profile-photo) {
+    grid-template-columns: minmax(0, 1fr) minmax(240px, 30%);
+}
+.instrument-profile-overview { min-width: 0; }
+.instrument-profile-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+.instrument-profile-heading h2 { margin: 0; }
+.instrument-profile-facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+    gap: 10px;
+    margin: 0;
+}
+.instrument-profile-facts > div {
+    min-width: 0;
+    padding: 11px 13px;
+    background: var(--record-raised, #f4f7fc);
+    border: 1px solid var(--record-line, #dce3f0);
+    border-radius: 8px;
+}
+.instrument-profile-facts dt { color: var(--record-muted, #63768f); font-size: 12px; font-weight: 500; }
+.instrument-profile-facts dd { margin: 4px 0 0; font-weight: 550; overflow-wrap: anywhere; white-space: pre-line; }
+.instrument-profile-facts > .instrument-profile-due { border-inline-start: 3px solid var(--record-accent, #516cd1); }
+.instrument-profile-wide { grid-column: 1 / -1; }
+.instrument-profile-photo {
+    min-width: 0;
+    margin: 0;
+    border: 1px solid var(--record-line, #dce3f0);
+    border-radius: 10px;
+    background: var(--record-raised, #f4f7fc);
+}
+.instrument-profile-photo a {
+    display: grid;
+    gap: 8px;
+    padding: 12px;
+    text-align: center;
+    font-size: 12px;
+}
+.instrument-profile-photo img {
+    display: block;
+    width: 100%;
+    height: clamp(180px, 25vw, 285px);
+    object-fit: contain;
+    border-radius: 6px;
+}
+.instrument-profile-photo a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; border-radius: 8px; }
+.record-instrument-detail .instrument-history-table { margin-bottom: 0; }
+.instrument-history-table :is(th,td) { white-space: nowrap; }
+.instrument-history-table details { white-space: normal; }
+.instrument-history-table details li { overflow-wrap: anywhere; }
+@media (max-width: 767.98px) {
+    .instrument-profile:has(.instrument-profile-photo) { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+}
+
+.incident-linked-actions {
+    padding: clamp(16px, 2.2vw, 28px);
+    scroll-margin-top: 88px;
+}
+.incident-linked-header,
+.incident-linked-reference {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+.incident-linked-header { justify-content: space-between; margin-bottom: 16px; }
+.incident-linked-header h2 { margin: 0; font-size: 19px; }
+.incident-linked-totals {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin: 0 0 16px;
+}
+.incident-linked-totals > div,
+.incident-linked-empty {
+    background: var(--record-raised);
+    border: 1px solid var(--record-line);
+    border-radius: 8px;
+    padding: 12px;
+}
+.incident-linked-actions dt { color: var(--record-muted); font-size: 12px; font-weight: 600; }
+.incident-linked-actions dd,
+.incident-linked-actions p,
+.incident-linked-list { margin: 0; }
+.incident-linked-totals dd {
+    margin-top: 2px;
+    color: var(--record-ink);
+    font-size: 22px;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+}
+.incident-linked-list { display: grid; gap: 8px; }
+.incident-linked-item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(250px, 32%);
+    align-items: start;
+    gap: 16px;
+    padding: 14px;
+    border: 1px solid var(--record-line);
+    border-radius: 8px;
+    overflow-wrap: anywhere;
+}
+.incident-linked-item p { margin-top: 8px; line-height: 1.5; white-space: pre-line; }
+.incident-linked-meta {
+    display: grid;
+    grid-template-columns: minmax(85px, 1fr) minmax(135px, 1.4fr);
+    gap: 12px;
+    margin: 0;
+}
+.incident-linked-meta dd { margin-top: 4px; }
+
+@media (max-width: 767.98px) {
+    .incident-linked-item { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    .incident-linked-meta { border-top: 1px solid var(--record-line); padding-top: 10px; }
+}
+
+.incident-record-detail { display: grid; gap: 16px; }
+.incident-record-detail .incident-record-section {
+    min-width: 0;
+    padding: clamp(16px, 2.2vw, 28px);
+}
+.incident-record-section h2 { margin: 0 0 14px; font-size: 19px; }
+.incident-record-heading,
+.incident-record-stage { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.incident-record-heading { justify-content: space-between; margin-bottom: 14px; }
+.incident-record-heading h2 { margin: 0; }
+.incident-record-stage > span:first-child,
+.incident-record-facts dt { color: var(--record-muted); font-size: 12px; font-weight: 600; }
+.incident-record-facts {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin: 0;
+}
+.incident-record-facts > div,
+.incident-record-narrative {
+    padding: 12px 14px;
+    border: 1px solid var(--record-line);
+    border-radius: 8px;
+    overflow-wrap: anywhere;
+}
+.incident-record-facts > div { background: var(--record-raised); }
+.incident-record-facts dd { margin: 4px 0 0; color: var(--record-ink); font-weight: 550; }
+.incident-record-location { grid-column: 1 / -1; }
+.incident-record-narrative + .incident-record-narrative { margin-top: 8px; }
+.incident-record-narrative h3 { margin: 0 0 6px; font-size: 14px; font-weight: 650; }
+.incident-record-text { max-width: 110ch; line-height: 1.65; white-space: pre-wrap; }
+.incident-record-findings {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+.incident-record-findings .incident-record-narrative { margin: 0; }
+
+@media (max-width: 767.98px) {
+    .incident-record-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .incident-record-findings { grid-template-columns: minmax(0, 1fr); }
+}
+
+.operational-chart-note { margin: 0 0 10px; color: var(--record-muted); font-size: 13px; }
+.operational-chart-empty { margin: 0; padding: 30px 12px; text-align: center; }
+.operational-dashboard .safety-analysis-panel { min-width: 0; }
+
+.record-workflow [data-operational-register="instruments"] > thead > tr > [id^="duedate_"] {
+    width: 146px !important;
+}
+.record-workflow [data-operational-register="instruments"] > thead > tr > [id^="status_"] {
+    width: 128px !important;
+    min-width: 110px;
+}
+.record-workflow [data-operational-register="instruments"] > thead > tr > :is([id^="dateofcal_"], [id^="frequency_"]) {
+    width: 142px !important;
+}
+.record-workflow [data-operational-register="instruments"] > thead > tr > [data-record-column="title"] {
+    min-width: 195px;
+}
+
+.incident-register-action-counts { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.incident-register-action-counts > span {
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: var(--app-raised);
+    color: var(--app-muted);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+.incident-register-action-counts > .incident-register-count-open { color: var(--risk-warning-text, #8a530e); background: var(--risk-warning-soft, #fff2db); }
+.incident-register-action-counts > .incident-register-count-closed { color: var(--risk-success-text, #176151); background: var(--risk-success-soft, #e6f4ed); }
+.incident-register-action-counts:is(:hover,:focus-visible) > span { text-decoration: underline; }
+
+.record-workflow .corrective-action-work-scroll {
+    margin-bottom: 1rem;
+}
+
+.record-workflow .corrective-action-work-table {
+    width: 100%;
+    min-width: 48rem;
+}
+
+.record-workflow .corrective-action-work-table input[type="date"] {
+    min-width: 9rem;
+}
+
+.record-workflow .corrective-action-work-table textarea {
+    min-width: 12rem;
+}
+
+.record-workflow .corrective-progress-controls {
+    display: flex;
+    align-items: center;
+    gap: .45rem;
+    white-space: nowrap;
+}
+
+.record-workflow .corrective-type-field { min-width: 0; }
+.record-workflow select[data-corrective-compact-type] + .rf-choices {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 6px;
+    overflow-x: auto;
+}
+
+.record-workflow select[data-corrective-compact-type] + .rf-choices button {
+    flex: 0 0 auto;
+    width: auto;
+    min-height: 32px;
+    padding: 5px 10px 5px 23px;
+    white-space: nowrap;
+}
+
+.record-workflow select[data-corrective-compact-type] + .rf-choices button::before {
+    left: 7px;
+    right: auto;
+    top: 50%;
+    transform: translateY(-50%);
+}
+
+.record-workflow .corrective-action-work-table th { white-space: nowrap; }
+.record-workflow .corrective-action-work-table .corrective-progress-cell { min-width: 10rem; }
+.record-workflow .corrective-action-work-table .corrective-progress-controls .btn { white-space: nowrap; }
+
+.record-workflow #del[data-delete-url][hidden] {
+    display: none !important;
+}
+
+.record-complaint-action-table { overflow-x: auto; }
+.record-complaint-action-table table { min-width: 680px; }
+.record-complaint-action-table input[type="date"] { min-width: 10rem; }
+
+.record-register-table:not(.dataTable) :is(th[data-calibration-record-id], td:has([data-calibration-record-id])) {
+    display: none;
+}
+.record-register-table tr.calibration-row-returned > td {
+    position: relative;
+}
+.record-register-table tr.calibration-row-returned > td::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: rgba(80, 135, 240, .20);
+    pointer-events: none;
+    animation: calibration-return-highlight 4.4s ease-out both;
+}
+@keyframes calibration-return-highlight {
+    0%, 60% { opacity: 1; }
+    100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .record-register-table tr.calibration-row-returned > td::after { animation: none; }
+}
+
+.corrective-category-details .corrective-detail-facts {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr));
+    gap: 8px;
+}
+.corrective-category-details .corrective-detail-facts > div { padding: 7px 10px; }
+.corrective-category-details .corrective-detail-facts dd { margin-top: 2px; }
+.corrective-detail-action-table { min-width: 650px; }
+.corrective-detail-action-table :is(th:first-child, th:last-child, td:last-child) { white-space: nowrap; }
+.corrective-history-table { min-width: 500px; margin-top: 8px; }
+.corrective-history-table :is(th, td) { overflow-wrap: anywhere; }
+
+.record-workflow .corrective-legacy-review .record-workflow-form { margin-bottom: 0 !important; }
+.record-workflow .corrective-legacy-review .col-form-label { padding-inline: 0; }
+.record-workflow .corrective-legacy-review .form-group > .col-sm-12 { padding-inline: 0; }
+
+.corrective-target-date { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.corrective-category-values {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+    gap: 0 14px;
+    margin: 0;
+}
+.corrective-category-values > div { min-width: 0; padding: 5px 0; }
+.corrective-category-values dt { font-size: 12px; color: var(--record-muted); font-weight: 500; }
+.corrective-category-values dd { margin: 0; overflow-wrap: anywhere; }
+html body #main-container .record-workflow .corrective-type-field > div > .rf-choices:not([hidden]) {
+    display: flex !important;
+    flex-wrap: nowrap;
+    width: 100%;
+}
+html body #main-container .record-workflow .corrective-type-field .rf-choices > button {
+    flex: 0 0 auto;
+    width: auto !important;
+    min-height: 32px !important;
+}

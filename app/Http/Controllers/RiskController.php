@@ -90,7 +90,7 @@ class RiskController extends Controller
     {
         $riskreviewers = Riskreviewer::with('user')->whereHas('user')->orderBy('name', 'asc')->get();
         $rskgrp = DB::table('risknames')->get();
-        $departments = DB::table('departments')->get();
+        $departments = DB::table('departments')->where('is_active', 1)->get();
         $hods = DB::table('departments')->pluck('hod');
         $strategy = DB::table('riskstrategies')->get();
         $riskgroupdetails = RiskGroupDetails::all();
@@ -149,7 +149,12 @@ class RiskController extends Controller
 
     public function insertrisk(Request $req)
     {
+        app(\App\Services\ModuleInputValidation::class)->validateUser($req->input('riskreviewer_id'),'riskreviewer_id');
+
+        $req->validate(['impa'=>'required|in:Low,Moderate,High','like'=>'required|in:Low,Moderate,High']);
         $validator = Validator::make($req->all(), [
+            'impa'=>'required|in:Low,Moderate,High',
+            'like'=>'required|in:Low,Moderate,High',
             'riskname' => 'required|max:190',
             'riskarea' => 'required|not_in:0',
             'riskdec' => 'required|max:65435',
@@ -173,12 +178,7 @@ class RiskController extends Controller
         } else {
             $riskgroup = $req->input('riskgroup');
 
-            $lastRiskItemOfGroup = Risk::where('riskgroup', $riskgroup)->orderBy('count', 'desc')->first();
-            if ($lastRiskItemOfGroup) {
-                $count = $lastRiskItemOfGroup->count + 1;
-            } else {
-                $count = "1";
-            }
+            [$count,$reference]=app(\App\Services\ModuleReferences::class)->risk($riskgroup);
             $riskarea = $req->input('riskarea');
             $riskarea_name = Departments::where('id', $riskarea)->value('departmentname');
             $riskname = $req->input('riskname');
@@ -191,36 +191,15 @@ class RiskController extends Controller
             $impa = $req->input('impa');
             $like = $req->input('like');
             $postedby = Auth::user()->employeeid;
-            if ($like == "High") {
-                $value1 = 3;
-            } elseif ($like == "Moderate") {
-                $value1 = 2;
-            } else {
-                $value1 = 1;
-            }
-
-            if ($impa == "High") {
-                $value2 = 3;
-            } elseif ($impa == "Moderate") {
-                $value2 = 2;
-            } else {
-                $value2 = 1;
-            }
-
-            if (($value1 * $value2) > 5) {
-                $rank1 = "High";
-            } elseif (($value1 * $value2) > 2 && ($value1 * $value2) < 6) {
-                $rank1 = "Moderate";
-            } else {
-                $rank1 = "Low";
-            }
+            $assessment=app(\App\Services\RiskAssessment::class)->assess($impa,$like);
+            $rank1=$assessment['rank'];
 
             $data = array(
                 'count' => $count,
                 'riskgroup' => $riskgroup,
                 'riskarea' => $riskarea,
-                'division_id' => $req->input('division'),
-                'area_id' => $req->input('area'),
+                'division_id' => $req->input('division') ?? 0,
+                'area_id' => $req->input('area') ?? 0,
                 'riskname' => $riskname,
                 'riskdec' => $riskdec, 'riskdri' => $riskdri, 'riskscr' => $riskscr, 'date' => $now,
                 'existing_controls' => $existingControls,
@@ -234,6 +213,7 @@ class RiskController extends Controller
                 'updated_at' => Carbon::now()->format('Y-m-d H:i:s'),
             );
             $newlyAddedRisk = Risk::create($data);
+            $req->attributes->set('module_saved',true);
 
             //superadmin related codes
             //inserting values to activity table
@@ -245,10 +225,9 @@ class RiskController extends Controller
             ViewActivity::insert($datas);
             //superadmin code ends
             $code = strtoupper(substr($riskgroup, 0, 3));
-            $dep_id = $code . $count;
+            $dep_id = $reference;
             $data3 = array('grp_id' => $dep_id);
-            Risk::where('count', $count)
-                ->where('riskgroup', $riskgroup)
+            Risk::where('Rid', $newlyAddedRisk->id)
                 ->update($data3);
 
             Session::flash('msg', 'Risk saved successfully.');
@@ -266,22 +245,29 @@ class RiskController extends Controller
     }
 
     //resubmit for raised
-    public function resubmit()
+    public function resubmit(Request $request)
     {
-        if (isset($_GET['val'])) {
-            $strategy = DB::table('riskstrategies')->get();
-            $rskgrp = DB::table('risknames')->get();
-            $hml = DB::table('hml')->get();
-            $departments = DB::table('departments')->get();
-            $data = Risk::with('riskreviewer')->where('Rid', '=', $_GET['val'])->get();
-            $riskreviewers = Riskreviewer::with('user')->whereHas('user')->orderBy('name', 'asc')->get();
-            $models = DB::table('modenadisable')->First();
-            return view('user.risks.resubmit')->withHml($hml)->with('riskreviewers', $riskreviewers)->withStrategy($strategy)->withRskgrp($rskgrp)->withDepartments($departments)->withData($data)->with('model', $models);
-        }
+        $request->validate(['val' => 'required|integer|min:1']);
+        $risk = Risk::with('riskreviewer')->where('Rid', $request->input('val'))->firstOrFail();
+        abort_unless(app(\App\Services\ModuleWorkflowAccess::class)->risk($risk, 'edit'), 403);
+        $strategy = DB::table('riskstrategies')->get();
+        $rskgrp = DB::table('risknames')->get();
+        $hml = DB::table('hml')->get();
+        $departments = DB::table('departments')->get();
+        $data = collect([$risk]);
+        $activeReviewer = function ($query) {
+            $query->where('approved', true)->where('is_email_verified', true);
+        };
+        $riskreviewers = Riskreviewer::with(['user' => $activeReviewer])->whereHas('user', $activeReviewer)->orderBy('name')->get();
+        $models = DB::table('modenadisable')->First();
+        return view('user.risks.resubmit')->withHml($hml)->with('riskreviewers', $riskreviewers)->withStrategy($strategy)->withRskgrp($rskgrp)->withDepartments($departments)->withData($data)->with('model', $models);
     }
 
     public function resubmitrisk(Request $req)
     {
+        app(\App\Services\ModuleInputValidation::class)->validateUser($req->input('riskreviewer_id'),'riskreviewer_id');
+
+        $req->validate(['riskid'=>'required|integer|min:1','risk_response'=>'nullable|string|max:255','impa'=>'required|in:Low,Moderate,High','like'=>'required|in:Low,Moderate,High']);
 
         $validator = Validator::make($req->all(), [
             'riskname' => 'required|max:190',
@@ -313,52 +299,29 @@ class RiskController extends Controller
             $riskdec = $req->input('riskdec');
             $riskdri = $req->input('riskdri');
             $riskscr = $req->input('riskscr');
-            $now = date('d-m-Y h:i:s A', time());
             // $now = new DateTime();
             $impa = $req->input('impa');
             $like = $req->input('like');
             // $postedby = $req->input('post');
-            $postedby = Auth::user()->employeeid;
-            if ($like == "High") {
-                $value1 = 3;
-            } elseif ($like == "Moderate") {
-                $value1 = 2;
-            } else {
-                $value1 = 1;
-            }
-
-            if ($impa == "High") {
-                $value2 = 3;
-            } elseif ($impa == "Moderate") {
-                $value2 = 2;
-            } else {
-                $value2 = 1;
-            }
-
-            if (($value1 * $value2) > 5) {
-                $rank1 = "High";
-            } elseif (($value1 * $value2) > 2 && ($value1 * $value2) < 6) {
-                $rank1 = "Moderate";
-            } else {
-                $rank1 = "Low";
-            }
+            $assessment=app(\App\Services\RiskAssessment::class)->assess($impa,$like);
+            $rank1=$assessment['rank'];
 
             $data = array(
                 'riskname' => $riskname,
                 'riskdec' => $riskdec,
                 'riskdri' => $riskdri,
                 'riskscr' => $riskscr,
-                'date' => $now,
                 'impa' => $impa,
                 'like' => $like,
                 'rank' => $rank1,
                 'riskreviewer_id' => $req->input('riskreviewer_id'),
-                'postedby' => $postedby,
                 'status' => 'NO',
                 'action_status' => 'Under review',
                 'existing_controls' => $req->input('existing_controls'),
             );
-            // dd($data);
+            if ($req->has('risk_response')) {
+                $data['risk_response'] = $req->input('risk_response');
+            }
             Risk::where('Rid', '=', $id)->update($data);
             $newlyUpdatedRisk = Risk::where('Rid', '=', $id)->first();
             //inserting values to activity table
@@ -374,7 +337,12 @@ class RiskController extends Controller
             Session::flash('msg', "Risk resubmitted for approval Successfully");
 
             // shifted mail service to helper function
-            $status = NewRiskAddedEmailHelper::sendEmail($id);
+            try {
+                $status = NewRiskAddedEmailHelper::sendEmail($id);
+            } catch (\Throwable $exception) {
+                report($exception);
+                $status = false;
+            }
 
             if(!$status){
                 Session::flash('risk_notification_warning', 'Risk resubmitted. Its email notification could not be completed. Please contact your administrator; do not resubmit again.');
@@ -389,27 +357,42 @@ class RiskController extends Controller
     //risk register
     public function regrisk(Request $request)
     {
+        if($request->boolean('open_modal')&&$request->filled('id')){abort_unless(is_scalar($request->id)&&ctype_digit((string)$request->id)&&(int)$request->id>0,404);return redirect()->route('risk.detail',['id'=>(int)$request->id])->header('Cache-Control','private, no-store');}
         //below is superadmin related codes
-        $riskmanagement = DB::table('modpageload')->where('id', 1)->get();
-        if (sizeof($riskmanagement) == 0) {
-            DB::table('modpageload')->insert(['id' => 1, 'correctiveaction' => 0, 'riskmanagement' => 1, 'objectives' => 0, 'opportunity' => 0, 'compliance' => 0, 'enviaspects' => 0, 'auditmanagement' => 0, 'ohsrisk' => 0, 'documentmanagement' => 0]);
-        } else {
-            $riskmanagement = DB::table('modpageload')->where('id', 1)->First();
-            $riskmanagement->riskmanagement = $riskmanagement->riskmanagement + 1;
-            DB::table('modpageload')->update(['riskmanagement' => $riskmanagement->riskmanagement]);
-        }
+        app(\App\Services\PageLoadCounter::class)->record('riskmanagement');
         //superadmin code ends
 
         $models = DB::table('modenadisable')->First();
 
+        // The module URL always serves the redesigned register, regardless of index availability.
+
         //--------------------Register------------
         $email = DB::table('riskreviewers')->pluck('email');
-        $data = Risk::with(['department', 'riskreviewer'])
-            ->whereIn('action_status', ['Under review', 'Rejected', 'Active Risk', 'Action under review', 'Completed', 'Awaiting Periodic Review'])
+        $myRisks = $request->routeIs('risk.mine');
+        $allRisks = !$myRisks && $request->query('scope') === 'all';
+        $backlogFilters = $request->validate([
+            'opened_year' => 'nullable|integer|min:1900|max:9998',
+            'backlog' => 'nullable|in:open,overdue,review,closure',
+        ]);
+        $analysis = app(RiskAnalysisService::class);
+        $backlogView = $allRisks ? null : ($backlogFilters['backlog'] ?? null);
+        $openedYear = $backlogFilters['opened_year'] ?? null;
+        $query = Risk::with(['department', 'riskreviewer']);
+        if ($backlogView === 'overdue') {
+            $analysis->withPendingMitigations($query);
+        }
+        if ($allRisks) {
+            $request->validate(['rank' => 'nullable|in:High,Moderate,Low,Unassessed', 'riskgroup' => 'nullable|string|max:255']);
+            $analysis->applyRegisterFilters($query, $request->only('rank', 'riskgroup'));
+        } else {
+            $query->whereIn('action_status', RiskAnalysisService::OPEN_STAGES);
+        }
+        $data = $query
             ->orderBy('created_at', 'desc')
             ->orderby('riskgroup', 'asc')
             ->orderby('riskarea', 'asc')
-            ->where(function ($query) use ($request) {
+            ->where(function ($query) use ($request, $allRisks) {
+                if ($allRisks) return;
                 if ($request->get('rank')) {
                     $query->where('rank', $request->get('rank'));
                 }
@@ -419,11 +402,24 @@ class RiskController extends Controller
             })
             ->get();
 
+        if ($myRisks) {
+            $viewerEmail = strtolower(trim((string) $request->user()->email));
+            $data = $data->filter(fn (Risk $risk) => $analysis->assignedTo($risk, $viewerEmail))->values();
+        }
+
+        if ($openedYear !== null && ($backlogView || $allRisks)) {
+            $data = $data->filter(fn (Risk $risk) => $analysis->matchesCreationYear($risk, $openedYear))->values();
+        }
+        if ($backlogView) {
+            $today = Carbon::today()->toDateString();
+            $data = $data->filter(fn (Risk $risk) => $analysis->matchesBacklogView($risk, $backlogView, $today))->values();
+        }
+
         $riskOwnerEmails = [];
         $riskOwnerData = [];
         if ($data) {
             $dataRiskOwnerEmails = $data->pluck('risk_owner')->toArray();
-            $riskOwnerEmails = explode(',', implode(',', array_unique($dataRiskOwnerEmails)));
+            $riskOwnerEmails = array_values(array_unique(array_filter(array_map('trim', explode(',', implode(',', $dataRiskOwnerEmails))))));
         }
 
         if ($riskOwnerEmails) {
@@ -454,7 +450,7 @@ class RiskController extends Controller
         $allProcessStage = $data ? implode(',', array_unique($data->whereNotIn('action_status', ['Action under review', 'Completed'])->pluck('action_status')->toArray())) : '';
 
         return view('user.risks.risk', compact(
-            'allRiskGroup', 'allRiskArea', 'allRank', 'allRiskOwner', 'allRiskResponse', 'allProcessStage'
+            'allRiskGroup', 'allRiskArea', 'allRank', 'allRiskOwner', 'allRiskResponse', 'allProcessStage', 'myRisks', 'allRisks', 'backlogView', 'openedYear'
         ))
             ->with('model', $models)
             ->with('data', $data)->with('email', $email)
@@ -607,8 +603,8 @@ class RiskController extends Controller
             $risk = Risk::where('Rid', $id)->first();
             // $actionOwners = User::pluck('name', 'id')->toArray();
             $actionOwners = User::where('is_email_verified',true)->orderBy('name', 'asc')->where('approved',true)->pluck('name', 'id')->toArray();
-            $departments = DB::table('departments')->get();
-            $riskData = Risk::whereIn('action_status', ['Under review', 'Rejected', 'Active Risk', 'Action under review', 'Completed'])
+            $departments = DB::table('departments')->where('is_active', 1)->get();
+            $riskData = Risk::whereIn('action_status', ['Under review', 'Rejected', 'Active Risk', 'Action under review', 'Completed', 'Awaiting Periodic Review'])
                 ->orderby('riskgroup', 'asc')
                 ->orderby('riskarea', 'asc')
                 ->get();
@@ -1055,8 +1051,13 @@ class RiskController extends Controller
     }
     public function updaterisk(Request $req)
     {
+        $reviewSchedule=app(\App\Services\RiskReviewStatus::class)->scheduleInput($req);
+        $req->validate(['impa'=>'required|in:Low,Moderate,High','like'=>'required|in:Low,Moderate,High']);
         $validator = Validator::make($req->all(), [
-            'riskowner' => 'required',
+            'riskowner' => 'required|array|min:1',
+            'riskowner.*'=>'required|string',
+            'impa'=>'required|in:Low,Moderate,High',
+            'like'=>'required|in:Low,Moderate,High',
         ]);
         if ($validator->fails()) {
             $models = DB::table('modenadisable')->First();
@@ -1077,50 +1078,9 @@ class RiskController extends Controller
             $impa = $req->input('impa');
             $like = $req->input('like');
 
-            if ($like == "High") {
-                $value1 = 3;
-            } elseif ($like == "Moderate") {
-                $value1 = 2;
-            } else {
-                $value1 = 1;
-            }
-
-            if ($impa == "High") {
-                $value2 = 3;
-            } elseif ($impa == "Moderate") {
-                $value2 = 2;
-            } else {
-                $value2 = 1;
-            }
-
-            if (($value1 * $value2) > 5)
-            //$rank1 = "High";
-            {
-                $rank1 = 3;
-            } elseif (($value1 * $value2) > 2 && ($value1 * $value2) < 6)
-            //$rank1 = "Moderate";
-            {
-                $rank1 = 2;
-            } else
-            //$rank1 = "Low";
-            {
-                $rank1 = 1;
-            }
-
-            $rank1_value = null;
-
-            switch ($rank1) {
-                case 3:
-                    $rank1_value = 'High';
-                    break;
-                case 2:
-                    $rank1_value = 'Moderate';
-                    break;
-                case 1:
-                    $rank1_value = 'Low';
-                    break;
-
-            }
+            $assessment=app(\App\Services\RiskAssessment::class)->assess($impa,$like);
+            $rank1_value=$assessment['rank'];
+            $rank1=$rank1_value;
 
             //$now = date('d-m-Y h:i:s A', time());
             $now = date('Y-m-d H:i:s', time());
@@ -1134,6 +1094,7 @@ class RiskController extends Controller
                 'existing_controls' => $req->input('existing_controls'),
             );
 
+            $data=array_merge($data,$reviewSchedule);
             //inserting values to activity table super admin codes
             $activity = "Risk is Approved with action status as Active Risk  where Riskname is " . $riskname;
             $date = Carbon::now()->toDateTimeString();
@@ -1161,7 +1122,7 @@ class RiskController extends Controller
             } else {
                 $rank_old = $this->helper($riskrank);
             }
-            if ($like_old != null && $impa_old != null) {
+            if ($like_old != null || $impa_old != null) {
                 $riskhistory = array(
                     'Rid' => $rid_old,
                     'impa' => $impa_old,
@@ -1186,16 +1147,36 @@ class RiskController extends Controller
         }
     }
 
-    public function analysis(Request $request, RiskAnalysisService $service)
+    public function analysis(Request $request, RiskAnalysisService $service, \App\Services\RiskPerformance $performanceService)
     {
-        // This page always presents the complete current snapshot; legacy date URLs do not silently filter it.
-        $analysisData = $service->snapshot([]);
-        $generatedAt = Carbon::now()->toIso8601String();
         if ($request->wantsJson()) {
+            $analysisData = $service->snapshot([]);
+            $generatedAt = Carbon::now()->toIso8601String();
             return response()->json(compact('analysisData', 'generatedAt'))->header('Cache-Control', 'no-store');
         }
+        $filters = $request->validate([
+            'opened_year' => 'nullable|integer|min:1900|max:9998',
+            'rating_year' => 'nullable|integer|min:1900|max:9998',
+            'review_period' => 'nullable|in:monthly,yearly',
+        ]);
+        $openedYear = $filters['opened_year'] ?? null;
+        $ratingYear = $filters['rating_year'] ?? null;
+        $backlogDate = Carbon::today();
+        $ratingTotals = $service->ratingTotals($ratingYear);
+        if ($request->header('X-Risk-Fragment') === 'rating-totals') {
+            return response()->view('user.risks._analysis_rating_totals', compact('ratingTotals', 'ratingYear', 'backlogDate'))
+                ->header('Cache-Control', 'no-store');
+        }
+
+        $analysisData = $service->snapshot([]);
+        $generatedAt = Carbon::now()->toIso8601String();
         $models = DB::table('modenadisable')->first();
-        return view('user.risks.analysis', compact('analysisData', 'generatedAt'))->with('model', $models);
+        $backlogRatingTotals = $openedYear === $ratingYear ? $ratingTotals : $service->ratingTotals($openedYear);
+        $backlog = $service->backlog($openedYear, strtolower(trim((string) $request->user()->email)), $backlogDate);
+        $reviewPeriod = $filters['review_period'] ?? 'monthly';
+        $performance = $performanceService->snapshot($backlogDate);
+        $reviewDeadlines = app(\App\Services\OverviewExceptions::class)->riskReviews($service, $openedYear, $backlogDate);
+        return view('user.risks.analysis', compact('reviewDeadlines', 'analysisData', 'generatedAt', 'openedYear', 'backlogDate', 'backlog', 'reviewPeriod', 'performance', 'ratingTotals', 'ratingYear', 'backlogRatingTotals'))->with('model', $models);
     }
 
     protected function countRiskByGroup()
@@ -1275,21 +1256,24 @@ class RiskController extends Controller
     }
 
     //dissapprove
-    public function disapprove()
+    public function disapprove(Request $request)
     {
-        if (isset($_GET['val'])) {
-            $id = $_GET['val'];
-            $models = DB::table('modenadisable')->First();
-            return view('user.risks.disapprove')->withId($id)->with('model', $models);
-        }
+        $request->validate(['val' => 'required|integer|min:1']);
+        $risk = Risk::where('Rid', $request->input('val'))->firstOrFail();
+        abort_unless(app(\App\Services\ModuleWorkflowAccess::class)->risk($risk, 'review'), 403);
+
+        return view('user.risks.disapprove', ['risk' => $risk, 'model' => DB::table('modenadisable')->first()]);
     }
+
     public function disapproving(Request $req)
     {
-        //$now = date('d-m-Y h:i:s A', time());
-        $now = date('Y-m-d H:i:s', time());
-        $reviewedby = $req->input('review');
-        $reason = $req->input('reason');
-        $id = $req->input('id');
+        $req->merge(['reason' => is_string($req->input('reason')) ? trim($req->input('reason')) : $req->input('reason')]);
+        $input = $req->validate(['id' => 'required|integer|min:1', 'reason' => 'required|string|max:2000']);
+        $risk = Risk::where('Rid', $input['id'])->firstOrFail();
+        $now = now()->toDateTimeString();
+        $reviewedby = Auth::user()->employeeid ?? Auth::id();
+        $reason = $input['reason'];
+        $id = $risk->Rid;
         $data = array(
             'status' => 'NO',
             'action_status' => 'Rejected',
@@ -1306,6 +1290,7 @@ class RiskController extends Controller
         {
             $data = array(
                 'disapprovereason' => $reason,
+                'risk_record_id' => $id,
                 'item' => $mails->item,
                 'email_content' => $mails->email_content,
             );
@@ -1314,10 +1299,10 @@ class RiskController extends Controller
              $riskreviewers = User::whereIn('email',$riskreviewer_list)->pluck('email')->toArray();
             //Sending Mail To Risk Reviewers
             if(!empty($riskreviewers)){
-                Mail::to($riskreviewers)->send(new RiskNotApproved($data));
+                \App\Services\ModuleMailer::send($riskreviewers,new RiskNotApproved($data),'risk');
             }
             if($risk_added_person && !in_array($risk_added_person->email, $riskreviewers)) {
-                Mail::to($risk_added_person)->send(new RiskNotApproved($data));
+                \App\Services\ModuleMailer::send($risk_added_person,new RiskNotApproved($data),'risk');
             }
             $userdatas1 = EmailNotificationsUserDetails::where('notification_id',$mails->id)->get();
             if(count($userdatas1) > 0)
@@ -1325,14 +1310,9 @@ class RiskController extends Controller
                 $adminaddedusers = $userdatas1->pluck('user_id')->toArray();
                 $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                 if(!empty($userdatas)){
-                    Mail::to($userdatas)->send(new RiskNotApproved($data));
+                    \App\Services\ModuleMailer::send($userdatas,new RiskNotApproved($data),'risk');
                 }
             }
-        }
-        else
-        {
-            Session::flash('errmsg', 'Mail Sending Blocked for Risk Not Approved');
-            return redirect()->route('risk.index');
         }
         //inserting values to activity table superadmin codes
         $riskname = Risk::where('Rid', $id)->pluck('riskname');
@@ -1346,6 +1326,7 @@ class RiskController extends Controller
         ViewActivity::insert($datas);
 
         $models = DB::table('modenadisable')->First();
+        Session::flash('msg','Risk improvements requested successfully.');
         return redirect('/user/riskmgmt')->with('model', $models);
     }
 
@@ -1365,6 +1346,7 @@ class RiskController extends Controller
 
     public function reopen(Request $req)
     {
+        $req->validate(['impa'=>'required|in:Low,Moderate,High','like'=>'required|in:Low,Moderate,High']);
         $validator = Validator::make($req->all(), [
             // 'mitigating_action' => 'required|max:300'
 
@@ -1390,29 +1372,8 @@ class RiskController extends Controller
             $like = $req->input('like');
             $reason = $req->input('reasontoreopen');
 
-            if ($like == "High") {
-                $value1 = 3;
-            } elseif ($like == "Moderate") {
-                $value1 = 2;
-            } else {
-                $value1 = 1;
-            }
-
-            if ($impa == "High") {
-                $value2 = 3;
-            } elseif ($impa == "Moderate") {
-                $value2 = 2;
-            } else {
-                $value2 = 1;
-            }
-
-            if (($value1 * $value2) > 5) {
-                $rank1 = "High";
-            } elseif (($value1 * $value2) > 2 && ($value1 * $value2) < 6) {
-                $rank1 = "Moderate";
-            } else {
-                $rank1 = "Low";
-            }
+            $assessment=app(\App\Services\RiskAssessment::class)->assess($impa,$like);
+            $rank1=$assessment['rank'];
 
             //$now = date('d-m-Y h:i:s A', time());
             $now = date('Y-m-d H:i:s', time());
@@ -1473,8 +1434,11 @@ class RiskController extends Controller
     }
     public function updatereview(Request $req)
     {
+        $reviewSchedule=app(\App\Services\RiskReviewStatus::class)->scheduleInput($req);
+        $req->validate(['impa'=>'required|in:Low,Moderate,High','like'=>'required|in:Low,Moderate,High']);
         $validator = Validator::make($req->all(), [
-            // 'mitigating_action' => 'required|max:300'
+            'impa'=>'required|in:Low,Moderate,High',
+            'like'=>'required|in:Low,Moderate,High',
 
         ]);
         if ($validator->fails()) {
@@ -1489,99 +1453,14 @@ class RiskController extends Controller
 
             $impa = $req->input('impa');
             $like = $req->input('like');
-            if ($like == "High") {
-                $value1 = 3;
-            } elseif ($like == "Moderate") {
-                $value1 = 2;
-            } else {
-                $value1 = 1;
-            }
+            $assessment=app(\App\Services\RiskAssessment::class)->assess($impa,$like);
+            $rank1=$rank1_value=$assessment['rank'];
 
-            if ($impa == "High") {
-                $value2 = 3;
-            } elseif ($impa == "Moderate") {
-                $value2 = 2;
-            } else {
-                $value2 = 1;
-            }
 
-            if (($value1 * $value2) > 5) {
-                $rank1 = 3;
-            } elseif (($value1 * $value2) > 2 && ($value1 * $value2) < 6) {
-                $rank1 = 2;
-            } else {
-                $rank1 = 1;
-            }
-
-            $rank1_value = null;
-            switch ($rank1) {
-                case 3:
-                    $rank1_value = "High";
-                    break;
-                case 2:
-                    $rank1_value = "Moderate";
-                    break;
-                case 1:
-                    $rank1_value = "Low";
-                    break;
-            }
-
-            //$now = date('d-m-Y h:i:s A', time());
-            $now = date('Y-m-d H:i:s', time());
-
-            $rid_old = Risk::where('Rid', $Rid)->value('Rid');
-            $impact = Risk::where('Rid', $Rid)->value('impa');
-            if ($impact == $impa) {
-                $impa_old = null;
-            } else {
-                $impa_old = $impact;
-            }
-            $likelihood = Risk::where('Rid', $Rid)->value('like');
-            if ($likelihood == $like) {
-                $like_old = null;
-            } else {
-                $like_old = $likelihood;
-            }
-            $riskrank = Risk::where('Rid', $Rid)->value('rank');
-            if ($riskrank == $rank1) {
-                $rank_old = null;
-            } else {
-                $rank_old = $this->helper($riskrank);
-            }
-            //if($like_old!=NULL && $impa_old!=NULL && $mitigating_action_old!=NULL)
-            if ($like_old != null || $impa_old != null) {
-                $riskhistory = array(
-                    'Rid' => $rid_old,
-                    'impa' => $impa_old,
-                    'like' => $like_old,
-                    'rank' => $rank_old,
-                    'impa_updated' => $impa,
-                    'like_updated' => $like,
-                    'rank_updated' => $rank1,
-                    'action' => 'Periodic Review',
-                    'risk_owner_id' => User::where('email', Auth::user()->email)->first()->id,
-                    'created_at' => Carbon::now()->format('Y-m-d H:i:s'),
-                    'updated_at' => Carbon::now()->format('Y-m-d H:i:s'),
-                );
-
-                DB::table('riskhistory')
-                    ->insert($riskhistory);
-            } else {
-                $riskhistory = array(
-                    'Rid' => $rid_old,
-                    'action' => 'Periodic Review',
-                    'risk_owner_id' => User::where('email', Auth::user()->email)->first()->id,
-                    'created_at' => Carbon::now()->format('Y-m-d H:i:s'),
-                    'updated_at' => Carbon::now()->format('Y-m-d H:i:s'),
-                );
-
-                DB::table('riskhistory')
-                    ->insert($riskhistory);
-            }
             $data = array(
                 'riskarea' => $req->input('riskarea'),
-                'division_id' => $req->input('division'),
-                'area_id' => $req->input('area'),
+                'division_id' => $req->input('division') ?? 0,
+                'area_id' => $req->input('area') ?? 0,
                 'riskgroup' => $req->input('riskgroup'),
                 'riskname' => $req->input('riskname'),
                 'riskdec' => $req->input('riskdec'),
@@ -1598,8 +1477,36 @@ class RiskController extends Controller
                 'existing_controls' => $req->input('existing_controls')
             );
 
-            Risk::where('Rid', $Rid)
-                ->update($data);
+            DB::transaction(function () use ($Rid, $data, $reviewSchedule, $impa, $like, $rank1) {
+                $risk = Risk::where('Rid', $Rid)->lockForUpdate()->firstOrFail();
+                $reviewedAt = now();
+                $history = [
+                    'Rid' => $risk->Rid,
+                    'action' => 'Periodic Review',
+                    'risk_owner_id' => Auth::id(),
+                    'created_at' => $reviewedAt,
+                    'updated_at' => $reviewedAt,
+                ];
+                if ($risk->impa != $impa || $risk->like != $like) {
+                    $history += [
+                        'impa' => $risk->impa == $impa ? null : $risk->impa,
+                        'like' => $risk->like == $like ? null : $risk->like,
+                        'rank' => $risk->rank == $rank1 ? null : $this->helper($risk->rank),
+                        'impa_updated' => $impa,
+                        'like_updated' => $like,
+                        'rank_updated' => $rank1,
+                    ];
+                }
+                if (\Illuminate\Support\Facades\Schema::hasColumn('riskhistory', 'review_due_date')) {
+                    $due = app(\App\Services\RiskReviewStatus::class)->date($risk->next_review_date);
+                    $history['review_due_date'] = $due ? $due->toDateString() : null;
+                }
+                if (Auth::user() instanceof User && \Illuminate\Support\Facades\Schema::hasColumn('riskhistory', 'review_employee_user_id')) {
+                    $history['review_employee_user_id'] = Auth::id();
+                }
+                DB::table('riskhistory')->insert($history);
+                $risk->update(array_merge($data, $reviewSchedule));
+            });
 
             //inserting values to activity table superadmin codes
             $riskname = Risk::where('Rid', $Rid)->pluck('riskname');
@@ -2147,6 +2054,7 @@ class RiskController extends Controller
             );
             Risk::where('Rid', '=', $id)
                 ->update($data);
+            app(\App\Services\ModuleRegisterIndex::class)->refresh('risk',[(int)$id]);
             // dd($data);
             // echo "<script>alert('Issue Sent For Closing Approval Successfully')</script>";
             //inserting values to activity table superadmin codes
@@ -2176,6 +2084,7 @@ class RiskController extends Controller
             );
             Risk::where('Rid', '=', $id)
                 ->update($data);
+            app(\App\Services\ModuleRegisterIndex::class)->refresh('risk',[(int)$id]);
             $riskname = Risk::where('Rid', $id)->pluck('riskname');
             $riskarea = Risk::where('Rid', $id)->pluck('riskarea')->toArray();
             $riskarea = Departments::whereIn('id', $riskarea)->value('departmentname');
@@ -2202,6 +2111,7 @@ class RiskController extends Controller
             );
             Risk::where('Rid', '=', $id)
                 ->update($data);
+            app(\App\Services\ModuleRegisterIndex::class)->refresh('risk',[(int)$id]);
             // dd($data);
             // echo "<script>alert('Issue Sent For Closing Approval Successfully')</script>";
             //inserting values to activity table
@@ -2232,6 +2142,7 @@ class RiskController extends Controller
             );
             Risk::where('Rid', '=', $id)
                 ->update($data);
+            app(\App\Services\ModuleRegisterIndex::class)->refresh('risk',[(int)$id]);
             // dd($data);
             // echo "<script>alert('Issue Sent For Closing Approval Successfully')</script>";
             $models = DB::table('modenadisable')->First();
@@ -2254,6 +2165,7 @@ class RiskController extends Controller
     }
     public function closure(Request $req)
     {
+        $req->validate(['impa'=>'required|in:Low,Moderate,High','like'=>'required|in:Low,Moderate,High']);
 
         $validator = Validator::make($req->all(), [
             // 'action' => 'max:300',
@@ -2272,29 +2184,8 @@ class RiskController extends Controller
 
             $impa = $req->input('impa');
             $like = $req->input('like');
-            if ($like == "High") {
-                $value1 = 3;
-            } elseif ($like == "Moderate") {
-                $value1 = 2;
-            } else {
-                $value1 = 1;
-            }
-
-            if ($impa == "High") {
-                $value2 = 3;
-            } elseif ($impa == "Moderate") {
-                $value2 = 2;
-            } else {
-                $value2 = 1;
-            }
-
-            if (($value1 * $value2) > 5) {
-                $rank1 = "High";
-            } elseif (($value1 * $value2) > 2 && ($value1 * $value2) < 6) {
-                $rank1 = "Moderate";
-            } else {
-                $rank1 = "Low";
-            }
+            $assessment=app(\App\Services\RiskAssessment::class)->assess($impa,$like);
+            $rank1=$assessment['rank'];
 
             $data = array(
                 'impa' => $impa, 'like' => $like, 'rank' => $rank1,
@@ -2758,6 +2649,7 @@ class RiskController extends Controller
             );
             Risk::where('Rid', '=', $id)
                 ->update($data);
+            app(\App\Services\ModuleRegisterIndex::class)->refresh('risk',[(int)$id]);
             // echo "<script>alert('Issue Sent For Closing Approval Successfully')</script>";
             return redirect('/user/risks/risk');
         }
@@ -2774,6 +2666,7 @@ class RiskController extends Controller
             );
             Risk::where('Rid', '=', $id)
                 ->update($data);
+            app(\App\Services\ModuleRegisterIndex::class)->refresh('risk',[(int)$id]);
 
             //inserting values to activity table
             $riskname = Risk::where('Rid', $id)->pluck('riskname');
@@ -2832,7 +2725,7 @@ class RiskController extends Controller
                 );
                 if (count($escalate) > 0) {
                     try {
-                        Mail::to($escalate)->send(new Escalaterisk($data));
+                        \App\Services\ModuleMailer::send($escalate,new Escalaterisk($data),'risk');
                     } catch (\Exception $e) {
                         Log::info("Error sending email: " . $e->getMessage());
                     }
@@ -2843,7 +2736,7 @@ class RiskController extends Controller
                     $adminaddedusers = $escalate_userdatas->pluck('user_id')->toArray();
                     $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                     if (count($userdatas) > 0) {
-                        Mail::to($userdatas)->send(new Escalaterisk($data));
+                        \App\Services\ModuleMailer::send($userdatas,new Escalaterisk($data),'risk');
                     }
                 }
             } else {
@@ -2866,38 +2759,79 @@ class RiskController extends Controller
         }
     }
 
-    //delete request
-    public function delete()
+    public function delete(Request $request)
     {
-        if (isset($_GET['val'])) {
-            $id = $_GET['val'];
-            //inserting data to activities table
-            $name = Risk::where('Rid', $id)->pluck('riskname');
-            $activity = "A risk entry is Removed with Name " . $name;
-            $date = Carbon::now()->toDateTimeString();
-            $date = Carbon::parse($date);
-            $now_time = Carbon::now()->format('Y-m-d H:i:s');
-            $datas = array('name' => Auth::user()->name, 'email' => Auth::user()->email, 'date' => $date->format('Y-m-d'), 'time' => $date->format('H:i:s'), 'activity' => $activity, 'type' => 'admin', 'created_at' => $now_time, 'updated_at' => $now_time);
-            ViewActivity::insert($datas);
-            Risk::where('Rid',$id)->delete();
-        }
+        $input = $request->validate(['val' => 'required|integer|min:1']);
+        $risk = Risk::where('Rid', $input['val'])->firstOrFail();
+        abort_unless(app(\App\Services\ModuleWorkflowAccess::class)->risk($risk, 'delete'), 403);
+        abort_unless(Risk::where('Rid', $risk->Rid)->delete() === 1, 409, 'The risk could not be archived.');
+
+        $now = now();
+        ViewActivity::insert([
+            'name' => Auth::user()->name,
+            'email' => Auth::user()->email,
+            'date' => $now->toDateString(),
+            'time' => $now->format('H:i:s'),
+            'activity' => 'Archived risk '.$risk->grp_id.' · '.$risk->riskname,
+            'type' => Auth::guard('admin')->check() ? 'admin' : 'user',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        return $request->expectsJson()
+            ? response()->json(['archived' => (int) $risk->Rid, 'deleted' => (int) $risk->Rid])
+            : redirect()->route('risk.index')->with('msg', 'Risk archived.');
+    }
+
+    public function archivedRecords()
+    {
+        abort_unless(app(\App\Services\ModuleWorkflowAccess::class)->permission('delete-risk'), 403);
+
+        return view('user.risks.archived-records', [
+            'model' => DB::table('modenadisable')->first(),
+            'risks' => Risk::onlyTrashed()->orderByDesc('deleted_at')->orderByDesc('Rid')->paginate(25),
+        ]);
+    }
+
+    public function restoreArchived(Request $request, int $id)
+    {
+        abort_unless(app(\App\Services\ModuleWorkflowAccess::class)->permission('delete-risk'), 403);
+
+        DB::transaction(function () use ($id) {
+            $risk = Risk::onlyTrashed()->where('Rid', $id)->lockForUpdate()->firstOrFail();
+            abort_unless(Risk::onlyTrashed()->where('Rid', $risk->Rid)->update(['deleted_at' => null]) === 1, 409, 'The risk could not be restored.');
+
+            $now = now();
+            ViewActivity::insert([
+                'name' => Auth::user()->name,
+                'email' => Auth::user()->email,
+                'date' => $now->toDateString(),
+                'time' => $now->format('H:i:s'),
+                'activity' => 'Restored risk '.$risk->grp_id.' · '.$risk->riskname,
+                'type' => Auth::guard('admin')->check() ? 'admin' : 'user',
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+        });
+
+        return redirect()->route('risk.archived')->with('msg', 'Risk restored.');
     }
 
     //edit risk
-    public function editreq()
+    public function editreq(Request $request)
     {
-
-        if (isset($_GET['val'])) {
-            $id = $_GET['val'];
-            $id = explode(',', $_GET['val']);
-            $m = count($id);
-            $n = 0;
-            foreach ($id as $d) {
-                if ($n < $m) {
-                    $data[] = Risk::where('Rid', $d)->first();
-                }
-                $n = $n + 1;
-            }
+        $input = $request->validate(['val' => 'required|string|max:1200']);
+        $id = explode(',', $input['val']);
+        $request->merge(['risk_ids' => $id]);
+        $request->validate(['risk_ids' => 'required|array|max:100', 'risk_ids.*' => 'required|integer|min:1|distinct']);
+        $records = Risk::whereIn('Rid', $id)->get()->keyBy('Rid');
+        $access = app(\App\Services\ModuleWorkflowAccess::class);
+        $data = [];
+        foreach ($id as $riskId) {
+            $risk = $records->get((int) $riskId);
+            abort_unless($risk, 404);
+            abort_unless($access->risk($risk, 'edit'), 403);
+            $data[] = $risk;
         }
         $strategy = DB::table('riskstrategies')->get();
         $models = DB::table('modenadisable')->First();
@@ -2907,7 +2841,10 @@ class RiskController extends Controller
 
     public function editrequest(Request $req)
     {
-        $m = count($req->docnumber);
+        $req->validate(['sno'=>'required|array|min:1|max:100','sno.*'=>'required|integer|distinct|exists:risks,Rid','impact'=>'required|array','impact.*'=>'required|in:Low,Moderate,High','likelihood'=>'required|array','likelihood.*'=>'required|in:Low,Moderate,High','riskgroup'=>'required|array','riskgroup.*'=>'required|string|max:255','riskname'=>'required|array','riskname.*'=>'required|string|max:190','riskdec'=>'required|array','riskdec.*'=>'required|string|max:65435','riskdri'=>'required|array','riskdri.*'=>'nullable|string|max:65435','source'=>'required|array','source.*'=>'nullable|string|max:255','risk_response'=>'required|array','risk_response.*'=>'nullable|string|max:255']);
+        foreach(['impact','likelihood','riskgroup','riskname','riskdec','riskdri','source','risk_response'] as $field)if(count($req->input($field))!==count($req->input('sno')))throw \Illuminate\Validation\ValidationException::withMessages([$field=>'Each selected risk needs matching fields.']);
+
+
 
         $riskgroup = $req->input('riskgroup');
         $riskname = $req->input('riskname');
@@ -2932,29 +2869,7 @@ class RiskController extends Controller
             foreach ($sno as $s) {
                 if ($dat->Rid == $s && $n < $m) {
 
-                    if ($req->likelihood[$n] == "High") {
-                        $value1 = 3;
-                    } elseif ($req->likelihood[$n] == "Moderate") {
-                        $value1 = 2;
-                    } else {
-                        $value1 = 1;
-                    }
-
-                    if ($req->impact[$n] == "High") {
-                        $value2 = 3;
-                    } elseif ($req->impact[$n] == "Moderate") {
-                        $value2 = 2;
-                    } else {
-                        $value2 = 1;
-                    }
-
-                    if (($value1 * $value2) > 5) {
-                        $rank1 = "High";
-                    } elseif (($value1 * $value2) > 2 && ($value1 * $value2) < 6) {
-                        $rank1 = "Moderate";
-                    } else {
-                        $rank1 = "Low";
-                    }
+                    $rank1=app(\App\Services\RiskAssessment::class)->assess($req->impact[$n],$req->likelihood[$n],'impact.'.$n,'likelihood.'.$n)['rank'];
 
                     // $date= date('Y-m-d', strtotime('+1 day', strtotime($req->erevdate[$n])));
                     $data = array(
@@ -3012,6 +2927,9 @@ class RiskController extends Controller
     }
     public function usereditsubmit(Request $req)
     {
+        app(\App\Services\ModuleInputValidation::class)->validateUser($req->input('riskreviewer_id'),'riskreviewer_id');
+
+        $req->validate(['impa'=>'required|in:Low,Moderate,High','like'=>'required|in:Low,Moderate,High']);
         $validator = Validator::make($req->all(), [
             'riskname' => 'required|max:190',
             'riskarea' => 'required|not_in:0',
@@ -3038,17 +2956,7 @@ class RiskController extends Controller
             $risk      = Risk::where('Rid', $id)->firstOrFail();
             $riskgroup = $req->input('riskgroup');
 
-            if ($riskgroup != $risk->riskgroup) {
-                $lastRiskItemOfGroup = Risk::where('riskgroup', $riskgroup)->orderBy('count', 'desc')->first();
-                if ($lastRiskItemOfGroup) {
-                    $count = $lastRiskItemOfGroup->count + 1;
-                } else {
-                    $count = "1";
-                }
-            } else {
-                $count = $risk->count;
-            }
-
+            $count=$risk->count;$reference=$risk->grp_id;
             $riskarea = $req->input('riskarea');
             //$riskarea_name = Departments::where('id', $riskarea)->value('departmentname');
             $riskname         = $req->input('riskname');
@@ -3069,36 +2977,15 @@ class RiskController extends Controller
         //        }
             $impa = $req->input('impa');
             $like = $req->input('like');
-            if ($like == "High") {
-                $value1 = 3;
-            } elseif ($like == "Moderate") {
-                $value1 = 2;
-            } else {
-                $value1 = 1;
-            }
-
-            if ($impa == "High") {
-                $value2 = 3;
-            } elseif ($impa == "Moderate") {
-                $value2 = 2;
-            } else {
-                $value2 = 1;
-            }
-
-            if (($value1 * $value2) > 5) {
-                $rank1 = "High";
-            } elseif (($value1 * $value2) > 2 && ($value1 * $value2) < 6) {
-                $rank1 = "Moderate";
-            } else {
-                $rank1 = "Low";
-            }
+            $assessment=app(\App\Services\RiskAssessment::class)->assess($impa,$like);
+            $rank1=$assessment['rank'];
 
             $data = array(
                 'count' => $count,
                 'riskgroup' => $riskgroup,
                 'riskarea' => $riskarea,
-                'division_id' => $req->input('division'),
-                'area_id' => $req->input('area'),
+                'division_id' => $req->input('division') ?? 0,
+                'area_id' => $req->input('area') ?? 0,
                 'riskname' => $riskname,
                 'riskdec' => $riskdec,
                 'riskdri' => $riskdri,
@@ -3112,10 +2999,9 @@ class RiskController extends Controller
             Risk::where('Rid', $id)->update($data);
 
             $code   = strtoupper(substr($riskgroup, 0, 3));
-            $dep_id = $code . $count;
+            $dep_id = $reference;
             $data3  = array('grp_id' => $dep_id);
-            Risk::where('count', $count)
-                ->where('riskgroup', $riskgroup)
+            Risk::where('Rid', $id)
                 ->update($data3);
 
             // shifted mail service to helper function
@@ -3146,7 +3032,7 @@ class RiskController extends Controller
     public function addriskopportunity($id)
     {
         $riskdata = Risk::where('Rid', $id)->first();
-        $departments = Departments::all();
+        $departments = Departments::active()->get();
         $opptypes = OpportunityType::all();
         $hml = DB::table('hml')->get();
         // $users = User::all();
@@ -3164,6 +3050,7 @@ class RiskController extends Controller
     public function insertriskopportunity(Request $req)
     {
         $validator = Validator::make($req->all(), [
+            'riskid'=>'required|integer|exists:risks,Rid','opportunityname'=>'required|string|max:190','oppdec'=>'required|string|max:65435','responsible_department'=>'required|integer|exists:departments,id','responsible_person'=>'required|integer|exists:users,id','targetdate'=>'required|date','likelihood'=>'required|in:Low,Moderate,High','benefit'=>'required|in:Low,Moderate,High','action'=>'required|string|max:65435','ohs'=>'required|in:1,2','type'=>'nullable|array','type.*'=>'integer','opp_file'=>'nullable|array|max:10','opp_file.*'=>'file|max:10240|mimes:jpeg,png,jpg,xlsx,xls,pdf,docx,doc',
         ]);
 
         if ($validator->fails()) {
@@ -3177,24 +3064,7 @@ class RiskController extends Controller
             $riskid = $req->riskid;
             $department = $req->input('responsible_department');
             $opparea = DB::table('departments')->where('id', $department)->value('departmentname');
-            //-------------------------------Id generation part start-----------------------------------------
-            // Retrieve all records for today's date
-            $today = date('Y-m-d');
-            $todayLatestOpportunity = Opportunity::whereRaw(
-                "DATE(STR_TO_DATE(createdat, '%d-%m-%Y %h:%i:%s %p')) = ?",
-                [$today]
-            )->orderByDesc('createdat')->first();
-            if ($todayLatestOpportunity) {
-                $lastFormatValue = intval(substr($todayLatestOpportunity->dep_id, -4));
-                $formatValue = str_pad($lastFormatValue + 1, 4, '0', STR_PAD_LEFT);
-            } else {
-                $formatValue = "0001";
-            }
-            do {
-                $dep_id = 'OPP-' . date('Ymd') . '-' . $formatValue;
-                $formatValue = str_pad(intval($formatValue) + 1, 4, '0', STR_PAD_LEFT);
-            } while (Opportunity::where('dep_id', $dep_id)->exists());
-            //------------------------------------Id generation part end ------------------------------------------
+            $dep_id = app(\App\Services\PermanentModuleReferences::class)->next('opportunity')[1];
             $cer = 'NULL';
             if ($req->hasFile('opp_file')) {
                 $file_array = $req->file('opp_file');
@@ -3230,29 +3100,7 @@ class RiskController extends Controller
             $action = $req->input('action');
             $createdat = date('d-m-Y h:i:s A', time());
 
-            if ($likelihood == "High") {
-                $value1 = 3;
-            } elseif ($likelihood == "Moderate") {
-                $value1 = 2;
-            } else {
-                $value1 = 1;
-            }
-
-            if ($benefit == "High") {
-                $value2 = 3;
-            } elseif ($benefit == "Moderate") {
-                $value2 = 2;
-            } else {
-                $value2 = 1;
-            }
-
-            if (($value1 * $value2) > 5) {
-                $impa = "High";
-            } elseif (($value1 * $value2) > 2 && ($value1 * $value2) < 6) {
-                $impa = "Moderate";
-            } else {
-                $impa = "Low";
-            }
+            $impa=app(\App\Services\RiskAssessment::class)->assess($benefit,$likelihood,'benefit','likelihood')['rank'];
 
             $ID = Auth::user()->employeeid;
             $responsibility = DB::table('users')->where('id', $req->responsible_person)->value('email');
@@ -3289,7 +3137,7 @@ class RiskController extends Controller
                 $riskreviewer = DB::table('closurereviewers')->pluck('email')->toArray();
                 //Sending Mail To Responsible HOD
                 if(!empty($riskreviewer)){
-                    Mail::to($riskreviewer)->send(new NewOpportunityAdded($data));
+                    \App\Services\ModuleMailer::send($riskreviewer,new NewOpportunityAdded($data),'risk');
                 }
                 $userdatas1 = EmailNotificationsUserDetails::where('notification_id',$mails->id)->get();
                 if(count($userdatas1) > 0)
@@ -3297,7 +3145,7 @@ class RiskController extends Controller
                     $adminaddedusers = $userdatas1->pluck('user_id')->toArray();
                     $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                     if(!empty($userdatas)){
-                        Mail::to($userdatas)->send(new NewOpportunityAdded($data));
+                        \App\Services\ModuleMailer::send($userdatas,new NewOpportunityAdded($data),'risk');
                     }
                 }
             }else{
@@ -3329,6 +3177,9 @@ class RiskController extends Controller
 
     public function updateriskowner(Request $req)
     {
+        $req->validate(['id'=>'required|integer|exists:risks,Rid','riskowner'=>'required|array|min:1','riskowner.*'=>'required|integer|exists:users,id','riskarea'=>'required|integer|exists:departments,id']);
+        foreach($req->input('riskowner') as $owner)app(\App\Services\ModuleInputValidation::class)->validateUser($owner,'riskowner');
+
         $id = $req->input('id');
         $riskarea = $req->input('riskarea');
         $riskarea_name = Departments::where('id', $riskarea)->value('departmentname');
@@ -3342,8 +3193,8 @@ class RiskController extends Controller
 
         Risk::where('Rid', $id)->update([
             'risk_owner' => $riskowneremails,
-            'division_id' => $req->input('division'),
-            'area_id' => $req->input('area'),
+            'division_id' => $req->input('division') ?? 0,
+            'area_id' => $req->input('area') ?? 0,
             'riskarea' => $riskarea,
             'updated_at' => Carbon::now()->format('Y-m-d H:i:s'),
         ]);
@@ -3363,7 +3214,7 @@ class RiskController extends Controller
                 );
             //Sending Mail To Responsible HOD
             if(!empty($riskowner_email)){
-                Mail::to($riskowner_email)->send(new RiskChangeowner($data));
+                \App\Services\ModuleMailer::send($riskowner_email,new RiskChangeowner($data),'risk');
             }
             $userdatas1 = EmailNotificationsUserDetails::where('notification_id',$mails->id)->get();
             if(count($userdatas1) > 0)
@@ -3371,12 +3222,9 @@ class RiskController extends Controller
                 $adminaddedusers = $userdatas1->pluck('user_id')->toArray();
                 $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                 if(!empty($userdatas)){
-                    Mail::to($userdatas)->send(new RiskChangeowner($data));
+                    \App\Services\ModuleMailer::send($userdatas,new RiskChangeowner($data),'risk');
                 }
             }
-        }else{
-            Session::flash('errmsg', 'Mail Sending Blocked for Risk Owner Changed');
-            return redirect()->route('risk.index');
         }
         //inserting values to activity table
         $activity = "Risk Owner is Changed and updated as " . $riskowner_email . " and RiskArea is updated as " . $riskarea_name . " for Risk ID  " . $id;
@@ -3447,8 +3295,8 @@ class RiskController extends Controller
         $headerHtml = view('user.pdf_header', compact('commanData'))->render();
         $mpdf->SetHTMLHeader($headerHtml);
         $mpdf->SetFooter('{PAGENO} of {nbpg}');
-        if($commanData['clientDetails'] && $commanData['clientDetails']->client_logo){
-            $mpdf->SetWatermarkImage(public_path('storage/clientlogos/'.$commanData['clientDetails']->client_logo), 0.1);
+        if(app(\App\Services\ExportBranding::class)->resolve($commanData['clientDetails'])['path']){
+            $mpdf->SetWatermarkImage(app(\App\Services\ExportBranding::class)->resolve($commanData['clientDetails'])['path'], 0.1);
         }
         $mpdf->showWatermarkImage = true;
         $mpdf->WriteHTML($html);
@@ -3459,7 +3307,7 @@ class RiskController extends Controller
         return Excel::download(
             new RiskExport(
                 $commanData,
-                public_path('storage/clientlogos/'.$commanData['clientDetails']->client_logo)
+                app(\App\Services\ExportBranding::class)->resolve($commanData['clientDetails'])['path']
             ),
             'Enterprise Risk Management Datas.xlsx'
         );

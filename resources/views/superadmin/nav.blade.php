@@ -49,6 +49,7 @@
         <!-- Scripts -->
         <script>window.Laravel = {!! json_encode(['csrfToken' => csrf_token(),]) !!};</script>
         @include('shared.theme.assets')
+    @include('shared.typography.assets')
 </head>
     <body>
         <!-- Page Container -->
@@ -90,7 +91,7 @@
             'main-content-boxed'                        Full width Main Content with a specific maximum width (screen width > 1200px)
             'main-content-narrow'                       Full width Main Content with a percentage width (screen width > 1200px)
         -->
-        <div id="page-container" class="sidebar-o enable-page-overlay sidebar-dark side-scroll page-header-fixed main-content-narrow">
+        <div id="page-container" class="cgbod-shell sidebar-o enable-page-overlay sidebar-dark side-scroll page-header-fixed main-content-narrow">
             <!-- Side Overlay-->
             <aside id="side-overlay" class="font-size-sm">
                 <!-- Side Header -->
@@ -315,28 +316,25 @@
                     <div class="d-flex align-items-center">
                         <!-- Toggle Sidebar -->
                         <!-- Layout API, functionality initialized in Template._uiApiLayout()-->
-                        <button type="button" class="btn btn-sm btn-dual mr-2 d-lg-none" data-toggle="layout" data-action="sidebar_toggle">
+                        <button type="button" class="btn btn-sm btn-dual mr-2 d-lg-none" data-toggle="layout" data-action="sidebar_toggle" aria-label="Open navigation" title="Open navigation">
                             <i class="fa fa-fw fa-bars"></i>
                         </button>
                         <!-- END Toggle Sidebar -->
 
                         <!-- Toggle Mini Sidebar -->
                         <!-- Layout API, functionality initialized in Template._uiApiLayout()-->
-                        <button type="button" class="btn btn-sm btn-dual mr-2 d-none d-lg-inline-block" data-toggle="layout" data-action="sidebar_mini_toggle">
-                            <i class="fa fa-fw fa-ellipsis-v"></i>
+                        <button type="button" class="btn btn-sm btn-dual mr-2 d-none d-lg-inline-block" data-toggle="layout" data-action="sidebar_mini_toggle" aria-label="Expand or collapse navigation" title="Expand or collapse navigation">
+                            <i class="fa fa-fw fa-bars"></i>
                         </button>
                         <!-- END Toggle Mini Sidebar -->
 
                         <!-- Apps Modal -->
                         <!-- Opens the Apps modal found at the bottom of the page, after footer’s markup -->
-                        <button type="button" class="btn btn-sm btn-dual mr-2" data-toggle="modal" data-target="#one-modal-apps">
-                            <i class="fa fa-fw fa-cubes"></i>
-                        </button>
                         <!-- END Apps Modal -->
 
                         <!-- Open Search Section (visible on smaller screens) -->
                         <!-- Layout API, functionality initialized in Template._uiApiLayout() -->
-                        <button type="button" class="btn btn-sm btn-dual d-sm-none" data-toggle="layout" data-action="header_search_on">
+                        <button type="button" class="btn btn-sm btn-dual d-sm-none" data-toggle="layout" data-action="header_search_on" aria-label="Search" title="Search">
                             <i class="fa fa-fw fa-search"></i>
                         </button>
                         <!-- END Open Search Section -->
@@ -362,7 +360,7 @@
                         <!-- User Dropdown -->
                         @include('shared.forms.theme-control')
                     <div class="dropdown d-inline-block ml-2">
-                            <button type="button" class="btn btn-sm btn-dual d-flex align-items-center" id="page-header-user-dropdown" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                            <button type="button" class="btn btn-sm btn-dual d-flex align-items-center" id="page-header-user-dropdown" aria-label="Open account menu" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                                 <img class="rounded-circle" src="{{ asset('media/avatars/avatar10.jpg') }}" alt="Header Avatar" style="width: 21px;">
                                 <span class="d-none d-sm-inline-block ml-2">{{Auth::user()->name}}</span>
                                 <i class="fa fa-fw fa-angle-down d-none d-sm-inline-block ml-1 mt-1"></i>
@@ -374,7 +372,7 @@
                                     <p class="mb-0 text-white-50 font-size-sm">Super Admin</p>
                                 </div>
                                 <div class="p-2">
-                                    <a class="dropdown-item d-flex align-items-center justify-content-between" href="{{url('/superadmin/logout')}}">
+                                    <a class="cgbod-account-action cgbod-account-logout dropdown-item d-flex align-items-center justify-content-between" href="{{url('/superadmin/logout')}}"><span class="cgbod-account-icon" aria-hidden="true">@include('user.audit.shared.icon',['auditIcon'=>'arrow-right'])</span>
                                         <span class="font-size-sm font-w500">Log Out</span>
                                     </a>
                                 </div>

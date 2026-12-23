@@ -1,6 +1,6 @@
 @extends('layouts.backend')
 @section('css_after')
-<link rel="stylesheet" href="{{ asset('css/user/organization-esg.css') }}?v=20261106-2">
+<link rel="stylesheet" href="{{ asset('css/user/organization-esg.css') }}?v=20261108-1">
 @endsection
 @section('content')
 <div class="content esg-page">
@@ -31,7 +31,29 @@
 <div class="esg-actions"><button class="esg-button" type="submit">Submit for review</button><a class="esg-button" href="{{ url('/user/score') }}">Back to scorecard</a></div>
 </form></details></section>
 <section class="esg-panel"><details><summary><strong><i class="fa fa-upload" aria-hidden="true"></i> Import provider / activity CSV</strong></summary><p>Up to 100 rows per import. Use the exact template headers and attach the source document covering these records. Imports are atomic and always Pending; they never assert provider verification. The template factor is illustrative and must be replaced.</p><a class="esg-link" href="{{ url('/user/score/evidence/template') }}">Download CSV template</a><form method="post" action="{{ url('/user/score/evidence/import') }}" enctype="multipart/form-data" class="esg-form">@csrf<div class="esg-fields"><label>CSV file<input type="file" name="csv" accept=".csv,text/csv" required></label><label>Supporting source document<input type="file" name="document" accept="application/pdf,image/jpeg,image/png" required></label></div><button class="esg-button" type="submit">Import for review</button></form></details></section>
-<section class="esg-panel"><h2>Evidence register</h2><p>Pending → internally accepted or rejected. External assurance is labelled only when an authorized reviewer records the provider, reference and assurance report. It is not a live confirmation from the provider. Scores remain separate.</p>
+<section class="esg-panel" id="esg-evidence-register"><h2>Evidence register</h2>
+<form class="esg-form mb-3" method="get" action="{{ route('esg.evidence.index') }}">
+    <div class="esg-fields">
+        <label>Status
+            <select name="status">
+                <option value="">All statuses</option>
+                @foreach(['pending', 'accepted', 'rejected', 'withdrawn'] as $status)
+                    <option value="{{ $status }}" @if(($filters['status'] ?? '') === $status) selected @endif>{{ ucfirst($status) }}</option>
+                @endforeach
+            </select>
+        </label>
+        <label>Record type
+            <select name="kind">
+                <option value="">All types</option>
+                @foreach(['evidence' => 'Evidence document', 'emission' => 'Emissions activity', 'rating' => 'External rating'] as $value => $label)
+                    <option value="{{ $value }}" @if(($filters['kind'] ?? '') === $value) selected @endif>{{ $label }}</option>
+                @endforeach
+            </select>
+        </label>
+    </div>
+    <button class="btn btn-sm btn-primary" type="submit">Apply filters</button>
+</form>
+<p>Pending → internally accepted or rejected. External assurance is labelled only when an authorized reviewer records the provider, reference and assurance report. It is not a live confirmation from the provider. Scores remain separate.</p>
 @forelse($records as $record) @php($payload=json_decode($record->payload,true))
 <article class="esg-record"><div class="esg-panel-heading"><div><span class="esg-tag">{{ ucfirst($record->kind) }} · {{ $payload['pillar'] }}</span><h2>{{ $record->title }}</h2><p>{{ $record->site }} · {{ $record->period_start }} – {{ $record->period_end }}</p></div><span class="esg-tag">{{ $record->status==='accepted'?'Internally accepted':ucfirst($record->status) }}</span></div>
 <p>Source: {{ $record->source_reference }}</p>

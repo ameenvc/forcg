@@ -1,4 +1,4 @@
-@component('mail::message')
+@component('mail::message', ['workflowModule' => 'auditmanagement'])
 Module: Audit Management.
 
 An issue is awaiting your approval.

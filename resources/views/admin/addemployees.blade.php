@@ -103,10 +103,10 @@
                                             <input type="text" name="doc[0][department]" style="font-size: 13px;"class="form-control">
                                             </td>
                                             <td>
-                                            <input  type="date"  class="js-datepicker form-control" style="font-size: 13px;"class="form-control"  name="doc[0][doj]" data-week-start="1" data-autoclose="true"  data-date-format="dd/mm/yy" placeholder="dd/mm/yy" style="font-size: 13px;" >
+                                            <input  type="date"  class="form-control" style="font-size: 13px;"class="form-control"  name="doc[0][doj]" data-week-start="1" data-autoclose="true"  data-date-format="dd/mm/yy" placeholder="dd/mm/yy" style="font-size: 13px;" >
                                             </td>
                                             <td>
-                                            <input  type="date"  class="js-datepicker form-control" style="font-size: 13px;"class="form-control"  name="doc[0][dob]" data-week-start="1" data-autoclose="true"  data-date-format="dd/mm/yy" placeholder="dd/mm/yy" style="font-size: 13px;" >
+                                            <input  type="date"  class="form-control" style="font-size: 13px;"class="form-control"  name="doc[0][dob]" data-week-start="1" data-autoclose="true"  data-date-format="dd/mm/yy" placeholder="dd/mm/yy" style="font-size: 13px;" >
                                             </td>
                                         <td class="text-center">
                                             <button type="button" name="add" id="add" class="btn btn-sm btn-light " data-toggle="tooltip" title="Add employees"><i class="fa fa-fw fa-plus"></i></button>
@@ -129,7 +129,7 @@
         var i = 0;
     $("#add").click(function(){
         ++i;
-            $("#dynamicTable").append('<tr><td><input type="text" name="doc['+i+'][number]" style="font-size: 13px;"class="form-control"  ></td><td><input type="text" name="doc['+i+'][name]" style="font-size: 13px;"class="form-control"></td><td><input type="text"name="doc['+i+'][position]" style="font-size: 13px;"class="form-control"></td><td><input type="text" name="doc['+i+'][department]" style="font-size: 13px;"class="form-control"></td><td><input  type="date"  class="js-datepicker form-control" style="font-size: 13px;"class="form-control"  name="doc['+i+'][doj]" data-week-start="1" data-autoclose="true"  data-date-format="dd/mm/yy" placeholder="dd/mm/yy" style="font-size: 13px;" ></td><td><input  type="date"  class="js-datepicker form-control" style="font-size: 13px;"class="form-control"  name="doc['+i+'][dob]" data-week-start="1" data-autoclose="true"  data-date-format="dd/mm/yy" placeholder="dd/mm/yy" style="font-size: 13px;" ></td><td class="text-center"><button type="button" name="add" id="add" class="btn btn-sm btn-light " data-toggle="tooltip" title="Add witness"><i class="fa fa-fw remove-tr fa-times"></i></button></td></tr> ');
+            $("#dynamicTable").append('<tr><td><input type="text" name="doc['+i+'][number]" style="font-size: 13px;"class="form-control"  ></td><td><input type="text" name="doc['+i+'][name]" style="font-size: 13px;"class="form-control"></td><td><input type="text"name="doc['+i+'][position]" style="font-size: 13px;"class="form-control"></td><td><input type="text" name="doc['+i+'][department]" style="font-size: 13px;"class="form-control"></td><td><input  type="date"  class="form-control" style="font-size: 13px;"class="form-control"  name="doc['+i+'][doj]" data-week-start="1" data-autoclose="true"  data-date-format="dd/mm/yy" placeholder="dd/mm/yy" style="font-size: 13px;" ></td><td><input  type="date"  class="form-control" style="font-size: 13px;"class="form-control"  name="doc['+i+'][dob]" data-week-start="1" data-autoclose="true"  data-date-format="dd/mm/yy" placeholder="dd/mm/yy" style="font-size: 13px;" ></td><td class="text-center"><button type="button" name="add" id="add" class="btn btn-sm btn-light " data-toggle="tooltip" title="Add witness"><i class="fa fa-fw remove-tr fa-times"></i></button></td></tr> ');
     });
         $(document).on('click', '.remove-tr', function(){
     $(this).parents('tr').remove();

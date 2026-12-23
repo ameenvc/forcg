@@ -1,4 +1,6 @@
 @extends('layouts.multiselect')
+@section('record-workflow-module', 'calibration')
+@section('record-workflow-title', 'Update calibration status')
 @section('content')
     <style>
         .label-invalid {
@@ -8,29 +10,11 @@
         }
     </style>
     <!-- Hero -->
-    <div class="bg-body-light">
-        <div class="content content-full">
-            <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center"  style="height:0px;">
-
-                <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
-                    <ol class="breadcrumb breadcrumb-alt">
-                        <li class="breadcrumb-item">Calibration Management</li>
-                        <li class="breadcrumb-item" aria-current="page">
-                            <a class="link-fx" href="">Change status</a>
-                        </li>
-                        <li class="breadcrumb-item" aria-current="page">
-                            <a class="link-fx" href="/user/calibration/under-list">Back</a>
-                        </li>
-                    </ol>
-                </nav>
-            </div>
-        </div>
-    </div>
     <!-- END Hero -->
     <!-- Page Content -->
     <div class="content">
     <!-- Horizontal -->
-    <div class="block block-rounded">
+    <div class="block block-rounded record-intake-card">
         <div class="block-content block-content-full">
             <div class="row">
                 <div class="col-lg-12">
@@ -40,12 +24,13 @@
                         </div>
                         <div class="flash-msg-of-reviewer"></div>
                     </div>
-                    <form action="" method="post" enctype="multipart/form-data">
+                    <form class="record-workflow-form risk-module-form" action="" method="post" enctype="multipart/form-data">
+                        @include('user.record-workflow.form-section', ['heading' => 'Calibration results', 'description' => 'Enter the certificate number, calibration date, and next due date for each instrument.'])
                         @php $count=1; @endphp
                         @foreach($calibrations as $index => $calibration)
                             @php
                                 $temp = $FieldIndex;
-                                $calibrationFieldRules = json_decode($calibration->calibration_field_rules, true);
+                                $calibrationFieldRules = \App\Helpers\Calibration\CalibrationFormConfigurationHelper::fieldsForRecord($calibration->calibration_field_rules);
                             @endphp
                             <div class="row sortable-field">
                                 <input type="hidden" id="target_ids_{{ $calibration->id }}"
@@ -69,7 +54,7 @@
 
                                 <!-- Certificate Number -->
                                 <div class="form-group col-sm-3" data-index="{{array_shift($temp)}}">
-                                    <label class="col-sm-12 col-form-label" style="font-size: 13px;" for="certificate_numbers_{{ $calibration->id }}">Certificate Number <span class="text-danger">*</span></label>
+                                    <label class="col-sm-12 col-form-label" style="font-size: 13px;" for="certificate_numbers_{{ $calibration->id }}">Certificate number <span class="text-danger">*</span></label>
                                     <div class="col-sm-12">
                                         <input type="text" class="form-control" id="certificate_numbers_{{ $calibration->id }}" style="font-size: 13px;"
                                             data-item-id="{{ $calibration->id }}"
@@ -81,9 +66,9 @@
                                 <!-- Date of Calibration -->
                                 <div class="form-group col-sm-3" data-index="{{array_shift($temp)}}">
                                     <label class="col-sm-12 col-form-label" style="font-size: 13px;"
-                                        for="date_of_calibrations_{{ $calibration->id }}">Date of Calibration <span class="text-danger">*</span></label>
+                                        for="date_of_calibrations_{{ $calibration->id }}">Calibration date <span class="text-danger">*</span></label>
                                     <div class="col-sm-12">
-                                        <input type="date" class="form-control date-of-calibration"
+                                        <input type="date" data-date-display="d-M-Y" class="form-control date-of-calibration"
                                             id="date_of_calibrations_{{ $calibration->id }}" style="font-size: 13px;"
                                             data-route="{{ route('calibration.user.calculate.duedate', $calibration->id) }}"
                                             data-item-id="{{ $calibration->id }}"
@@ -93,9 +78,9 @@
                                 </div>
                                 <!-- Next Due Date -->
                                 <div class="form-group col-sm-3" data-index="{{array_shift($temp)}}">
-                                    <label class="col-sm-12 col-form-label" style="font-size: 13px;" for="next_due_dates_{{ $calibration->id }}">Next Due Date <span class="text-danger">*</span></label>
+                                    <label class="col-sm-12 col-form-label" style="font-size: 13px;" for="next_due_dates_{{ $calibration->id }}">Next calibration due <span class="text-danger">*</span></label>
                                     <div class="col-sm-12">
-                                        <input type="date" class="form-control"
+                                        <input type="date" data-date-display="d-M-Y" class="form-control"
                                             data-item-id="{{ $calibration->id }}"
                                             id="next_due_dates_{{ $calibration->id }}" style="font-size: 13px;"
                                             name="next_due_dates[]">
@@ -428,43 +413,7 @@
             });
         });
     </script>
-    <script>
-        $(document).ready(function () {
-            var savedOrder = @json($defaultFieldIndex);
-
-            $('.sortable-field').each(function () {
-                var $container = $(this);
-                var $allFields = $container.children('.form-group');
-
-                var fieldMap = {};
-                $allFields.each(function () {
-                    var index = $(this).data('index');
-                    if (index !== undefined) {
-                        fieldMap[index] = $(this);
-                    }
-                });
-
-                // Remove current fields
-                $allFields.detach();
-
-                // Append in saved order
-                if (Array.isArray(savedOrder)) {
-                    savedOrder.forEach(function (index) {
-                        if (fieldMap[index]) {
-                            $container.append(fieldMap[index]);
-                            delete fieldMap[index];
-                        }
-                    });
-                }
-
-                // Append any leftover fields not in savedOrder
-                $.each(fieldMap, function (index, $el) {
-                    $container.append($el);
-                });
-            });
-        });
-
-    </script>
+    @include('user.calibration._apply-field-order', ['fieldOrder' => $defaultFieldIndex, 'fieldSelector' => '.form-group'])
 </div>
     <!-- Page Content -->
 @endsection

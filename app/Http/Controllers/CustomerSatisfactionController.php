@@ -15,15 +15,15 @@ use App\Imports\CustomersImport;
 use App\Mail\CustomerSatisfactionEmbeddedForm;
 use App\Mail\CustomerSatisfactionNotifyUsers;
 use App\ModenaDisable;
+use App\Services\CustomerSurveyFields;
+use Illuminate\Support\Facades\Gate;
 use Excel;
-use GuzzleHttp\Client;
-use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use App\Http\Controllers\BaseController;
-use Session;
 
 class CustomerSatisfactionController extends Controller
 {
@@ -35,132 +35,149 @@ class CustomerSatisfactionController extends Controller
 
     public function __construct()
     {
-        $this->middleware(['auth:web,admin', 'mfa'])->except(['ajaxShortUrl', 'showQuestions', 'ajaxEvaluation']);
+        $this->middleware(['auth:web,admin', 'mfa'])->except(['showQuestions', 'ajaxEvaluation', 'surveyAttachment']);
     }
+
+    private const SURVEY_TYPES = ['product' => 'Product', 'service' => 'Service', 'project' => 'Project'];
 
     public function register()
     {
-        $app_url = BaseController::addSlashToEndOfURL();
-        $models = ModenaDisable::first();
-        return view('user.customer.register')->with([
-            'model' => $models,
-            'app_url' => $app_url,
+        $canSend = Gate::allows('customer-send-survey');
+        return view('user.customer.register', [
+            'model' => ModenaDisable::first(),
+            'app_url' => BaseController::addSlashToEndOfURL(),
+            'canSendSurvey' => $canSend,
+            'requestFields' => $canSend ? app(CustomerSurveyFields::class)->forPage('request_survey_modal', 'target') : collect(),
+            'surveyTypes' => self::SURVEY_TYPES,
+            'questionCounts' => CustomerDetail::where('is_deleted', false)->whereIn('score', [5, 10, 15])
+                ->selectRaw('type, count(*) as total')->groupBy('type')->pluck('total', 'type'),
         ]);
     }
 
-    public function showQuestions(int $id, string $type = null)
+    private function questions(?string $type)
     {
-        $models = ModenaDisable::first();
+        return CustomerDetail::where('is_deleted', false)->whereIn('score', [5, 10, 15])
+            ->when($type, function ($query, $type) { $query->where('type', $type); })
+            ->orderBy('id')->get();
+    }
 
-        $data = Customer::where('is_deleted', false)->findOrFail($id);
+    private function questionnaireVersion($questions): string
+    {
+        return hash('sha256', $questions->map(function ($item) {
+            return [$item->id, $item->question, $item->score];
+        })->toJson());
+    }
 
-        $filename = Session::get('name');
-
-        $customer_details = CustomerDetail::where('is_deleted', false)
-            ->where(function ($query) use ($type) {
-                if ($type) {
-                    $query->where('type', $type);
-                }
-            })
-            ->get();
-
-        $customer_details_count = CustomerDetail::where('is_deleted', false)
-            ->where(function ($query) use ($type) {
-                if ($type) {
-                    $query->where('type', $type);
-                }
-            })
-            ->count();
-
-        return view('user.customer.show_questions')->with([
-            'model' => $models,
-            'data' => $data,
-            'customer_details' => $customer_details,
-            'customer_details_count' => $customer_details_count,
-            'id' => $id,
-            'filename' => $filename,
+    public function showQuestions(Request $request, int $id, ?string $type = null)
+    {
+        abort_unless($type === null || isset(self::SURVEY_TYPES[$type]), 404);
+        $questions = $this->questions($type);
+        $fields = app(CustomerSurveyFields::class);
+        $invitation = $fields->invitation($request, $id, $type);
+        return view('user.customer.show_questions', [
+            'model' => ModenaDisable::first(),
+            'data' => Customer::where('is_deleted', false)->findOrFail($id),
+            'customer_details' => $questions,
+            'invitation' => $invitation,
+            'fieldService' => $fields,
+            'displayFields' => $fields->forPage('show_questions', 'display'),
+            'brand' => app(\App\Services\ExportBranding::class)->resolve(),
+            'questionnaireVersion' => $this->questionnaireVersion($questions),
             'type' => $type,
         ]);
     }
 
     public function ajaxEvaluation(AjaxEvaluationRequest $request): array
     {
-        $data = [];
-
-        $qstn = $request->input('qstn');
-        $score = $request->input('score');
-        $switch = $request->input('switch');
-        $id = $request->input('id');
+        $customer = Customer::where('is_deleted', false)->findOrFail($request->input('id'));
         $type = $request->input('type');
-        $filled_by_name = $request->input('filled_by_name');
-        $filled_by_position = $request->input('filled_by_position');
-        $customer_name = $request->input('customer_name');
-        $customer_location = $request->input('customer_location');
-        $comment = $request->input('comment');
+        $invitation = app(CustomerSurveyFields::class)->invitation($request, $customer->id, $type);
+        $questions = $this->questions($type);
+        $ids = $questions->pluck('id')->map('intval')->all();
+        $ratings = array_values($request->input('qstn'));
+        $submittedIds = $request->input('question_ids');
 
-        [$score_of_all, $whole_score] = BaseController::calculateWholeScore($score, $qstn);
-
-        $score_of_all = $whole_score ? $score_of_all / (0.4 * $whole_score) * 100 : 0;
-
-        $score_of_all = round($score_of_all, 2);
-
-        $data['score'] = $score_of_all;
-
-        $status = BaseController::calculateStatus($score_of_all);
-
-        if ($switch) {
-            $emails = EmailNotification::where('module', 'customer_satisfaction')
-                ->where('item', 'Customer Satisfaction new survey response')
-                ->where('is_blocked', false)
-                ->first();
-
-            if($emails) {
-                $email_notification_user_ids = EmailNotificationsUserDetails::where('notification_id', $emails->id)->pluck('user_id')->toArray();
-                $email_users = User::where('approved', 1)->whereIn('id', $email_notification_user_ids)->pluck('email')->toArray();
-                // $user_names = User::where('approved', 1)->whereIn('id', $email_notification_user_ids)->pluck('name')->toArray();
-                // $user_names = implode(',', $user_names);
-                // $user_names = rtrim($user_names, ",");
-                $app_url = BaseController::addSlashToEndOfURL();
-                $email_data = [
-                    'filled_by_name' => $filled_by_name,
-                    'filled_by_position' => $filled_by_position,
-                    'name' => $customer_name,
-                    //'names' => $user_names,
-                    'app_url' => $app_url,
-                    'id' => $id,
-                    'location' => $customer_location
-                ];
-                //foreach($email_users as $u) {
-                    Mail::to($email_users)->send(new CustomerSatisfactionNotifyUsers($email_data));
-                //}
-            }
-
-            CustomerHistory::create([
-                'customer_id' => $id,
-                'filled_by_name' => $filled_by_name,
-                'filled_by_position' => $filled_by_position,
-                'comment' => $comment,
-                'evaluation_date' => now(),
-                'overall_score' => $score_of_all,
-                'status' => $status,
-                'type' => $type,
-                'answers' => $qstn,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
+        $version = $request->input('questionnaire_version');
+        if (!$ids || count($ratings) !== count($ids)
+            || ($version !== null && !hash_equals($this->questionnaireVersion($questions), $version))
+            || ($submittedIds !== null && array_map('intval', array_values($submittedIds)) !== $ids)) {
+            throw ValidationException::withMessages(['qstn' => 'The questionnaire has changed. Reload the survey and answer each question.']);
         }
 
-        return [
-            "data" => $data,
-            "error" => null,
+        $answers = [];
+        $commentErrors = [];
+        $score = 0;
+        $totalWeight = 0;
+        $notApplicable = 0;
+        foreach ($questions as $index => $question) {
+            $rating = (string) $ratings[$index];
+            $weight = (int) $question->score;
+            if (in_array($rating, ['0.1', '0.2', '0.3', '0.4'], true)) {
+                $score += (float) $rating * $weight;
+                $totalWeight += $weight;
+            } elseif ($rating === (string) $weight) {
+                $notApplicable++;
+            } else {
+                throw ValidationException::withMessages(['qstn' => 'Choose one of the available ratings for every question.']);
+            }
+            $comment = trim((string) $request->input('question_comments.'.$question->id));
+            if ($request->boolean('switch') && in_array($rating, ['0.1', '0.2'], true) && $comment === '') {
+                $commentErrors['question_comments.'.$question->id] = 'Explain your rating for question '.($index + 1).'.';
+            }
+            $answers[] = ['question_id' => $question->id, 'question' => $question->question, 'rating' => $rating, 'weight' => $weight, 'comment' => $comment];
+
+        }
+        if ($commentErrors) {
+            throw ValidationException::withMessages($commentErrors);
+        }
+        if ($notApplicable > count($ids) / 2 || $totalWeight <= 0) {
+            throw ValidationException::withMessages(['qstn' => 'Select Not applicable for no more than half of the questions.']);
+        }
+
+        $score = round($score / (0.4 * $totalWeight) * 100, 2);
+        if ($request->boolean('switch')) {
+            CustomerHistory::create([
+                'customer_id' => $customer->id,
+                'filled_by_name' => $request->input('filled_by_name'),
+                'filled_by_position' => $request->input('filled_by_position'),
+                'comment' => $request->input('comment'),
+                'evaluation_date' => now(),
+                'overall_score' => $score,
+                'status' => BaseController::calculateStatus($score),
+                'type' => $type,
+                'answers' => $answers,
+                'survey_register_id' => $invitation->id ?? null,
+            ]);
+
+            $this->notifySurveyReviewers($customer, $request);
+        }
+        return ['data' => ['score' => $score], 'error' => null];
+    }
+
+    private function notifySurveyReviewers(Customer $customer, Request $request): void
+    {
+        $notification = EmailNotification::where('module', 'customer_satisfaction')
+            ->where('item', 'Customer Satisfaction new survey response')->where('is_blocked', false)->first();
+        if (!$notification) return;
+
+        $users = EmailNotificationsUserDetails::where('notification_id', $notification->id)->pluck('user_id');
+        $emails = User::where('approved', 1)->whereIn('id', $users)->pluck('email')->filter()->all();
+        if (!$emails) return;
+
+        $data = [
+            'filled_by_name' => $request->input('filled_by_name'),
+            'filled_by_position' => $request->input('filled_by_position'),
+            'name' => $customer->customer, 'location' => $customer->location,
+            'id' => $customer->id, 'app_url' => BaseController::addSlashToEndOfURL(),
         ];
+        \App\Services\ModuleMailer::sendAfterSave($emails, new CustomerSatisfactionNotifyUsers($data), 'customersatisfaction');
     }
 
     public function ajaxGetCustomerDetails(Request $request): array
     {
         $type = $request->input('type');
 
-        $customer_details = CustomerDetail::where(function ($query) use ($type) {
+        $customer_details = CustomerDetail::where('is_deleted', false)->where(function ($query) use ($type) {
             if ($type) {
                 return $query->where('type', $type);
             }
@@ -178,64 +195,80 @@ class CustomerSatisfactionController extends Controller
 
     public function history(int $id)
     {
-        $data = CustomerHistory::where('customer_id', $id)->get();
         $customer = Customer::where('is_deleted', false)->findOrFail($id);
-
-        $models = ModenaDisable::first();
-
-        // if(Auth::guest()) {
-        //     return view('user.customer.no_auth_history')->with([
-        //         'model' => $models,
-        //         'data' => $data,
-        //         'customer' => $customer
-        //     ]);
-        // } else {
-        return view('user.customer.history')->with([
-            'model' => $models,
-            'data' => $data,
-            'customer' => $customer,
+        $responses = CustomerHistory::where('customer_id', $id)->where('is_deleted', false)
+            ->with('customerSurveyRegister')->latest('evaluation_date')->latest('id')->get();
+        $fields = app(CustomerSurveyFields::class);
+        return view('user.customer.history', [
+            'model' => ModenaDisable::first(), 'customer' => $customer, 'data' => $responses,
+            'fieldService' => $fields,
+            'displayFields' => $fields->forPage('history', 'display'),
         ]);
-        //}
-
     }
 
-    public function shortenUrl($longUrl): string
+    public function analysis(Request $request)
     {
-        try {
-            $client = new Client([
-                // Base URI is used with relative requests
-                'base_uri' => 'https://tinyurl.com/api-create.php',
-                // You can set any number of default request options.
-                'timeout' => 100.0,
-            ]);
+        abort_unless(auth('admin')->check() || \Illuminate\Support\Facades\Gate::any(['customer-analysis-page', 'enable-all']), 403);
+        $filters = $request->validate([
+            'type' => 'nullable|in:product,service,project',
+            'from' => 'nullable|date_format:Y-m-d',
+            'to' => 'nullable|date_format:Y-m-d|after_or_equal:from',
+        ]);
+        $query = DB::table('customer_histories as responses')
+            ->join('customer', 'customer.id', '=', 'responses.customer_id')
+            ->where('responses.is_deleted', false)->where('customer.is_deleted', false);
+        if (!empty($filters['type'])) $query->where('responses.type', $filters['type']);
+        if (!empty($filters['from'])) $query->whereDate('responses.evaluation_date', '>=', $filters['from']);
+        if (!empty($filters['to'])) $query->whereDate('responses.evaluation_date', '<=', $filters['to']);
 
-            $response = $client->post('', [
-                'form_params' => [
-                    'url' => $longUrl,
-                ],
-            ]);
-        } catch (GuzzleException $e) {
-            Log::info('GuzzleException ' . $e->getMessage());
-            $response = [];
-        }
+        $rows = (clone $query)->selectRaw('customer.id, customer.customer, responses.type, count(*) as responses, avg(responses.overall_score) as average_score, max(responses.evaluation_date) as latest_date')
+            ->groupBy('customer.id', 'customer.customer', 'responses.type')->orderBy('customer.customer')->orderBy('responses.type')->get();
+        $summary = $query->selectRaw("count(*) as total, avg(responses.overall_score) as average_score, sum(case when responses.status in ('poor', 'below_average') then 1 else 0 end) as below_average")->first();
 
-        return $response->getBody()->getContents();
+        return view('user.customer.analysis', [
+            'model' => ModenaDisable::first(), 'rows' => $rows, 'summary' => $summary,
+            'filters' => $filters, 'surveyTypes' => self::SURVEY_TYPES,
+        ]);
+    }
+
+    public function surveyAttachment(Request $request, int $id, string $type, int $field, int $index)
+    {
+        $fields = app(CustomerSurveyFields::class);
+        Customer::where('is_deleted', false)->findOrFail($id);
+        $invitation = $fields->invitation($request, $id, $type);
+        $configured = $fields->forPage('show_questions', 'display')->firstWhere('id', $field);
+        abort_unless($invitation && $configured, 404);
+        return $fields->download($configured, $invitation, $index);
+    }
+
+    public function historyAttachment(int $id, int $response, int $field, int $index)
+    {
+        $fields = app(CustomerSurveyFields::class);
+        Customer::where('is_deleted', false)->findOrFail($id);
+        $invitation = CustomerHistory::where('customer_id', $id)->where('is_deleted', false)
+            ->findOrFail($response)->customerSurveyRegister;
+        $configured = $fields->forPage('history', 'display')->firstWhere('id', $field);
+        abort_unless($invitation && (int) $invitation->customer_id === $id && $configured, 404);
+        return $fields->download($configured, $invitation, $index);
     }
 
     public function ajaxShortUrl(Request $request): array
     {
-        $url = $request->input('url');
-        $type = $request->input('type');
-        $id = $request->input('id');
+        Gate::authorize('customer-send-survey');
+        $data = $request->validate(['id' => 'required|integer', 'type' => 'required|in:product,service,project']);
+        Customer::where('is_deleted', false)->findOrFail($data['id']);
+        $invitation = $this->createSurveyInvitation($request, $data['id'], $data['type']);
 
-        $url .= 'user/customer/showQstn/' . $id . '/' . $type;
+        return ['data' => $invitation, 'error' => null];
+    }
 
-        $shortUrl = $this->shortenUrl($url);
-
-        return [
-            'data' => $shortUrl,
-            'error' => null,
-        ];
+    private function createSurveyInvitation(Request $request, int $customer, string $type, ?string $emails = null): string
+    {
+        if ($this->questions($type)->isEmpty()) {
+            throw ValidationException::withMessages(['type' => 'This survey type has no active questions.']);
+        }
+        $invitation = app(CustomerSurveyFields::class)->create($request, $customer, $type, $emails);
+        return route('customer.showQstn', ['id' => $customer, 'type' => $type, 'invitation' => $invitation->survey_register_uid]);
     }
 
     public function ajaxSendMail(AjaxSendMailRequest $request): array
@@ -243,12 +276,13 @@ class CustomerSatisfactionController extends Controller
         $id = $request->input('id');
         $type = $request->input('type');
         $customer_emails = $request->input('customer_emails');
-        $customer_emails = explode(',', $customer_emails);
+        $customer_emails = array_unique(array_map('trim', explode(',', $customer_emails)));
         $customer = Customer::where('is_deleted', false)->findOrFail($id);
+        $surveyLink = $this->createSurveyInvitation($request, $id, $type, implode(',', $customer_emails));
         $name = ucfirst($customer->customer);
 
         $app_url = BaseController::addSlashToEndOfURL();
-        $company = BaseController::getCompanyFromAppRUL();
+        $company = app(\App\Services\ExportBranding::class)->resolve()['name'] ?: BaseController::getCompanyFromAppRUL();
 
         $data = [];
         $data['id'] = $id;
@@ -256,65 +290,96 @@ class CustomerSatisfactionController extends Controller
         $data['app_url'] = $app_url;
         $data['name'] = $name;
         $data['company'] = $company;
+        $data['survey_link'] = $surveyLink;
 
-        Mail::to($customer_emails)->send(new CustomerSatisfactionEmbeddedForm($data));
+        try {
+            Mail::to($customer_emails)->send(new CustomerSatisfactionEmbeddedForm($data));
+        } catch (\Symfony\Component\Mailer\Exception\TransportExceptionInterface $exception) {
+            Log::warning('Customer satisfaction email transport failed.', [
+                'customer_id' => $id,
+                'transport_code' => $exception->getCode(),
+            ]);
+
+            return ['data' => null, 'error' => 'The survey email could not be sent.'];
+        }
 
         return [
-            'data' => null,
+            'data' => $surveyLink,
             'error' => null,
         ];
     }
 
+    public function importTemplate()
+    {
+        abort_unless($this->canImport(), 403);
+        $book = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
+        $book->getActiveSheet()->fromArray([['company', 'location', 'product', 'email', 'phone', 'customer_survey_emails']]);
+        return response()->streamDownload(function () use ($book) {
+            (new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($book))->save('php://output');
+            $book->disconnectWorksheets();
+        }, 'customer-import-template.xlsx', ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
+    }
+
     public function excelUpload(ExcelUploadRequest $request)
     {
-        $rows = Excel::toArray(new CustomersImport, $request->file('excel_data'))[0];
-        if (count($rows) > 0) {
-            foreach ($rows as $row) {
-                $email = $row['email'];
+        abort_unless($this->canImport(), 403);
+        try {
+            $rows = Excel::toArray(new CustomersImport, $request->file('excel_data'))[0] ?? [];
+        } catch (\PhpOffice\PhpSpreadsheet\Reader\Exception $exception) {
+            throw ValidationException::withMessages(['excel_data' => 'The workbook could not be read.']);
+        }
 
-                if (empty($row['company']) || empty($row['product']) || empty($email)) {
-                    Session::flash('errmsg', 'Company or Product or Email data is empty.Please refer Note for excel upload format');
-
-                    return redirect()->back();
-                } else {
-
-                    $data = [
-                        'customer' => $row['company'],
-                        'location' => $row['location'],
-                        'product' => $row['product'],
-                        'country_id' => 0,
-                        'state_id' => 0,
-                        'email' => $email,
-                        'phone' => $row['phone'],
-                        'customer_survey_emails' => $row['customer_survey_emails'],
-                        'created_at' => now(),
-                        'updated_at' => now(),
-                    ];
-
-                    //checking if a point for a particular data already exists in database
-                    $check = Customer::where('email', $email)->first();
-                    if ($check) {
-                        Customer::where('email', $email)->update($data);
-                    } else {
-                        Customer::create($data);
-                    }
+        $payload = [];
+        $products = \App\Product::pluck('product', 'id');
+        $productIds = $products->mapWithKeys(function ($name, $id) { return [mb_strtolower(trim($name)) => $id]; });
+        foreach ($rows as $index => $row) {
+            $line = $index + 2;
+            if (!array_filter($row, function ($value) { return trim((string) $value) !== ''; })) continue;
+            $input = array_map(function ($value) { return trim((string) $value); }, $row);
+            $validator = \Illuminate\Support\Facades\Validator::make($input, [
+                'company' => 'required|string|max:255', 'product' => 'required|string|max:2000',
+                'email' => 'required|email|max:255', 'location' => 'nullable|string|max:255',
+                'phone' => 'nullable|string|max:100', 'customer_survey_emails' => 'nullable|string|max:2000',
+            ]);
+            if ($validator->fails()) {
+                throw ValidationException::withMessages(['excel_data' => 'Row '.$line.' — '.$validator->errors()->first()]);
+            }
+            $surveyEmails = array_values(array_filter(array_map('trim', explode(',', $input['customer_survey_emails'] ?? ''))));
+            foreach ($surveyEmails as $email) {
+                if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                    throw ValidationException::withMessages(['excel_data' => 'Row '.$line.' — a survey email address is invalid.']);
                 }
             }
+            $ids = [];
+            foreach (explode(',', $input['product']) as $name) {
+                $name = trim($name);
+                $id = $products->has($name) ? $name : $productIds->get(mb_strtolower($name));
+                if (!$id) throw ValidationException::withMessages(['excel_data' => 'Row '.$line.' — product or service "'.$name.'" is not in the catalog.']);
+                $ids[] = $id;
+            }
+            $payload[] = [
+                'customer' => $input['company'], 'location' => $input['location'] ?? '',
+                'product' => implode(',', array_unique($ids)), 'email' => mb_strtolower($input['email']),
+                'phone' => $input['phone'] ?? '', 'customer_survey_emails' => implode(',', array_unique($surveyEmails)),
+            ];
         }
+        if (!$payload) throw ValidationException::withMessages(['excel_data' => 'The workbook contains no customer records.']);
 
-        if (!File::exists(public_path('/storage/customer_satisfaction/'))) {
-            File::makeDirectory(public_path() . '/storage/customer_satisfaction/', 0755, true);
-        }
+        DB::transaction(function () use ($payload) {
+            foreach ($payload as $customer) {
+                $matches = Customer::where('is_deleted', false)->where('email', $customer['email'])->orderBy('id')->limit(2)->lockForUpdate()->get();
+                if ($matches->count() > 1) {
+                    throw ValidationException::withMessages(['excel_data' => 'More than one existing customer uses '.$customer['email'].'. Resolve the duplicate contact before importing.']);
+                }
+                if ($matches->isNotEmpty()) $matches->first()->update($customer);
+                else Customer::create($customer + ['country_id' => 0, 'state_id' => 0, 'is_deleted' => false]);
+            }
+        });
+        return back()->with('msg', count($payload).' customer rows imported.');
+    }
 
-        $name = 'excel_data' . '.' . $request->file('excel_data')->extension();
-        $request->file('excel_data')->move(public_path() . '/storage/customer_satisfaction/', $name);
-
-        $models = ModenaDisable::first();
-
-        return redirect()
-            ->back()
-            ->with('msg', 'Customer List Uploaded successfully')
-            ->with('model', $models);
-
+    private function canImport(): bool
+    {
+        return auth('admin')->check() || \Illuminate\Support\Facades\Gate::any(['edit-complaint', 'edit-all']);
     }
 }

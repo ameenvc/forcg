@@ -1,28 +1,28 @@
 @extends('pages.datatables')
-@section('exportadd')
+
+@section('content')
+<div class="content risk-module-page audit-workspace risk-form-page" data-audit-legacy="folder">
+@include('user.audit.shared.legacy',['auditLegacyView'=>'user.internalaudit.folder'])
+<div class="audit-page-tools" aria-label="Audit page actions"><div class="audit-tools-group" data-audit-tools="exportadd">
 <div class="input-group input-group-sm">
-    <a type="button" href="{{url('/user/internalaudit/addaudit')}}" class="btn btn-sm btn-dual" style="margin-left:0;">
-        <i class="fa fa-1x fa-plus" style="color:grey;"></i>
+    <a type="button" href="{{url('/user/internalaudit/addaudit')}}" class="btn btn-sm btn-dual">
+        <i class="fa fa-1x fa-plus"></i>
     </a>
 </div>
-@endsection
-@section('content')
-<!doctype html>
-<html lang="en">
-<head>
+</div></div>
+<div class="audit-legacy-content">
+
+
+
+
     <title></title>
-    <style>
-        body {
-            overflow-y: hidden;
-        }
 
-    </style>
 
-<body>
+
     <!-- END Hero -->
 
     <!-- page content -->
-    <div class="content" style="width:100%">
+    <div class="content">
 
         <!-- Dynamic Table Full -->
         <div class="block block-rounded">
@@ -33,7 +33,7 @@
                         @for($i=0;$i<count($years);$i++) <div class="col-2">
                             <!-- Products -->
                             <a class="block block-rounded block-link-shadow bg-body" href="/user/internalaudit/auditschedule/{{$years[$i]}}">
-                                <div class="block-content text-center" style="height:130px">
+                                <div class="block-content text-center">
                                     <i class="far fa-folder-open fa-2x text-primary"></i>
                                     <p class="font-w600 font-size-sm mt-2 mb-3">
                                         <br>{{$years[$i]}}
@@ -151,7 +151,9 @@
         </div>
     </div>
     </div>
-</body>
 
-</html>
+
+
+
+</div></div>
 @endsection

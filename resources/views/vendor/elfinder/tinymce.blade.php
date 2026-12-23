@@ -73,6 +73,7 @@
             });
         </script>
 
+        @include('shared.typography.assets')
     </head>
     <body>
 

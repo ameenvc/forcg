@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class GovernanceHubDraftContent extends Model
 {
+    use \App\Models\Concerns\RendersGovernanceImages;
+
     protected $fillable = [
         'document_id',
         'title',

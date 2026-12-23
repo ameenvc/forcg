@@ -16,6 +16,6 @@ class ProcessNcrConfigurationField extends Model
         'is_mandatory',
         'deleted_at'
     ];
-    protected $casts = ['deleted_at' => 'datetime'];
+    protected $casts = ['deleted_at' => 'datetime'];  
     public $timestamps = true;
 }

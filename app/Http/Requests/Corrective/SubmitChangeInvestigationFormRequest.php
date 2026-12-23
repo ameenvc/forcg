@@ -27,11 +27,11 @@ class SubmitChangeInvestigationFormRequest extends FormRequest
     public function rules()
     {
         return [
-            'corrective_id' => ['nullable', 'integer', 'exists:corrective,id'],
+            'corrective_id' => ['required', 'integer', 'exists:corrective,id'],
             'lead' => ['required', 'integer', Rule::exists('users', 'id')->where(function ($query) {
                 return $query-> where('approved', 1);
             })],
-            'team_members' => ['required', 'array'],
+            'team_members' => ['nullable', 'array'],
             'team_members.*' => ['required', 'integer', Rule::exists('users', 'id')->where(function ($query) {
                 return $query-> where('approved', 1);
             })],

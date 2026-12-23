@@ -3,8 +3,6 @@
 namespace App\Http\Controllers;
 
 use App;
-use App\Charts\DocAnalysis;
-use App\ClientDetail;
 use App\Dcr;
 use App\Departments;
 use App\Doccontroller;
@@ -14,7 +12,6 @@ use App\Document;
 use App\GovernanceHub;
 use App\GovernanceHubChangeRequestDetail;
 use App\GovernanceHubComment;
-use App\GovernanceHubCommentViewedDetail;
 use App\GovernanceHubDocumentContent;
 use App\GovernanceHubDocumentContentRichText;
 use App\GovernanceHubDocumentDefinitionDetail;
@@ -39,7 +36,6 @@ use App\Http\Requests\Document\UpdateContentRichTextRequest;
 use App\Http\Requests\Document\UpdateDraftContentRichTextRequest;
 use App\Imports\DocumentContentImport;
 use App\Imports\DocumentDraftContentImport;
-use App\Services\ContentSplitterService;
 use App\Mail\DocumentAdditionRequestApproved;
 use App\Mail\DocumentAdditionRequestDisapproved;
 use App\Mail\DocumentAdditionRequestRaised;
@@ -78,24 +74,25 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
-use Intervention\Image\Facades\Image;
-use PDF;
 
 class DocumentController extends Controller
 {
     public function __construct()
     {
         $this->middleware(['auth:web,admin', 'mfa']);
+        $this->middleware(\App\Http\Middleware\DocumentWorkspaceAccess::class);
     }
     public function add()
     {
-        $departments = Departments::all();
+        $departments = Departments::active()->get();
         $doctypes = Doctype::get();
         $controllers = Doccontroller::get();
         $representatives = Representative::get();
@@ -126,7 +123,7 @@ class DocumentController extends Controller
             for ($i = 0; $i < $array_len; $i++) {
                 $image_size = $image_array[$i]->getClientOriginalName();
                 $image_ext = $image_array[$i]->getClientOriginalExtension();
-                $new_image_name = $image_size;
+                $new_image_name = (string)\Illuminate\Support\Str::uuid().'_'.preg_replace('/[^A-Za-z0-9._-]/','_',$image_size);
                 $destination_path = public_path('storage/documents');
                 $image_array[$i]->move($destination_path, $new_image_name);
                 //read the datas into the array
@@ -173,7 +170,7 @@ class DocumentController extends Controller
         $type = $req->input('type');
         $affected = $req->input('affected');
         $reason = $req->input('reason');
-        $postedby = $req->input('post');
+        $postedby = Auth::user()->employeeid;
         if ($cer == "NULL") {
             $data1 = array(
                 'count' => $count, 'department' => $department, 'name' => $name,
@@ -187,7 +184,7 @@ class DocumentController extends Controller
                 'date' => $date, 'hod' => $hodemail, 'status' => 'Pending', 'postedby' => $postedby,
             );
         }
-        Dcr::create($data1);
+        $requestRecord = Dcr::create($data1);
         $c = strtoupper(substr($departmentname, 0, 3));
         $co = "-0";
         $code = $c . $co;
@@ -198,8 +195,8 @@ class DocumentController extends Controller
         $date = date('Y', strtotime($ldate));
         $document_id = $b_id . $date;
         $data3 = array('doc_id' => $document_id);
-        Dcr::where('count', $count)->where('department', $department)->update($data3);
-        $data2 = Dcr::latest('created_at')->first();
+        $requestRecord->update($data3);
+        $data2 = $requestRecord;
         $dcrs_id = $data2->id;
         $document_data = [];
         foreach ($req->docu as $key => $value) {
@@ -210,7 +207,7 @@ class DocumentController extends Controller
                 'name' => $name,
                 'rid' => $employee_id,
                 'ndocname' => $value['ndocname'],
-                'ndocnumber' => $value['ndocnumber'],
+                'ndocnumber' => ($value['ndocnumber']??null),
                 //'erevnumber' => $value['erevnumber'],
                 //'nrevnumber' => $value['erevnumber'] + 1,
                 //'erevdate' => $value['erevdate'],
@@ -224,7 +221,7 @@ class DocumentController extends Controller
                 'name' => $name,
                 'rid' => $employee_id,
                 'ndocname' => $value['ndocname'],
-                'ndocnumber' => $value['ndocnumber'],
+                'ndocnumber' => ($value['ndocnumber']??null),
                 //'erevnumber' => $value['erevnumber'],
                 //'nrevnumber' => $value['erevnumber'] + 1,
                 //'erevdate' => $value['erevdate'],
@@ -236,11 +233,12 @@ class DocumentController extends Controller
             );
             //mail for hod
             $hod = Departments::where('departmentname', $departmentname)->pluck('hod');
-            Mail::to($hod)->send(new DocumentAdditionRequestRaised($data));
+            $data['request_id'] = $dcrs_id;
+            app(\App\Services\DocumentNotifications::class)->send($hod,new DocumentAdditionRequestRaised($data));
         }
         Document::insert($document_data);
         if ($cer != "NULL") {
-            $d = Dcr::latest('created_at')->first();
+            $d = $requestRecord;
             $dcrid = $d->id;
             $certificate = $d->documents;
             $expl = explode(',', $certificate);
@@ -264,41 +262,73 @@ class DocumentController extends Controller
             'model' => $models,
         ]);
     }
+    private function masterListPinAccount(): array
+    {
+        return Auth::guard('admin')->check()
+            ? ['account_type' => 'admin', 'account_id' => Auth::guard('admin')->id()]
+            : ['account_type' => 'user', 'account_id' => Auth::id()];
+    }
+
+    public function saveMasterListPins(Request $request, \App\Services\DocumentMasterRegister $register)
+    {
+        $data = $request->validate([
+            'pins' => 'present|array|max:5',
+            'pins.*' => 'nullable|integer|min:1|distinct|exists:'.(new Doctype)->getTable().',id',
+        ], ['pins.*.distinct' => 'Choose each document type only once.']);
+        $filters = $register->filters($request->query());
+        if (!Schema::hasTable('document_master_list_pins')) {
+            return redirect()->route('doc.home', $filters, 303)
+                ->with('document_workspace_warning', 'Document type pins are temporarily unavailable.');
+        }
+
+        $account = $this->masterListPinAccount();
+        $pins = json_encode(array_values(array_map('intval', array_filter($data['pins']))));
+
+        DB::table('document_master_list_pins')->insertOrIgnore($account + ['pins' => $pins]);
+        DB::table('document_master_list_pins')->where($account)->update(['pins' => $pins]);
+
+        return redirect()->route('doc.home', $filters, 303)->with('msg', 'Document type pins saved.');
+    }
+
     public function view()
     {
+        if(request('tab')==='files'||request()->has('files'))return redirect()->route('doc.files',request()->has('files')?['files'=>request('files')]:[]);
         $sw = 0;
         //below is superadmin related codes
-        $documentmanagement = Modpageload::where('id', 1)->get();
-        if (sizeof($documentmanagement) == 0) {
-            Modpageload::insert(['id' => 1, 'correctiveaction' => 0, 'riskmanagement' => 0, 'objectives' => 0, 'opportunity' => 0, 'compliance' => 0, 'enviaspects' => 0, 'auditmanagement' => 0, 'ohsrisk' => 0, 'documentmanagement' => 1, 'created_at' => Carbon::now()->format('Y-m-d H:i:s'), 'updated_at' => Carbon::now()->format('Y-m-d H:i:s')]);
-        } else {
-            $modpageload = Modpageload::find(1);
-            $modpageload->documentmanagement += 1;
-            $modpageload->save();
-        }
+        app(\App\Services\PageLoadCounter::class)->record('documentmanagement', true);
         //end of superadmin codes
         // //--------------------View register----------------
         $departments = Departments::get();
         $mrs = Doccontroller::pluck('email');
-        $mrsArr = Doccontroller::pluck('email')->toArray();
+        $mrsArr = $mrs->all();
         $doctypes = Doctype::get();
+        $documentTypePinsAvailable = Schema::hasTable('document_master_list_pins');
+        $savedPins = $documentTypePinsAvailable
+            ? DB::table('document_master_list_pins')->where($this->masterListPinAccount())->value('pins')
+            : null;
+        $documentTypePins = array_values(array_intersect(
+            json_decode($savedPins ?? '[]', true) ?: [],
+            $doctypes->modelKeys()
+        ));
+
         //------------------------ Master list---------------
-        $controllers = Doccontroller::get();
+        $controllers = $mrs->map(function($email){return (object)['email'=>$email];});
 
         $list = collect([]);
         foreach ($controllers as $c) {
             $list[] = $c->email;
         }
         $mrdoc = $list->unique();
-        $data1 = Masterdoc::with('doctype')->where('status', '!=', 'Removal Request Approved')
-            ->where('status', '!=', 'Deleted')
-            ->orderby('level', 'asc')
-            ->orderby('type', 'asc')
-            ->orderby('docnumber', 'asc')
-            ->paginate(1000);
-        $hodEmails = Departments::pluck('hod')->toArray();
+        $register=app(\App\Services\DocumentMasterRegister::class);
+        $registerFilters=$register->filters(request()->query());
+        request()->validate(['page'=>'nullable|integer|min:1|max:1000000']);
+        $data1=$register->query($registerFilters)->with(['doctype','departmentdetails'])
+            ->paginate((int)($registerFilters['rows']??25))->appends($registerFilters);
+        $registerFacets=$register->facets($registerFilters);
+        $documentNotifications=$register->query($registerFilters)->whereIn('status',['Change Request Raised','Removal Request Raised'])->get(['id','docnumber','status']);
+        $hodEmails = $departments->pluck('hod')->all();
         // $hodDepartmentNames = Departments::pluck('departmentname')->toArray();
-        $hodDepartmentNames = Departments::pluck('id')->toArray();
+        $hodDepartmentNames = $departments->pluck('id')->all();
         foreach ($data1 as $value) {
             $value->sw = 0;
             switch ($value->status) {
@@ -327,14 +357,17 @@ class DocumentController extends Controller
                 $value->sw = 1;
             }
         }
-        $hods = Departments::get();
+        $hods = $departments;
         $models = Modenadisable::First();
 
         return view('user.document.viewlogs')->with([
             'data1' => $data1,
+            'registerFilters'=>$registerFilters,'registerFacets'=>$registerFacets,'documentNotifications'=>$documentNotifications,
             'mrs' => $mrs,
             'mrdoc' => $mrdoc,
             'departments' => $departments,
+            'documentTypePins' => $documentTypePins,
+            'documentTypePinsAvailable' => $documentTypePinsAvailable,
             'doctypes' => $doctypes,
             'hods' => $hods,
             'model' => $models,
@@ -359,7 +392,7 @@ class DocumentController extends Controller
         $departments = Departments::get();
         $mrs = Doccontroller::pluck('email');
         $doctypes = Doctype::get();
-        $data = Dcr::with('docType')->orderby('id', 'desc')->paginate(1000);
+        $data = Dcr::with('docType')->when(request('status'),function($query,$status){$query->where('status',$status);})->orderby('id', 'desc')->get();
         $models = Modenadisable::first();
 
         return view('user.document.register')->with([
@@ -412,7 +445,8 @@ class DocumentController extends Controller
         $mrdoc = $list->unique();
         $mrs = Doccontroller::pluck('email');
 
-        $docs = Multidoc::get();
+        $docs = Multidoc::where('id',$id)->get();
+        $requestRecord = Dcr::findOrFail($id);
         $data = Dcr::join('document', 'document.dcrs_id', '=', 'dcrs.id')
             ->select(
                 'dcrs.id',
@@ -447,6 +481,7 @@ class DocumentController extends Controller
 
         return view('user.document.open')->with([
             'data' => $data,
+            'requestRecord' => $requestRecord,
             'mrs' => $mrs,
             'id' => $id,
             'docs' => $docs,
@@ -505,7 +540,8 @@ class DocumentController extends Controller
                 'status' => $status,
             );
             $mr = Representative::pluck('email');
-            Mail::to($mr)->send(new DocumentAdditionRequestReviewed($maildata));
+            $maildata['request_id'] = $id;
+            app(\App\Services\DocumentNotifications::class)->send($mr,new DocumentAdditionRequestReviewed($maildata));
         }
 
         //inserting values to activity table superadmin code
@@ -587,7 +623,7 @@ class DocumentController extends Controller
             for ($i = 0; $i < $array_len; $i++) {
                 $image_size = $image_array[$i]->getClientOriginalName();
                 $image_ext = $image_array[$i]->getClientOriginalExtension();
-                $new_image_name = $image_size;
+                $new_image_name = (string)\Illuminate\Support\Str::uuid().'_'.preg_replace('/[^A-Za-z0-9._-]/','_',$image_size);
                 $destination_path = public_path('storage/documents');
                 $image_array[$i]->move($destination_path, $new_image_name);
                 //read the datas into the array
@@ -692,9 +728,13 @@ class DocumentController extends Controller
     //approve button for doc contrl in open
     public function addss(int $id)
     {
-        $docs = Multidoc::get();
-        $data = Dcr::where('id', $id)->get();
-        //$data1 = Document::where('id', $id)->get();
+        $requestRecord = Dcr::findOrFail($id);
+        if ($requestRecord->status !== 'Reviewed OK') {
+            return redirect()->route('doc.open', $id);
+        }
+
+        $docs = Multidoc::where('id', $id)->get();
+        $data = collect([$requestRecord]);
         $data1 = Document::where('dcrs_id', $id)->get();
         $controllers = Doccontroller::get();
         $representatives = Representative::get();
@@ -799,7 +839,8 @@ class DocumentController extends Controller
                         'doctype' => $doctype,
                     );
                     $hod = Departments::where('id', $department)->value('hod');
-                    Mail::to($hod)->send(new DocumentAdditionRequestApproved($data));
+                    $data['request_id'] = $id;
+                    app(\App\Services\DocumentNotifications::class)->send($hod,new DocumentAdditionRequestApproved($data));
                 }
             }
             $n = $n + 1;
@@ -903,7 +944,8 @@ class DocumentController extends Controller
             );
             //$hod = Departments::where('departmentname', $department)->pluck('hod');
             $hod = Departments::where('id', $department)->pluck('hod');
-            Mail::to($hod)->send(new DocumentAdditionRequestDisapproved($data));
+            $data['request_id'] = $id;
+            app(\App\Services\DocumentNotifications::class)->send($hod,new DocumentAdditionRequestDisapproved($data));
         }
 
         //insert data to activity controller superadmin code
@@ -922,35 +964,11 @@ class DocumentController extends Controller
 
     public function explorer()
     {
-
-        $email = User::where('id', Auth::user()->id)->pluck('email');
-        $dept = Departments::pluck('hod');
-        $controllers = Doccontroller::get();
-        $representatives = Representative::get();
-        $u = User::pluck('email');
-        $list = collect([]);
-        foreach ($controllers as $c) {
-            $list[] = $c->email;
-        }
-        foreach ($representatives as $representative) {
-            $list[] = $representative->email;
-        }
-        $doc = $list->unique();
-        $rep = Representative::pluck('email');
-        $models = Modenadisable::first();
-
-        return view('user.document.explorer')->with([
-            'email' => $email,
-            'dept' => $dept,
-            'doc' => $doc,
-            'rep' => $rep,
-            'model' => $models,
-        ]);
+        return redirect()->to(route('doc.files'));
     }
-    //add master form
     public function addmaster()
     {
-        $departments = Departments::all();
+        $departments = Departments::active()->get();
         $mrs = Doccontroller::pluck('email');
         $doctypes = Doctype::get();
         $controllers = Doccontroller::get();
@@ -969,6 +987,7 @@ class DocumentController extends Controller
         $models = Modenadisable::First();
 
         return view('user.document.addmaster')->with([
+            'issuedMetadataAvailable' => Schema::hasColumn('masterdocs', 'issued_file_path'),
             'mrs' => $mrs,
             'mrdoc' => $mrdoc,
             'departments' => $departments,
@@ -981,41 +1000,70 @@ class DocumentController extends Controller
     {
 
         $department = $req->input('department');
-        //$hods = Departments::where('departmentname', $department)->pluck('hod');
-        $hods = Departments::where('id', $department)->pluck('hod');
-        foreach ($hods as $hod) {
-            $hodemail = $hod;
-        }
+        $hodemail = Departments::where('id', $department)->value('hod');
         $date = date('Y-m-d H:i:s', time());
         $typeId = $req->input('type');
         $type = Doctype::where('id', $typeId)->value('typename');
-        $postedby = $req->input('post');
-        foreach ($req->docu as $key => $value) {
-            $nrevdate = date('Y-m-d', strtotime('+1 day', strtotime($value['revdate'])));
-            $data[] = array(
-                'department' => $department,
-                'document' => $value['docname'],
-                'docnumber' => $value['docnumber'],
-                'type' => $type,
-                'doctype_id' => $typeId,
-                'level' => $value['level'],
-                'revnumber' => $value['revnumber'],
-                'nrevnumber' => $value['revnumber'] + 1,
-                'erevdate' => $value['revdate'],
-                'nrevdate' => $nrevdate,
-                'created_at' => $date,
-                'hod' => $hodemail,
-                'postedby' => $postedby,
-            );
+        $postedby = Auth::user()->employeeid;
+        $issuedMetadataAvailable = Schema::hasColumn('masterdocs', 'issued_file_path');
+        $disk = Storage::disk('local');
+        $storedFiles = [];
+        try {
+            foreach ($req->input('docu') as $key => $value) {
+                $nrevdate = date('Y-m-d', strtotime('+1 day', strtotime($value['revdate'])));
+                $data[] = array(
+                    'department' => $department,
+                    'document' => $value['docname'],
+                    'docnumber' => $value['docnumber'],
+                    'type' => $type,
+                    'doctype_id' => $typeId,
+                    'level' => $value['level'],
+                    'revnumber' => $value['revnumber'],
+                    'nrevnumber' => $value['revnumber'] + 1,
+                    'erevdate' => $value['revdate'],
+                    'nrevdate' => $nrevdate,
+                    'created_at' => $date,
+                    'hod' => $hodemail,
+                    'postedby' => $postedby,
+                );
 
-            //inserted data into activity table superadmin code
-            $activity = "Document is added with Document Number " . $value['docnumber'] . " ,document " . $value['docname'] . " and with department " . $department;
-            $date = Carbon::now()->toDateTimeString();
-            $date = Carbon::parse($date);
-            $datas[] = array('name' => Auth::user()->name, 'email' => Auth::user()->email, 'date' => $date->format('Y-m-d'), 'time' => $date->format('H:i:s'), 'activity' => $activity, 'type' => 'user', 'created_at' => Carbon::now()->format('Y-m-d H:i:s'), 'updated_at' => Carbon::now()->format('Y-m-d H:i:s'));
+                $file = $req->file("docu.$key.issued_file");
+                $effectiveDate = $value['effective_date'] ?? null;
+                abort_if(!$issuedMetadataAvailable && ($file || $effectiveDate), 503, 'Issued document fields are temporarily unavailable.');
+                if ($issuedMetadataAvailable) {
+                    $data[count($data) - 1] += [
+                        'effective_date' => $effectiveDate,
+                        'issued_file_path' => null,
+                        'issued_file_name' => null,
+                    ];
+                    if ($file) {
+                        $path = $file->store('issued-master-documents', 'local');
+                        if (!$path) {
+                            throw new \RuntimeException('Could not store the issued document file.');
+                        }
+                        $storedFiles[] = $path;
+                        $data[count($data) - 1]['issued_file_path'] = $path;
+                        $name = basename(str_replace(chr(92), '/', $file->getClientOriginalName()));
+                        $data[count($data) - 1]['issued_file_name'] = mb_substr(preg_replace('/[[:cntrl:]]/', '', $name), 0, 255);
+                    }
+                }
+
+                //inserted data into activity table superadmin code
+                $activity = "Document is added with Document Number " . $value['docnumber'] . " ,document " . $value['docname'] . " and with department " . $department;
+                $date = Carbon::now()->toDateTimeString();
+                $date = Carbon::parse($date);
+                $datas[] = array('name' => Auth::user()->name, 'email' => Auth::user()->email, 'date' => $date->format('Y-m-d'), 'time' => $date->format('H:i:s'), 'activity' => $activity, 'type' => 'user', 'created_at' => Carbon::now()->format('Y-m-d H:i:s'), 'updated_at' => Carbon::now()->format('Y-m-d H:i:s'));
+            }
+            DB::transaction(function () use ($data, $datas) {
+                Masterdoc::insert($data);
+                ViewActivity::insert($datas);
+            });
+        } catch (\Throwable $error) {
+            if ($storedFiles) {
+                $disk->delete($storedFiles);
+            }
+            throw $error;
         }
-        Masterdoc::insert($data);
-        ViewActivity::insert($datas);
         //end of superadmi code
         Session::flash('msg', "Documents entered Master List Successfully");
         $models = Modenadisable::First();
@@ -1067,7 +1115,7 @@ class DocumentController extends Controller
             for ($i = 0; $i < $array_len; $i++) {
                 $image_size = $image_array[$i]->getClientOriginalName();
                 $image_ext = $image_array[$i]->getClientOriginalExtension();
-                $new_image_name = $image_size;
+                $new_image_name = (string)\Illuminate\Support\Str::uuid().'_'.preg_replace('/[^A-Za-z0-9._-]/','_',$image_size);
                 $destination_path = public_path('storage/documents');
                 $image_array[$i]->move($destination_path, $new_image_name);
                 //read the datas into the array
@@ -1126,7 +1174,8 @@ class DocumentController extends Controller
                         'document' => $document,
                         'type' => $type,
                     );
-                    Mail::to($hod)->send(new DocumentChangeRequestRaised($data));
+                    $data['master_id'] = $s;
+                    app(\App\Services\DocumentNotifications::class)->send($hod,new DocumentChangeRequestRaised($data));
                     //}
                 }
             }
@@ -1180,7 +1229,8 @@ class DocumentController extends Controller
             'status' => $doc->status,
         );
         $representative_emails = Representative::pluck('email');
-        Mail::to($representative_emails)->send(new DocumentChangeRequestReviewed($data));
+        $data['master_id'] = $id;
+        app(\App\Services\DocumentNotifications::class)->send($representative_emails,new DocumentChangeRequestReviewed($data));
         //insert data into activity table superadmin
         $activity = "Document Change Request is Reviewed and Status Updated as [Change Request Reviewed OK] where Document ID " . $id;
         $date = Carbon::now()->toDateTimeString();
@@ -1241,7 +1291,7 @@ class DocumentController extends Controller
             for ($i = 0; $i < $array_len; $i++) {
                 $image_size = $image_array[$i]->getClientOriginalName();
                 $image_ext = $image_array[$i]->getClientOriginalExtension();
-                $new_image_name = $image_size;
+                $new_image_name = (string)\Illuminate\Support\Str::uuid().'_'.preg_replace('/[^A-Za-z0-9._-]/','_',$image_size);
                 $destination_path = public_path('storage/documents');
                 $image_array[$i]->move($destination_path, $new_image_name);
                 //read the datas into the array
@@ -1264,7 +1314,8 @@ class DocumentController extends Controller
         ]);
         //sending mail to HOD
         $maildata = array('docnumber' => $req->docnumber, 'document' => $req->document, 'type' => $req->type);
-        Mail::to($req->hod)->send(new DocumentChangeRequestUpdated($maildata));
+        $maildata['master_id'] = $id;
+        app(\App\Services\DocumentNotifications::class)->send($req->hod,new DocumentChangeRequestUpdated($maildata));
 
         //insert data to activity table superadmin code
         $activity = "Change Request Updated for Document Id" . $id;
@@ -1273,8 +1324,7 @@ class DocumentController extends Controller
         $datas = array('name' => Auth::user()->name, 'email' => Auth::user()->email, 'date' => $date->format('Y-m-d'), 'time' => $date->format('H:i:s'), 'activity' => $activity, 'type' => 'user', 'created_at' => Carbon::now()->format('Y-m-d H:i:s'), 'updated_at' => Carbon::now()->format('Y-m-d H:i:s'));
         Viewactivity::insert($datas);
 
-        $models = DB::table('modenadisable')->First();
-        return redirect()->back()->with('model', $models)->with('msg', 'Change Request Details updated successfully');
+        return redirect()->route('doc.home', [], 303)->with('msg', 'Change request updated.');
     }
 
     //delete change request
@@ -1322,88 +1372,63 @@ class DocumentController extends Controller
     }
     public function approvemaster(Request $req)
     {
+        $input = $req->validate([
+            'posted' => 'required|integer|min:1',
+            'new_revision_number' => 'required|integer|min:0|max:2147483647',
+            'date' => 'required|date_format:Y-m-d',
+        ]);
+        $doc = DB::transaction(function () use ($input) {
+            $doc = Masterdoc::lockForUpdate()->findOrFail($input['posted']);
+            abort_unless($doc->status === 'Change Request Reviewed OK', 409, 'This request has already moved to another stage.');
 
-        $id = $req->input('posted');
-        $reviewdate = date('Y-m-d H:i:s', time());
-        $nrevdate = $req->input('date');
-        if ($nrevdate == null) {
-            $data = array(
+            $previous = $doc->approvedRevision();
+            $approvedAt = now();
+            $requestedAt = $doc->getRawOriginal('changedate');
+            $count = ((int) Dochistory::where('request', 'CR')->max('count')) + 1;
+            Dochistory::create([
+                'document_id' => 'CR'.$count,
+                'count' => $count,
+                'request' => 'CR',
+                'department' => $doc->department,
+                'docname' => $doc->document,
+                'docno' => $doc->docnumber,
+                'erevnumber' => $previous['number'],
+                'erevdate' => $previous['date'],
+                'nrevnumber' => $input['new_revision_number'],
+                'nrevdate' => $input['date'],
+                'reqdate' => $requestedAt,
+                'approvedate' => $approvedAt->toDateTimeString(),
+                'reason' => $doc->reason,
+                'ch_approved' => 'YES',
+                'year' => $requestedAt ? substr($requestedAt, 0, 4) : $approvedAt->year,
+            ]);
+
+            $doc->update([
                 'status' => 'Change Request Approved',
                 'ch_approved' => 'YES',
-                'reviewedat' => $reviewdate,
-            );
-            Masterdoc::where('id', '=', $id)->update($data);
-        }
-        if ($nrevdate != null) {
-            $data = array(
-                'status' => 'Change Request Approved',
-                'ch_approved' => 'YES', 'nrevdate' => $nrevdate,
-                'reviewedat' => $reviewdate,
-            );
-            Masterdoc::where('id', '=', $id)->update($data);
-        }
-        //inserting to dochistory
-        $doc = Masterdoc::find($id);
-        $department = $doc->department;
-        $document = $doc->document;
-        $docnumber = $doc->docnumber;
-        $erevnumber = $doc->revnumber;
-        $nrevnumber = $doc->nrevnumber;
-        $erevdate = $doc->erevdate;
-        $nrevdate = $doc->nrevdate;
-        $reqdate = $doc->changedate;
-        $year = date('Y', strtotime($reqdate));
-        $chapproved = $doc->ch_approved;
-        $reason = $doc->reason;
-        $date = date('Y-m-d H:i:s', time());
-        //mail for hod to notify approved change requested doc
-        $type = $doc->type;
-        $hod = $doc->hod;
-        $data = array(
-            'docnumber' => $docnumber,
-            'document' => $document,
-            'type' => $type,
-        );
-        Mail::to($hod)->send(new DocumentChangeRequestApproved($data));
-        $request = "CR";
-        $exist = Dochistory::where('request', $request)->first();
-        if ($exist) {
-            $c = Dochistory::where('request', $request)->pluck('count');
-            foreach ($c as $count) {
-                $count = $count + 1;
-            }
-        } else {
-            $count = "1";
+                'nrevnumber' => $input['new_revision_number'],
+                'nrevdate' => $input['date'],
+                'reviewedat' => $approvedAt->toDateTimeString(),
+            ]);
+            $user = Auth::user();
+            Viewactivity::insert([
+                'name' => $user->name, 'email' => $user->email,
+                'date' => $approvedAt->toDateString(), 'time' => $approvedAt->toTimeString(),
+                'activity' => 'Document Change Request approved for Document ID '.$doc->id,
+                'type' => 'user', 'created_at' => $approvedAt, 'updated_at' => $approvedAt,
+            ]);
+
+            return $doc;
+        });
+
+        if ($doc->hod) {
+            app(\App\Services\DocumentNotifications::class)->send($doc->hod, new DocumentChangeRequestApproved([
+                'docnumber' => $doc->docnumber, 'document' => $doc->document,
+                'type' => $doc->type, 'master_id' => $doc->id,
+            ]));
         }
 
-        $hdata = array(
-            'count' => $count, 'request' => 'CR', 'department' => $department,
-            'docname' => $document, 'docno' => $docnumber,
-            'erevnumber' => $erevnumber, 'nrevnumber' => $nrevnumber,
-            'erevdate' => $erevdate, 'nrevdate' => $nrevdate,
-            'reqdate' => $reqdate,
-            'approvedate' => $date, 'reason' => $reason, 'ch_approved' => $chapproved, 'year' => $year,
-            'created_at' => Carbon::now()->format('Y-m-d H:i:s'), 'updated_at' => Carbon::now()->format('Y-m-d H:i:s'),
-        );
-
-        Dochistory::insert($hdata);
-        $c = "CR";
-        $document_id = $c . $count;
-        //$data3 = array('id' => $document_id);
-        $data3 = array('document_id' => $document_id);
-        Dochistory::where('count', $count)->where('request', $c)->update($data3);
-        //insert data into activity table superadmin
-        $activity = "Document Change Request is Approved and Status Updated as [Approved] where Document ID " . $id;
-        $date = Carbon::now()->toDateTimeString();
-        $date = Carbon::parse($date);
-        $datas = array('name' => Auth::user()->name, 'email' => Auth::user()->email, 'date' => $date->format('Y-m-d'), 'time' => $date->format('H:i:s'), 'activity' => $activity, 'type' => 'user', 'created_at' => Carbon::now()->format('Y-m-d H:i:s'), 'updated_at' => Carbon::now()->format('Y-m-d H:i:s'));
-        Viewactivity::insert($datas);
-        //end of superadmin code
-        $models = Modenadisable::First();
-
-        return redirect(route('doc.home'))->with([
-            'model' => $models,
-        ]);
+        return redirect()->route('doc.home')->with('msg', 'Document revision approved.');
     }
     public function disapprovemaster(int $id)
     {
@@ -1425,7 +1450,8 @@ class DocumentController extends Controller
             'document' => $document,
             'type' => $type,
         );
-        Mail::to($hod)->send(new DocumentChangeRequestDisapproved($data));
+        $data['master_id'] = $id;
+        app(\App\Services\DocumentNotifications::class)->send($hod,new DocumentChangeRequestDisapproved($data));
         //insert data into activity table superadmin code
         $activity = "Document Change Request is Rejected and Status Updated as [Disapproved] where Document ID " . $id;
         $date = Carbon::now()->toDateTimeString();
@@ -1442,23 +1468,8 @@ class DocumentController extends Controller
     //delete request
     public function deletereq(int $id)
     {
-
-        //inserting data to activities table
-        $name = Masterdoc::where('id', $id)->pluck('document');
-        $activity = "A document is Removed with Name " . $name;
-        $date = Carbon::now()->toDateTimeString();
-        $date = Carbon::parse($date);
-        $datas = array('name' => Auth::user()->name, 'email' => Auth::user()->email, 'date' => $date->format('Y-m-d'), 'time' => $date->format('H:i:s'), 'activity' => $activity, 'type' => 'admin', 'created_at' => Carbon::now()->format('Y-m-d H:i:s'), 'updated_at' => Carbon::now()->format('Y-m-d H:i:s'));
-        Viewactivity::insert($datas);
-        Masterdoc::where('id', $id)->delete();
-        $models = ModenaDisable::First();
-
-        return redirect(route('doc.home'))->with([
-            'model' => $models,
-        ]);
+        return redirect()->route('doc.home')->with('msg','Select the document and use Delete selected to review and confirm this action.');
     }
-
-    //removal request
     public function removereq(string $id)
     {
 
@@ -1537,7 +1548,8 @@ class DocumentController extends Controller
                             'document' => $document,
                             'type' => $type,
                         );
-                        Mail::to($hod)->send(new DocumentRemovalRequestRaised($data));
+                        $data['master_id'] = $id;
+                        app(\App\Services\DocumentNotifications::class)->send($hod,new DocumentRemovalRequestRaised($data));
                     }
                 }
             }
@@ -1570,7 +1582,8 @@ class DocumentController extends Controller
                                  'document' => $current_data->document,
                                  'type' => $current_data->type,
                               );
-            Mail::to($current_data->hod)->send(new DocumentRemovalRequestRaised($emaildata));
+            $emaildata['master_id'] = $id;
+            app(\App\Services\DocumentNotifications::class)->send($current_data->hod,new DocumentRemovalRequestRaised($emaildata));
 
             //--------insert data to activity table superadmin code---------//
             $activity = "Document Status Updated as [Removal Request Raised] where Document ID " . $id;
@@ -1630,7 +1643,8 @@ class DocumentController extends Controller
         $type = $doc->type;
         $data = array('docnumber' => $docnumber, 'document' => $document, 'type' => $type, 'status' => $status);
         $representative_emails = Representative::pluck('email');
-        Mail::to($representative_emails)->send(new DocumentRemovalRequestReviewed($data));
+        $data['master_id'] = $id;
+        app(\App\Services\DocumentNotifications::class)->send($representative_emails,new DocumentRemovalRequestReviewed($data));
         //insert data into activity table superadmin
         $activity = "Document Removal Request is Reviewed and Status Updated as [Removal Request Reviewed OK] where Document ID " . $id;
         $date = Carbon::now()->toDateTimeString();
@@ -1688,7 +1702,8 @@ class DocumentController extends Controller
         ]);
         //sending mail to HOD
         $maildata = array('docnumber' => $req->docnumber, 'document' => $req->document, 'type' => $req->type);
-        Mail::to($req->hod)->send(new DocumentRemovalRequestUpdated($maildata));
+        $maildata['master_id'] = $id;
+        app(\App\Services\DocumentNotifications::class)->send($req->hod,new DocumentRemovalRequestUpdated($maildata));
 
         //insert data to activity table superadmin code
         $activity = "Removal Request Updated for Document Id" . $id;
@@ -1697,9 +1712,7 @@ class DocumentController extends Controller
         $datas = array('name' => Auth::user()->name, 'email' => Auth::user()->email, 'date' => $date->format('Y-m-d'), 'time' => $date->format('H:i:s'), 'activity' => $activity, 'type' => 'user', 'created_at' => Carbon::now()->format('Y-m-d H:i:s'), 'updated_at' => Carbon::now()->format('Y-m-d H:i:s'));
         Viewactivity::insert($datas);
 
-        $models = DB::table('modenadisable')->First();
-
-        return redirect()->back()->with('model', $models)->with('msg', 'Removal Request Details updated successfully');
+        return redirect()->route('doc.home', [], 303)->with('msg', 'Removal request updated.');
     }
 
     //delete removal request
@@ -1783,7 +1796,8 @@ class DocumentController extends Controller
             'type' => $type,
         );
 
-        Mail::to($hod)->send(new DocumentRemovalRequestApproved($data));
+        $data['master_id'] = $id;
+        app(\App\Services\DocumentNotifications::class)->send($hod,new DocumentRemovalRequestApproved($data));
 
         $request = "RR";
         $exist = Dochistory::where('request', $request)->first();
@@ -1840,7 +1854,8 @@ class DocumentController extends Controller
             'type' => $type,
         );
 
-        Mail::to($hod)->send(new DocumentRemovalRequestDisapproved($data));
+        $data['master_id'] = $id;
+        app(\App\Services\DocumentNotifications::class)->send($hod,new DocumentRemovalRequestDisapproved($data));
         $models = Modenadisable::first();
 
         return redirect(route('doc.home'))->with([
@@ -1852,14 +1867,12 @@ class DocumentController extends Controller
     {
 
         $id = explode(',', $id);
-        $m = count($id);
-        $n = 0;
-        foreach ($id as $d) {
-            if ($n < $m) {
-                $data[] = Masterdoc::where('id', $d)->first();
-            }
-            $n = $n + 1;
-        }
+        $documents = Masterdoc::with('departmentdetails')->whereIn('id', $id)->get()->keyBy('id');
+        $data = array_map(function ($documentId) use ($documents) {
+            $document = $documents->get($documentId);
+            abort_unless($document, 404);
+            return $document;
+        }, $id);
         $controllers = Doccontroller::get();
         $representatives = Representative::get();
         $list = collect([]);
@@ -1918,11 +1931,7 @@ class DocumentController extends Controller
             $n = $n + 1;
         }
 
-        $models = Modenadisable::First();
-
-        return redirect(route('doc.home'))->with([
-            'model' => $models,
-        ]);
+        return redirect()->route('doc.home', [], 303)->with('msg', 'Document updated.');
     }
 
     public function history()
@@ -1960,64 +1969,29 @@ class DocumentController extends Controller
 
     public function analysis()
     {
-        //----------------Analysis-------------
-        $chart = new DocAnalysis;
-        $chart->title("Documents-Type Wise");
-        $processes = Doctype::select('typename')->orderBy('typename', 'asc')->pluck('typename')->toArray();
-        $process = [];
-        foreach ($processes as $key) {
-            $process[] = $key;
+        $documents=Masterdoc::with('doctype')->whereNotIn('status',['Removal Request Approved','Deleted'])->get();
+        $requests=Dcr::with('docType')->get();
+        $types=$documents->groupBy(function($record){return $record->doctype?$record->doctype->typename:($record->type?:'Not recorded');})->map->count()->sortDesc();
+        $statuses=$requests->groupBy('status')->map->count()->sortDesc();
+        $departments=Departments::pluck('departmentname','id');
+        $byDepartment=$documents->groupBy(function($record)use($departments){return $departments[$record->department]??$record->department?:'Not recorded';})->map->count()->sortDesc();
+        $activity=Dochistory::select('request',DB::raw('COUNT(*) as total'))->groupBy('request')->pluck('total','request')->mapWithKeys(function($count,$type){return [(['AR'=>'Addition requests','CR'=>'Change requests','RR'=>'Removal requests'][$type]??$type)=>(int)$count];});
+        $summary=['documents'=>$documents->count(),'requests'=>$requests->count(),'pending'=>$requests->where('status','Pending')->count(),'approved'=>$requests->where('status','Approved')->count()];
+        $export=request()->validate(['export'=>'nullable|in:pdf,word,excel,print'])['export']??null;
+        if($export){
+            $sections=[];$rows=[['Category','Recorded value','Count']];
+            foreach(['Document types'=>$types,'Request status'=>$statuses,'Departments'=>$byDepartment,'Request activity'=>$activity] as $title=>$figures){$values=[];foreach($figures as $label=>$count){$values[]=[$label,(string)$count];$rows[]=[$title,$label,(string)$count];}$sections[]=['title'=>$title,'headings'=>['Category','Count'],'rows'=>$values];}
+            if($export==='excel')return app(BrandedExportController::class)->spreadsheet(Request::create('/','POST',['title'=>'Document analysis','rows'=>$rows]));
+            return app(\App\Services\DocumentExport::class)->download(['title'=>'Document analysis','facts'=>['Controlled documents'=>$summary['documents'],'Document requests'=>$summary['requests'],'Awaiting review'=>$summary['pending'],'Approved requests'=>$summary['approved']],'sections'=>$sections],$export);
         }
-        $chart->labels($process);
-        $phigh = Masterdoc::select(DB::raw('COUNT(masterdocs.type) as number'), 'doctypes.typename')
-            ->rightjoin('doctypes', function ($join) {
-                $join->on('masterdocs.type', '=', 'doctypes.typename')
-                    ->where('masterdocs.status', '!=', 'Removal Request Approved');
-            })->groupby('doctypes.typename')->orderBy('doctypes.typename', 'asc')->get();
-        $highp = [];
-        foreach ($phigh as $key) {
-            $highp[] = $key->number;
-        }
-        $chart->dataset('No of Documents', 'bar', $highp)->color('#FFD700')->backgroundcolor('#FFD700');
-        $chart1 = new DocAnalysis;
-        $chart1->title("Total AR,CR and RR");
-        $processes = ['AR', 'CR', 'RR'];
-        $process = [];
-        foreach ($processes as $key) {
-            $process[] = $key;
-        }
-        // $chart1->labels($process);
-        $dar = Dochistory::select(DB::raw('COUNT(request) as number'))->where('request', 'AR')->get();
-        $dcr = Dochistory::select(DB::raw('COUNT(request) as number'))->where('request', 'CR')->get();
-        $drr = Dochistory::select(DB::raw('COUNT(request) as number'))->where('request', 'RR')->get();
-        $ar = [];
-        foreach ($dar as $key) {
-            $ar[] = $key->number;
-        }
-        $cr = [];
-        foreach ($dcr as $key) {
-            $cr[] = $key->number;
-        }
-        $rr = [];
-        foreach ($drr as $key) {
-            $rr[] = $key->number;
-        }
-        $chart1->dataset('AR', 'bar', $ar)->backgroundcolor('#f7533e')->color('#f7533e');
-        $chart1->dataset('CR', 'bar', $cr)->backgroundcolor('#FFD700')->color('#FFD700');
-        $chart1->dataset('RR', 'bar', $rr)->backgroundcolor('#a6ff00')->color('#a6ff00');
-        $chart1->height(400);
-        $models = Modenadisable::first();
-
-        return view('user.document.analysis')->with([
-            'chart' => $chart,
-            'chart1' => $chart1,
-            'model' => $models,
-        ]);
+        return view('user.document.analysis',['model'=>Modenadisable::first(),'summary'=>$summary,'charts'=>['types'=>$types,'statuses'=>$statuses,'departments'=>$byDepartment,'activity'=>$activity]]);
     }
+
     public function governancehub(Request $request)
     {
-        $datas = GovernanceHub::with('doctype')->where('is_deleted', false)
-            ->join('doctypes', 'governance_hubs.doctype_id', '=', 'doctypes.id')
+        $filters = $request->validate(['document_type_id' => 'nullable|integer|min:1']);
+        $typeId = isset($filters['document_type_id']) ? (int) $filters['document_type_id'] : null;
+        $datas = GovernanceHub::listed($typeId)->with('doctype')
             ->select('governance_hubs.*', 'doctypes.level as document_level')
             ->orderBy('document_level', 'asc')
             ->get();
@@ -2060,15 +2034,7 @@ class DocumentController extends Controller
             }
         }
         $alldeptnames = implode(',', $departmentnames);
-        $document_comments = GovernanceHubComment::take(10)->where('is_deleted', false)
-            ->latest('id')
-            ->get();
-
-        //checking comment notification
-        $get_user_id = User::where('email', Auth::user()->email)->value('id');
-        $comment_count = GovernanceHubComment::where('is_deleted', false)
-            ->where('read_by_user', 'not LIKE', '%' . $get_user_id . '%')
-            ->count();
+        $commentFeed = app(\App\Services\GovernanceCommentNotifications::class)->latest($request,'published');
         return view('user.document.governancehub')
             ->with([
                 'mrdoc' => $mrdoc,
@@ -2081,39 +2047,18 @@ class DocumentController extends Controller
                 'notifications' => $notifications,
                 'alldeptnames' => $alldeptnames,
                 'alltypenames' => $alltypenames,
-                'document_comments' => $document_comments,
-                'comment_count' => $comment_count,
+                'commentFeed' => $commentFeed,
                 'types' => $types
             ]);
     }
     public function updateusercommentnotification(Request $request)
     {
-        $email = $request->input('email_value');
-        $user_id = User::where('email', $request->input('email_value'))->value('id');
-        $allusers = GovernanceHubComment::where('is_deleted', false)
-            ->where('read_by_user', '!=', 0)
-            ->get();
+        abort_unless(app(\App\Services\DocumentWorkspace::class)->canAccess($request->user()),403);
+        $data = $request->validate(['kind'=>'required|in:published,draft','ids'=>'required|array|min:1|max:10',
+            'ids.*'=>'required|integer|min:1|distinct']);
+        app(\App\Services\GovernanceCommentNotifications::class)->markRead($request,$data['kind'],$data['ids']);
 
-        if (count($allusers) > 0) {
-            $allids = GovernanceHubComment::where('is_deleted', false)
-                ->where('read_by_user', '!=', null)
-                ->pluck('read_by_user')->toArray();
-
-            $updated_read_user = array_unique($allids);
-            $string_users = implode(',', $updated_read_user);
-            $filter_users = array_filter(explode(',', $string_users));
-            array_push($filter_users, $user_id);
-            $final_ursd = implode(',', $filter_users);
-            GovernanceHubComment::where('is_deleted', false)
-                ->update(['read_by_user' => $final_ursd]);
-
-        } else {
-            GovernanceHubComment::where('is_deleted', false)
-                ->update(['read_by_user' => $user_id]);
-        }
-        return response()->json([
-            'status' => 200,
-        ]);
+        return response()->json(['status'=>200])->header('Cache-Control','private, no-store');
     }
     public static function getreviewsaverage($dataid)
     {
@@ -2316,36 +2261,17 @@ class DocumentController extends Controller
     }
     public function insertContent(AddContentRequest $request)
     {
-        $data = $request->validated();
-        $id = $data['document_id'];
-        $models = ModenaDisable::first();
-        $document_title = $data['title'];
-        $document_type_id = $data['type'];
-        $document_type = Doctype::where('id', $document_type_id)->value('typename');
-        $document_res_array = $request->input('responsibility');
-        $rich_text_array = $request->input('rich_text');
+        $data=$request->validated();
         try {
-            $res = new GovernanceHubDocumentContent();
-            $res->document_id = $id;
-            $res->title = $document_title;
-            $res->doctype_id = $document_type_id;
-            $res->type = $document_type;
-            $res->save();
-            $count = count($rich_text_array);
-            for ($i = 0; $i < $count; $i++) {
-                $richTextModel = new GovernanceHubDocumentContentRichText();
-                $richTextModel->content_id = $res->id;
-                $richTextModel->responsibility = $document_res_array[$i];
-                $richTextModel->rich_text = $rich_text_array[$i];
-                $richTextModel->document_id = $id;
-                $richTextModel->save();
-            }
-            Session::flash('msg', "Content added for the document successfully");
-        } catch (\Exception $e) {
-            Session::flash('msg', 'Content has not been added for the document.');
+            app(\App\Services\DocumentSectionEditor::class)->save('hub',$data);
+        } catch (\Illuminate\Database\QueryException $error) {
+            \Illuminate\Support\Facades\Log::error('Procedure section save failed',['document_id'=>(int)$data['document_id'],'kind'=>'hub','exception'=>get_class($error)]);
+            return redirect()->back()->withErrors(['content'=>'The section could not be saved. Your entered content has been retained; please try again.'])->withInput($request->except('_token'));
         }
-        return redirect()->back()->with('models', $models);
+        $response=($data['after_save']??'continue')==='view'?redirect()->route('doc.procedures',$data['document_id']):redirect()->back();
+        return $response->with('msg','Section added to the document successfully.');
     }
+
     /**----document content excel upload----- */
     public function documentuploadcontent(int $id)
     {
@@ -2447,7 +2373,7 @@ class DocumentController extends Controller
         // Set reasonable memory limit (1GB) for large documents with images
         ini_set('memory_limit', '1024M');
 
-        $id = $request->input('id');
+        $id = $request->route('id') ?? $request->input('id');
         $comment_id = $request->input('comment');
         $controllers = Doccontroller::get();
         $representatives = Representative::get();
@@ -2481,22 +2407,8 @@ class DocumentController extends Controller
         $doc_review_score_array = array_filter($doc_review_score_array);
         $average_score = count($doc_review_score_array) ? round(array_sum($doc_review_score_array) / count($doc_review_score_array), 2) : 0;
         $serchval = null;
-        if ($comment_id != null) {
-            $user_id = User::where('email', Auth::user()->email)->value('id');
-            $exist = GovernanceHubCommentViewedDetail::where('comment_id', $comment_id)
-                ->where('user_id', $user_id)
-                ->get();
-            if (count($exist) == 0) {
-                GovernanceHubCommentViewedDetail::create([
-                    'comment_id' => $comment_id,
-                    'user_id' => $user_id,
-                ]);
-            } else {
-                GovernanceHubCommentViewedDetail::where('comment_id', $comment_id)
-                    ->update([
-                        'user_id' => $user_id,
-                    ]);
-            }
+        if ($comment_id !== null && $document_comments->contains('id',$comment_id)) {
+            app(\App\Services\GovernanceCommentNotifications::class)->markRead(request(),'published',[(int) $comment_id]);
         }
         return view('user.document.procedures')
             ->with([
@@ -2725,7 +2637,7 @@ class DocumentController extends Controller
 
     /**
      * Get content for edit modal via AJAX (lazy loading)
-     * Note: Returns raw rich_text for editing (not processed HTML)
+     * Returns editor HTML with current image URLs.
      * Increases memory limit as rich_text may contain large base64 images
      *
      * @param Request $request
@@ -2746,31 +2658,7 @@ class DocumentController extends Controller
         }
 
         try {
-            $contentIds = GovernanceHubDraftContentRichText::where('content_id', $contentId)
-                ->where('is_deleted', false)
-                ->orderBy('position', 'asc')
-                ->pluck('id');
-
-            $contents = [];
-
-            foreach ($contentIds as $id) {
-                $content = GovernanceHubDraftContentRichText::find($id, ['id', 'content_id', 'responsibility', 'rich_text', 'position']);
-
-                if ($content) {
-                    $contents[] = [
-                        'id' => $content->id,
-                        'content_id' => $content->content_id,
-                        'responsibility' => $content->responsibility ?? '',
-                        'rich_text' => $content->rich_text ?? '',
-                        'position' => $content->position
-                    ];
-                }
-
-                unset($content);
-                if (function_exists('gc_collect_cycles')) {
-                    gc_collect_cycles();
-                }
-            }
+            $contents = $this->draftInstructionRows($contentId);
 
             return response()->json([
                 'success' => true,
@@ -2785,6 +2673,13 @@ class DocumentController extends Controller
         }
     }
 
+    private function draftInstructionRows($contentId)
+    {
+        return GovernanceHubDraftContentRichText::where('content_id', $contentId)
+            ->where('is_deleted', false)->orderBy('position')->orderBy('id')
+            ->get(['id', 'content_id', 'responsibility', 'rich_text', 'position']);
+    }
+
     public function loadEditModal(Request $request)
     {
         $i = $request->input('index');
@@ -2793,6 +2688,7 @@ class DocumentController extends Controller
 
         $documentContent = GovernanceHubDraftContent::where('id', $contentId)
             ->where('document_id', $documentId)
+            ->where('is_deleted', false)
             ->first();
 
         if (!$documentContent) {
@@ -2809,6 +2705,7 @@ class DocumentController extends Controller
         return response()->json([
             'success' => true,
             'html' => $html,
+            'contents' => $this->draftInstructionRows($contentId),
             'modalId' => 'edit_content_' . $i
         ]);
     }
@@ -2952,72 +2849,8 @@ class DocumentController extends Controller
 
     public function exportdocumentreportpdf($id)
     {
-        session()->put('pdf_download_in_progress', true);
-
-        ini_set('memory_limit', '1024M');
-        ini_set('max_execution_time', 300); // 5 minutes
-        set_time_limit(300);
-
-        \App\Helpers\VideoThumbnailHandler::cleanupOldTempFiles();
-
-        $document = GovernanceHub::findOrFail($id);
-        $document_name = $document->document_name;
-        $document_titles = GovernanceHubDocumentContent::where('document_id', $id)
-            ->orderBy('position', 'asc')
-            ->where('is_deleted', false)
-            ->with(['contentId' => function($query) {
-                $query->where('is_deleted', false)
-                      ->orderBy('position', 'asc');
-            }])
-            ->get();
-        $client_logos = ClientDetail::first();
-        $isAllowExportLogo = env('EXPORT_DOCUMENT_PDF_WITH_LOGO', true);
-
-        // Convert image URLs to base64 for PDF
-        foreach ($document_titles as $title) {
-            if ($title->contentId) {
-                foreach ($title->contentId as $content) {
-                    if (!empty($content->rich_text)) {
-                        $content->rich_text = $this->convertImagesToBase64ForPDF($content->rich_text);
-                    }
-                }
-            }
-        }
-
-        $contentAnalysis = [
-            'paper_size' => 'A4',
-            'orientation' => 'portrait',
-            'dpi' => 120,
-            'font_scale' => 'standard'
-        ];
-
-        $splitter = new ContentSplitterService();
-        $document_titles = $splitter->splitLongContentForPDF($document_titles, true);
-
-        $pdf = PDF::loadView('user/document/procedure_export_pdf', compact('document_titles',
-            'client_logos', 'document_name', 'document', 'isAllowExportLogo', 'contentAnalysis'
-        ))
-            ->setPaper($contentAnalysis['paper_size'], $contentAnalysis['orientation'])
-            ->setOptions([
-                'dpi' => $contentAnalysis['dpi'],
-                'defaultFont' => 'sans-serif',
-                'isRemoteEnabled' => true,
-                'isPhpEnabled' => true,
-                'isFontSubsettingEnabled' => true,
-                'isHtml5ParserEnabled' => true,
-                'debugKeepTemp' => false,
-                'debugCss' => false,
-                'debugLayout' => false,
-                'debugLayoutLines' => false,
-                'debugLayoutBlocks' => false,
-                'debugLayoutInline' => false,
-                'debugLayoutPaddingBox' => false,
-            ]);
-
-        // Remove the download in-progress flag from session (download is complete)
-        session()->forget('pdf_download_in_progress');
-
-        return $pdf->download($document_name . '_Procedure_save.pdf');
+        return app(\App\Services\DocumentExport::class)
+            ->download(app(\App\Services\DocumentReport::class)->build('hub', (int) $id, true), 'pdf');
     }
 
     public function updateContentText(UpdateContentRichTextRequest $request)
@@ -3207,7 +3040,7 @@ class DocumentController extends Controller
                 $user_name_details = User::where('email', $email_user)->first();
                 $rated_details = array('rate_user' => $user_name_details ? ucfirst($user_name_details->name) : '');
                 $email_data = array_merge($maildata, $rated_details);
-                Mail::to($email_user)->send(new DocumentReadRateRequestNotification($email_data));
+                app(\App\Services\DocumentNotifications::class)->send($email_user,new DocumentReadRateRequestNotification($email_data));
             }
             return response()->json([
                 'status' => 200,
@@ -3241,89 +3074,6 @@ class DocumentController extends Controller
         $user_name = $user_details ? $user_details->name : '';
         return $user_name;
     }
-    /**
-     * Replace base64 images in HTML with img tags using stored file URLs
-     * Saves images to storage and replaces with asset URLs for better performance
-     *
-     * @param string $html HTML content with base64 images
-     * @param int $contentId Content ID for identifying frames
-     * @return string Modified HTML with img tags using asset URLs
-     */
-    private function replaceBase64ImagesWithFrames($html, $contentId)
-    {
-        if (empty($html)) {
-            return $html;
-        }
-
-        $imageCounter = 1;
-
-        $pattern = '/<img([^>]*?)src=["\']data:image\/(png|jpe?g|gif|webp);base64,([^"\']+)["\']([^>]*?)>/i';
-
-        $modifiedHtml = preg_replace_callback($pattern, function($matches) use (&$imageCounter, $contentId) {
-            try {
-                $extension = $matches[2];
-                $base64Data = $matches[3];
-
-                // Normalize extension
-                if ($extension === 'jpeg' || $extension === 'jpg') {
-                    $extension = 'jpg';
-                }
-
-                // Decode the base64 image
-                $imageData = base64_decode($base64Data);
-                if ($imageData === false) {
-                    return $matches[0]; // Return original if decoding fails
-                }
-
-                // Generate unique hash and filename
-                $imageHash = md5($imageData);
-                $cacheKey = "image_cache_{$imageHash}";
-
-                // Check if image already exists in cache
-                $cachedUrl = \Cache::get($cacheKey);
-                if ($cachedUrl) {
-                    $cachedPath = str_replace(asset('storage/'), '', $cachedUrl);
-                    $cachedPath = str_replace(url('storage/'), '', $cachedPath);
-
-                    if (\Storage::disk('public')->exists("document_images/" . basename($cachedPath))) {
-                        $imageCounter++;
-                        return '<img src="' . $cachedUrl . '" alt="Document Image" style="max-width: 100%;">';
-                    } else {
-                        \Cache::forget($cacheKey);
-                    }
-                }
-
-                // Create new filename and path
-                $filename = "{$imageHash}_{$contentId}_{$imageCounter}.{$extension}";
-                $storagePath = "document_images/{$filename}";
-
-                // Check if file already exists
-                if (!\Storage::disk('public')->exists($storagePath)) {
-                    // Save the image to storage
-                    \Storage::disk('public')->put($storagePath, $imageData);
-                }
-
-                // Generate public URL
-                $publicUrl = asset('storage/' . $storagePath);
-
-                // Cache the URL for future use
-                \Cache::put($cacheKey, $publicUrl, now()->addDays(30));
-
-                $imageCounter++;
-
-                // Return img tag with asset URL
-                return '<img src="' . $publicUrl . '" alt="Document Image" style="max-width: 100%;">';
-
-            } catch (\Exception $e) {
-                // On error, return original image tag
-                \Log::error('Error processing base64 image in replaceBase64ImagesWithFrames: ' . $e->getMessage());
-                return $matches[0];
-            }
-        }, $html);
-
-        return $modifiedHtml;
-    }
-
     /**
      * Retrieve base64 image data from cache
      * Fast endpoint for lazy loading
@@ -3360,100 +3110,23 @@ class DocumentController extends Controller
      */
     public function processBase64Image(Request $request)
     {
-        try {
-            if ($request->hasFile('image')) {
-                $uploadedFile = $request->file('image');
-
-                if (!$uploadedFile->isValid()) {
-                    return response()->json(['success' => false, 'message' => 'Invalid file upload'], 400);
-                }
-
-                $imageData = file_get_contents($uploadedFile->getRealPath());
-                $extension = $uploadedFile->getClientOriginalExtension() ?: 'jpg';
-
-                if ($extension === 'jpeg') {
-                    $extension = 'jpg';
-                }
-
-            } else {
-                $base64Data = $request->input('base64') ?: $request->input('base64_image');
-
-                if (empty($base64Data)) {
-                    return response()->json(['success' => false, 'message' => 'No image data provided'], 400);
-                }
-
-                if (preg_match('/^data:image\/(png|jpe?g|gif|webp);base64,(.+)$/i', $base64Data, $matches)) {
-                    $extension = $matches[1];
-                    $imageData = base64_decode($matches[2]);
-                } else {
-                    return response()->json(['success' => false, 'message' => 'Invalid base64 format'], 400);
-                }
-
-                if ($extension === 'jpeg' || $extension === 'jpg') {
-                    $extension = 'jpg';
-                }
-
-                if ($imageData === false) {
-                    return response()->json(['success' => false, 'message' => 'Failed to decode base64'], 400);
-                }
-            }
-
-            $imageHash = md5($imageData);
-            $cacheKey = "image_cache_{$imageHash}";
-
-            $cachedUrl = \Cache::get($cacheKey);
-            if ($cachedUrl) {
-                $cachedPath = str_replace(asset('storage/'), '', $cachedUrl);
-                $cachedPath = str_replace(url('storage/'), '', $cachedPath);
-
-                if (\Storage::disk('public')->exists("document_images/" . basename($cachedPath))) {
-                    return response()->json([
-                        'success' => true,
-                        'url' => $cachedUrl,
-                        'filename' => basename($cachedPath),
-                        'cached' => true
-                    ]);
-                } else {
-                    \Cache::forget($cacheKey);
-                }
-            }
-
-            $contentId = $request->input('content_id', time());
-            $imageIndex = $request->input('image_index', 1);
-            $filename = "{$imageHash}_{$contentId}_{$imageIndex}.{$extension}";
-            $storagePath = "document_images/{$filename}";
-
-            if (\Storage::disk('public')->exists($storagePath)) {
-                $publicUrl = asset('storage/' . $storagePath);
-                \Cache::put($cacheKey, $publicUrl, now()->addDays(30));
-
-                return response()->json([
-                    'success' => true,
-                    'url' => $publicUrl,
-                    'filename' => $filename,
-                    'cached' => true,
-                    'source' => 'filesystem'
-                ]);
-            }
-
-            \Storage::disk('public')->put($storagePath, $imageData);
-
-            $publicUrl = asset('storage/' . $storagePath);
-            \Cache::put($cacheKey, $publicUrl, now()->addDays(30));
-
-            return response()->json([
-                'success' => true,
-                'url' => $publicUrl,
-                'filename' => $filename,
-                'cached' => false
-            ]);
-
-        } catch (\Exception $e) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Server error: ' . $e->getMessage()
-            ], 500);
+        $image = $request->file('image');
+        $encoded = $request->input('base64') ?: $request->input('base64_image');
+        $bytes = false;
+        if ($image && $image->isValid() && $image->getSize() <= 6000000) {
+            $bytes = file_get_contents($image->getRealPath());
+        } elseif (is_string($encoded) && strlen($encoded) <= 8000100 &&
+            preg_match('~^data:image/(?:png|jpe?g|gif|webp);base64,(.+)$~is', $encoded, $match)) {
+            $bytes = base64_decode($match[1], true);
         }
+
+        $images = app(\App\Services\GovernanceImages::class);
+        $filename = $bytes !== false ? $images->store($bytes) : null;
+        if (!$filename) {
+            return response()->json(['success' => false, 'message' => 'Choose a valid PNG, JPG, GIF, or WebP image up to 6 MB.'], 422);
+        }
+
+        return response()->json(['success' => true, 'url' => $images->url($filename), 'filename' => $filename]);
     }
 
     public function proceduresDraft(int $id)
@@ -3485,37 +3158,26 @@ class DocumentController extends Controller
             ->pluck('id')
             ->toArray();
 
-        // Get all content items and replace base64 images with div frames
         $processedContents = [];
-
-        foreach ($relatedDocumentIds as $index => $contentId) {
-            $contents = \App\GovernanceHubDraftContentRichText::where('content_id', $contentId)
-                ->where('is_deleted', false)
-                ->orderBy('position', 'asc')
-                ->get();
-
-            // Replace base64 images with div frames (so browser doesn't try to load them)
-            $contentRichText = [];
-            foreach ($contents as $content) {
-                $contentRichText[] = [
-                    'id' => $content->id,
-                    'content_id' => $content->content_id,
-                    'responsibility' => $content->responsibility,
-                    'draft_id' => $content->draft_id,
-                    'is_deleted' => $content->is_deleted,
-                    'position' => $content->position,
-                    'created_at' => $content->created_at,
-                    'updated_at' => $content->updated_at,
-                    'processed_html' => empty($content->rich_text) ? '' : $this->replaceBase64ImagesWithFrames($content->rich_text, $content->id),
-                ];
-            }
-
-            $processedContents[$contentId] = $contentRichText;
+        $draftRows = GovernanceHubDraftContentRichText::whereIntegerInRaw('content_id', $relatedDocumentIds)
+            ->where('is_deleted', false)->orderBy('position')->orderBy('id')->get()->groupBy('content_id');
+        foreach ($draftRows as $contentId => $contents) {
+            $processedContents[$contentId] = $contents->map(function ($content) {
+                $row = $content->getAttributes();
+                $row['processed_html'] = $row['rich_text'] ?? '';
+                unset($row['rich_text']);
+                return $row;
+            })->all();
         }
         $doc = GovernanceHubDraft::with('governance_hub_draft_comments.replies')->findOrFail($id);
         $draft_comments = GovernanceHubDraftComment::where('commentable_id', $id)
             ->where('is_deleted', false)
             ->get();
+
+        $commentId = request()->query('comment');
+        if (is_scalar($commentId) && ctype_digit((string) $commentId) && $draft_comments->contains('id',$commentId)) {
+            app(\App\Services\GovernanceCommentNotifications::class)->markRead(request(),'draft',[(int) $commentId]);
+        }
 
         return view('user.document.procedures_draft')
             ->with([
@@ -3553,6 +3215,7 @@ class DocumentController extends Controller
                         $query->where('name', 'like', '%' . $keywordForNewTab . '%');
                     });
             })
+            ->when($request->boolean('management_decision'), fn ($query) => $query->managementDecision())
             ->orderBy('governance_hub_drafts.updated_at', 'desc')
             ->get();
         $changedatas = GovernanceHubDraft::with('documentHubDraftReviewerDetails', 'doctype')
@@ -3560,19 +3223,14 @@ class DocumentController extends Controller
             ->select('governance_hub_drafts.*', 'doctypes.level as document_level')
             ->where('governance_hub_drafts.is_deleted', false)
             ->where('procedure_type', 'change_request')
+            ->when($request->boolean('management_decision'), fn ($query) => $query->managementDecision())
             ->orderBy('governance_hub_drafts.updated_at', 'desc')
             ->get();
         $controllers = Doccontroller::get();
         $models = Modenadisable::first();
         $rev = User::where('is_email_verified', true)->where('approved', true)->get();
 
-        $drafts_id = GovernanceHubDraft::pluck('id')->toArray();
-
-        $document_comments = GovernanceHubDraftComment::take(10)
-            ->whereIn('commentable_id', $drafts_id)
-            ->where('is_deleted', false)
-            ->latest('id')
-            ->get();
+        $commentFeed = app(\App\Services\GovernanceCommentNotifications::class)->latest($request,'draft');
         // Status
         $statusNames = [
             'Under Draft', 'Review Requested', 'Request Rejected',
@@ -3622,7 +3280,11 @@ class DocumentController extends Controller
                 'model' => $models,
                 'controllers' => $controllers,
                 'rev' => $rev,
-                'document_comments' => $document_comments,
+                'commentFeed' => $commentFeed,
+                'filterOptions'=>[
+                    'allnewtypenames'=>$newDocTypeNames,'allnewdeptnames'=>array_values($newdepartmentnames),'allnewdraftedbynames'=>array_values($newDraftedByUsers),'allnewdatenames'=>explode(',',$allNewDateName),'allnewstatusnames'=>$statusNames,
+                    'allchangetypenames'=>$changeDocTypeNames,'allchangedeptnames'=>array_values($changedepartmentnames),'allchangedraftedbynames'=>array_values($changeDraftedByUsers),'allchangedatenames'=>explode(',',$allChangeDateName),'allchangestatusnames'=>$statusNames,
+                ],
                 'allnewtypenames' => $newtypenames,
                 'allnewdeptnames' => $allnewdeptnames,
                 'allnewstatusnames' => $allstatusnames,
@@ -3672,36 +3334,17 @@ class DocumentController extends Controller
     }
     public function insertContentDraft(AddDraftContentRequest $request)
     {
-        $data = $request->validated();
-        $id = $data['document_id'];
-        $models = ModenaDisable::first();
-        $document_title = $data['title'];
-        $document_type_id = $data['type'];
-        $document_type = Doctype::where('id', $document_type_id)->value('typename');
-        $document_res_array = $request->input('responsibility');
-        $rich_text_array = $request->input('rich_text');
+        $data=$request->validated();
         try {
-            $res = new GovernanceHubDraftContent();
-            $res->document_id = $id;
-            $res->title = $document_title;
-            $res->doctype_id = $document_type_id;
-            $res->type = $document_type;
-            $res->save();
-            $count = count($rich_text_array);
-            for ($i = 0; $i < $count; $i++) {
-                $richTextModel = new GovernanceHubDraftContentRichText();
-                $richTextModel->content_id = $res->id;
-                $richTextModel->responsibility = $document_res_array[$i];
-                $richTextModel->rich_text = $rich_text_array[$i];
-                $richTextModel->draft_id = $id;
-                $richTextModel->save();
-            }
-            Session::flash('msg', "Content added for the draft successfully");
-        } catch (\Exception $e) {
-            Session::flash('msg', 'Content has not been added for the draft.');
+            app(\App\Services\DocumentSectionEditor::class)->save('draft',$data);
+        } catch (\Illuminate\Database\QueryException $error) {
+            \Illuminate\Support\Facades\Log::error('Procedure section save failed',['document_id'=>(int)$data['document_id'],'kind'=>'draft','exception'=>get_class($error)]);
+            return redirect()->back()->withErrors(['content'=>'The section could not be saved. Your entered content has been retained; please try again.'])->withInput($request->except('_token'));
         }
-        return redirect()->back()->with('models', $models);
+        $response=($data['after_save']??'continue')==='view'?redirect()->route('doc.procedures_draft',$data['document_id']):redirect()->back();
+        return $response->with('msg','Section added to the draft successfully.');
     }
+
     /**-------draft excel upload content--------- */
     public function draftuploadcontent(int $id)
     {
@@ -3829,142 +3472,10 @@ class DocumentController extends Controller
             return redirect()->back();
         }
     }
-    /**
-     * Convert image URLs back to base64 for PDF generation
-     * DomPDF can't load external URLs, so we need to embed images as base64
-     */
-    private function convertImagesToBase64ForPDF($html)
-    {
-        if (empty($html)) {
-            return $html;
-        }
-
-        $pattern = '/<img[^>]+src=["\']([^"\']+)["\'][^>]*>/i';
-
-        return preg_replace_callback($pattern, function($matches) {
-            $fullImgTag = $matches[0];
-            $src = $matches[1];
-
-            // Skip if already base64
-            if (strpos($src, 'data:image') === 0) {
-                return $fullImgTag;
-            }
-
-            // Skip external URLs (not our storage)
-            if (strpos($src, 'storage/document_images/') === false) {
-                return $fullImgTag;
-            }
-
-            try {
-                // Extract the storage path
-                $storagePath = null;
-                if (preg_match('#storage/document_images/(.+)$#', $src, $pathMatches)) {
-                    $storagePath = 'document_images/' . $pathMatches[1];
-                }
-
-                if ($storagePath && \Storage::disk('public')->exists($storagePath)) {
-                    // Read the image file
-                    $imageContent = \Storage::disk('public')->get($storagePath);
-
-                    // Detect MIME type
-                    $extension = strtolower(pathinfo($storagePath, PATHINFO_EXTENSION));
-                    $mimeTypes = [
-                        'jpg' => 'image/jpeg',
-                        'jpeg' => 'image/jpeg',
-                        'png' => 'image/png',
-                        'gif' => 'image/gif',
-                        'webp' => 'image/webp'
-                    ];
-                    $mimeType = $mimeTypes[$extension] ?? 'image/jpeg';
-
-                    // Convert to base64
-
-                    // $image = Image::make($imageContent)->encode($extension);
-                    // $base64 = base64_encode($image);
-
-                    // // $base64 = base64_encode($imageContent);
-                    // $base64Src = "data:{$mimeType};base64,{$base64}";
-
-                    // // Replace the src attribute
-                    // return str_replace($src, $base64Src, $fullImgTag);
-                    $image = Image::make($imageContent)->encode('jpg', 90);
-                    $base64 = base64_encode($image);
-                    $base64Src = "data:image/jpeg;base64,{$base64}";
-                    return str_replace($src, $base64Src, $fullImgTag);
-                }
-            } catch (\Exception $e) {
-                // If conversion fails, return original tag
-                return $fullImgTag;
-            }
-
-            return $fullImgTag;
-        }, $html);
-    }
-
     public function exportdocumentdraftreportpdf($id)
     {
-        session()->put('pdf_download_in_progress', true);
-
-        ini_set('memory_limit', '1024M');
-        ini_set('max_execution_time', 300); // 5 minutes
-        set_time_limit(300);
-
-        \App\Helpers\VideoThumbnailHandler::cleanupOldTempFiles();
-
-        $document = GovernanceHubDraft::findOrFail($id);
-        $document_name = $document->document_name;
-        $document_titles = GovernanceHubDraftContent::where('document_id', $id)
-            ->where('is_deleted', false)
-            ->orderBy('position', 'asc')
-            ->with(['contentId' => function($query) {
-                $query->where('is_deleted', false)
-                      ->orderBy('position', 'asc');
-            }])
-            ->get();
-
-        // Convert image URLs to base64 for PDF
-        foreach ($document_titles as $title) {
-            if ($title->contentId) {
-                foreach ($title->contentId as $content) {
-                    if (!empty($content->rich_text)) {
-                        $content->rich_text = $this->convertImagesToBase64ForPDF($content->rich_text);
-                    }
-                }
-            }
-        }
-
-        $contentAnalysis = [
-            'paper_size' => 'A4',
-            'orientation' => 'portrait',
-            'dpi' => 120,
-            'font_scale' => 'standard'
-        ];
-
-        $splitter = new ContentSplitterService();
-        $document_titles = $splitter->splitLongContentForPDF($document_titles, false);
-
-        $pdf = PDF::loadView('user/document/procedure_draft_export_pdf',
-                compact('document_titles', 'document_name', 'document', 'contentAnalysis'))
-            ->setPaper($contentAnalysis['paper_size'], $contentAnalysis['orientation'])
-            ->setOptions([
-                'dpi' => $contentAnalysis['dpi'],
-                'defaultFont' => 'sans-serif',
-                'isRemoteEnabled' => true,
-                'isPhpEnabled' => true,
-                'isFontSubsettingEnabled' => true,
-                'isHtml5ParserEnabled' => true,
-                'debugKeepTemp' => false,
-                'debugCss' => false,
-                'debugLayout' => false,
-                'debugLayoutLines' => false,
-                'debugLayoutBlocks' => false,
-                'debugLayoutInline' => false,
-                'debugLayoutPaddingBox' => false,
-            ]);
-
-        session()->forget('pdf_download_in_progress');
-
-        return $pdf->download($document_name . '_Procedure_draft_save.pdf');
+        return app(\App\Services\DocumentExport::class)
+            ->download(app(\App\Services\DocumentReport::class)->build('draft', (int) $id, true), 'pdf');
     }
 
     public function updateDraftContentText(UpdateDraftContentRichTextRequest $request)
@@ -4010,6 +3521,23 @@ class DocumentController extends Controller
                                         'responsibility' => $responsibility,
                                         'rich_text' => $richText,
                                     ]);
+                                }
+                            }
+                        }
+
+                        if ($request->has('deleted_records')) {
+                            $deletedRecords = $request->input('deleted_records');
+                            if (is_string($deletedRecords)) {
+                                $deletedRecords = json_decode($deletedRecords, true);
+                            }
+                            if (!empty($deletedRecords) && is_array($deletedRecords)) {
+                                $deletedIds = array_filter($deletedRecords, function ($value) {
+                                    return !empty($value) && $value !== 'null';
+                                });
+                                if (!empty($deletedIds)) {
+                                    GovernanceHubDraftContentRichText::where('content_id', $content_id)
+                                        ->whereIn('id', $deletedIds)
+                                        ->delete();
                                 }
                             }
                         }
@@ -4128,12 +3656,17 @@ class DocumentController extends Controller
             $id = $request->id_value;
             $draft = GovernanceHubDraft::findOrFail($id);
             $reviewers = $draft->reviewer;
+            $independent=\Illuminate\Support\Facades\Schema::hasTable('governance_generations')&&\Illuminate\Support\Facades\DB::table('governance_generations')->where('draft_id',$id)->exists();
+            $allowed=app(\App\Services\DocumentWorkspace::class)->authorReviewAllowed($draft);
             $users = User::where('is_email_verified', true)->where('approved', true)->get();
             return response()->json([
                 'status' => 200,
                 'reviewers' => $reviewers,
                 'users' => $users,
                 'drafts' => $draft,
+                'independent_required'=>$independent,
+                'author_review_allowed'=>$allowed,
+                'author_review_reason'=>$allowed?\Illuminate\Support\Facades\DB::table('governance_generations')->where('draft_id',$id)->value('author_review_reason'):null,
             ]);
         } catch (\Exception $exception) {
             Log::error($exception);
@@ -4148,19 +3681,26 @@ class DocumentController extends Controller
         try {
             $id = $request->draft_id;
             $draft = GovernanceHubDraft::findOrFail($id);
+            if($request->has('allow_author_review')&&app(\App\Services\DocumentWorkspace::class)->canControl($request->user())&&\Illuminate\Support\Facades\Schema::hasColumn('governance_generations','author_review_allowed')){
+                \Illuminate\Support\Facades\DB::table('governance_generations')->where('draft_id',$id)->update(['author_review_allowed'=>(bool)$request->input('allow_author_review'),'author_review_reason'=>$request->boolean('allow_author_review')?$request->input('author_review_reason'):null,'author_review_authorized_by'=>$request->user()->email,'author_review_authorized_at'=>now()]);
+            }
+            $beforeReviewers=array_values(array_filter(array_map('trim',explode(',',(string)$draft->reviewer))));sort($beforeReviewers);$afterReviewers=$request->reviewer_value;sort($afterReviewers);$assignmentChanged=$beforeReviewers!==$afterReviewers||$draft->approvers!==$request->approver_value;
+            $restartReview=$assignmentChanged||!in_array($draft->status,['Review Requested','Draft Reviewed'],true);
             $reviwers = implode(',', $request->reviewer_value);
             $approvers = $request->approver_value;
             $draft->reviewer = $reviwers;
             $draft->approvers = $approvers;
-            $draft->status = 'Review Requested';
+            if($restartReview)$draft->status = 'Review Requested';
             $draft->update();
 
             //storing reviewer details in governance_hub_drafts_reviewer_details table
+            if($assignmentChanged)GovernanceHubDraftReviewerDetail::where('draft_id',$id)->delete();
             $storeData = [];
             $emails = $request->reviewer_value;
             $users = User::whereIn('email', $emails)->get();
             $currentTime = now();
             foreach ($users as $user) {
+                if(GovernanceHubDraftReviewerDetail::where('draft_id',$id)->where('reviewer_id',$user->id)->exists())continue;
                 $storeData[] = [
                     'draft_id' => $id,
                     'reviewer_id' => $user->id,
@@ -4177,10 +3717,11 @@ class DocumentController extends Controller
 //                Mail::to(trim($reviewerEmail))->send(new DraftReviewRequestRaised($data));
 //            }
             $data = [
+                'draft_id' => $draft->id,
                 'docname' => $draft->document_name,
                 'type' => $draft->type,
             ];
-            Mail::to($users)->send(new DraftReviewRequestRaised($data));
+            if($restartReview)app(\App\Services\DocumentNotifications::class)->send($users,new DraftReviewRequestRaised($data));
             return response()->json([
                 'status' => 200,
             ]);
@@ -4247,10 +3788,11 @@ class DocumentController extends Controller
 
             //Sending email to all reviewers
             $data = [
+                'draft_id' => $draft->id,
                 'docname' => $draft->document_name,
                  'type' => $draft->type,
             ];
-            Mail::to($request->reviewer_value_modify)->send(new DraftReviewRequestRaised($data));
+            app(\App\Services\DocumentNotifications::class)->send($request->reviewer_value_modify,new DraftReviewRequestRaised($data));
             return response()->json([
                 'status' => 200,
             ]);
@@ -4299,11 +3841,12 @@ class DocumentController extends Controller
             } else {
                 $approver_name = 'Approver';
             }
-            $data = ['docname' => $draft->document_name,
+            $data = ['draft_id' => $draft->id,
+                'docname' => $draft->document_name,
                 'type' => $draft->type,
                 'approver' => $approver_name,
             ];
-            Mail::to($updated_appr_email)->send(new DocumentDraftReviewCompleted($data));
+            app(\App\Services\DocumentNotifications::class)->send($updated_appr_email,new DocumentDraftReviewCompleted($data));
             return response()->json([
                 'status' => 200,
             ]);
@@ -4359,10 +3902,11 @@ class DocumentController extends Controller
                 ->where('reviewer_id', $reviewed_by_details->id)
                 ->update($update_data);
             $data = array(
+                'draft_id' => $draft->id,
                 'docname' => $draft->document_name,
                 'type' => $draft->type,
             );
-            Mail::to($draft->drafted_by)->send(new DraftReviewRequestDisapproved($data));
+            app(\App\Services\DocumentNotifications::class)->send($draft->drafted_by,new DraftReviewRequestDisapproved($data));
             return redirect('/user/doc/document-draft')
                 ->with('msg', 'The draft with Document name ' . ucfirst($draft->document_name) . ' is rejected')
                 ->with('models', $models);
@@ -4412,12 +3956,13 @@ class DocumentController extends Controller
                 ->update($update_data);
 
             $data = array(
+                'draft_id' => $draft->id,
                 'docname' => $draft->document_name,
                 'type' => $draft->type,
                 'reviewedby' => $reviewed_by_name,
                 'approver' => $approver_name,
             );
-            Mail::to($draft->drafted_by)->send(new DraftReviewRequestApproved($data));
+            app(\App\Services\DocumentNotifications::class)->send($draft->drafted_by,new DraftReviewRequestApproved($data));
             $total_reviwed_by_count = GovernanceHubDraftReviewerDetail::where('draft_id', $id)
                 ->where('reviewed_status', true)
                 ->get()
@@ -4426,7 +3971,7 @@ class DocumentController extends Controller
             $existing_reviewers = count($total_reviewers) - $total_reviwed_by_count;
             if ($existing_reviewers == 0) {
                 GovernanceHubDraft::where('id', $id)->update(['status' => 'Draft Reviewed']);
-                Mail::to($draft->approvers)->send(new DocumentDraftReviewCompleted($data));
+                app(\App\Services\DocumentNotifications::class)->send($draft->approvers,new DocumentDraftReviewCompleted($data));
             }
             return redirect('/user/doc/document-draft')
                 ->with('msg', 'The draft has been reviewed successfully')
@@ -4524,12 +4069,13 @@ class DocumentController extends Controller
 
                 try {
                     $data = array(
-                        'docname' => $draft->document_name,
+                        'draft_id' => $draft->id,
+                'docname' => $draft->document_name,
                         'type' => $draft->type,
                         'reviewedby' => $reviewed_by_name,
                         'approver' => $approver_name,
                     );
-                    Mail::to($draft->drafted_by)->send(new DraftReviewRequestApproved($data));
+                    app(\App\Services\DocumentNotifications::class)->send($draft->drafted_by,new DraftReviewRequestApproved($data));
                     //sending mail to concerned persons
                     if ($request->review_accept_remarks != null) {
                         $remark_data = array('remarks' => $request->review_accept_remarks);
@@ -4549,11 +4095,11 @@ class DocumentController extends Controller
                         }
 
                         if (count($receivers)) {
-                            Mail::to($receivers)->send(new DocumentDraftReviewAcceptRemarkAdded($mailData));
+                            app(\App\Services\DocumentNotifications::class)->send($receivers,new DocumentDraftReviewAcceptRemarkAdded($mailData));
                         }
                     }
                     if ($existing_reviewers == 0) {
-                        Mail::to($draft->approvers)->send(new DocumentDraftReviewCompleted($data));
+                        app(\App\Services\DocumentNotifications::class)->send($draft->approvers,new DocumentDraftReviewCompleted($data));
                     }
                 } catch (\Exception $exception) {
                     Log::error('Error sending email: ' . $exception->getMessage());
@@ -4720,7 +4266,8 @@ class DocumentController extends Controller
                 if ($request->approve_remarks != null) {
                     try {
                         $data = array(
-                            'docname' => $draft->document_name,
+                            'draft_id' => $draft->id,
+                'docname' => $draft->document_name,
                             'type' => $draft->type,
                             'approvedby' => $this->getusername(Auth::user()->email),
                         );
@@ -4734,7 +4281,7 @@ class DocumentController extends Controller
                         $receivers[] = $draft->drafted_by;
 
                         if(count($receivers)) {
-                            Mail::to($receivers)->send(new DocumentDraftApproveAcceptRemarkAdded($emaildata));
+                            app(\App\Services\DocumentNotifications::class)->send($receivers,new DocumentDraftApproveAcceptRemarkAdded($emaildata));
                         }
                     } catch (Exception $e) {
                         Log::error('Error sending email: ' . $e->getMessage());
@@ -4789,8 +4336,9 @@ class DocumentController extends Controller
                     'approve_rejected_by_user' => $curr_user_id ? $curr_user_id : 0,
                 ]);
 
-            $data = array('docname' => $draft->document_name, 'type' => $draft->type);
-            Mail::to($draft->drafted_by)->send(new DraftApprovalRequestDisapproved($data));
+            $data = array('draft_id' => $draft->id,
+                'docname' => $draft->document_name, 'type' => $draft->type);
+            app(\App\Services\DocumentNotifications::class)->send($draft->drafted_by,new DraftApprovalRequestDisapproved($data));
             return redirect('/user/doc/document-draft')
                 ->with('msg', 'The draft with Document name ' . ucfirst($draft->document_name) . ' is rejected')
                 ->with('models', $models);
@@ -4944,6 +4492,7 @@ class DocumentController extends Controller
                 }
             }
 
+            if(\Illuminate\Support\Facades\Schema::hasTable('document_content_imports'))DB::table('document_content_imports')->where('draft_id',$draft->id)->update(['hub_id'=>$draft->governance_hub_id,'updated_at'=>now()]);
             $draft->delete();
             return redirect('/user/doc/governancehub')
                 ->with('msg', 'Document Released Successfully')
@@ -5054,6 +4603,10 @@ class DocumentController extends Controller
                     }
                 }
 
+                if(\Illuminate\Support\Facades\Schema::hasTable('governance_generations')){
+                    DB::table('governance_generations')->where('draft_id',$draftRecord->id)->update(['hub_id'=>$document->id,'updated_at'=>now()]);
+                }
+                if(\Illuminate\Support\Facades\Schema::hasTable('document_content_imports'))DB::table('document_content_imports')->where('draft_id',$draftRecord->id)->update(['hub_id'=>$document->id,'updated_at'=>now()]);
                 $draftRecord->delete();
                 return response()->json([
                     'status' => 200,
@@ -5068,32 +4621,15 @@ class DocumentController extends Controller
 
     public function cancelchangerequesthub($id)
     {
-        $models = ModenaDisable::first();
-        $draft = GovernanceHubDraft::where('governance_hub_id', $id)->first();
-        if ($draft) {
-            $main_draft_id = $draft->id;
-            GovernanceHubDraftContentRichText::where('draft_id', $draft->id)->delete();
-            GovernanceHubDocumentContent::where('document_id', $draft->id)->delete();
-            GovernanceHubDraft::where('id', $draft->id)->delete();
-
-            $user_exists = User::where('email', Auth::user()->email)->first();
-            if ($user_exists) {
-                $user_id = $user_exists->id;
-            } else {
-                $user_id = Auth::user()->email;
-            }
-            GovernanceHub::where('id', $id)->update(['change_request_submit' => 0,
-                'change_request_cancelled_date' => date('Y-m-d'),
-                'change_request_cancelled_by' => $user_id,
-            ]);
-            return redirect('/user/doc/governancehub')
-                ->with('msg', 'Change Request Cancelled')
-                ->with('models', $models);
-
-        } else {
-            Session::flash('msg', "Change Request Cancelled process failed");
-            return redirect()->back()->with('models', $models);
-        }
+        DB::transaction(function()use($id){
+            $record=GovernanceHub::where('id',$id)->lockForUpdate()->firstOrFail();
+            $draft=GovernanceHubDraft::where('governance_hub_id',$id)->where('is_deleted',false)->orderByDesc('id')->lockForUpdate()->first();
+            abort_unless($draft,404);
+            // Cancellation must never delete published content or uploaded originals.
+            $draft->update(['is_deleted'=>true]);
+            $record->forceFill(['change_request_submit'=>0,'change_request_cancelled_date'=>date('Y-m-d'),'change_request_cancelled_by'=>Auth::id()])->save();
+        });
+        return redirect()->route('doc.governancehub')->with('msg','Change request cancelled. Its draft and original files were retained in Trash and can be restored.');
     }
     public function approveDocument(Request $request)
     {
@@ -5162,7 +4698,8 @@ class DocumentController extends Controller
                 'docname' => $docname,
                 'type' => $draftRecord->type,
             ];
-            Mail::to($prepared_by)->send(new DraftApprovalRequestApproved($data));
+            $data['hub_id'] = $document->id;
+            app(\App\Services\DocumentNotifications::class)->send($prepared_by,new DraftApprovalRequestApproved($data));
             foreach ($draftRecordContents as $record) {
                 $draftRecordRichText = GovernanceHubDraftContentRichText::where('content_id', $record->id)->get();
                 foreach ($draftRecordRichText as $drt) {
@@ -5393,7 +4930,7 @@ class DocumentController extends Controller
             'date' => $date,
             'owner' => $docowner,
         ]);
-        Session::flash('msg', 'Document has not been updated successfully.');
+        Session::flash('msg', 'Document has been updated successfully.');
         return redirect()->back()->withInput();
     }
     public function addReview(AddDocumentReviewRequest $request)
@@ -5458,7 +4995,8 @@ class DocumentController extends Controller
                 ];
                 $requested_user_email = User::where('id', $review_schedule[0]->read_request_submitted_by)->value('email');
                 if ($requested_user_email) {
-                    Mail::to($requested_user_email)->send(new DocumentReadRateReviewCompletedNotification($maildata));
+                    $maildata['document_id'] = $review_schedule[0]->governance_hub_id;
+                    app(\App\Services\DocumentNotifications::class)->send($requested_user_email,new DocumentReadRateReviewCompletedNotification($maildata));
                 }
 
             }

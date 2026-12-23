@@ -55,7 +55,7 @@
                                 <div class="form-group row">
                                     <label class="col-sm-4 col-form-label" for="issue" style="font-size: 13px;">Choose Assistants</label>
                                     <div class="col-sm-8">
-                                        <select class="js-select2 form-control" name="asst[]" id="asst" style="font-size: 13px;width:100%;" multiple required data-placeholder="Choose Assistants">      
+                                        <select data-people-select class="js-select2 form-control" name="asst[]" id="asst" style="font-size: 13px;width:100%;" multiple required data-placeholder="Choose Assistants">
                                             @foreach($user as $u)                
                                             <option value="{{$u->name}}">{{$u->name}}</option>  
                                             @endforeach  

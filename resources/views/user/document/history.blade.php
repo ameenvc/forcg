@@ -1,39 +1,9 @@
 @extends('pages.datatables')
-@section('exportadd')
-<div class="input-group input-group-sm">
-    <a href="" class="btn btn-sm btn-dual" style="margin-left:0px;" onclick="return fnCovertTable('print')">
-        <i class="fa fa-print  fa-1x" style="color:grey"></i>
-    </a>
-</div>
-<div class="input-group input-group-sm">
-    <button type="button" class=" btn-sm btn-dual btn btn-default dropdown-toggle mr-0 mb-0" style="margin-left:8px; " data-toggle="dropdown">
-        <i class="fa fa-file-export fa-1x" style="color:grey;"></i>
-    </button>
-    <ul class="dropdown-menu" role="menu" style="min-width:10px;text-align:center;">
-        <li>
-            <!--change route as below-->
-            <form method="post" action="{{url('/user/convert/file/'.'tvalue3')}}" style="margin-bottom: 0px">
-                @csrf
-                <button onclick="return fnCovertTable('pdf')" style="width:60px;  font-size:10px;border:none;background-color:white;">Pdf</i></button>
-                <!--change hidden input type id as below-->
-                <input type="hidden" id="tvalue3" name="tvalue3" />
-            </form>
-        </li>
-        <li><button onclick="fnCovertTable('excel')" style="width:60px;  font-size:10px;border:none;background-color:white;">Excel</button></li>
-        <li><button onclick="fnCovertTable('word')" style="width:60px;  font-size:10px;border:none;background-color:white;">Word</button></li>
-    </ul>
-</div>
-@foreach($mrdoc as $md)
-@if(Auth::user()->email==$md)
-<div class="input-group input-group-sm">
-    <a type="button" href="{{route('doc.addmaster')}}" class="btn btn-sm btn-dual" style="margin-left:8px;" style="">
-        <i class="fa fa-1x fa-plus" style="color:grey;"></i>
-    </a>
-</div>
-@endif
-@endforeach
-@endsection
+
 @section('content')
+<div class="content risk-module-page document-workspace" data-document-page="history">
+@include('user.document.shared.header',['documentTitle'=>'Document history'])
+
 <!doctype html>
 <html lang="en">
 <head>
@@ -133,14 +103,14 @@
                                         </em>
                                     </td>
                                     <td style="font-size:10px;">
-                                        <em class="text-center " style="font-size:10px;">{{date('d-m-Y',strtotime($value->reqdate))}}</em>
+                                        <em class="text-center " style="font-size:10px;">{{ \App\Helpers\DocumentDate::display($value->reqdate) }}</em>
                                     </td>
                                     <td style="font-size:10px;">
-                                        <em class="text-center " style="font-size:10px;">{{ date('d-m-Y',strtotime($value->approvedate))}}</em>
+                                        <em class="text-center " style="font-size:10px;">{{ \App\Helpers\DocumentDate::display($value->approvedate) }}</em>
                                     </td>
                                     <td>
                                         <button type="button" class="btn btn-primary" style="font-size:10px;width: 60px;" data-toggle="modal" data-id="{{ $value->id }}" data-target="#viewModal{{$value->id}}"><strong>View</strong> </button>
-                                        <div id="viewModal{{$value->id}}" class="modal fadebd-example-modal-lg" tabindex="-1" role="dialog" aria-hidden="false">
+                                        <div id="viewModal{{$value->id}}" class="modal fade" tabindex="-1" role="dialog" aria-hidden="false">
                                             <div class="modal-dialog modal-lg">
                                                 <div class="modal-content">
                                                     <div class="modal-header">
@@ -194,11 +164,11 @@
                                                         </tr>
                                                         <tr>
                                                             <th>Requested date</th>
-                                                            <td>{{$value->reqdate }}</td>
+                                                            <td>{{ \App\Helpers\DocumentDate::display($value->reqdate) }}</td>
                                                         </tr>
                                                         <tr>
                                                             <th>Approved date</th>
-                                                            <td>{{$value->approvedate }}</td>
+                                                            <td>{{ \App\Helpers\DocumentDate::display($value->approvedate) }}</td>
                                                         </tr>
                                                     </table>
                                                     <div class="modal-footer">
@@ -278,11 +248,11 @@
                                     </div>
                                     <div class="col-6">
                                         <!-- Payments -->
-                                        <a class="block block-rounded block-link-shadow bg-body mb-2" href="{{ route('doc.explorer')}}">
+                                        <a class="block block-rounded block-link-shadow bg-body mb-2" href="{{ route('doc.files')}}">
                                             <div class="block-content text-center">
                                                 <i class="fa fa-folder-open fa-2x text-primary"></i>
                                                 <p class="font-w600 font-size-sm mt-2 mb-3">
-                                                    Explorer
+                                                    Document files
                                                 </p>
                                             </div>
                                         </a>
@@ -310,4 +280,6 @@
             @include('exporting.fordocumentmanagement')
 </body>
 </html>
+
+</div>
 @endsection

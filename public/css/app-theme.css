@@ -1,3 +1,4 @@
+@import url("app-shell.css?v=20261115-3");
 /* Shared application compatibility layer. Semantic badge/data-series colours are retained. */
 :root {--app-surface:#fff;--app-raised:#f4f6fb;--app-text:#253650;--app-muted:#64748a;--app-line:#e1e7f0;}
 html[data-risk-theme=dark] {--app-surface:#17243a;--app-raised:#20314b;--app-text:#dee8f8;--app-muted:#a1b2cd;--app-line:#30415b;}
@@ -63,4 +64,155 @@ html[data-risk-theme=dark] .daterangepicker td.active {background:#315db9;color:
  html[data-risk-theme=dark] .table tbody tr,html[data-risk-theme=dark] .table tbody td {background:#fff!important;color:#253650!important;}
  html[data-risk-theme=dark] :is(.form-control,.custom-select,.input-group-text) {background:#fff!important;color:#253650!important;}
  html[data-risk-theme=dark] #main-container a:not(.btn):not(.badge) {color:#253650!important;}
+}
+
+/* Shared header wash: a very light blue-to-purple progression toward the actions. */
+:root {--app-header-gradient:linear-gradient(105deg,#f8fbff 0%,#fafbff 38%,#faf8ff 72%,#f7f3ff 100%)}
+html[data-risk-theme=dark] {--app-header-gradient:linear-gradient(105deg,#1b283b 0%,#202a3e 38%,#252b40 72%,#2b2b43 100%)}
+html body #main-container :is(.risk-page-banner,.rf-page-header,.rd-hero,.rh-header) {background:var(--app-header-gradient)!important}
+@media print {html body #main-container :is(.risk-page-banner,.rf-page-header,.rd-hero,.rh-header) {background:#fff!important}}
+
+/* Keep individual Select2 remove controls readable in light and dark themes. */
+select[multiple] + .select2-container .select2-selection--multiple .select2-selection__choice__remove {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    min-height: 20px;
+    margin-inline-end: 4px;
+    border-radius: 4px;
+    color: var(--app-text, #253956) !important;
+    background: var(--app-raised, #eef2fc);
+    opacity: 1;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+}
+select[multiple] + .select2-container .select2-selection--multiple .select2-selection__choice__remove:hover {
+    color: var(--app-accent, #4263cf) !important;
+    outline: 1px solid currentColor;
+}
+
+.module-record-management { position: relative; color: var(--app-text); }
+.module-record-management[hidden] { display: none !important; }
+.module-record-management summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 34px;
+    cursor: pointer;
+    list-style: none;
+    padding: 5px 10px;
+    border: 1px solid var(--app-line);
+    border-radius: 8px;
+    background: var(--app-surface);
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.module-record-management summary::-webkit-details-marker { display: none; }
+.module-record-management summary i { font-size: 9px; }
+.module-record-management[open] summary i { transform: rotate(180deg); }
+.module-record-management-controls {
+    position: absolute;
+    z-index: 20;
+    inset-inline-end: 0;
+    top: calc(100% + 4px);
+    display: grid;
+    gap: 2px;
+    min-width: 146px;
+    padding: 5px;
+    border: 1px solid var(--app-line);
+    border-radius: 8px;
+    background: var(--app-surface);
+    box-shadow: 0 4px 14px rgba(23, 42, 73, .15);
+}
+.module-record-management-controls > .input-group { width: max-content; margin: 0 !important; }
+.module-record-management-controls button { margin-inline: 0 !important; }
+.module-record-management-controls .module-record-management-action {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 34px;
+    padding: 6px 9px;
+    border: 0;
+    border-radius: 5px;
+    background: transparent !important;
+    color: var(--app-text) !important;
+    font-size: 13px;
+    font-weight: 500;
+    text-align: start;
+}
+.module-record-management-controls .module-record-management-action i { width: 16px; color: currentColor !important; }
+.module-record-management-controls .module-record-management-action:hover,
+.module-record-management-controls .module-record-management-action:focus-visible { background: var(--app-raised) !important; }
+.module-record-management-controls .module-record-management-danger { color: #ab2843 !important; }
+html[data-risk-theme="dark"] .module-record-management-controls .module-record-management-danger { color: #ffacbc !important; }
+.module-record-management-fallback { display: flex; justify-content: flex-end; padding: 6px 12px; }
+.module-record-management-fallback:empty,
+.module-record-management-fallback[hidden] { display: none; }
+
+.module-standard-selection.register-selection-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 8px 14px;
+    border: 1px solid var(--app-line);
+    border-radius: 8px;
+    background: var(--app-raised);
+}
+.module-standard-selection[hidden],
+.module-record-management-controls [hidden] { display: none !important; }
+.module-standard-selection .module-record-management { margin-inline-start: auto; }
+.module-management-checkbox { width: 42px; min-width: 42px; text-align: center !important; }
+.module-management-checkbox input { vertical-align: middle; }
+
+.module-selection-clear {
+    padding: 4px 8px;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--app-accent, #365fc4);
+    font-size: 12px;
+}
+html[data-risk-theme="dark"] .module-selection-clear { color: #a8c3ff; }
+.module-selection-clear:is(:hover,:focus-visible) { text-decoration: underline; }
+.module-selection-dialog:not([open]) { display: none !important; }
+.module-selection-dialog {
+    width: min(460px, calc(100% - 24px));
+    padding: 20px;
+    border: 1px solid var(--app-line);
+    border-radius: 12px;
+    background: var(--app-surface);
+    color: var(--app-text);
+}
+.module-selection-dialog::backdrop { background: rgba(19, 36, 62, .55); }
+
+.module-refresh-indicator {
+    display: inline-flex;
+    align-items: center;
+    color: var(--app-muted, #5d6f8a);
+    font-size: 12px;
+    white-space: nowrap;
+}
+.module-refresh-indicator[hidden] { display: none !important; }
+.module-refresh-indicator { gap: 6px; }
+#mb-updated.module-refresh-indicator { justify-content: flex-end; }
+.module-refresh-indicator::after {
+    content: "";
+    width: 44px;
+    height: 3px;
+    border-radius: 2px;
+    opacity: 0;
+    background: linear-gradient(90deg, transparent, currentColor, transparent) 0 0 / 55% 100% no-repeat;
+    animation: module-refresh-progress 1s ease-in-out .2s infinite alternate;
+}
+@keyframes module-refresh-progress {
+    from { opacity: .55; background-position: left; }
+    to { opacity: 1; background-position: right; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .module-refresh-indicator::after { animation: none; opacity: .6; }
 }

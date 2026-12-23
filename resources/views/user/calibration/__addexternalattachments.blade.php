@@ -23,7 +23,7 @@
                     <ul class="alert alert-danger" id="attachmentnotupdated" style="display:none"></ul>
                     <div class="row sortable-field">
                         <div class="form-group {{$CustomFields?'col-sm-6':'col-sm-12'}}" data-index="{{array_shift($externalFieldIndex)}}">
-                            <label class="col-form-label" style="font-size:12px;"> Attach files(avoid '#' and '&' in file names)</label>
+                            <label class="col-form-label" style="font-size:12px;"> Attach files</label>
 
                             <input type="file" style="font-size: 13px;" class="form-control" name="externalfiles[]" id="externalfiles" multiple required>
                         </div>    
@@ -66,7 +66,7 @@
                     <ul class="alert alert-danger" id="attachmentnotupdated" style="display:none"></ul>
                     <div class="row sortable-field">
                         <div class="form-group {{$CustomFields?'col-sm-6':'col-sm-12'}}" data-index="{{array_shift($externalFieldIndex)}}">
-                            <label class="col-form-label" style="font-size:12px;"> Attach files(avoid '#' and '&' in file names)</label>
+                            <label class="col-form-label" style="font-size:12px;"> Attach files</label>
 
                             <input type="file" style="font-size: 13px;" class="form-control" name="externalfiles[]" id="externalfiles" multiple required>
                         </div> 
@@ -85,33 +85,4 @@
 </div>
 <!-- external add attachments ends-->
 @endif
-<script>
-    $(document).ready(function () {
-        var savedOrder = @json($defaultFieldIndex); 
-        var $container = $('.sortable-field');
-        var $allFields = $container.children('.form-group');
-        // Map of index to element
-        var fieldMap = {};
-        $allFields.each(function () {
-            var index = $(this).data('index');
-            if (index !== undefined) {
-                fieldMap[index] = $(this);
-            }
-        });
-        // Remove all fields from container
-        $allFields.detach();
-        // Append elements in saved order
-        if (Array.isArray(savedOrder)) {
-            savedOrder.forEach(function (index) {
-                if (fieldMap[index]) {
-                    $container.append(fieldMap[index]);
-                    delete fieldMap[index];
-                }
-            });
-        }
-        // Append remaining fields (not in savedOrder)
-        $.each(fieldMap, function (index, $el) {
-            $container.append($el);
-        });
-    });
-</script>
+@include('user.calibration._apply-field-order', ['fieldOrder' => $defaultFieldIndex, 'fieldSelector' => '.form-group'])

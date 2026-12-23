@@ -105,7 +105,7 @@
                 <!-- Reviewers -->
                 {{-- <div class="form-group" id="doc_name_div">
                     <label for="reviewer_id">Reviewers <span style="color:red;">*</span></label>
-                    <select class="js-select2 form-control" id="reviewer_id" required
+                    <select data-people-select class="js-select2 form-control" id="reviewer_id" required
                             name="reviewer_id" style="font-size: 13px;width:100%">
                         <option value="">Choose Reviewers name</option>
                         @foreach($users as $user)
@@ -120,7 +120,7 @@
                 <!-- Approvers -->
                 {{-- <div class="form-group" id="doc_name_div">
                     <label for="reviewer_id">Approvers <span style="color:red;">*</span></label>
-                    <select class="js-select2 form-control" id="approver_id" required
+                    <select data-people-select class="js-select2 form-control" id="approver_id" required
                             name="approver_id" style="font-size: 13px;width:100%">
                         <option value="">Choose Approvers name</option>
                         @foreach($users as $user)

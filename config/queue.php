@@ -29,6 +29,10 @@ return [
     */
 
     'connections' => [
+        'module_notifications' => [
+            'driver' => 'database', 'connection' => null, 'table' => 'module_notification_jobs',
+            'queue' => 'notifications', 'retry_after' => 180,
+        ],
 
         'sync' => [
             'driver' => 'sync',

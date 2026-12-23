@@ -1,23 +1,13 @@
 @extends('layouts.backend')
+@section('record-workflow-module', 'opportunity')
+@section('record-workflow-title', 'Opportunity analysis')
 @section('content')
-<div class="bg-body-light">
-    <div class="content content-full">
-        <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center" style="height:0px;">
-
-            <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
-                <ol class="breadcrumb breadcrumb-alt">
-                    <li class="breadcrumb-item">Opportunity</li>
-                    <li class="breadcrumb-item" aria-current="page">
-                        <a class="link-fx" href="">Analysis</a>
-                    </li>
-                </ol>
-            </nav>
-        </div>
-    </div>
-</div>
-
-<!-- Page Content -->
 <div class="content">
+    @include('shared.forms.analysis-toolbar')
+    <div class="record-analysis-charts">
+        @include('user.record-workflow.analysis-chart', ['chartId' => 'opportunity-closed', 'chartTitle' => 'Accomplished by department', 'chartValues' => $closedByDepartment])
+        @include('user.record-workflow.analysis-chart', ['chartId' => 'opportunity-overdue', 'chartTitle' => 'Due opportunities by department', 'chartValues' => $overdueByDepartment, 'chartTone' => 'overdue'])
+    </div>
     <div class="row row-deck">
         <div class="col-sm-6 col-xl-3">
             <!-- Messages -->

@@ -1,4 +1,4 @@
-@component('mail::message')
+@component('mail::message', ['workflowModule' => 'calibration'])
 <style>
     .calibration-table {
         border-collapse: collapse;

@@ -1,14 +1,17 @@
 @extends('layouts.backend')
 @section('content')
-<!doctype html>
-<html lang="en">
+<div class="content risk-module-page audit-workspace risk-form-page" data-audit-legacy="editrespondedissue">
+@include('user.audit.shared.legacy',['auditLegacyView'=>'user.action.editrespondedissue'])
+<div class="audit-legacy-content">
 
-    <body>
+
+
+
 
                 <!-- Hero -->
                 <div class="bg-body-light">
                     <div class="content content-full">
-                        <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center" style="height:0px;">
+                        <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center">
 
                             <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
                                 <ol class="breadcrumb breadcrumb-alt">
@@ -43,7 +46,7 @@
                                             </div>
                                         @endforeach
                                     @endif
-                                    <form class="mb-5" action="{{route ('user.actionsystem.updaterespondedissue')}}" enctype="multipart/form-data"  method="post" files="true">
+                                    <form data-draft-module="audit" class="risk-module-form mb-5" action="{{route ('user.actionsystem.updaterespondedissue')}}" enctype="multipart/form-data"  method="post" files="true">
                                     {{csrf_field()}}
                                         @if(count($data)>0)
                                             @foreach($data as $dat)
@@ -51,55 +54,55 @@
                                                 $dept = DB::table('departments')->where('id',$dat->department)->value('departmentname');
                                                 ?>
                                                 <input type="hidden" name="posted" value="{{$dat->id}}">
-                                                    <div class="form-group" style="display:inline-block;width:49%;">
-                                                        <label class="col-sm-12 col-form-label" for="raised" style="font-size:13px;">Issue id</label>
+                                                    <div class="form-group">
+                                                        <label class="col-sm-12 col-form-label" for="raised">Issue id</label>
                                                         <div class="col-sm-12">
-                                                            <input type="text" class="form-control" id="name" name="name" style="font-size:13px;" value="{{$dat->issueid}}" readonly="">
+                                                            <input type="text" class="form-control" id="name" name="name" value="{{$dat->issueid}}" readonly="">
                                                         </div>
                                                     </div>
-                                                    <div class="form-group" style="display:inline-block;width:49%;">
-                                                        <label class="col-sm-12 col-form-label" for="raised" style="font-size:13px;">Raised by</label>
+                                                    <div class="form-group">
+                                                        <label class="col-sm-12 col-form-label" for="raised">Raised by</label>
                                                         <div class="col-sm-12">
-                                                            <input type="text" class="form-control" id="name" name="name" style="font-size:13px;" value="{{$dat->postedby}}" readonly="" >
-                                                        </div>
-                                                    </div>
-
-
-                                                    <div class="form-group" style="display:inline-block;width:49%;">
-                                                        <label class="col-sm-12 col-form-label" for="title" style="font-size:13px;">Title</label>
-                                                        <div class="col-sm-12">
-                                                            <input type="text" class="form-control" id="title" style="font-size:13px;" name="title" value="{{$dat->title}}"  readonly="" >
+                                                            <input type="text" class="form-control" id="name" name="name" value="{{$dat->postedby}}" readonly="" >
                                                         </div>
                                                     </div>
 
-                                                    <!--<div class="form-group" style="display:inline-block;width:49%;">
-                                                        <label  class="col-sm-12 col-form-label" for="category" style="font-size:13px;">Category</label>
+
+                                                    <div class="form-group">
+                                                        <label class="col-sm-12 col-form-label" for="title">Title</label>
+                                                        <div class="col-sm-12">
+                                                            <input type="text" class="form-control" id="title" name="title" value="{{$dat->title}}"  readonly="" >
+                                                        </div>
+                                                    </div>
+
+                                                    <!--<div class="form-group">
+                                                        <label  class="col-sm-12 col-form-label" for="category">Category</label>
                                                             <div class="col-sm-12">
-                                                            <input type="text" class="form-control" id="category" style="font-size:13px;" name="category" value="{{$dat->category}}" readonly="" >
+                                                            <input type="text" class="form-control" id="category" name="category" value="{{$dat->category}}" readonly="" >
                                                         </div>
                                                     </div>-->
 
-                                                    <div class="form-group" style="display:inline-block;width:49%;">
-                                                        <label  class="col-sm-12 col-form-label" for="department" style="font-size:13px;">Department</label>
+                                                    <div class="form-group">
+                                                        <label  class="col-sm-12 col-form-label" for="department">Department</label>
                                                             <div class="col-sm-12">
-                                                            <input type="text" class="form-control" id="department" style="font-size:13px;" name="department" value="{{$dept}}" readonly="">
+                                                            <input type="text" class="form-control" id="department" name="department" value="{{$dept}}" readonly="">
                                                         </div>
                                                     </div>
 
-                                                    <div class="form-group" style="display:inline-block;width:98.5%;">
-                                                        <label class="col-sm-12 col-form-label" for="type" style="font-size:13px;">Type</label>
+                                                    <div class="form-group">
+                                                        <label class="col-sm-12 col-form-label" for="type">Type</label>
                                                         @php
                                                             $type_name = App\Type::where('order', $dat->type)->first();
                                                             $type_name = $type_name ? $type_name->name : '';
                                                         @endphp
                                                             <div class="col-sm-12">
-                                                                <input type="text" class="form-control" id="type" name="type" value="{{$type_name}}"  readonly=""  style="font-size:13px;" >
-                                                             {{-- <select class="form-control" name = "type" required="true" style="font-size:13px;" readonly="">
-                                                                <option value=" {{$dat->type }}" style="font-size:13px;"> {{$dat->type }}</option></br>
+                                                                <input type="text" class="form-control" id="type" name="type" value="{{$type_name}}"  readonly="" >
+                                                             {{-- <select class="form-control" name = "type" required="true" readonly="">
+                                                                <option value=" {{$dat->type }}"> {{$dat->type }}</option></br>
                                                                 @if(count($type)>0)
                                                                     @foreach($type as $typ)
                                                                         @if($dat->type != $typ->name)
-                                                                            <option value=" {{$typ->name}}" style="font-size:13px;"> {{$typ->name}}</option></br>
+                                                                            <option value=" {{$typ->name}}"> {{$typ->name}}</option></br>
                                                                         @endif
                                                                     @endforeach
                                                                 @endif
@@ -108,29 +111,29 @@
                                                     </div>
 
 
-                                                    <div class="form-group" style="display:inline-block;width:98.5%;">
-                                                        <label class="col-sm-12 col-form-label" for="observation" style="font-size:13px;">Observation</label>
+                                                    <div class="form-group">
+                                                        <label class="col-sm-12 col-form-label" for="observation">Observation</label>
                                                         <div class="col-sm-12">
-                                                            <textarea type="text" class="form-control" id="observation" style="font-size:13px;" name="observation" placeholder="Enter observation"  readonly="">{{$dat->observation}}</textarea>
+                                                            <textarea type="text" class="form-control" id="observation" name="observation" placeholder="Enter observation"  readonly="">{{$dat->observation}}</textarea>
                                                         </div>
                                                     </div>
 
-                                                    <div class="form-group" style="display:inline-block;width:98.5%;">
-                                                        <label class="col-sm-12 col-form-label" for="agreedaction" style="font-size:13px;">Recommended action</label>
+                                                    <div class="form-group">
+                                                        <label class="col-sm-12 col-form-label" for="agreedaction">Recommended action</label>
                                                         <div class="col-sm-12">
-                                                            <textarea type="text" class="form-control" id="agreedaction" style="font-size:13px;" name="agreedaction"  readonly="" >{{$dat->agreedaction}}</textarea>
+                                                            <textarea type="text" class="form-control" id="agreedaction" name="agreedaction"  readonly="" >{{$dat->agreedaction}}</textarea>
                                                         </div>
                                                     </div>
-                                                    <div class="form-group" style="display:inline-block;width:49%;">
-                                                        <label class="col-sm-12 col-form-label" for="responsibility" style="font-size:13px;">Responsibility</label>
+                                                    <div class="form-group">
+                                                        <label class="col-sm-12 col-form-label" for="responsibility">Responsibility</label>
                                                         <div class="col-sm-12">
-                                                            <input type="text" class="form-control" id="responsibility" style="font-size:13px;" name="responsibility"  readonly="" value=" {{$resp}}">
+                                                            <input type="text" class="form-control" id="responsibility" name="responsibility"  readonly="" value=" {{$resp}}">
                                                          </div>
                                                     </div>
                                                     {{-- <div class="form-group row">
-                                                        <label class="col-sm-4 col-form-label" for="agreedaction" style="font-size:13px;">Responsibility</label>
+                                                        <label class="col-sm-4 col-form-label" for="agreedaction">Responsibility</label>
                                                         <div class="col-sm-8">
-                                                        <select class="form-control" name = "responsibility" required="true" style="font-size:13px;">
+                                                        <select data-people-select class="form-control" name = "responsibility" required="true">
 
                                                         <option    value=" {{$resp}}"> {{ $resp }}</option><br>
                                                         @if(count($user)> 0 )
@@ -142,39 +145,39 @@
                                                         </div>
                                                     </div> --}}
 
-                                                    <div class="form-group" style="display:inline-block;width:49%;">
-                                                        <label class="col-sm-12 col-form-label" for="date" style="font-size:13px;">Due date</label>
+                                                    <div class="form-group">
+                                                        <label class="col-sm-12 col-form-label" for="date">Due date</label>
                                                         <div class="col-sm-12">
-                                                            <input type="date" class="js-datepicker form-control" style="font-size:13px;" id="date" name="duedate" data-week-start="1" data-autoclose="true" data-today-highlight="true" data-date-format="dd/mm/yy" placeholder="dd/mm/yy" value="{{$dat->duedate}}" readonly="">
+                                                            <input type="date" class="form-control" id="date" name="duedate" data-week-start="1" data-autoclose="true" data-today-highlight="true" data-date-format="dd/mm/yy" placeholder="dd/mm/yy" value="{{$dat->duedate}}" readonly="">
                                                         </div>
                                                     </div>
 
 
-                                                <div class="form-group" style="display:inline-block;width:98.5%;">
-                                                    <label class="col-sm-12 col-form-label" for="correction" style="font-size:13px;">Correction</label>
+                                                <div class="form-group">
+                                                    <label class="col-sm-12 col-form-label" for="correction">Correction</label>
                                                     <div class="col-sm-12">
-                                                        <textarea  rows="3" class="form-control" id="correction" style="font-size:13px;" name="correction"  >{{$dat->correction}}</textarea>
-                                                    </div>
-                                                </div>
-
-                                                <div class="form-group" style="display:inline-block;width:98.5%;">
-                                                    <label class="col-sm-12 col-form-label" for="rootcause" style="font-size:13px;">Root cause</label>
-                                                    <div class="col-sm-12">
-                                                        <textarea  rows="3" class="form-control" id="rootcause" style="font-size:13px;" name="rootcause"  >{{$dat->rootcause}}</textarea>
+                                                        <textarea  rows="3" class="form-control" id="correction" name="correction"  >{{$dat->correction}}</textarea>
                                                     </div>
                                                 </div>
 
                                                 <div class="form-group">
-                                                    <label class="col-sm-12 col-form-label" for="correctiveaction" style="font-size:13px;">Corrective action</label>
+                                                    <label class="col-sm-12 col-form-label" for="rootcause">Root cause</label>
                                                     <div class="col-sm-12">
-                                                        <textarea  rows="3" class="form-control" id="correctiveaction" style="font-size:13px;" name="correctiveaction"  >{{$dat->correctiveaction}}</textarea>
+                                                        <textarea  rows="3" class="form-control" id="rootcause" name="rootcause"  >{{$dat->rootcause}}</textarea>
+                                                    </div>
+                                                </div>
+
+                                                <div class="form-group">
+                                                    <label class="col-sm-12 col-form-label" for="correctiveaction">Corrective action</label>
+                                                    <div class="col-sm-12">
+                                                        <textarea  rows="3" class="form-control" id="correctiveaction" name="correctiveaction"  >{{$dat->correctiveaction}}</textarea>
                                                     </div>
                                                 </div>
 
                                                     <div class="form-group">
-                                                        <label class="col-sm-4 col-form-label" for="download"  style="font-size:13px;">Attached file</label>
+                                                        <label class="col-sm-4 col-form-label" for="download">Attached file</label>
                                                         <div class="col-sm-8">
-                                                            <button type="button" class="btn btn-primary btn-small" style="font-size:12px;width: 150px;" data-toggle="modal" data-id="{{ $dat->id }}" data-target="#viewModal{{$dat->id}}"><strong>Attachments&nbsp(Issues)</strong> </button>
+                                                            <button type="button" class="btn btn-primary btn-small" data-toggle="modal" data-id="{{ $dat->id }}" data-target="#viewModal{{$dat->id}}"><strong>Attachments&nbsp(Issues)</strong> </button>
                                                             <div id="viewModal{{$dat->id}}" class="modal fadebd-example-modal-lg" tabindex="-1" role="dialog" aria-hidden="false">
                                                             <div class="modal-dialog modal-lg">
                                                                 <div class="modal-content">
@@ -182,7 +185,7 @@
                                                                         <h3 class="modal-title">Attachments</h3>
                                                                     </div>
                                                                     @if( count($rec1) > 0)
-                                                                    <table class="table table-responsive table-hover table-bordered table-striped" style="font-size:100%;font-family: Arial, Helvetica, sans-serif">
+                                                                    <table class="table table-responsive table-hover table-bordered table-striped">
                                                                         <div class="row justify-content-center">
                                                                             <thead>
                                                                                 <tr class="table-secondary">
@@ -192,13 +195,13 @@
 
                                                                                 </tr>
                                                                             </thead>
-                                                                            <?php $no=0;?>                                                                    
+                                                                            <?php $no=0;?>
                                                                             @foreach($rec1 as $value1)
                                                                                 <tbody>
                                                                                     <tr>
-                                                                                        <td style="font-size:15px;width: ;">{{ $no=$no+1}}</td>
-                                                                                        <td style="font-size:15px;width: 100%;">{{ $value1->issue_file }}</td>
-                                                                                        <td><a style="margin-left:70px;font-size:11px;width: 80px;" class="btn btn-success"  href="{{asset("storage/issue_files/".$value1->issue_file)}}" download="{{$value1->issue_file}}" >Download</a></td>
+                                                                                        <td>{{ $no=$no+1}}</td>
+                                                                                        <td>{{ $value1->issue_file }}</td>
+                                                                                        <td><a class="btn btn-success"  href="{{asset("storage/issue_files/" . rawurlencode($value1->issue_file))}}" download="{{$value1->issue_file}}" >Download</a></td>
                                                                                     </tr>
                                                                                 </tbody>
                                                                             @endforeach
@@ -218,10 +221,10 @@
                                                     </div>
 
                                                 <div class="form-group">
-                                                    <label class="col-sm-4 col-form-label" for="download" style="font-size: 13px;"></label>
+                                                    <label class="col-sm-4 col-form-label" for="download"></label>
                                                         <div class="col-sm-8">
 
-                                                            <button type="button" class="btn btn-primary btn-small" style="font-size:12px;width: 155px;" data-toggle="modal" data-id="" data-target="#viewModal"><strong>Attachments&nbsp(Actions)</strong> </button>
+                                                            <button type="button" class="btn btn-primary btn-small" data-toggle="modal" data-id="" data-target="#viewModal"><strong>Attachments&nbsp(Actions)</strong> </button>
                                                             <div id="viewModal" class="modal fadebd-example-modal-lg" tabindex="-1" role="dialog" aria-hidden="false">
                                                             <div class="modal-dialog modal-lg">
                                                                 <div class="modal-content">
@@ -229,7 +232,7 @@
                                                                         <h3 class="modal-title">Attachments</h3>
                                                                     </div>
                                                                     @if( count($rec2) > 0)
-                                                                    <table class="table table-responsive table-hover table-bordered table-striped" style="font-size:100%;font-family: Arial, Helvetica, sans-serif">
+                                                                    <table class="table table-responsive table-hover table-bordered table-striped">
                                                                         <div class="row justify-content-center">
                                                                             <thead>
                                                                                 <tr class="table-secondary">
@@ -243,9 +246,9 @@
                                                                             @foreach($rec2 as $value2)
                                                                                 <tbody>
                                                                                     <tr>
-                                                                                        <td style="font-size:15px;width: ;">{{ $n=$n+1}}</td>
-                                                                                        <td style="font-size:15px;width: 100%;">{{ $value2->action_file }}</td>
-                                                                                        <td><a style="margin-left:70px;font-size:11px;width: 80px;" class="btn btn-success"  href="{{asset("storage/issue_files/".$value2->action_file)}}" download="{{$value2->action_file}}" >Download</a></td>
+                                                                                        <td>{{ $n=$n+1}}</td>
+                                                                                        <td>{{ $value2->action_file }}</td>
+                                                                                        <td><a class="btn btn-success"  href="{{asset("storage/issue_files/" . rawurlencode($value2->action_file))}}" download="{{$value2->action_file}}" >Download</a></td>
                                                                                     </tr>
                                                                                 </tbody>
                                                                             @endforeach
@@ -264,15 +267,15 @@
                                                     </div>
                                                 </div>
 
-                                                <div class="form-group" style="display:inline-block;width:98.5%;">
-                                                    <label class="col-sm-12 col-form-label" for="action_file" style="font-size:13px;">Attach action files(avoid '#' and '&' in file names)</label>
+                                                <div class="form-group">
+                                                    <label class="col-sm-12 col-form-label" for="action_file">Attach action files</label>
                                                     <div class="col-sm-12">
-                                                        <input type="file" class="form-control" id="action_file" style="font-size: 13px;" name="action_file[]"   multiple>
+                                                        <input type="file" class="form-control" id="action_file" name="action_file[]"   multiple>
                                                     </div>
                                                 </div>
 
-                                                <div style=";" class="form-group">
-                                                    <button type="submit" for="submit"  class="btn btn-primary" data-toggle="click-ripple" style="font-size:13px;margin-left:88.5%;" onclick="return confirm('Are you sure to propose the actions?')"  >Update</button>
+                                                <div class="form-group">
+                                                    <button type="submit" for="submit"  class="btn btn-primary" data-toggle="click-ripple" onclick="return confirm('Are you sure to propose the actions?')"  >Update</button>
                                                 </div>
                                             @endforeach
                                         @endif
@@ -309,7 +312,7 @@
                         <!-- <div class="col-6">
 
                                         <a class="block block-rounded block-link-shadow bg-body" href="/user/actionsystem/addissue">
-                                            <div class="block-content text-center" style="height:130px">
+                                            <div class="block-content text-center">
                                                 <i class="fas fa-plus-circle fa-2x text-primary"></i>
                                                 <p class="font-w600 font-size-sm mt-2 mb-3">
                                                 Add Issue
@@ -321,7 +324,7 @@
                                     <div class="col-6">
                                         <!-- Products -->
                                         <a class="block block-rounded block-link-shadow bg-body" href="/user/auditmgmt">
-                                            <div class="block-content text-center" style="height:130px">
+                                            <div class="block-content text-center">
                                                 <i class="far fa-list-alt fa-2x text-primary"></i>
                                                 <p class="font-w600 font-size-sm mt-2 mb-3">
                                                     Register
@@ -333,7 +336,7 @@
                                     <div class="col-6">
                                         <!-- Sales -->
                                         <a class="block block-rounded block-link-shadow bg-body mb-0" href="/user/actionsystem/folders">
-                                            <div class="block-content text-center" style="height:130px">
+                                            <div class="block-content text-center">
                                             <i class="fas fa-check-square fa-2x text-primary"></i>
                                                 <p class="font-w600 font-size-sm mt-2 mb-3">
                                                    Closed Issues
@@ -345,7 +348,7 @@
                                     <div class="col-6">
                                         <!-- Sales -->
                                         <a class="block block-rounded block-link-shadow bg-body mb-0" href="/user/actionsystem/openissue">
-                                            <div class="block-content text-center" style="height:130px">
+                                            <div class="block-content text-center">
                                             <i class="fas fa-clone fa-2x text-primary"></i>
                                                 <p class="font-w600 font-size-sm mt-2 mb-3">
                                                     My Open NCRs
@@ -357,7 +360,7 @@
                                     <div class="col-6">
                                         <!-- Sales -->
                                         <a class="block block-rounded block-link-shadow bg-body mb-2" href="/user/actionsystem/analysis">
-                                            <div class="block-content text-center" style="height:130px">
+                                            <div class="block-content text-center">
                                             <i class="fas fa-clone fa-2x text-primary"></i>
                                                 <p class="font-w600 font-size-sm mt-2 mb-3">
                                                     Analysis
@@ -371,7 +374,7 @@
                                     <div class="col-6">
                                         <!-- Sales -->
                                         <a class="block block-rounded block-link-shadow bg-body mb-0" href='/user/internalaudit/analysis'>
-                                            <div class="block-content text-center" style="height:130px">
+                                            <div class="block-content text-center">
                                                 <i class="fas fa-chart-bar fa-2x text-primary"></i>
                                                 <p class="font-w600 font-size-sm mt-2 mb-3">
                                                    Audit Schedule Analysis
@@ -394,7 +397,7 @@
             <!-- END Apps Modal -->
 
 
-    </body>
+
 
 <script type="text/javascript">
     $(document).ready(function() {
@@ -412,5 +415,7 @@
 </script>
 
 
-</html>
+
+</div>
+</div>
 @endsection

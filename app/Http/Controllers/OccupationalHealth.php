@@ -6,7 +6,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Lang;
 use Session;
 
@@ -65,16 +64,7 @@ class OccupationalHealth extends Controller
      */
     public function index(){
          //below is superadmin related codes
-      $occhealth=DB::table('modpageload')->where('id',1)->get();
-      if(sizeof($occhealth)==0){
-          DB::table('modpageload')->insert(['id'=>1,'occhealth'=>1]);
-      }
-
-      else{
-          $occhealth=DB::table('modpageload')->where('id',1)->First();
-          $occhealth->occhealth= $occhealth->occhealth+1;
-          DB::table('modpageload')->update(['occhealth'=> $occhealth->occhealth]);
-      }
+      app(\App\Services\PageLoadCounter::class)->record('occhealth');
       //end of superadmin codes
 
         $eid=Auth::user()->employeeid;
@@ -1075,7 +1065,7 @@ class OccupationalHealth extends Controller
                       );
             foreach($doctor as $doc)
             {
-              Mail::to($doc)->send(new OccupationalHealthInjuryUpdate($data));
+              \App\Services\ModuleMailer::sendAfterSave($doc, new OccupationalHealthInjuryUpdate($data), 'occupationalhealth');
             }
 
           }
@@ -2511,7 +2501,7 @@ public function updateconfirmotherinjuryrecord(Request $request)
               );
     foreach($doctor as $doc)
     {
-      Mail::to($doc)->send(new OccupationalHealthInjuryUpdate($data));
+      \App\Services\ModuleMailer::sendAfterSave($doc, new OccupationalHealthInjuryUpdate($data), 'occupationalhealth');
     }
 
   }

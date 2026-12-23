@@ -1,6 +1,10 @@
 @extends('layouts.multiselect')
 
+@section('record-workflow-module', 'complaint')
+@section('record-workflow-title', 'Add customer complaint')
+@section('record-workflow-record', 'true')
 @section('content')
+@include('user.record-workflow.intake-fields-assets')
 <!-- Hero -->
 <style>
     .td-class{
@@ -53,99 +57,18 @@
         $isAdminResult = $isAdmin ? true : false;
     @endphp
     <!-- Horizontal -->
-    <div class="block block-rounded" style="box-shadow: 0px 0px 15px;background-color: #ffffff;">
-        <nav aria-label="breadcrumb" style="display: flex; justify-content: space-between; background: #f6f7f9;">
-            <ol class="breadcrumb">
-                <li class="breadcrumb-item font-w700">
-                    <a href="/user/complaintmgmt" class="text-black">
-                        Customer Complaint
-                    </a>
-                </li>
-                <li class="breadcrumb-item" aria-current="page">
-                    Add Complaint
-                </li>
-            </ol>
-        </nav>
-        <div class="block-content block-content-full space-y-3">
-            <nav class="d-flex flex-column flex-lg-row items-center custom-flex-row justify-content-between gap-3">
-                <a href="javascript:void(0)" class="btn btn-alt-secondary bg-transparent w-100 text-start fs-sm d-flex align-items-center justify-content-between gap-3">
-                    <div class="flex-grow-0 rounded-circle border border-3 border-primary d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
-                        1
-                    </div>
-                    <div class="flex-grow-1 text-left ml-2">
-                        <div class="font-15">Add Complaint</div>
-                        <div class="fw-normal">Fill all required</div>
-                    </div>
-                </a>
-                @if(!in_array(Auth::user()->email, $issue_reviewers))
-                <a href="javascript:void(0)" class="btn btn-alt-secondary bg-transparent w-100 text-start fs-sm d-flex align-items-center justify-content-between gap-3">
-                    <div class="flex-grow-0 rounded-circle bg-body-dark d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
-                        2
-                    </div>
-                    <div class="flex-grow-1 text-left ml-2">
-                        <div class="font-15">Entry Review</div>
-                        <div class="fw-normal">Complaint Register</div>
-                    </div>
-                </a>
-                @endif
-
-                <a href="javascript:void(0)" class="btn btn-sm btn-alt-secondary bg-transparent w-100 text-start fs-sm d-flex align-items-center justify-content-between gap-3">
-                    <div class="flex-grow-0 rounded-circle bg-body-dark d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
-                        {{!in_array(Auth::user()->email, $issue_reviewers) ? 3 : 2}}
-                    </div>
-                    <div class="flex-grow-1 text-left ml-2">
-                        <div class="font-15">Propose Action</div>
-                        <div class="fw-normal">My Complaints</div>
-                    </div>
-                </a>
-                <a href="javascript:void(0)" class="btn btn-sm btn-alt-secondary bg-transparent w-100 text-start fs-sm d-flex align-items-center justify-content-between gap-3">
-                    <div class="flex-grow-0 rounded-circle bg-body-dark d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
-                        {{!in_array(Auth::user()->email, $issue_reviewers) ? 4 : 3}}
-                    </div>
-                    <div class="flex-grow-1 text-left ml-2">
-                        <div class="font-15">Review Action</div>
-                        <div class="fw-normal">Complaint Register</div>
-                    </div>
-                </a>
-                <a href="javascript:void(0)" class="btn btn-sm btn-alt-secondary bg-transparent w-100 text-start fs-sm d-flex align-items-center justify-content-between gap-3">
-                    <div class="flex-grow-0 rounded-circle bg-body-dark d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
-                        {{!in_array(Auth::user()->email, $issue_reviewers) ? 5 : 4}}
-                    </div>
-                    <div class="flex-grow-1 text-left ml-2">
-                        <div class="font-15">Update Progress</div>
-                        <div class="fw-normal">My Complaints</div>
-                    </div>
-                </a>
-                <a href="javascript:void(0)" class="btn btn-sm btn-alt-secondary bg-transparent w-100 text-start fs-sm d-flex align-items-center justify-content-between gap-3">
-                    <div class="flex-grow-0 rounded-circle bg-body-dark d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
-                        {{!in_array(Auth::user()->email, $issue_reviewers) ? 6 : 5}}
-                    </div>
-                    <div class="flex-grow-1 text-left ml-2">
-                        <div class="font-15">Closure Review</div>
-                        <div class="fw-normal">Complaint Register</div>
-                    </div>
-                </a>
-
-
-            </nav>
-        </div>
+    <div class="block block-rounded record-intake-card">
         <div class="block-content block-content-full">
             <div class="row">
                 <div class="col-lg-12">
 
-                    <form id="complaintForm" class="mb-5" action="{{url('/user/complaint/insertcomplaint')}}" method="post" enctype="multipart/form-data">
+                    <form id="complaintForm" class="risk-module-form record-intake complaint-intake" data-record-intake data-record-intake-fields data-scope-divisions="{{ route('admin.departmentDivisions.getDivisions', ':id') }}" data-scope-subdivisions="{{ route('admin.departmentDivisions.getAreasOfADivision', ':id') }}" data-record-draft="{{ url('user/module-drafts/complaint').'/'.('new-'.\Illuminate\Support\Str::slug($activeComplaintTemplate->title ?? 'complaint')) }}" action="{{url('/user/complaint/insertcomplaint')}}" method="post" enctype="multipart/form-data">
 
                         {{csrf_field()}}
 
-                        @if(count($errors) >0 )
-                        @foreach($errors->all() as $error)
-                        <div class='alert alert-warning'>
-                            {{ $error }}
-                        </div>
-                        @endforeach
-                        @endif
+                        @include('shared.forms.submission-errors')
                         @if(Session::has('msg'))
-                        <div class="alert alert-primary">
+                        <div class="alert alert-success">
                             <a class="close" data-dismiss="alert">×</a>
                             {!!Session::get('msg')!!}
                         </div>
@@ -156,21 +79,29 @@
                             {!!Session::get('err')!!}
                         </div>
                         @endif
+                        <section data-record-stage class="record-intake-panel" aria-labelledby="record-intake-stage-01">
+                            @include('user.record-workflow.intake-panel-heading', ['stageNumber' => '01', 'stageTitle' => 'Record the complaint', 'stageDescription' => 'Describe what happened, then add the customer and product or project details.'])
+                            <section class="record-intake-group" data-record-field-group aria-label="Complaint details">
+                                <h3 class="record-intake-subheading">Complaint details</h3>
+                                @include('user.complaint.template.intake-issue')
+                            </section>
+                        <section class="record-intake-group" data-record-field-group aria-label="Receipt">
+                            <h3 class="record-intake-subheading">Receipt</h3>
                         <div class="row">
                             <input type="hidden" class="form-control" id="addedby" style="font-size: 13px;" name="addedby" value="{{Auth::user()->name}}">
                             <input type="hidden" class="form-control" id="complaint_template_id" style="font-size: 13px;" name="complaint_template_id" value="{{$activeComplaintTemplate->id}}">
                             <input type="hidden" class="form-control" id="complaint_template_section_field_rules" style="font-size: 13px;" name="complaint_template_section_field_rules" value='@json($complaintTemplateSectionFields)'>
-                            <input type="hidden" class="form-control" id="category_plant_dependency" style="font-size: 13px;" name="category_plant_dependency" value='{{$category_plant_dependency->meta_value}}'>
+                            <input type="hidden" class="form-control" id="category_plant_dependency" style="font-size: 13px;" name="category_plant_dependency" value='{{$category_plant_dependency}}'>
                             <div class="form-group col-sm-12 col-md-6 col-lg-3">
-                                <label class="col-sm-12 col-form-label" for="title" style="font-size: 13px;">Raised By </label>
+                                <label class="col-sm-12 col-form-label" for="complaint-raised-by" style="font-size: 13px;">Raised by </label>
                                 <div class="col-sm-12">
-                                    <input type="text" class="form-control" style="font-size: 13px;" value="{{Auth::user()->name}}" readonly>
+                                    <input type="text" class="form-control" id="complaint-raised-by" style="font-size: 13px;" value="{{Auth::user()->name}}" readonly>
                                 </div>
                             </div>
                             <div class="form-group col-sm-12 col-md-6 col-lg-3" id="crbDiv">
-                                <label class="col-sm-12 col-form-label" for="employee" style="font-size: 13px;">Complaint Received by</label>
+                                <label class="col-sm-12 col-form-label" for="employee" style="font-size: 13px;">Received by</label>
                                 <div class="col-sm-12">
-                                    <select class="form-control js-select2" id="employee" name="employee" style="font-size: 13px;width:100%;">
+                                    <select data-people-select class="form-control js-select2" id="employee" name="employee" style="font-size: 13px;width:100%;">
                                         <option value="" selected>Choose Employee</option>
                                         @if(count($employees)> 0 )
                                         @foreach($employees as $e)
@@ -181,16 +112,16 @@
                                 </div>
                             </div>
                             <div class="form-group col-sm-12 col-md-6 col-lg-3">
-                                <label class="col-sm-12 col-form-label" for="title" style="font-size: 13px;">Complaint Received Date<span class="text-danger">*</span></label>
+                                <label class="col-sm-12 col-form-label" for="crdate" style="font-size: 13px;">Date received<span class="text-danger">*</span></label>
                                 <div class="col-sm-12">
-                                    <input type="date" class="form-control" id="crdate" style="font-size: 13px;" name="crdate" value="{{ old('crdate')}}" required>
+                                    <input type="date" class="form-control" id="crdate" data-record-intake-date data-record-review-field style="font-size: 13px;" name="crdate" value="{{ old('crdate')}}" required>
                                 </div>
                             </div>
                             <div class="form-group col-sm-12 col-md-6 col-lg-3">
-                                <label class="col-sm-12 col-form-label" for="Mode of Compliant" style="font-size: 13px;">Mode of Compliant</label>
+                                <label class="col-sm-12 col-form-label" for="modeofcomplaint" style="font-size: 13px;">Complaint channel</label>
                                 <div class="col-sm-12">
                                     <select class="js-select2 form-control" id="modeofcomplaint" name="modeofcomplaint" style="font-size: 13px;width:100%;">
-                                        <option value="" selected>Choose Mode</option>
+                                        <option value="" selected>Choose channel</option>
                                         <option value="online forms" <?= old('modeofcomplaint')=="online forms" ? 'selected' : '' ?>>Online forms</option>
                                         <option value="phone call" <?= old('modeofcomplaint')=="phone call" ? 'selected' : '' ?>>Phone call</option>
                                         <option value="emails" <?= old('modeofcomplaint')=="emails" ? 'selected' : '' ?>>Emails</option>
@@ -202,48 +133,51 @@
                                 </div>
                             </div>
                         </div>
-                        @if ($complaintTemplateSectionFields['customer']['enable_field'] || $complaintTemplateSectionFields['customerphone']['enable_field'] || $complaintTemplateSectionFields['customeremail']['enable_field'] || $complaintTemplateSectionFields['customeraddress']['enable_field'] || $complaintTemplateSectionFields['product']['enable_field'] )
+                        </section>
+                        @if (($complaintTemplateSectionFields['customer']['enable_field'] ?? false) || ($complaintTemplateSectionFields['customerphone']['enable_field'] ?? false) || ($complaintTemplateSectionFields['customeremail']['enable_field'] ?? false) || ($complaintTemplateSectionFields['customeraddress']['enable_field'] ?? false) || ($complaintTemplateSectionFields['product']['enable_field'] ?? false) )
                             <div class="row p-0">
-                                <fieldset class="col-sm-12 row p-0 ml-4" style="border:2px solid #dfe4e8;max-width:95%;">
-                                    <legend style="font-size:15px;width:90px;text-weight:bold;" class="bg-primary text-white p-1">Customer</legend>
-                                    @if ($complaintTemplateSectionFields['customer']['enable_field'])
+                                <fieldset class="complaint-intake-fieldset record-intake-group" data-record-field-group aria-label="Customer and affected products or services">
+                                    <legend>Customer and affected products or services</legend>
+                                    <p class="record-intake-hint">The {{ $activeComplaintTemplate->title }} controls which fields appear here.</p>
+                                    <div class="row">
+                                    @if (($complaintTemplateSectionFields['customer']['enable_field'] ?? false))
                                         <div class="form-group col-sm-12 col-md-4 px-0" id="customerDiv">
-                                            <label class="col-sm-12 col-form-label" for="Customer Name" style="font-size: 13px;">{{$complaintTemplateSectionFields['customer']['field_display_label']}} @if($complaintTemplateSectionFields['customer']['field_is_mandatory'])<span class="text-danger">*</span> @endif</label>
+                                            <label class="col-sm-12 col-form-label" for="customer" style="font-size: 13px;">{{($complaintTemplateSectionFields['customer']['field_display_label'] ?? 'Customer')}} @if(($complaintTemplateSectionFields['customer']['field_is_mandatory'] ?? false))<span class="text-danger">*</span> @endif</label>
                                             <div class="col-sm-12">
-                                                <select data-placeholder="Select {{$complaintTemplateSectionFields['customer']['field_display_label']}}" class="form-control" name="customer" id="customer" style="font-size: 13px;width:100%;" {{$complaintTemplateSectionFields['customer']['field_is_mandatory'] ? 'required' : ''}}></select>
+                                                <select data-placeholder="Select {{($complaintTemplateSectionFields['customer']['field_display_label'] ?? 'Customer')}}" class="form-control" name="customer" id="customer" style="font-size: 13px;width:100%;" {{($complaintTemplateSectionFields['customer']['field_is_mandatory'] ?? false) ? 'required' : ''}}></select>
                                             </div>
                                         </div>
                                     @endif
 
-                                    @if ($complaintTemplateSectionFields['customerphone']['enable_field'])
+                                    @if (($complaintTemplateSectionFields['customerphone']['enable_field'] ?? false))
                                         <div class="form-group col-sm-12 col-md-4 px-0">
-                                            <label class="col-sm-12 col-form-label" for="Customer Phone" style="font-size: 13px;">{{$complaintTemplateSectionFields['customerphone']['field_display_label']}} @if($complaintTemplateSectionFields['customerphone']['field_is_mandatory'])<span class="text-danger">*</span> @endif</label>
+                                            <label class="col-sm-12 col-form-label" for="customerphone" style="font-size: 13px;">{{($complaintTemplateSectionFields['customerphone']['field_display_label'] ?? 'Customerphone')}} @if(($complaintTemplateSectionFields['customerphone']['field_is_mandatory'] ?? false))<span class="text-danger">*</span> @endif</label>
                                             <div class="col-sm-12">
-                                                <input type="text" class="form-control" style="font-size: 13px;" id="customerphone" name="customerphone" value="{{old('customerphone')}}" placeholder="Enter {{$complaintTemplateSectionFields['customerphone']['field_display_label']}}" {{$complaintTemplateSectionFields['customerphone']['field_is_mandatory'] ? 'required' : ''}}>
+                                                <input type="text" class="form-control" style="font-size: 13px;" id="customerphone" name="customerphone" inputmode="tel" autocomplete="tel" value="{{old('customerphone')}}" placeholder="Enter {{($complaintTemplateSectionFields['customerphone']['field_display_label'] ?? 'Customerphone')}}" {{($complaintTemplateSectionFields['customerphone']['field_is_mandatory'] ?? false) ? 'required' : ''}}>
                                             </div>
                                         </div>
                                     @endif
-                                    @if ($complaintTemplateSectionFields['customeremail']['enable_field'])
+                                    @if (($complaintTemplateSectionFields['customeremail']['enable_field'] ?? false))
                                         <div class="form-group col-sm-12 col-md-4 px-0">
-                                            <label class="col-sm-12 col-form-label" for="Customer Email" style="font-size: 13px;">{{$complaintTemplateSectionFields['customeremail']['field_display_label']}}@if($complaintTemplateSectionFields['customeremail']['field_is_mandatory'])<span class="text-danger">*</span> @endif</label>
+                                            <label class="col-sm-12 col-form-label" for="customeremail" style="font-size: 13px;">{{($complaintTemplateSectionFields['customeremail']['field_display_label'] ?? 'Customeremail')}}@if(($complaintTemplateSectionFields['customeremail']['field_is_mandatory'] ?? false))<span class="text-danger">*</span> @endif</label>
                                             <div class="col-sm-12">
-                                                <input type="email" class="form-control" style="font-size: 13px;" id="customeremail" name="customeremail" value="{{old('customeremail')}}" placeholder="Enter {{$complaintTemplateSectionFields['customeremail']['field_display_label']}}" {{$complaintTemplateSectionFields['customeremail']['field_is_mandatory'] ? 'required' : ''}}>
+                                                <input type="email" class="form-control" style="font-size: 13px;" id="customeremail" name="customeremail" value="{{old('customeremail')}}" placeholder="Enter {{($complaintTemplateSectionFields['customeremail']['field_display_label'] ?? 'Customeremail')}}" {{($complaintTemplateSectionFields['customeremail']['field_is_mandatory'] ?? false) ? 'required' : ''}}>
                                             </div>
                                         </div>
                                     @endif
-                                    @if ($complaintTemplateSectionFields['customeraddress']['enable_field'])
+                                    @if (($complaintTemplateSectionFields['customeraddress']['enable_field'] ?? false))
                                         <div class="form-group col-sm-12 col-md-4 px-0">
-                                            <label class="col-sm-12 col-form-label" for="Customer Address" style="font-size: 13px;">{{$complaintTemplateSectionFields['customeraddress']['field_display_label']}}@if($complaintTemplateSectionFields['customeraddress']['field_is_mandatory'])<span class="text-danger">*</span> @endif</label>
+                                            <label class="col-sm-12 col-form-label" for="customeraddress" style="font-size: 13px;">{{($complaintTemplateSectionFields['customeraddress']['field_display_label'] ?? 'Customeraddress')}}@if(($complaintTemplateSectionFields['customeraddress']['field_is_mandatory'] ?? false))<span class="text-danger">*</span> @endif</label>
                                             <div class="col-sm-12">
-                                                <textarea class="form-control" style="font-size: 13px;" id="customeraddress" name="customeraddress" placeholder="Enter {{$complaintTemplateSectionFields['customeraddress']['field_display_label']}}" {{$complaintTemplateSectionFields['customeraddress']['field_is_mandatory'] ? 'required' : ''}}>{{old('customeraddress')}}</textarea>
+                                                <textarea class="form-control" style="font-size: 13px;" id="customeraddress" name="customeraddress" placeholder="Enter {{($complaintTemplateSectionFields['customeraddress']['field_display_label'] ?? 'Customeraddress')}}" {{($complaintTemplateSectionFields['customeraddress']['field_is_mandatory'] ?? false) ? 'required' : ''}}>{{old('customeraddress')}}</textarea>
                                             </div>
                                         </div>
                                     @endif
-                                    @if ($complaintTemplateSectionFields['product']['enable_field'])
+                                    @if (($complaintTemplateSectionFields['product']['enable_field'] ?? false))
                                         <div class="form-group col-sm-12 col-md-4 px-0" id="productServiceDiv">
-                                            <label class="col-sm-12 col-form-label" for="product" style="font-size: 13px;">{{$complaintTemplateSectionFields['product']['field_display_label']}} @if($complaintTemplateSectionFields['product']['field_is_mandatory'])<span class="text-danger">*</span> @endif</label>
+                                            <label class="col-sm-12 col-form-label" for="product" style="font-size: 13px;">{{($complaintTemplateSectionFields['product']['field_display_label'] ?? 'Product')}} @if(($complaintTemplateSectionFields['product']['field_is_mandatory'] ?? false))<span class="text-danger">*</span> @endif</label>
                                             <div class="col-sm-12">
-                                                <select data-placeholder="Select {{$complaintTemplateSectionFields['product']['field_display_label']}}" class="form-control js-select2" id="product" name="product[]" style="font-size: 13px; width: 100%;" {{$complaintTemplateSectionFields['product']['field_is_mandatory'] ? 'required' : ''}} multiple>
+                                                <select data-placeholder="Select {{($complaintTemplateSectionFields['product']['field_display_label'] ?? 'Product')}}" class="form-control js-select2" id="product" name="product[]" style="font-size: 13px; width: 100%;" {{($complaintTemplateSectionFields['product']['field_is_mandatory'] ?? false) ? 'required' : ''}} multiple>
                                                     @if(count($product) > 0)
                                                         @foreach($product as $value)
                                                             <option value="{{ $value->id }}" {{ in_array($value->id, old('product', [])) ? 'selected' : '' }}>
@@ -255,78 +189,44 @@
                                             </div>
                                         </div>
                                     @endif
+                                    </div>
                                 </fieldset>
                             </div>
                         @endif
 
-                        @if ($activeComplaintTemplate->title == "Product Template")
-                            @include('user.complaint.template.addProductTemplate')
-                        @elseif ($activeComplaintTemplate->title == "Project Template")
-                            @include('user.complaint.template.addProjectTemplate')
+                        @if (in_array($activeComplaintTemplate->title, ['Product Template', 'Project Template'], true))
+                            <section class="record-intake-group" data-record-field-group aria-label="Complaint classification and history">
+                                <h3 class="record-intake-subheading">Complaint classification and history</h3>
+                                @if ($activeComplaintTemplate->title === 'Product Template')
+                                    @include('user.complaint.template.addProductTemplate')
+                                @else
+                                    @include('user.complaint.template.addProjectTemplate')
+                                @endif
+                            </section>
                         @endif
 
-                        <div class="row">
-                            @if(in_array(Auth::user()->email, $issue_reviewers))
-                            <div class="form-group col-sm-12 col-md-6 col-lg-3">
-                                <label class="col-sm-12 col-form-label" for="frequency" style="font-size: 13px;">Email reminder for action:</label>
-                                <div class="col-sm-12">
-                                    <select class="form-control" id="sel_freq" name="frequency[]" style="font-size: 13px;width:100%;" multiple>
-                                        <option value="Monthly" {{ in_array('Monthly', old('frequency', [])) ? 'selected' : '' }}>Monthly</option><br>
-                                        <option value="Weekly" {{ in_array('Weekly', old('frequency', [])) ? 'selected' : '' }}>Weekly</option><br>
-                                        <option value="2 Days Before" {{ in_array('2 Days Before', old('frequency', [])) ? 'selected' : '' }}>2 Days Before</option><br>
-                                    </select>
-                                </div>
-                            </div>
-                            <div class="form-group col-sm-12 col-md-6 col-lg-3">
-                                <label class="col-sm-12 col-form-label" for="notification" style="font-size: 13px;">Send notifications to:</label>
-                                <div class="col-sm-12">
-                                    <select class="js-select2 form-control" id="example-select2-multiple" name="notification[]" style="font-size: 13px;width:100%;" multiple>
-                                        @if(count($user)> 0 )
-                                        @foreach($user as $use)
-                                        <option value="{{$use->email}}" <?= old('notification') && in_array($use->email, old('notification')) ? 'selected' : '' ?>>{{ $use->name }}</option><br>
-                                        @endforeach
-                                        @endif
-                                    </select>
-                                </div>
-                            </div>
-                            <div class="form-group col-sm-12 col-md-6 col-lg-3">
-                                <label class="col-sm-12 col-form-label" for="financial_loss" style="font-size:13px;">Financial Loss</label>
-                                <div class="col-sm-12">
-                                    <input type="text" class="form-control"  id="financial_loss" style="font-size:13px;" name="financial_loss" value="{{ old('financial_loss')}}" placeholder="Enter Financial Loss">
-                                    <span id="error_financial_loss" style="color:red; font-size: 12px; margin-left:10px;"></span>
-                                </div>
-                            </div>
-                            <div class="form-group col-sm-12 col-md-6 col-lg-3">
-                                <label class="col-sm-12 col-form-label" for="potential_cost_savings" style="font-size:13px;">Potential Cost Savings</label>
-                                <div class="col-sm-12">
-                                    <input type="text" class="form-control" id="potential_cost_savings" style="font-size:13px;" name="potential_cost_savings" value="{{ old('potential_cost_savings')}}" placeholder="Enter Potential Cost">
-                                    <span id="error_potential_cost_savings" style="color:red; font-size: 12px; margin-left:10px;"></span>
-                                </div>
-                            </div>
-                            @endif
-                        </div>
-                        <div class="row">
-                            <div class="form-group col-sm-12 col-md-6 col-lg-4">
-                                <label class="col-sm-12 col-form-label" for="file" style="font-size: 13px;">Attach issue related files(avoid '#' and '&' in file names)</label>
-                                <div class="col-sm-12">
-                                    <input type="file" class="form-control" id="file" value="{{old('file')}}" style="font-size: 13px;" name="file[]" multiple>
-                                </div>
-                            </div>
-                        </div>
-                        @if(in_array(Auth::user()->email, $issue_reviewers))
+                        </section>
+                        <section data-record-stage class="record-intake-panel" aria-labelledby="record-intake-stage-02">
+                            @include('user.record-workflow.intake-panel-heading', ['stageNumber' => '02', 'stageTitle' => 'Plan follow-up', 'stageDescription' => 'Record the recommended response and who will handle it. Add evidence and notification details as needed.'])
+                            @yield('complaint-intake-follow-up')
+@if(in_array(Auth::user()->email, $issue_reviewers))
+                        <section class="record-intake-group" data-record-field-group aria-label="Investigation">
+                            <h3 class="record-intake-subheading">Investigation</h3>
                             <div class="row">
                                 <div class="form-group col-sm-12 mb-0">
-                                    <label class="col-sm-8 col-form-label" for="seperate" style="font-size: 13px;">
-                                    Do you need investigation team? <span class="text-danger">*</span>
-                                    <input style="margin-right:4px;margin-left:10px;" type="radio" value="yes" id="seperate_yes" name="seperate" onchange="handleEvent()"><label style="font-size: 13px;">Yes</label>
-                                    <input style="margin-right:4px;margin-left:10px;" type="radio" value="no" id="seperate_no" name="seperate" onchange="handleEvent()" checked><label style="font-size: 13px;">No</label>
-                                    </label>
+                                    <fieldset class="complaint-intake-fieldset">
+                                        <legend>Assign a separate investigation team?</legend>
+                                        <div class="complaint-intake-choices">
+                                            <label for="seperate_no"><input type="radio" value="no" id="seperate_no" name="seperate" data-record-review-label="Separate investigation team" onchange="handleEvent()" {{ old('seperate', 'no') === 'no' ? 'checked' : '' }}> No</label>
+                                            <label for="seperate_yes"><input type="radio" value="yes" id="seperate_yes" name="seperate" data-record-review-label="Separate investigation team" onchange="handleEvent()" {{ old('seperate') === 'yes' ? 'checked' : '' }}> Yes</label>
+                                        </div>
+                                    </fieldset>
                                 </div>
 
                                 <div class="form-group d-none col-sm-4" id="lead_block">
-                                    <label class="col-sm-12 col-form-label" for="lead" style="font-size:13px;">Team leader <span class="text-danger">*</span></label>
+                                    <label class="col-sm-12 col-form-label" for="lead" style="font-size:13px;">Investigation lead <span class="text-danger">*</span></label>
                                     <div class="col-sm-12">
-                                        <select class="js-select2 form-select w-100" name="lead" id="lead" style="font-size:13px;width:100%;" required="true" placeholder="Choose Team leader">
+                                        <select data-people-select class="js-select2 form-select w-100" name="lead" id="lead" style="font-size:13px;width:100%;" placeholder="Choose Team leader">
                                             <option selected disabled value="">Choose Team Leader</option>
                                             @if(count($user)> 0 )
                                             @foreach($user as $use)
@@ -337,9 +237,9 @@
                                     </div>
                                 </div>
                                 <div class="form-group d-none col-sm-4" id="investigation_block">
-                                    <label class="col-sm-12 col-form-label" for="investigation" style="font-size:13px;">Team Members<span>(if required)</span></label>
+                                    <label class="col-sm-12 col-form-label" for="investigation" style="font-size:13px;">Investigation team<span>(if required)</span></label>
                                     <div class="col-sm-12">
-                                        <select class="js-select2 form-select w-100" name="investigation[]" id="investigation" style="font-size:13px;width:100%;" placeholder="Choose Investigation Team" multiple>
+                                        <select data-people-select class="js-select2 form-select w-100" name="investigation[]" id="investigation" style="font-size:13px;width:100%;" placeholder="Choose Investigation Team" multiple>
                                             @if(count($user)> 0 )
                                             @foreach($user as $use)
                                             <option value="{{$use->id}}" style="font-size:13px;" {{ old('investigation') && in_array($use->id, old('investigation')) ? 'selected' : '' }}>{{ $use->name }}</option><br>
@@ -349,36 +249,83 @@
                                     </div>
                                 </div>
                                 <div class="form-group d-none col-sm-4" id="target_date_block">
-                                    <label class="col-sm-12 col-form-label" for="investigation_date" style="font-size:13px;">Target date for investigation <span class="text-danger">*</span></label>
+                                    <label class="col-sm-12 col-form-label" for="investigation_date" style="font-size:13px;">Investigation due date <span class="text-danger">*</span></label>
                                     <div class="col-sm-12">
-                                        <input type="date" class="js-datepicker form-control" style="font-size:13px;" id="investigation_date" name="investigation_date" data-week-start="1" data-autoclose="true" data-today-highlight="true" data-date-format="dd/mm/yy" placeholder="dd/mm/yy" value="{{ old('investigation_date')}}">
+                                        <input type="date" class="form-control" id="investigation_date" name="investigation_date" data-record-intake-date data-record-review-field value="{{ old('investigation_date')}}">
 
                                     </div>
                                 </div>
                             </div>
-                        @endif
-                        <div class="col-sm-12 text-right">
-                            <button type="submit" class="btn btn-primary" onclick="return ddldd()" style="font-size:13px; margin-left:84%; ">Add</button>
+
+                        </section>
+                        <section class="record-intake-group" data-record-field-group aria-label="Notifications">
+                            <h3 class="record-intake-subheading">Notifications</h3>
+                            <div class="row">
+                            <div class="form-group col-md-6">
+                                <label class="col-sm-12 col-form-label" for="sel_freq" style="font-size: 13px;">Email reminders</label>
+                                <div class="col-sm-12">
+                                    <select data-email-reminder-choices class="form-control" id="sel_freq" name="frequency[]" style="font-size: 13px;width:100%;" multiple>
+                                        <option value="Monthly" {{ in_array('Monthly', old('frequency', [])) ? 'selected' : '' }}>Every month</option><br>
+                                        <option value="Weekly" {{ in_array('Weekly', old('frequency', [])) ? 'selected' : '' }}>Every week</option><br>
+                                        <option value="2 Days Before" {{ in_array('2 Days Before', old('frequency', [])) ? 'selected' : '' }}>2 days before the due date</option><br>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="form-group col-md-6">
+                                <label class="col-sm-12 col-form-label" for="example-select2-multiple" style="font-size: 13px;">Notification recipients</label>
+                                <div class="col-sm-12">
+                                    <select data-people-select class="js-select2 form-control" id="example-select2-multiple" name="notification[]" style="font-size: 13px;width:100%;" multiple>
+                                        @if(count($user)> 0 )
+                                        @foreach($user as $use)
+                                        <option value="{{$use->email}}" <?= old('notification') && in_array($use->email, old('notification')) ? 'selected' : '' ?>>{{ $use->name }}</option><br>
+                                        @endforeach
+                                        @endif
+                                    </select>
+                                </div>
+                            </div>
+                            </div>
+                        </section>
+                        <section class="record-intake-group" data-record-field-group aria-label="Financial impact">
+                            <h3 class="record-intake-subheading">Financial impact</h3>
+                            <div class="row">
+                            <div class="form-group col-md-6">
+                                <label class="col-sm-12 col-form-label" for="financial_loss" style="font-size:13px;">Financial Loss</label>
+                                <div class="col-sm-12">
+                                    <input type="text" class="form-control"  id="financial_loss" style="font-size:13px;" name="financial_loss" value="{{ old('financial_loss')}}" placeholder="Enter Financial Loss" maxlength="32" aria-describedby="financial_loss-currency">
+                                    <small class="record-intake-hint" id="financial_loss-currency">Include the currency, for example SAR 500.</small>
+                                    <span id="error_financial_loss" style="color:red; font-size: 12px; margin-left:10px;"></span>
+                                </div>
+                            </div>
+                            <div class="form-group col-md-6">
+                                <label class="col-sm-12 col-form-label" for="potential_cost_savings" style="font-size:13px;">Potential Cost Savings</label>
+                                <div class="col-sm-12">
+                                    <input type="text" class="form-control" id="potential_cost_savings" style="font-size:13px;" name="potential_cost_savings" value="{{ old('potential_cost_savings')}}" placeholder="Enter Potential Cost" maxlength="32" aria-describedby="potential_cost_savings-currency">
+                                    <small class="record-intake-hint" id="potential_cost_savings-currency">Include the currency, for example SAR 500.</small>
+                                    <span id="error_potential_cost_savings" style="color:red; font-size: 12px; margin-left:10px;"></span>
+                                </div>
+                            </div>
+                            </div>
+                        </section>
+@endif
+                        <section class="record-intake-group" data-record-field-group aria-label="Supporting evidence">
+                            <h3 class="record-intake-subheading">Supporting evidence</h3>
+                            <div class="row">
+                            <div class="form-group col-sm-12 col-md-6 col-lg-4">
+                                <label class="col-sm-12 col-form-label" for="file" style="font-size: 13px;">Supporting files</label>
+                                <div class="col-sm-12">
+                                    <input type="file" class="form-control" id="file" aria-describedby="record-help-file" style="font-size: 13px;" name="file[]" data-record-review-empty="No files attached" multiple>
+                                    <small class="record-intake-hint" id="record-help-file">Attach relevant correspondence or photos.</small>
+                                    <ul class="record-intake-files" data-record-intake-files hidden aria-label="Selected supporting files"></ul>
+                                </div>
+                            </div>
+                            </div>
+                        </section>
+                        </section>
+                        @include('user.record-workflow.intake-review')
+                        <div class="col-sm-12 text-right" data-record-submit-area>
+                            <button type="submit" class="btn btn-primary">Submit complaint</button>
                         </div>
                     </form>
-                    <script>
-                        function ddldd() {
-                            if ($("#file").val() == '') {
-                                mess2 = 'Are you sure to submit without attachment?';
-                                y = confirm(mess2);
-                                if (y == true) {} else {
-                                    return false;
-                                }
-                            } else {
-                                mess1 = "Are you sure?";
-                                x = confirm(mess1);
-                                if (x == true) {} else {
-                                    return false;
-                                }
-                            }
-                        }
-
-                    </script>
                     <div class="modal fade" id="one-modal-apps" tabindex="-1" role="dialog" aria-labelledby="one-modal-apps" aria-hidden="true">
                         <div class="modal-dialog modal-sm" role="document">
                             <div class="modal-content">
@@ -543,9 +490,9 @@
                                                 </div>
                                             </div>
                                             <div class="form-group col-sm-6">
-                                                <label class="col-sm-12 col-form-label" for="pin" style="font-size: 13px;">Customer Code <span class="text-danger">*</span></label>
+                                                <label class="col-sm-12 col-form-label" for="pin" style="font-size: 13px;">Customer Code</label>
                                                 <div class="col-sm-12">
-                                                    <input type="text" style="font-size: 13px;" class="form-control" id="pinajax" name="pinajax" placeholder="Enter Pin" value="{{ old('pin') }}" required/>
+                                                    <input type="text" style="font-size: 13px;" class="form-control" id="pinajax" name="pinajax" placeholder="Enter Pin" value="{{ old('pin') }}"/>
                                                 </div>
                                             </div>
 
@@ -592,7 +539,7 @@
 </div>
 <!-- END Page Container -->
 <!-- Below include file contains validation logic for financial loss and potential cost saving -->
-@include('user.complaint.common.financialLossAndPotentialCostSavingValidation');
+@include('user.complaint.common.financialLossAndPotentialCostSavingValidation')
 
 <script src="{{asset('js/sweetalert/sweetalert2.all.min.js')}}"></script>
 
@@ -793,7 +740,6 @@
         });
     });
     $(document).ready(function() {
-        $('#sel_freq').select2({});
     });
     // let globalCategories = [];
     let globalCategories = @php echo $categoriesJson; @endphp;
@@ -916,7 +862,7 @@
         });
     });
     $(document).ready(function() {
-        // let category_plant_dependency = '{{$category_plant_dependency->meta_value}}';
+        // let category_plant_dependency = '{{$category_plant_dependency}}';
         // if (category_plant_dependency == 'Independent') {
         //     $.ajax({
         //         url: "/user/complaint/getCategoryAjax",
@@ -1019,7 +965,7 @@
             if(!($(this).val()=="")){
                 $('#select2-plant-container').css("background-color","#e6e6ff");
             }
-            if ("{{$category_plant_dependency->meta_value}}" != 'Independent') {
+            if ("{{$category_plant_dependency}}" != 'Independent') {
 
                 var plantId = $(this).val();
                 $.ajax({
@@ -1138,69 +1084,6 @@
         }
         $('#product').empty().append(product_text);
 
-    }
-    function chooseDivision(id) {
-        $('#division_select').val("");
-        $('#area_select').val("");
-        $('#division').addClass('d-none');
-        $('#area').addClass('d-none');
-        // $('#division_select').removeAttr('required');
-        // $('#area_select').removeAttr('required');
-        let the_url = '{{ route("admin.departmentDivisions.getDivisions", ":id") }}';
-        the_url = the_url.replace(':id', id);
-        let option_text = "";
-        $.ajax({
-            headers: {
-                'X-CSRF-TOKEN': CSRF_TOKEN
-            }
-            , method: 'get'
-            , url: the_url
-            , success: function(resp) {
-                if (resp.data.length) {
-                    $('#division').removeClass('d-none');
-                    // $('#division_select').attr('required',true);
-                    $('#division').css('display', 'inline-block');
-                    for (var i = 0; i < resp.data.length; i++) {
-                        option_text += `<option value="${resp.data[i].id}">${resp.data[i].name}</option>`
-                    }
-                    $('#division_select').empty().append('<option value="">Choose Division</option></br>' + option_text);
-                }
-            }
-            , error: function(result) {
-                console.log(result);
-            }
-        });
-
-    }
-
-    function chooseArea(id) {
-        $('#area_select').val("");
-        $('#area').addClass('d-none');
-        // $('#area_select').removeAttr('required');
-        let the_url = '{{ route("admin.departmentDivisions.getAreasOfADivision", ":id") }}';
-        the_url = the_url.replace(':id', id);
-        let option_text = "";
-        $.ajax({
-            headers: {
-                'X-CSRF-TOKEN': CSRF_TOKEN
-            }
-            , method: 'get'
-            , url: the_url
-            , success: function(resp) {
-                if (resp.data.length) {
-                    $('#area').removeClass('d-none');
-                    $('#area').css('display', 'inline-block');
-                    for (var i = 0; i < resp.data.length; i++) {
-                        option_text += `<option value="${resp.data[i].id}">${resp.data[i].name}</option>`
-                    }
-                    // $('#area_select').attr('required',true);
-                    $('#area_select').empty().append('<option value="">Choose Sub Division</option></br>' + option_text);
-                }
-            }
-            , error: function(result) {
-                console.log(result);
-            }
-        });
     }
 </script>
 <script>
@@ -1376,12 +1259,13 @@
         let jobHistoryEnabled = false;
         let jobHistoryRequired = false;
 
-        @if (isset($complaintTemplateSectionFields['job_history']))
+        @if (!empty(($complaintTemplateSectionFields['job_history']['enable_field'] ?? false)))
             jobHistoryEnabled = true;
-            jobHistoryRequired = {{ $complaintTemplateSectionFields['job_history']['field_is_mandatory'] }};
+            jobHistoryRequired = {{ ($complaintTemplateSectionFields['job_history']['field_is_mandatory'] ?? false) }};
         @endif
 
         function moveToErrorMessage($fieldId) {
+            document.querySelector($fieldId)?.dispatchEvent(new Event('record-intake-reveal', {bubbles: true}));
             document.querySelector($fieldId)
                 .closest('.form-group')
                 .scrollIntoView({

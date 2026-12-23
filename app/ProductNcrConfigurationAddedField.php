@@ -23,7 +23,7 @@ class ProductNcrConfigurationAddedField extends Model
         'field_id',
         'field_label_version'
     ];
-    protected $casts = ['deleted_at' => 'datetime'];
+    protected $casts = ['deleted_at' => 'datetime'];  
     public $timestamps = true;
     
     public function category()

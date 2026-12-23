@@ -31,7 +31,7 @@
                                 <div class="block-content text-center" style="height:130px">
                                     <i class="fas fa-chart-bar fa-2x text-primary"></i>
                                     <p class="font-w600 font-size-sm mt-2 mb-3">
-                                        Add Emergency Response
+                                        Add emergency scenario
                                     </p>
                                 </div>
                             </a>

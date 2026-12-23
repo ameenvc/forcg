@@ -156,13 +156,14 @@
             {!!Session::get('error')!!}
         </div>
     @endif
-    <div class="content risk-module-page" style="width:100%;">
+    <div class="content risk-form-page risk-form-shell risk-module-page workflow-racm">
+        @include('shared.forms.risk-page-header', ['formTitle' => 'Review assessment criteria', 'formIcon' => 'fa-clipboard-check', 'showRecord' => false, 'formBackUrl' => route('racm.index'), 'formBackLabel' => 'Assessment criteria'])
         <!-- heading part starts -->
         <div class="block block-rounded">
             <div class="block-content block-content-full">
                 <form class="risk-module-form" action="{{route('racm.reviewed')}}" method="post">
                     @csrf
-                    <div style="overflow-x:hidden;overflow-y:auto;" id="content">
+                    <div class="rf-review-table" id="content">
                         <!-- approved documents listing starts -->
                         <table class="risk-module-table table table-borderless table-striped table-vcenter" id="tabledata">
                             <thead>
@@ -238,7 +239,7 @@
                         <!-- Ends approved documents listing -->
                     </div>
                     <br>
-                    <div class="text-right">
+                    <div class="risk-form-actions">
                         <button class="btn btn-danger" type="button" style="font-size: 13px;" data-toggle="modal" data-target="#rejection-reason">Reject</button>
                         <button for="submittl" type="submit" onclick=" return confirm('Do you want to proceed?')" class="btn btn-primary" style="font-size:13px">Reviewed</button>
                     </div>
@@ -246,7 +247,7 @@
             </div>
         </div>
     </div>
-    <div id="rejection-reason" class="risk-module-form modal fadebd-example-modal-sm" aria-labelledby="exampleModalLabel" tabindex="-1" role="dialog" aria-hidden="true">
+    <div id="rejection-reason" class="risk-module-form modal fade bd-example-modal-sm" aria-labelledby="exampleModalLabel" tabindex="-1" role="dialog" aria-hidden="true">
         <div class="modal-dialog" role="document">
             <div class="modal-content">
                 <div class="block block-rounded block-transparent mb-0">

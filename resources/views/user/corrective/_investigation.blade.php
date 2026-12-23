@@ -244,7 +244,7 @@
                                         </select>
                                     </td>
                                     <td class="td-class">
-                                        <select class="form-control" name="responsibility[]"
+                                        <select data-people-select class="form-control" name="responsibility[]"
                                                 data-foo="resp{{ $rr }}" id="responsibility{{ $count - 1}}{{ $rr }}"
                                                 style="font-size:13px;" required="true" placeholder="Choose Responsibility">
                                             <option value="0" selected="" disabled style="font-size:13px;">Choose Responsibility</option>
@@ -259,7 +259,7 @@
                                         </select>
                                     </td>
                                     <td class="td-class">
-                                        <input type="date" class="js-datepicker form-control" data-foo="tar{{ $rr }}" style="font-size:13px;" id="target_date{{ $count - 1}}{{ $rr }}" name="target_date[]" data-week-start="1" data-autoclose="true" data-today-highlight="true" placeholder="dd/mm/yy" data-date-format="dd/mm/yy" value="{{ isset($target_date[$count - 1]) ?  $target_date[$count - 1] : ''}}">
+                                        <input type="date" data-native-date aria-label="Target date" class="form-control" data-foo="tar{{ $rr }}" style="font-size:13px;" id="target_date{{ $count - 1}}{{ $rr }}" name="target_date[]" data-week-start="1" data-autoclose="true" data-today-highlight="true" placeholder="dd/mm/yy" data-date-format="dd/mm/yy" value="{{ isset($target_date[$count - 1]) ?  $target_date[$count - 1] : ''}}">
                                     </td>
                                     @if($count === 1)
                                         <td class="td-class">
@@ -306,7 +306,7 @@
 
                     </div>
                     <div class="form-group" style="display:inline-block;width:49%">
-                        <label class="col-sm-12 col-form-label" for="action_file" style="font-size:13px;">Attach issues related files(avoid '#' and '&' in file names)</label>
+                        <label class="col-sm-12 col-form-label" for="action_file" style="font-size:13px;">Attach issues related files</label>
                         <div class="col-sm-12">
                             <input type="file" class="form-control" id="issue_file" style="font-size: 13px;" name="issue_file[]" multiple>
                         </div>
@@ -342,7 +342,7 @@
                                                                 <td style="font-size:12px;">{{ $value1}}</td>
                                                                 <td>
                                                                     <a style="font-size:10px;" class="btn btn-success btn-sm"
-                                                                        href="{{asset("storage/issue_files/".$value1)}}"
+                                                                        href="{{asset("storage/issue_files/" . rawurlencode($value1))}}"
                                                                         download="{{ $value1 }}">Download</a>
                                                                     @if(Gate::allows('delete-corrective') || Gate::allows('delete-all') || in_array(Auth::user()->email,$issue_reviewers) || $issue->postedby==Auth::user()->employeeid)
                                                                     <button class="btn btn-secondary btn-sm remove-issue-attachment" data-filename="{{ $value1 }}" style="font-size:10px;" title="Delete">Remove</button>
@@ -370,7 +370,7 @@
                         </div>
                     </div>
                     <div class="form-group" style="display:inline-block;width:49%">
-                        <label class="col-sm-12 col-form-label" for="action_file" style="font-size:13px;">Attach action related files(avoid '#' and '&' in file names)</label>
+                        <label class="col-sm-12 col-form-label" for="action_file" style="font-size:13px;">Attach action related files</label>
                         <div class="col-sm-12">
                             <input type="file" class="form-control" id="action_file" style="font-size: 13px;" name="action_file[]" multiple>
                         </div>
@@ -406,7 +406,7 @@
                                                                 <td style="font-size:10px; text-align: center">{{ $no + 1}}</td>
                                                                 <td style="font-size:12px;">{{ $value2 }}</td>
                                                                 <td><a style="font-size:10px;" class="btn btn-success"
-                                                                        href="{{asset("storage/issue_files/".$value2)}}"
+                                                                        href="{{asset("storage/issue_files/" . rawurlencode($value2))}}"
                                                                         download="{{ $value2 }}">Download</a>
                                                                     @if(Gate::allows('delete-corrective') || Gate::allows('delete-all') || in_array(Auth::user()->email,$issue_reviewers) || $issue->postedby==Auth::user()->employeeid)
                                                                     <button class="btn btn-secondary btn-sm remove-action-attachment" data-filename="{{ $value2 }}" style="font-size:10px;" title="Delete">Remove</button>
@@ -508,14 +508,14 @@
                 </select>
             </td>
             <td class="td-class">
-                <select class="form-control" name="responsibility[]" data-foo="resp${id}" id="responsibility${counter - 2}${id}" style="font-size:13px;" required="true" placeholder="Choose Responsibility">
+                <select data-people-select class="form-control" name="responsibility[]" data-foo="resp${id}" id="responsibility${counter - 2}${id}" style="font-size:13px;" required="true" placeholder="Choose Responsibility">
                     <option value="0" selected="" disabled style="font-size:13px;">Choose Responsibility</option>` +
             users_text +
             `
                 </select>
             </td>
             <td>
-                <input type="date" class="js-datepicker form-control" data-foo="tar${id}" style="font-size:13px;" name="target_date[]" id="target_date${counter - 2}${id}" data-week-start="1" data-autoclose="true" data-today-highlight="true" data-date-format="dd/mm/yy" placeholder="dd/mm/yy">
+                <input type="date" data-native-date aria-label="Target date" class="form-control" data-foo="tar${id}" style="font-size:13px;" name="target_date[]" id="target_date${counter - 2}${id}" data-week-start="1" data-autoclose="true" data-today-highlight="true" data-date-format="dd/mm/yy" placeholder="dd/mm/yy">
             </td>
 
             <td class="text-center"><button type="button" name="remove" class="btn btn-sm btn-light" data-toggle="tooltip" title="Remove" onclick="remove_tr(${id},${counter})">

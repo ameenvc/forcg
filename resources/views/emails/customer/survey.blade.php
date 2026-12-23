@@ -1,4 +1,4 @@
-@component('mail::message')
+@component('mail::message', ['workflowModule' => 'customer_satisfaction'])
 We would like to hear from you - Please complete our customer satisfaction survey
 
 Dear {{ $data['name'] }} team,
@@ -12,7 +12,7 @@ If you have any questions or concerns, please do not hesitate to contact us. We 
 
 Best regards,<br>{{ $data['company'] }}
 
-@component('mail::button', ['url' =>  $data['app_url'] . 'user/customer/showQstn/' . $data['id'] . ($data['type'] !== '0' ? '/' . $data['type'] : '')])
+@component('mail::button', ['url' =>  $data['survey_link']])
 Survey Link
 @endcomponent
 

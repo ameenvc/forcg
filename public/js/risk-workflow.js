@@ -3,6 +3,26 @@
     'use strict';
     if (!$) return;
     var active = null;
+    function refineTable(node, settings) {
+        var root = node.closest('.risk-workflow-page');
+        if (!root || node.dataset.riskTableRefined) return;
+        node.dataset.riskTableRefined = 'true';
+        var table = new $.fn.dataTable.Api(settings);
+        if (root.classList.contains('workflow-mitigation')) table.column(1).visible(false, false);
+        settings.oLanguage.sInfo = 'Showing _START_–_END_ of _TOTAL_ entries';
+        settings.oLanguage.sInfoEmpty = 'Showing 0–0 of 0 entries';
+        settings.oLanguage.sInfoFiltered = '(filtered from _MAX_ total)';
+        table.columns.adjust().draw(false);
+    }
+    $(document).on('init.dt.riskTableReference', function (event, settings) {
+        if (settings && settings.nTable) refineTable(settings.nTable, settings);
+    });
+    $(function () {
+        $('.risk-workflow-page #tabledata').each(function () {
+            if ($.fn.dataTable && $.fn.dataTable.isDataTable(this)) refineTable(this, $(this).DataTable().settings()[0]);
+        });
+    });
+
     function closeMenu() {
         if (active) $(active.toggle).dropdown('hide');
     }

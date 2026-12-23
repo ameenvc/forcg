@@ -1,4 +1,4 @@
-@component('mail::message')
+@component('mail::message', ['workflowModule' => 'documentmanagement'])
 Module: Document Management
 
 Dear {{$data['rate_user']}},
@@ -16,7 +16,7 @@ Sender: {{$data['sender_name']}}<br>
  2. Thoroughly review the <strong>{{$data['document_name']}}</strong> document.
  3. Provide your rating using the star system provided within the document.
 
- @component('mail::button', ['url' => $data['app_url'] . 'user/doc/procedures/?id=' . $data['id']])
+ @component('mail::button', ['url' => app(\App\Services\DocumentNotificationLinks::class)->url($data,'hub')])
  Read and Rate
  @endcomponent
 
@@ -25,6 +25,9 @@ Sender: {{$data['sender_name']}}<br>
  Thank you for your time and commitment to this review.<br><br>
 
 
- Thanks,<br>
+
+
+
+Thanks,<br>
 {{ config('app.name') }}
 @endcomponent

@@ -1,46 +1,24 @@
 @extends('layouts.multiselect')
-@section('exportadd')
-<div class="input-group input-group-sm">
-    <a href="" class="btn btn-sm btn-dual" style="margin-left:0px;" onclick="return fnCovertTable('print')">
-        <i class="fa fa-print  fa-1x" style="color:grey"></i>
-    </a>
-</div>
-@endsection
-@section('content')            
-<!-- Hero -->
-<div class="bg-body-light">
-    <div class="content content-full">
-        <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center" style="height:0px;">
-            
-            <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
-                <ol class="breadcrumb breadcrumb-alt">
-                    <li class="breadcrumb-item">Compliance Management</li>
-                    <li class="breadcrumb-item" aria-current="page">
-                        <a class="link-fx" href=""> Choose Visibility</a>
-                    </li>
-                    <li class="breadcrumb-item" aria-current="page">
-                        <a class="link-fx" href="/user/compliancemgmt">Back</a>
-                    </li>
-                </ol>
-            </nav>
-        </div>
-    </div>
-</div>
-<!-- END Hero -->
+
+@section('content')
+<div class="content risk-module-page compliance-workspace" data-compliance-page="legal">
+
 <!-- Page Content -->
+@include('user.compliance.shared.header',['complianceTab'=>'legal','complianceTitle'=>'Record visibility','complianceSubtitle'=>'Review the recorded requirement and save the appropriate outcome.','complianceForm'=>true])
 <div class="content">
     <!-- Horizontal -->
-    <div class="block block-rounded">                       
+    <div class="block block-rounded">
         <div class="block-content block-content-full">
-            <!-- <div class="row">                                
+            <!-- <div class="row">
                 <div class="col-lg-8"> -->
                     <!-- Form Horizontal - Default Style -->
                     <form action="{{route('visible')}}" method="post" >
-                        {{csrf_field()}}  
+<h2 class="compliance-form-section-title">Record details</h2>
+                        {{csrf_field()}}
                         <div class="jumbotron jumbotron-fluid">
                             <div class="container">
-                                <h5 class="display-6">Make visible to:</h5>                                       
-                                <div class="col-sm-12">
+                                <h5 class="display-6">Make visible to:</h5>
+                                <div class="col-sm-12 form-group">
                                     <select class="js-select2 form-control" id="example-select2-multiple" name = "visible[]" style="width: 100%;font-size:13px" data-placeholder="Choose.." required="" multiple>
                                         @if(count($visible)> 0 )
                                             @foreach($visible as $value)
@@ -50,11 +28,11 @@
                                     </select>
                                     <br><br>
                                     <input type="hidden" name="id" value="{{$id}}">
-                                    <input type="submit" value="Make Visible"  class="btn btn-primary" onclick="return confirm('Do you want to proceed?')" style="font-size:13px;margin-left:87% " >
+                                    <input type="submit" value="Make Visible"  class="btn btn-primary" onclick="return confirm('Do you want to proceed?')" style="font-size:13px;margin-left:0 " >
                                 </div>
                             </div>
                         </div>
-                    </form>                                   
+                    </form>
                     <!-- END Form Horizontal - Default Style -->
 
                 <!-- </div>
@@ -84,7 +62,7 @@
                             <!-- CRM -->
                             <a class="block block-rounded block-link-shadow bg-body" href="/user/compliance/add">
                                 <div class="block-content text-center">
-                                    <i class="fas fa-plus-circle fa-2x text-primary"></i>       
+                                    <i class="fas fa-plus-circle fa-2x text-primary"></i>
                                     <p class="font-w600 font-size-sm mt-2 mb-3">
                                     Add Compliance
                                     </p>
@@ -98,7 +76,7 @@
                                 <div class="block-content text-center">
                                     <i class="far fa-list-alt fa-2x text-primary"></i>
                                     <p class="font-w600 font-size-sm mt-2 mb-3">
-                                    <br/>    
+                                    <br/>
                                     Register
                                     </p>
                                 </div>
@@ -136,4 +114,6 @@
     </div>
 </div>
 <!-- END Apps Modal -->
+
+</div>
 @endsection

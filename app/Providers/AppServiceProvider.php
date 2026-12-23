@@ -2,8 +2,6 @@
 
 namespace App\Providers;
 
-use App\Area;
-use App\Division;
 use App\SuperAdmin;
 use App\User;
 use App\UserGate;
@@ -12,7 +10,6 @@ use App\ClientDetail;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\URL;
-use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\DB;
@@ -27,6 +24,12 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register()
     {
+        $this->app->singleton(\App\Services\CalibrationDepartments::class);
+
+        $this->app->singleton(\App\Services\PersonAvatar::class);
+        $this->app->alias(\App\Services\PersonAvatar::class, 'person.avatar');
+        $this->app->singleton(\App\Services\EmployeeAvatarBadges::class);
+        $this->app->alias(\App\Services\EmployeeAvatarBadges::class, 'employee.avatar.badges');
 
     }
 
@@ -44,7 +47,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot()
     {
-        // Laravel 8 defaults pagination links to Tailwind; keep the Bootstrap markup these views were built for.
+        // Laravel 8+ defaults pagination links to Tailwind; keep the Bootstrap markup these views were built for.
         Paginator::useBootstrap();
 
         // Central SaaS pages and CLI setup must not query company module tables.
@@ -62,47 +65,40 @@ class AppServiceProvider extends ServiceProvider
             }
         }
         DB::listen(function ($query) {
-            // Check if the SQL query is of type INSERT, UPDATE, or DELETE
-            if (preg_match('/^(insert|update|delete|replace)/i', $query->sql)) {
+            // Refresh request-local authorization after privilege/account writes, including raw query-builder writes.
+            if (preg_match('/^\s*(insert|update|delete|replace|truncate)\b/i', $query->sql)
+                && preg_match('/\b(user_gates|users)\b/i', $query->sql)) {
+                app(\App\Services\RequestPermissions::class)->forget();
+            }
+            $metrics = request()->attributes->get(\App\Http\Middleware\MeasureRequestPerformance::ATTRIBUTE);
+            if ($metrics) {
+                $metrics->queries++;
+                $metrics->sql_ms += $query->time;
+                $metrics->max_query_ms = max($metrics->max_query_ms, $query->time);
+                if ($query->time >= (int) config('performance.slow_query_ms', 250)) {
+                    $metrics->slow_queries[] = ['statement_hash' => hash('sha256', $query->sql), 'time_ms' => round($query->time, 2)];
+                    usort($metrics->slow_queries, function ($a, $b) { return $b['time_ms'] <=> $a['time_ms']; });
+                    $metrics->slow_queries = array_slice($metrics->slow_queries, 0, 5);
+                }
+            }
+            if (preg_match('/^\s*(insert|update|delete|replace)\b/i', $query->sql, $operation)) {
                 if (preg_match('/risk_ai_(profiles|knowledge_notes|runs|feedback)/i', $query->sql)) {
-                    Log::info('Organization AI data write', ['operation' => strtolower(strtok(ltrim($query->sql), ' '))]);
-                    return; // Do not duplicate organization knowledge or answer/feedback contents in debug logs.
-                }
-                Log::info('SQL Query: ' . $query->sql);
-                Log::info('Bindings: ' . json_encode($query->bindings));
-                $currentUrl = request()->fullUrl();
-                Log::info('Current URL: ' . $currentUrl);
-                $backtrace = debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 20);
-                $controller = null;
-                $method = null;
-                $model = null;
-        
-                foreach ($backtrace as $trace) {
-                    // Detect controller and method
-                    if (isset($trace['class']) && strpos($trace['class'], 'App\\Http\\Controllers') !== false) {
-                        $controller = $trace['class'];
-                        $method = $trace['function'];
+                    Log::info('Organization AI data write', ['operation' => strtolower($operation[1])]);
+                } elseif (config('performance.sql_diagnostics', false)) {
+                    // No SQL text, bindings, raw URLs or stack walks on the normal path.
+                    try {
+                        Log::channel(config('performance.log_channel', 'performance'))->debug('Database write diagnostic', [
+                            'operation' => strtolower($operation[1]), 'time_ms' => round($query->time, 2),
+                            'statement_hash' => hash('sha256', $query->sql),
+                        ]);
+                    } catch (\Throwable $error) {
+                        // Optional diagnostics do not interrupt business writes.
                     }
-        
-                    // Detect model
-                    if (isset($trace['class']) && strpos($trace['class'], 'App\\Models') !== false) {
-                        $model = $trace['class'];
-                    }
-        
-                    if ($controller && $model) {
-                        break;
-                    }
-                }
-        
-                if ($controller) {
-                    Log::info("Executed in Controller: $controller::$method");
-                } 
-                if ($model) {
-                    Log::info("Executed in Model: $model");
                 }
             }
         });
         $excludeView = [
+            'user.enviaspects.edit-assessment-modal',
             'user.risks._risk_detail',
             'user.risks.mitigation._form',
             'user.risks.mitigation._status',
@@ -124,27 +120,30 @@ class AppServiceProvider extends ServiceProvider
         }
 
         view()->composer('*', function ($view) use ($excludeView) {
+            if (Auth::check() && !in_array($view->getName(), $excludeView) && request()->attributes->has('shared_navigation_data')) {
+                $view->with(request()->attributes->get('shared_navigation_data'));
+                return;
+            }
             if (Auth::check() && !in_array($view->getName(), $excludeView)) {
-                $division_count = Division::count();
-                $area_count = Area::count();
-                View::share('division_count', $division_count);
-                View::share('area_count', $area_count);
+                // Included icons and sections share the same request context; never repeat
+                // the full navigation/privilege query set for each nested Blade view.
 
-                //$auth_user = User::where('email', Auth::user()->email)->first();
-                $user_table_exists = User::where('email', Auth::user()->email)->first();
+                $navigationData = [];
+
+                $user_table_exists = app(\App\Services\RequestPermissions::class)->userFor(Auth::user());
                 if($user_table_exists){
-                    $auth_user = User::where('email', Auth::user()->email)->first();
+                    $auth_user = $user_table_exists;
                 }else{
                     $super_admin_exists = SuperAdmin::where('email',Auth::user()->email)->first();
                     if($super_admin_exists){
-                        $auth_user = SuperAdmin::where('email', Auth::user()->email)->first();
+                        $auth_user = $super_admin_exists;
                     }
                 }
 
-                $ids = session('enable_page_ids');
+                $ids = request()->attributes->get('module_access_selected_ids', []);
                 $integerIDs = $ids && count($ids) ? array_map('intval', $ids) : [];
-                $userGate = UserGate::where('users_id', $auth_user->id)->get();
-                $userGates = UserGate::whereIn('users_id', $integerIDs)->get();
+                $userGate = app(\App\Services\RequestPermissions::class)->records($auth_user->id);
+                $userGates = $integerIDs ? UserGate::whereIn('users_id', $integerIDs)->get() : collect();
 
                 $enable_all = $this->getEnabled('enable-all', $integerIDs, $userGates);
                 $enable_auth = $userGate->where('key', 'enable-all')->first();
@@ -255,6 +254,7 @@ class AppServiceProvider extends ServiceProvider
                 $elearning_auth = $userGate->where('key', 'elearning-all-pages')->first();
 
                 $context_all_pages = $this->getEnabled('context-all-pages', $integerIDs, $userGates);
+                $change_log_all_pages = $this->getEnabled('change-log-all-pages', $integerIDs, $userGates);
                 $context_auth = $userGate->where('key', 'context-all-pages')->first();
 
                 $customer_all_pages = $this->getEnabled('customer-all-pages', $integerIDs, $userGates);
@@ -267,95 +267,98 @@ class AppServiceProvider extends ServiceProvider
                 $emergency_auth = $userGate->where('key', 'emergency-all-pages')->first();
 
                 $enable_dashboard = $this->getEnabled('enable-dashboard', $integerIDs, $userGates);
-                $enable_dashboard_auth = $userGate->where('key', 'emergency-all-pages')->first();
+                $enable_dashboard_auth = $userGate->where('key', 'enable-dashboard')->first();
 
-                $enable_all_condition = ($enable_dashboard && $complaint_all_pages && $compliance_all_pages && $compliance_analysis_page && $context_all_pages && $customer_all_pages && $customer_analysis_page && $emergency_all_pages && $risk_all_pages && $risk_analysis_page && $objective_all_pages && $envi_all_pages && $envi_analysis_page && $opportunity_all_pages && $opportunity_analysis_page && $hse_all_pages && $hse_analysis_page && $corrective_all_pages && $corrective_analysis_page && $hsr_all_pages && $document_all_pages && $document_analysis_page && $audit_all_pages && $audit_analysis_page && $management_all_pages && $management_analysis_page && $incident_all_pages && $hr_all_pages && $vendor_all_pages && $vendor_analysis_page && $waste_all_pages && $waste_analysis_page && $calibration_all_pages && $calibration_analysis_page && $nearmiss_all_pages && $nearmiss_analysis_page && $occhealth_all_pages && $occhealth_analysis_page && $maintenance_all_pages && $elearning_all_pages);
+                $enable_all_condition = ($enable_dashboard && $complaint_all_pages && $compliance_all_pages && $compliance_analysis_page && $context_all_pages && $change_log_all_pages && $customer_all_pages && $customer_analysis_page && $emergency_all_pages && $risk_all_pages && $risk_analysis_page && $objective_all_pages && $envi_all_pages && $envi_analysis_page && $opportunity_all_pages && $opportunity_analysis_page && $hse_all_pages && $hse_analysis_page && $corrective_all_pages && $corrective_analysis_page && $hsr_all_pages && $document_all_pages && $document_analysis_page && $audit_all_pages && $audit_analysis_page && $management_all_pages && $management_analysis_page && $incident_all_pages && $hr_all_pages && $vendor_all_pages && $vendor_analysis_page && $waste_all_pages && $waste_analysis_page && $calibration_all_pages && $calibration_analysis_page && $nearmiss_all_pages && $nearmiss_analysis_page && $occhealth_all_pages && $occhealth_analysis_page && $maintenance_all_pages && $elearning_all_pages);
 
-                $view->with('complaint_all_pages', $complaint_all_pages);
-                $view->with('complaint_auth', $complaint_auth);
-                $view->with('compliance_all_pages', $compliance_all_pages);
-                $view->with('compliance_auth', $compliance_auth);
-                $view->with('compliance_analysis_page', $compliance_analysis_page);
-                $view->with('compliance_analysis_auth', $compliance_analysis_auth);
-                $view->with('risk_all_pages', $risk_all_pages);
-                $view->with('risk_auth', $risk_auth);
-                $view->with('risk_analysis_page', $risk_analysis_page);
-                $view->with('risk_analysis_auth', $risk_analysis_auth);
-                $view->with('objective_all_pages', $objective_all_pages);
-                $view->with('objective_auth', $objective_auth);
-                $view->with('envi_all_pages', $envi_all_pages);
-                $view->with('envi_auth', $envi_auth);
-                $view->with('envi_analysis_page', $envi_analysis_page);
-                $view->with('envi_analysis_auth', $envi_analysis_auth);
-                $view->with('opportunity_all_pages', $opportunity_all_pages);
-                $view->with('opportunity_auth', $opportunity_auth);
-                $view->with('opportunity_analysis_page', $opportunity_analysis_page);
-                $view->with('opportunity_analysis_auth', $opportunity_analysis_auth);
-                $view->with('hse_all_pages', $hse_all_pages);
-                $view->with('hse_auth', $hse_auth);
-                $view->with('hse_analysis_page', $hse_analysis_page);
-                $view->with('hse_analysis_auth', $hse_analysis_auth);
-                $view->with('corrective_all_pages', $corrective_all_pages);
-                $view->with('corrective_auth', $corrective_auth);
-                $view->with('corrective_analysis_page', $corrective_analysis_page);
-                $view->with('corrective_analysis_auth', $corrective_analysis_auth);
-                $view->with('hsr_all_pages', $hsr_all_pages);
-                $view->with('hsr_auth', $hsr_auth);
-                $view->with('document_all_pages', $document_all_pages);
-                $view->with('document_auth', $document_auth);
-                $view->with('document_analysis_page', $document_analysis_page);
-                $view->with('document_analysis_auth', $document_analysis_auth);
-                $view->with('audit_all_pages', $audit_all_pages);
-                $view->with('audit_auth', $audit_auth);
-                $view->with('audit_analysis_page', $audit_analysis_page);
-                $view->with('audit_analysis_auth', $audit_analysis_auth);
-                $view->with('management_all_pages', $management_all_pages);
-                $view->with('management_auth', $management_auth);
-                $view->with('management_analysis_page', $management_analysis_page);
-                $view->with('management_analysis_auth', $management_analysis_auth);
-                $view->with('incident_all_pages', $incident_all_pages);
-                $view->with('incident_auth', $incident_auth);
-                $view->with('hr_all_pages', $hr_all_pages);
-                $view->with('hr_auth', $hr_auth);
-                $view->with('vendor_all_pages', $vendor_all_pages);
-                $view->with('vendor_auth', $vendor_auth);
-                $view->with('vendor_analysis_page', $vendor_analysis_page);
-                $view->with('vendor_analysis_auth', $vendor_analysis_auth);
-                $view->with('waste_all_pages', $waste_all_pages);
-                $view->with('waste_auth', $waste_auth);
-                $view->with('waste_analysis_page', $waste_analysis_page);
-                $view->with('waste_analysis_auth', $waste_analysis_auth);
-                $view->with('calibration_all_pages', $calibration_all_pages);
-                $view->with('calibration_auth', $calibration_auth);
-                $view->with('calibration_analysis_page', $calibration_analysis_page);
-                $view->with('calibration_analysis_auth', $calibration_analysis_auth);
-                $view->with('nearmiss_all_pages', $nearmiss_all_pages);
-                $view->with('nearmiss_auth', $nearmiss_auth);
-                $view->with('nearmiss_analysis_page', $nearmiss_analysis_page);
-                $view->with('nearmiss_analysis_auth', $nearmiss_analysis_auth);
-                $view->with('occhealth_all_pages', $occhealth_all_pages);
-                $view->with('occhealth_auth', $occhealth_auth);
-                $view->with('occhealth_analysis_page', $occhealth_analysis_page);
-                $view->with('occhealth_analysis_auth', $occhealth_analysis_auth);
-                $view->with('maintenance_all_pages', $maintenance_all_pages);
-                $view->with('maintenance_auth', $maintenance_auth);
-                $view->with('elearning_all_pages', $elearning_all_pages);
-                $view->with('elearning_auth', $elearning_auth);
-                $view->with('context_all_pages', $context_all_pages);
-                $view->with('context_auth', $context_auth);
-                $view->with('customer_all_pages', $customer_all_pages);
-                $view->with('customer_auth', $customer_auth);
-                $view->with('customer_analysis_page', $customer_analysis_page);
-                $view->with('customer_analysis_auth', $customer_analysis_auth);
-                $view->with('emergency_all_pages', $emergency_all_pages);
-                $view->with('emergency_auth', $emergency_auth);
-                $view->with('enable_all', $enable_all);
-                $view->with('enable_all_condition', $enable_all_condition);
-                $view->with('enable_auth', $enable_auth);
-                $view->with('enable_dashboard', $enable_dashboard);
-                $view->with('enable_dashboard_auth', $enable_dashboard_auth);
+                $navigationData['complaint_all_pages'] = $complaint_all_pages;
+                $navigationData['complaint_auth'] = $complaint_auth;
+                $navigationData['compliance_all_pages'] = $compliance_all_pages;
+                $navigationData['compliance_auth'] = $compliance_auth;
+                $navigationData['compliance_analysis_page'] = $compliance_analysis_page;
+                $navigationData['compliance_analysis_auth'] = $compliance_analysis_auth;
+                $navigationData['risk_all_pages'] = $risk_all_pages;
+                $navigationData['risk_auth'] = $risk_auth;
+                $navigationData['risk_analysis_page'] = $risk_analysis_page;
+                $navigationData['risk_analysis_auth'] = $risk_analysis_auth;
+                $navigationData['objective_all_pages'] = $objective_all_pages;
+                $navigationData['objective_auth'] = $objective_auth;
+                $navigationData['envi_all_pages'] = $envi_all_pages;
+                $navigationData['envi_auth'] = $envi_auth;
+                $navigationData['envi_analysis_page'] = $envi_analysis_page;
+                $navigationData['envi_analysis_auth'] = $envi_analysis_auth;
+                $navigationData['opportunity_all_pages'] = $opportunity_all_pages;
+                $navigationData['opportunity_auth'] = $opportunity_auth;
+                $navigationData['opportunity_analysis_page'] = $opportunity_analysis_page;
+                $navigationData['opportunity_analysis_auth'] = $opportunity_analysis_auth;
+                $navigationData['hse_all_pages'] = $hse_all_pages;
+                $navigationData['hse_auth'] = $hse_auth;
+                $navigationData['hse_analysis_page'] = $hse_analysis_page;
+                $navigationData['hse_analysis_auth'] = $hse_analysis_auth;
+                $navigationData['corrective_all_pages'] = $corrective_all_pages;
+                $navigationData['corrective_auth'] = $corrective_auth;
+                $navigationData['corrective_analysis_page'] = $corrective_analysis_page;
+                $navigationData['corrective_analysis_auth'] = $corrective_analysis_auth;
+                $navigationData['hsr_all_pages'] = $hsr_all_pages;
+                $navigationData['hsr_auth'] = $hsr_auth;
+                $navigationData['document_all_pages'] = $document_all_pages;
+                $navigationData['document_auth'] = $document_auth;
+                $navigationData['document_analysis_page'] = $document_analysis_page;
+                $navigationData['document_analysis_auth'] = $document_analysis_auth;
+                $navigationData['audit_all_pages'] = $audit_all_pages;
+                $navigationData['audit_auth'] = $audit_auth;
+                $navigationData['audit_analysis_page'] = $audit_analysis_page;
+                $navigationData['audit_analysis_auth'] = $audit_analysis_auth;
+                $navigationData['management_all_pages'] = $management_all_pages;
+                $navigationData['management_auth'] = $management_auth;
+                $navigationData['management_analysis_page'] = $management_analysis_page;
+                $navigationData['management_analysis_auth'] = $management_analysis_auth;
+                $navigationData['incident_all_pages'] = $incident_all_pages;
+                $navigationData['incident_auth'] = $incident_auth;
+                $navigationData['hr_all_pages'] = $hr_all_pages;
+                $navigationData['hr_auth'] = $hr_auth;
+                $navigationData['vendor_all_pages'] = $vendor_all_pages;
+                $navigationData['vendor_auth'] = $vendor_auth;
+                $navigationData['vendor_analysis_page'] = $vendor_analysis_page;
+                $navigationData['vendor_analysis_auth'] = $vendor_analysis_auth;
+                $navigationData['waste_all_pages'] = $waste_all_pages;
+                $navigationData['waste_auth'] = $waste_auth;
+                $navigationData['waste_analysis_page'] = $waste_analysis_page;
+                $navigationData['waste_analysis_auth'] = $waste_analysis_auth;
+                $navigationData['calibration_all_pages'] = $calibration_all_pages;
+                $navigationData['calibration_auth'] = $calibration_auth;
+                $navigationData['calibration_analysis_page'] = $calibration_analysis_page;
+                $navigationData['calibration_analysis_auth'] = $calibration_analysis_auth;
+                $navigationData['nearmiss_all_pages'] = $nearmiss_all_pages;
+                $navigationData['nearmiss_auth'] = $nearmiss_auth;
+                $navigationData['nearmiss_analysis_page'] = $nearmiss_analysis_page;
+                $navigationData['nearmiss_analysis_auth'] = $nearmiss_analysis_auth;
+                $navigationData['occhealth_all_pages'] = $occhealth_all_pages;
+                $navigationData['occhealth_auth'] = $occhealth_auth;
+                $navigationData['occhealth_analysis_page'] = $occhealth_analysis_page;
+                $navigationData['occhealth_analysis_auth'] = $occhealth_analysis_auth;
+                $navigationData['maintenance_all_pages'] = $maintenance_all_pages;
+                $navigationData['maintenance_auth'] = $maintenance_auth;
+                $navigationData['elearning_all_pages'] = $elearning_all_pages;
+                $navigationData['elearning_auth'] = $elearning_auth;
+                $navigationData['context_all_pages'] = $context_all_pages;
+                $navigationData['change_log_all_pages'] = $change_log_all_pages;
+                $navigationData['context_auth'] = $context_auth;
+                $navigationData['customer_all_pages'] = $customer_all_pages;
+                $navigationData['customer_auth'] = $customer_auth;
+                $navigationData['customer_analysis_page'] = $customer_analysis_page;
+                $navigationData['customer_analysis_auth'] = $customer_analysis_auth;
+                $navigationData['emergency_all_pages'] = $emergency_all_pages;
+                $navigationData['emergency_auth'] = $emergency_auth;
+                $navigationData['enable_all'] = $enable_all;
+                $navigationData['enable_all_condition'] = $enable_all_condition;
+                $navigationData['enable_auth'] = $enable_auth;
+                $navigationData['enable_dashboard'] = $enable_dashboard;
+                $navigationData['enable_dashboard_auth'] = $enable_dashboard_auth;
 
 
+                request()->attributes->set('shared_navigation_data', $navigationData);
+                $view->with($navigationData);
             }
 
         });

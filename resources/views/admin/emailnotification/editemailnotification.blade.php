@@ -57,13 +57,13 @@
                                            </div>           
                                        </div>
                                        <div class="form-group row">
-                                           <label class="col-sm-4 col-form-label" style="font-size: 13px;" for="frequently">Frequently </label>
+                                           <label class="col-sm-4 col-form-label" style="font-size: 13px;" for="frequently">Reminder frequency</label>
                                            <div class="col-sm-8">
                                                 @php 
-                                                    $data->frequently = !$data->frequently ? 'monthly' : $data->frequently;
+                                                    $data->frequently = old('frequently', $data->frequently);
                                                 @endphp
                                                <select class="form-control js-select2" name="frequently" id="frequently" data-placeholder="Select Frequency" style="font-size: 14px">
-                                                   <option value=""></option>
+                                                    <option value="" {{ !$data->frequently ? 'selected' : '' }}>Module default</option>
                                                     <option value="{{ \App\EmailNotification::DAILY_STATUS }}"
                                                             {{ $data->frequently == \App\EmailNotification::DAILY_STATUS ? 'selected' : '' }}>Daily</option>
                                                     <option value="{{ \App\EmailNotification::WEEKLY_STATUS }}"
@@ -73,6 +73,7 @@
                                                     <option value="{{ \App\EmailNotification::YEARLY_STATUS }}"
                                                            {{ $data->frequently == \App\EmailNotification::YEARLY_STATUS ? 'selected' : '' }}>Yearly</option>
                                                </select>
+                                               <small class="form-text text-muted">Applies where this notification has a scheduled reminder. Workflow emails send when the relevant action occurs.</small>
                                            </div>
                                        </div>
 
@@ -105,7 +106,7 @@
                                        <div class="form-group row" id="emailnotify">
                                            <label class="col-sm-4 col-form-label" style="font-size: 13px;" for="type"></label>
                                            <div class="col-sm-8">
-                                             <select class="js-select2 form-control" name ="email_users[]" id="email_users" style="font-size: 13px;width:300px;"  multiple data-placeholder="Select Users for Email Notification"> 
+                                             <select data-people-select class="js-select2 form-control" name ="email_users[]" id="email_users" style="font-size: 13px;width:300px;"  multiple data-placeholder="Select Users for Email Notification">
                                                @php
                                                  $user_assigned = explode(',',$data->email_send_to_users);
 
@@ -120,7 +121,7 @@
                                        <div class="form-group row" id="emailnotify" >
                                            <label class="col-sm-4 col-form-label" style="font-size: 13px;" for="type"></label>
                                            <div class="col-sm-8">
-                                             <select class="js-select2 form-control" name ="email_users[]" id="email_users" style="font-size: 13px;width:300px;"  multiple data-placeholder="Select Users for Email Notification">                        
+                                             <select data-people-select class="js-select2 form-control" name ="email_users[]" id="email_users" style="font-size: 13px;width:300px;"  multiple data-placeholder="Select Users for Email Notification">
                                                 @foreach($users as $value)
                                                     <option value="{{$value->id}}"> {{$value->name}}</option>
                                                 @endforeach               

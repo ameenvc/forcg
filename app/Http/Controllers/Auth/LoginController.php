@@ -76,10 +76,9 @@ class LoginController extends Controller
             $a = 0;
         }
         $client_logos = ClientDetail::first();  
-        return view('auth.login')->with('a', $a)
-                                 ->with('logoname', $logo)
-                                 ->with('applogo', $applogo)
-                                 ->with('client_logos', $client_logos);
+        return response()->view('auth.login', ['a' => $a, 'logoname' => $logo, 'applogo' => $applogo, 'client_logos' => $client_logos])
+            ->header('Cache-Control', 'no-store, private, max-age=0')
+            ->header('Pragma', 'no-cache');
     }
 
     // public function login(Request $request)

@@ -1,28 +1,11 @@
 @extends('layouts.multiselect')
 @section('content')
-<!-- Hero -->
-<div class="bg-body-light">
-    <div class="content content-full">
-        <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center" style="height:0px;">
-
-            <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
-                <ol class="breadcrumb breadcrumb-alt">
-                    <li class="breadcrumb-item">Objectives</li>
-                    <li class="breadcrumb-item" aria-current="page">
-                        <a class="link-fx" href="">Edit Objectives</a>
-                    </li>
-                    <li class="breadcrumb-item" aria-current="page">
-                        <a class="link-fx" href="/user/objectives/listofobjectives/{{Session::get('objdept')}}/{{$type}}">Back</a>
-                    </li>
-                </ol>
-            </nav>
-        </div>
-    </div>
-</div>
-<!-- END Hero -->
+@include('user.objectives.shared.assets')
+<div class="content objective-workspace risk-module-page">
+@include('user.objectives.shared.header', ['objectivePageTitle' => 'Edit objective', 'objectivePageKind' => 'form'])
 
 <!-- Page Content -->
-<div class="content">
+<div class="content objective-module-page objective-form-page risk-form-page">
     @if(count($errors) >0 )
     @foreach($errors->all() as $error)
     <div class='alert alert-warning'>
@@ -42,17 +25,19 @@
         <div class="block-content block-content-full">
             <div class="row">
 
-                <div class="col-lg-9">
+                <div class="col-lg-12">
                     <!-- Form Horizontal - Default Style -->
-                    <form class="mb-5" id="updateobjective" enctype="multipart/form-data" action="{{url('/user/objectives/updateobjective/'. $type)}}" onsubmit="return validation()" method="POST">
+                    <form class="mb-5 objective-module-form risk-module-form" id="updateobjective" enctype="multipart/form-data" action="{{url('/user/objectives/updateobjective/'. $type)}}" onsubmit="return validation()" method="POST">
+<div class="of-section-heading"><span>01</span><h2>Objective &amp; scope</h2></div>
                         {{csrf_field()}}
                         @foreach($data as $dat1)
-                        <input type="hidden" id="id" name="id" value=" {{ $dat1->Oid }} ">
+                        <input type="hidden" name="department" value="{{ $dat1->department }}">
+                        <input type="hidden" id="id" name="id" value="{{ $dat1->Oid }}">
                         <div class="row">
                             <div class="form-group col-sm-6">
                                 <label class="col-sm-12 col-form-label" style="font-size: 13px;" for="department">Department <span class="text-danger">*</span></label>
                                 <div class="col-sm-12">
-                                    <input type="text" class="form-control" id="department" style="font-size: 13px;" name="department" required value="{{$dat1->dep ? $dat1->dep->departmentname : '-'}}" readonly>
+                                    <input type="text" class="form-control" id="department" style="font-size: 13px;" name="department_label" required value="{{$dat1->dep ? $dat1->dep->departmentname : '-'}}" readonly>
                                 </div>
                             </div>
                             <div class="form-group col-sm-6">
@@ -68,7 +53,8 @@
                                 </div>
                             </div>
                         </div>
-                        <div class="row">
+
+<div class="row">
                             <div class="form-group col-sm-6">
                                 <label class="col-sm-12 col-form-label" for="objectives" style="font-size: 13px;">Objective name <span class="text-danger">*</span></label>
                                 <div class="col-sm-12">
@@ -76,7 +62,8 @@
                                 </div>
                             </div>
                         </div>
-                        <div class="row">
+                        @include('user.objectives.shared.strategy-field')
+<div class="row">
                             <div class="form-group col-sm-12">
                                 <label class="col-sm-12 col-form-label" for="description" style="font-size: 13px;">Objective description <span class="text-danger">*</span></label>
                                 <div class="col-sm-12">
@@ -98,7 +85,9 @@
                                 </div>
                             </div>
                         </div>
-                        <div class="row">
+                        <div class="of-section-heading"><span>02</span><h2>Measurement &amp; targets</h2></div>
+<div class="row">
+                            @include('user.objectives.shared.success-direction',['directionRecord'=>$dat1])
                             <div class="form-group col-sm-6">
                                 <label class="col-sm-12 col-form-label" style="font-size: 13px;" for="baseline">Baseline</label>
                                 <div class="col-sm-12">
@@ -141,7 +130,7 @@
                             <div class="form-group col-sm-6">
                                 <label class="col-sm-12 col-form-label" style="font-size: 13px;" for="hod">Program span</label>
                                 <div class="col-sm-12">
-                                    <select class="form-control" style="font-size: 13px;width:100%;" name="span" id="span">
+                                    <select class="form-control" style="font-size: 13px;width:100%;" required name="span" id="span">
                                         <option value="{{$dat1->span}}"> {{ $dat1->span}}</option><br>
                                         @if($dat1->span != "Short")
                                         <option value="Short">Short</option>
@@ -164,7 +153,8 @@
                                 </div>
                             </div>
                         </div>
-                        <div class="row">
+                        <div class="of-section-heading"><span>03</span><h2>Delivery & accountability</h2></div>
+<div class="row">
                             <div class="form-group col-sm-12">
                                 <label class="col-sm-12 col-form-label" for="methodology" style="font-size: 13px;">Methodology <span class="text-danger">*</span></label>
                                 <div class="col-sm-12">
@@ -185,10 +175,10 @@
                                 <label class="col-sm-12 col-form-label" for="responsibility" style="font-size: 13px;">Responsibility</label>
                                 <div class="col-sm-12">
 
-                                    <select class="js-select2 form-control" id="responsibility" style="font-size: 13px;width:100%;" name="responsibility[]" data-placeholder="Choose Responsible Persons" multiple>
+                                    <select data-people-select class="js-select2 form-control" id="responsibility" style="font-size: 13px;width:100%;" name="responsibility[]" data-placeholder="Choose Responsible Persons" multiple required>
                                         @if(count($users)> 0 )
                                         @foreach($users as $value)
-                                            <option value="{{$value->email}}" style="font-size:13px;" {{ in_array($value->name, explode(',', $dat1->responsibility)) || in_array($value->email, explode(',', $dat1->responsibility)) ? 'selected' : ''}}> {{$value->name}}</option>
+                                            <option value="{{$value->email}}" style="font-size:13px;" {{ in_array((string)$value->id, explode(',', $dat1->responsibility)) || in_array($value->name, explode(',', $dat1->responsibility)) || in_array($value->email, explode(',', $dat1->responsibility)) ? 'selected' : ''}}> {{$value->name}}</option>
                                         @endforeach
                                         @endif
                                     </select>
@@ -212,7 +202,7 @@
                             <div class="form-group col-sm-6">
                                 <label class="col-sm-12 col-form-label" for="reviewer" style="font-size: 13px;">Reviewer <span style="color:red">*</span></label>
                                 <div class="col-sm-12">
-                                    <select class="js-select2 form-control selectm select_reviewer" name="reviewers[]" id="reviewers" style="font-size: 13px;width:100%;" multiple required data-placeholder="Choose Reviewers">
+                                    <select data-people-select class="js-select2 form-control selectm select_reviewer" name="reviewers[]" id="reviewers" style="font-size: 13px;width:100%;" multiple required data-placeholder="Choose Reviewers">
                                         @if(count($users)>0)
                                             @foreach($users as $value)
                                                 @if(in_array($value->id,$objective_reviewers))
@@ -227,7 +217,7 @@
                             <div class="form-group col-sm-6">
                                 <label class="col-sm-12 col-form-label" for="approver" style="font-size: 13px;">Approver <span style="color:red">*</span></label>
                                 <div class="col-sm-12">
-                                    <select class="js-select2 form-control" id="approver" style="font-size: 13px;width:100%;" name="approver" required>
+                                    <select data-people-select class="js-select2 form-control" id="approver" style="font-size: 13px;width:100%;" name="approver" required>
                                         <option value="" disabled selected>Choose Approver</option>
                                         @if(count($users)> 0 )
                                         @foreach($users as $value)
@@ -256,8 +246,9 @@
                         @endforeach
                         <div class="row">
                             <div class="form-group col-sm-12 text-right">
-                                <button for="reset" type="reset" class="btn btn-primary" style="font-size:13px;">Reset</button>
-                                <button type="submit" class="btn btn-primary" style="font-size:13px;" data-toggle="click-ripple" onclick="return confirm('Do you want to proceed?')">Submit</button>
+                                <button for="reset" type="reset" class="btn btn-outline-primary" style="font-size:13px;">Reset</button>
+                                <a class="btn btn-outline-primary" href="{{ url('/user/objectives/folders') }}">Cancel</a>
+                                <button type="submit" class="btn btn-primary" style="font-size:13px;" data-toggle="click-ripple" onclick="return confirm('Do you want to proceed?')">Save changes</button>
                             </div>
                         </div>
                     </form>
@@ -270,47 +261,7 @@
 
     <!-- END Horizontal -->
 
-    <div id="viewModal" class="modal fadebd-example-modal-lg" tabindex="-1" role="dialog" aria-hidden="false">
-        <div class="modal-dialog modal-lg">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h3 class="modal-title">Attachments</h3>
-                    <a class="close" data-dismiss="modal" style="cursor: pointer">×</a>
-                </div>
-                <table class="table table-responsive table-hover table-bordered table-striped" style="font-size:100%;font-family: Arial, Helvetica, sans-serif">
-                    <div class="row justify-content-center">
-                        <?php $o=0; ?>
-                        @if($dat1->files!='')
-                            <thead>
-                                <tr class="table-secondary">
-                                    <th>S.No</th>
-                                    <th>Attachment</th>
-                                    <th>Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @php $files = explode(',',$dat1->files) @endphp
-                                @foreach($files as $f)
-                                <tr>
-                                    <td style="font-size:10px; ;">{{ $o=$o+1}}</td>
-                                    <td style="font-size:15px;width:70%;">{{ preg_replace('/_\d+_[^.]+(\.[^.]+)$/', '$1', $f) }}</td>
-                                    <td style="width:100%;">
-                                        <a style="font-size:11px;width: 80px;" class="btn btn-success" href="{{asset('storage/objectives_files/'.trim($f))}}" download="{{trim($f)}}">Download</a>
-                                        <button class="btn btn-secondary remove-attachment" data-filename="{{ $f }}" style="font-size:11px;" title="Delete">Remove</button>
-                                    </td>
-                                </tr>
-                                @endforeach
-                            </tbody>
-                        @else
-                        <div class="row justify-content-center">
-                            <h2>No Files</h2>
-                        </div>
-                        @endif
-                    </div>
-                </table>
-            </div>
-        </div>
-    </div>
+    @include('user.objectives.shared.attachments',['attachmentRecord'=>$dat1,'attachmentModalId'=>'viewModal','allowAttachmentRemoval'=>true])
 
     <!-- Apps Modal -->
     <!-- Opens from the modal toggle button in the header -->
@@ -366,7 +317,6 @@
 
                             </div>
 
-
                             <div class="col-6">
                                 <!-- Sales -->
                                 <br>
@@ -389,11 +339,14 @@
     </div>
     <!-- END Apps Modal -->
 </div>
-<script src="http://ajax.googleapis.com/ajax/libs/jquery/1.10.1/jquery.min.js"></script>
+
+</div>
+@endsection
+
+@section('js_after')
 <script>
     $(document).ready(function() {
         $("#otherunit").hide();
-
 
     });
 
@@ -428,10 +381,8 @@
     });
 
 </script>
-
 <script>
     function validation() {
-
 
         if (document.getElementById('department').value == 'none') {
             alert('Please select a department');
@@ -455,5 +406,4 @@
     }
 
 </script>
-
 @endsection

@@ -1,18 +1,20 @@
 @extends('layouts.backend')
 @section('content')
+<div class="content risk-module-page audit-workspace risk-form-page" data-audit-legacy="notauth">
+@include('user.audit.shared.legacy',['auditLegacyView'=>'user.internalaudit.notauth'])
+<div class="audit-legacy-content">
 
-<!doctype html>
-<html lang="en">
 
 
- <body>
-    
-               
-           
+
+
+
+
+
+
        <br>
        <br>
-        <h2 style="margin-left:30%;">You are not Authenticated</h2>
-         
+        <h2>You are not Authenticated</h2>
 
 
 
@@ -23,6 +25,9 @@
 
 
 
-</body>
-</html>
+
+
+
+</div>
+</div>
 @endsection

@@ -50,6 +50,16 @@ class ActionController extends Controller
     public function __construct()
     {
         $this->middleware(['auth:web,admin', 'mfa']);
+        $this->middleware(function($request,$next){
+            $access=app(\App\Services\AuditModuleAccess::class);$access->enabled();$method=$request->route()->getActionMethod();
+            if(in_array($method,['addauditobservation','insertobservations'],true)){
+                $findingAccess=app(\App\Services\AuditScheduleFindings::class);abort_unless($findingAccess->canAuthor(),403);
+                $id=$request->input($method==='addauditobservation'?'val':'auditid');abort_unless(is_scalar($id)&&ctype_digit((string)$id)&&(int)$id>0,422,'Choose an audit first.');$audit=DB::table('audit')->where('id',$id)->first();abort_unless($audit,404);abort_unless($access->record($audit),403);abort_unless($findingAccess->canCreate($audit),409,$findingAccess->creationBlockedReason($audit));
+                if($method==='insertobservations')$request->merge(['posted'=>Auth::user()->email,'postedby'=>Auth::user()->employeeid,'department'=>DB::table('departments')->where('id',$audit->department)->value('departmentname'),'category'=>'Internal Audit','issueid'=>$audit->aud_id]);
+            }
+            if($method==='exportauditreporttemplate')Issue::where('category','Internal Audit')->findOrFail($request->route('id'));
+            return $next($request);
+        });
     }
 
     /**
@@ -60,7 +70,7 @@ class ActionController extends Controller
 
     public function index()
     {
-        return view('user.actionsystem.home');
+        return redirect()->route('audit.workspace');
     }
 
     public function getListDetails($id)
@@ -73,53 +83,41 @@ class ActionController extends Controller
         return response()->json(['data' => $issue]);
     }
 
-    public function saveMultipleFiles($request, $id, $model, $field, $name)
+    public function actionAttachment(Request $request, int $id, \App\Services\AttachmentFiles $files)
     {
-        if ($request->hasFile($name)) {
-            $file_array = $request->file($name);
-            $array_len = count($file_array);
-            $file = [];
-            for ($i = 0; $i < $array_len; $i++) {
-                $file_size = $file_array[$i]->getClientOriginalName();
-                $new_file_name = $file_size;
-                $destination_path = public_path('storage/issue_files');
-                $file_array[$i]->move($destination_path, $new_file_name);
-                $file[] = $new_file_name;
-                $model::insert([
-                    'id' => $id,
-                    $field => $new_file_name,
-                ]);
-            }
-        }
-    }
-    public function actionAttachment(Request $request, int $id)
-    {
-        $this->saveMultipleFiles($request, $id, 'App\Mutlipleaction', 'action_file', 'fileToUpload');
-        $this->saveMultipleFiles($request, $id, 'App\Multipleissue', 'issue_file', 'fileToUpload1');
-        return response()->json(['data' => null]);
+        $count = $files->append($request, 'issue_files', [
+            'fileToUpload' => [(new \App\Mutlipleaction)->getTable(), 'action_file'],
+            'fileToUpload1' => [(new \App\Multipleissue)->getTable(), 'issue_file'],
+        ], ['id' => $id], function () use ($id) {
+            Issue::lockForUpdate()->findOrFail($id);
+        });
+
+        return response()->json(['data' => null, 'uploaded' => $count]);
     }
 
-    public function viewlist(string $type = null)
+    public function viewlist(?string $type = null)
     {
         $today = date('Y-m-d');
         $app_url = BaseController::addSlashToEndOfURL();
         $company = BaseController::getCompanyFromAppRUL();
 
-        $auditmanagement = DB::table('modpageload')->where('id', 1)->get();
-        if (sizeof($auditmanagement) == 0) {
-            DB::table('modpageload')->insert(['id' => 1, 'correctiveaction' => 0, 'riskmanagement' => 0, 'objectives' => 0, 'opportunity' => 0, 'compliance' => 0, 'enviaspects' => 0, 'auditmanagement' => 1, 'ohsrisk' => 0, 'documentmanagement' => 0]);
-        } else {
-            $auditmanagement = DB::table('modpageload')->where('id', 1)->First();
-            $auditmanagement->auditmanagement = $auditmanagement->auditmanagement + 1;
-            DB::table('modpageload')->update(['auditmanagement' => $auditmanagement->auditmanagement]);
-        }
+        app(\App\Services\PageLoadCounter::class)->record('auditmanagement');
 
         $rec1 = DB::table('multipleissues')->distinct()->get();
         $rec2 = DB::table('multipleactions')->distinct()->get();
         $issues = Issue::with([
-            'hodUser', 'postedBy', 'dept', 'typ',
-            'responsible', 'division', 'area',
-            'issueFiles', 'actionFiles', 'reviewedBy', 'hodreviewedBy', 'closedBy'
+            'hodUser',
+            'postedBy',
+            'dept',
+            'typ',
+            'responsible',
+            'division',
+            'area',
+            'issueFiles',
+            'actionFiles',
+            'reviewedBy',
+            'hodreviewedBy',
+            'closedBy'
         ])->where(function ($query) use ($type) {
             if ($type != 'awaiting' && $type != 'proposed') {
                 $query->where('status', 'open');
@@ -169,20 +167,33 @@ class ActionController extends Controller
                 }
                 foreach ($freq as $f) {
                     if ($f == 'Monthly' && $today == date("Y-m-d", strtotime($dat->Monthlyfreq . ' + 31 days'))) {
-                        Mail::to($dat->responsibility)->send(new ActionResponseNotification($data));
-                        $Monthlyfreq = date('Y-m-d');
-                        $data1 = array('Monthlyfreq' => $Monthlyfreq);
-                        Issue::where('id', $dat->id)->update($data1);
+                        try {
+                            \App\Services\ModuleMailer::send($dat->responsibility, new ActionResponseNotification($data), 'auditmanagement');
+                            $Monthlyfreq = date('Y-m-d');
+                            $data1 = array('Monthlyfreq' => $Monthlyfreq);
+                            Issue::where('id', $dat->id)->update($data1);
+                        } catch (\Throwable $th) {
+                            //throw $th;
+                        }
+
                     } elseif ($f == 'Weekly' && $today == date("Y-m-d", strtotime($dat->Weeklyfreq . ' + 7 days'))) {
-                        Mail::to($dat->responsibility)->send(new ActionResponseNotification($data));
-                        $Weeklyfreq = date('Y-m-d');
-                        $data1 = array('Weeklyfreq' => $Weeklyfreq);
-                        Issue::where('id', $dat->id)->update($data1);
+                        try {
+                            \App\Services\ModuleMailer::send($dat->responsibility, new ActionResponseNotification($data), 'auditmanagement');
+                            $Weeklyfreq = date('Y-m-d');
+                            $data1 = array('Weeklyfreq' => $Weeklyfreq);
+                            Issue::where('id', $dat->id)->update($data1);
+                        } catch (\Throwable $th) {
+                            //throw $th;
+                        }
                     } elseif ($f == '2 Days Before' && $today == date("Y-m-d", strtotime($dat->duedate . ' - 2 days')) && $dat->Dayfreq == '0') {
-                        Mail::to($dat->responsibility)->send(new ActionResponseNotification($data));
-                        $Dayfreq = '1';
-                        $data1 = array('Dayfreq' => $Dayfreq);
-                        Issue::where('id', $dat->id)->update($data1);
+                        try {
+                            \App\Services\ModuleMailer::send($dat->responsibility, new ActionResponseNotification($data), 'auditmanagement');
+                            $Dayfreq = '1';
+                            $data1 = array('Dayfreq' => $Dayfreq);
+                            Issue::where('id', $dat->id)->update($data1);
+                        } catch (\Throwable $th) {
+                            //throw $th;
+                        }
                     }
                 }
 
@@ -207,15 +218,20 @@ class ActionController extends Controller
         $types = Type::all();
         $categories = Categories::all();
         //$users = DB::table('users')->get();
-        $users = User::where('approved',true)->get();
+        $users = User::where('approved', true)->get();
         $issuedocs = DB::table('multipleissues')->get();
         $actiondocs = DB::table('multipleactions')->get();
 
         $typenames = Type::pluck('name')->toArray();
         $alltypenames = implode(',', $typenames);
 
-        $processstages = ['Awaiting actions', 'Actions Proposed', 'Action Approved',
-            'Action Rejected', 'Need More Action', 'Actions Completed',
+        $processstages = [
+            'Awaiting actions',
+            'Actions Proposed',
+            'Action Approved',
+            'Action Rejected',
+            'Need More Action',
+            'Actions Completed',
         ];
         $allpstages = implode(',', $processstages);
         $openIssues = Issue::with(['dept', 'responsible', 'reviewedBy', 'hodreviewedBy', 'closedBy'])->where('status', 'open')->get();
@@ -240,43 +256,53 @@ class ActionController extends Controller
 
         $models = DB::table('modenadisable')->first();
 
-        $table_columns_active =  ModuleRegisterPageDetail::where('module_name','audit')
-            ->where('is_active',true)
+        $table_columns_active = ModuleRegisterPageDetail::where('module_name', 'audit')
+            ->where('is_active', true)
             ->whereNotIn('column_name', ['process stage', 'action status'])
             ->orderBy('column_position', 'asc')
             ->get();
         $table_columns_active = $table_columns_active->merge(
-            ModuleRegisterPageDetail::where('module_name','audit')
-                ->where('is_active',true)
+            ModuleRegisterPageDetail::where('module_name', 'audit')
+                ->where('is_active', true)
                 ->whereIn('column_name', ['process stage', 'action status'])
                 ->orderBy('column_position', 'asc')
                 ->get()
         );
 
-        $table_columns_names_active =  ModuleRegisterPageDetail::where('module_name','audit')
-            ->where('is_active',true)
+        $table_columns_names_active = ModuleRegisterPageDetail::where('module_name', 'audit')
+            ->where('is_active', true)
             ->pluck('column_name')
             ->toArray();
 
-        $table_columns_names_enabled_by_user =  ModuleRegisterPageDetail::where('module_name','audit')
-            ->where('enabled_by_user','!=',0)
+        $table_columns_names_enabled_by_user = ModuleRegisterPageDetail::where('module_name', 'audit')
+            ->where('enabled_by_user', '!=', 0)
             ->get()->count();
 
-        $table_columns_non_active =  ModuleRegisterPageDetail::where('module_name','audit')
-            ->where('is_active',false)
+        $table_columns_non_active = ModuleRegisterPageDetail::where('module_name', 'audit')
+            ->where('is_active', false)
             ->orderBy('column_position', 'asc')
             ->get();
         $division_names = Division::pluck('name')->toArray();
-        $alldivisionnames =$division_names? implode(',', array_unique($division_names)):'';
+        $alldivisionnames = $division_names ? implode(',', array_unique($division_names)) : '';
 
         $sub_division_names = Area::pluck('name')->toArray();
-        $allsubdivisionnames =$sub_division_names? implode(',', array_unique($sub_division_names)):'';
+        $allsubdivisionnames = $sub_division_names ? implode(',', array_unique($sub_division_names)) : '';
 
         $raised_by_names = User::pluck('name')->toArray();
         $allraisedbynames = implode(',', array_unique($raised_by_names));
 
-        return view('user.action.issues', compact('users', 'types', 'categories',
-            'issues', 'mr', 'issuereviewers', 'alldivisionnames', 'allsubdivisionnames', 'allraisedbynames', 'responsibles'))
+        return view('user.action.issues', compact(
+            'users',
+            'types',
+            'categories',
+            'issues',
+            'mr',
+            'issuereviewers',
+            'alldivisionnames',
+            'allsubdivisionnames',
+            'allraisedbynames',
+            'responsibles'
+        ))
             ->with('issuedocs', $issuedocs)
             ->with('actiondocs', $actiondocs)
             ->withRec1($rec1)->withauditors($auditors)
@@ -294,10 +320,10 @@ class ActionController extends Controller
             ->with('allusernames', $allusernames)
             ->with('allreviewernames', $allreviewernames)
             ->with('allhodreviewernames', $allhodreviewernames)
-            ->with('table_columns_active',$table_columns_active)
-            ->with('table_columns_non_active',$table_columns_non_active)
-            ->with('table_columns_names_active',$table_columns_names_active)
-            ->with('table_columns_names_enabled_by_user',$table_columns_names_enabled_by_user)
+            ->with('table_columns_active', $table_columns_active)
+            ->with('table_columns_non_active', $table_columns_non_active)
+            ->with('table_columns_names_active', $table_columns_names_active)
+            ->with('table_columns_names_enabled_by_user', $table_columns_names_enabled_by_user)
             ->withMr($mr);
 
     }
@@ -309,13 +335,13 @@ class ActionController extends Controller
      */
     private function getYearAndMonthToFilter($dataList, $column)
     {
-        $yearvalues = $dataList->map(function ($item) use($column) {
+        $yearvalues = $dataList->map(function ($item) use ($column) {
             return $item->{$column} ? date('Y-m', strtotime($item->{$column})) : '';
         });
         $year_arr = $yearvalues->toArray();
         $yearUnique = array_unique($year_arr);
-        usort($yearUnique,  function( $x, $y) {
-            if (strtotime($x)== strtotime($y))
+        usort($yearUnique, function ($x, $y) {
+            if (strtotime($x) == strtotime($y))
                 return 0;
             if (strtotime($x) > strtotime($y))
                 return -1;
@@ -365,9 +391,9 @@ class ActionController extends Controller
         session(['actiondept' => " "]);
 
         $closed_details = Issue::whereIn('status', ['closed', 'closed after due'])
-                    ->where('category', 'Internal Audit')
-                    ->where('status', '!=', 'removed')
-                    ->pluck('closed');
+            ->where('category', 'Internal Audit')
+            ->where('status', '!=', 'removed')
+            ->pluck('closed');
 
         $years = $closed_details->map(function ($date) {
             return \Carbon\Carbon::parse($date)->year;
@@ -384,22 +410,33 @@ class ActionController extends Controller
     {
         session(['year' => $year]);
         //$users = DB::table('users')->get();
-        $users = User::where('approved',true)->get();
+        $users = User::where('approved', true)->get();
         $closed_datas = Issue::with([
-            'hodUser', 'postedBy', 'dept', 'typ',
-            'responsible', 'division', 'area',
-            'issueFiles', 'actionFiles', 'reviewedBy', 'hodreviewedBy', 'closedBy'])
-           ->whereIn('status', ['closed', 'closed after due'])
-           ->where('category', 'Internal Audit')
-           ->whereNOTNULL('closed')
-           ->orderBy('created_at', 'desc')
-           ->get();
+            'hodUser',
+            'postedBy',
+            'dept',
+            'typ',
+            'responsible',
+            'division',
+            'area',
+            'issueFiles',
+            'actionFiles',
+            'reviewedBy',
+            'hodreviewedBy',
+            'closedBy'
+        ])
+            ->whereIn('status', ['closed', 'closed after due'])
+            ->where('category', 'Internal Audit')
+            ->whereNOTNULL('closed')
+            ->orderBy('created_at', 'desc')
+            ->get();
 
+        $issues1 = [];
         if (count($closed_datas) > 0) {
             $responsibleEmails = [];
             foreach ($closed_datas as $closed_data) {
                 // if (Carbon::parse($closed_data->created_at)->year === (int)$year) {
-                if (Carbon::parse($closed_data->closed)->year === (int)$year) {
+                if (Carbon::parse($closed_data->closed)->year === (int) $year) {
                     $issues1[] = $closed_data;
                     $dept = $closed_data->dept ? $closed_data->dept->departmentname : '';
                     $responsibleEmails = array_merge($responsibleEmails, explode(',', $closed_data->responsibility));
@@ -425,8 +462,8 @@ class ActionController extends Controller
         $allpstages = implode(',', $processstages);
 
         $closedIssues = Issue::with(['dept', 'responsible', 'reviewedBy', 'hodreviewedBy', 'closedBy'])
-                                ->where('status', 'closed')
-                                ->get();
+            ->where('status', 'closed')
+            ->get();
 
         $dueDateYears = $this->getYearAndMonthToFilter($closedIssues, 'duedate');
         $addDateYears = $this->getYearAndMonthToFilter($closedIssues, 'created_at');
@@ -452,31 +489,31 @@ class ActionController extends Controller
         $issuereviewers = DB::table('issuereviewers')->pluck('email');
         $mr = DB::table('internalaudits')->pluck('email')->toArray();
 
-        $table_columns_active =  ModuleClosedPageDetail::where('module_name','audit')
-                                ->where('is_active',true)
-                                ->whereNotIn('column_name', ['process stage', 'action status'])
-                                ->orderBy('column_position', 'asc')
-                                ->get();
+        $table_columns_active = ModuleClosedPageDetail::where('module_name', 'audit')
+            ->where('is_active', true)
+            ->whereNotIn('column_name', ['process stage', 'action status'])
+            ->orderBy('column_position', 'asc')
+            ->get();
         $table_columns_active = $table_columns_active->merge(
-                            ModuleClosedPageDetail::where('module_name','audit')
-                                ->where('is_active',true)
-                                ->whereIn('column_name', ['process stage', 'action status'])
-                                ->orderBy('column_position', 'asc')
-                                ->get()
-                        );
+            ModuleClosedPageDetail::where('module_name', 'audit')
+                ->where('is_active', true)
+                ->whereIn('column_name', ['process stage', 'action status'])
+                ->orderBy('column_position', 'asc')
+                ->get()
+        );
 
-        $table_columns_names_active =  ModuleClosedPageDetail::where('module_name','audit')
-            ->where('is_active',true)
+        $table_columns_names_active = ModuleClosedPageDetail::where('module_name', 'audit')
+            ->where('is_active', true)
             ->pluck('column_name')
             ->toArray();
 
-        $table_columns_names_enabled_by_user =  ModuleClosedPageDetail::where('module_name','audit')
-            ->where('enabled_by_user','!=',0)
+        $table_columns_names_enabled_by_user = ModuleClosedPageDetail::where('module_name', 'audit')
+            ->where('enabled_by_user', '!=', 0)
             ->get()->count();
 
         if (!$table_columns_names_enabled_by_user) {
-            $isActiveColumns = ModuleClosedPageDetail::where('module_name','audit')
-                ->whereNotIn('column_name',['slno','id','title','process stage','action status'])
+            $isActiveColumns = ModuleClosedPageDetail::where('module_name', 'audit')
+                ->whereNotIn('column_name', ['slno', 'id', 'title', 'process stage', 'action status'])
                 ->where('is_active', true)
                 ->where('enabled_by_user', 0)
                 ->get();
@@ -495,42 +532,50 @@ class ActionController extends Controller
             }
         }
 
-        $table_columns_non_active =  ModuleClosedPageDetail::where('module_name','audit')
-            ->where('is_active',false)
+        $table_columns_non_active = ModuleClosedPageDetail::where('module_name', 'audit')
+            ->where('is_active', false)
             ->orderBy('column_position', 'asc')
             ->get();
 
         $division_names = Division::pluck('name')->toArray();
-        $alldivisionnames =$division_names? implode(',', array_unique($division_names)):'';
+        $alldivisionnames = $division_names ? implode(',', array_unique($division_names)) : '';
 
         $sub_division_names = Area::pluck('name')->toArray();
-        $allsubdivisionnames =$sub_division_names? implode(',', array_unique($sub_division_names)):'';
+        $allsubdivisionnames = $sub_division_names ? implode(',', array_unique($sub_division_names)) : '';
 
         $raised_by_names = User::pluck('name')->toArray();
         $allraisedbynames = implode(',', array_unique($raised_by_names));
         $models = DB::table('modenadisable')->first();
 
-        return view('user.action.closedissue', compact('issues1', 'users', 'mr', 'issuereviewers',
-                              'alldivisionnames', 'allsubdivisionnames', 'allraisedbynames', 'responsibles'))
-                                    ->with('issuedocs', $issuedocs)
-                                    ->with('actiondocs', $actiondocs)
-                                    ->with('alltypenames', $alltypenames)
-                                    ->with('allpstages', $allpstages)
-                                    ->with('dueDateYears', $dueDateYears)
-                                    ->with('addDateYears', $addDateYears)
-                                    ->with('actionReviewedDateYears', $actionReviewedDateYears)
-                                    ->with('hodReviewedDateYears', $hodReviewedDateYears)
-                                    ->with('issueClosedDateYears', $issueClosedDateYears)
-                                    ->with('allcloseBynames', $allcloseBynames)
-                                    ->with('alldeptnames', $alldeptnames)
-                                    ->with('allusernames', $allusernames)
-                                    ->with('allreviewernames', $allreviewernames)
-                                    ->with('allhodreviewernames', $allhodreviewernames)
-                                    ->with('table_columns_active',$table_columns_active)
-                                    ->with('table_columns_non_active',$table_columns_non_active)
-                                    ->with('table_columns_names_active',$table_columns_names_active)
-                                    ->with('table_columns_names_enabled_by_user',$table_columns_names_enabled_by_user)
-                                    ->with('model', $models);
+        return view('user.action.closedissue', compact(
+            'issues1',
+            'users',
+            'mr',
+            'issuereviewers',
+            'alldivisionnames',
+            'allsubdivisionnames',
+            'allraisedbynames',
+            'responsibles'
+        ))
+            ->with('issuedocs', $issuedocs)
+            ->with('actiondocs', $actiondocs)
+            ->with('alltypenames', $alltypenames)
+            ->with('allpstages', $allpstages)
+            ->with('dueDateYears', $dueDateYears)
+            ->with('addDateYears', $addDateYears)
+            ->with('actionReviewedDateYears', $actionReviewedDateYears)
+            ->with('hodReviewedDateYears', $hodReviewedDateYears)
+            ->with('issueClosedDateYears', $issueClosedDateYears)
+            ->with('allcloseBynames', $allcloseBynames)
+            ->with('alldeptnames', $alldeptnames)
+            ->with('allusernames', $allusernames)
+            ->with('allreviewernames', $allreviewernames)
+            ->with('allhodreviewernames', $allhodreviewernames)
+            ->with('table_columns_active', $table_columns_active)
+            ->with('table_columns_non_active', $table_columns_non_active)
+            ->with('table_columns_names_active', $table_columns_names_active)
+            ->with('table_columns_names_enabled_by_user', $table_columns_names_enabled_by_user)
+            ->with('model', $models);
     }
 
     public function closedissue()
@@ -560,7 +605,7 @@ class ActionController extends Controller
                 $res = $d->responsibility;
             }
             $resname = DB::table('users')->where('email', $res)->value('name');
-            $user = User::where('approved',true)->Orderby('name')->get();
+            $user = User::where('approved', true)->Orderby('name')->get();
             $models = DB::table('modenadisable')->First();
 
             return view('user.action.editresp')
@@ -612,7 +657,7 @@ class ActionController extends Controller
         $department = DB::table('departments')->where('id', $dept)->value('departmentname');
         $duedate = DB::table('issues')->where('id', $id)->value('duedate');
         $data = array('department' => $department, 'issueid' => $issueid, 'type' => $type_name, 'duedate' => $duedate);
-        Mail::to($resp)->send(new AuditResponsibilityChanged($data));
+        \App\Services\ModuleMailer::send($resp,new AuditResponsibilityChanged($data),'auditmanagement');
         //inserting values to activity table
         $activity = "Audit Management Issue is Edited and updated with Responsibility  as " . $resp . "  where Issue ID is  " . $id;
         $date = Carbon::now()->toDateTimeString();
@@ -620,7 +665,7 @@ class ActionController extends Controller
         $datas = array('name' => Auth::user()->name, 'email' => Auth::user()->email, 'date' => $date->format('Y-m-d'), 'time' => $date->format('H:i:s'), 'activity' => $activity, 'type' => 'user', 'created_at' => Carbon::now()->format('Y-m-d H:i:s'), 'updated_at' => Carbon::now()->format('Y-m-d H:i:s'));
         DB::table('viewactivity')->insert($datas);
         //end of superadmin code
-        Session::flash('msg', "Data edited successfully");
+        Session::flash('msg', "Responsibility updated successfully");
         $models = DB::table('modenadisable')->First();
         return redirect()->back()->with('model', $models);
     }
@@ -661,8 +706,13 @@ class ActionController extends Controller
         $typenames = Type::pluck('name')->toArray();
         $alltypenames = implode(',', $typenames);
 
-        $processstages = ['Awaiting actions', 'Actions Proposed', 'Action Approved',
-            'Action Rejected', 'Need More Action', 'Actions Completed',
+        $processstages = [
+            'Awaiting actions',
+            'Actions Proposed',
+            'Action Approved',
+            'Action Rejected',
+            'Need More Action',
+            'Actions Completed',
         ];
         $allpstages = implode(',', $processstages);
 
@@ -677,11 +727,19 @@ class ActionController extends Controller
         $years = implode(',', array_unique($year_arr));
 
         //$users = DB::table('users')->get();
-        $users = User::where('approved',true)->get();
+        $users = User::where('approved', true)->get();
         $models = DB::table('modenadisable')->First();
 
-        return view('user.action.openissue', compact('issues2', 'users', 'issuereviewers',
-            'mr', 'alldeptnames', 'alltypenames', 'years', 'allpstages'))->with('model', $models);
+        return view('user.action.openissue', compact(
+            'issues2',
+            'users',
+            'issuereviewers',
+            'mr',
+            'alldeptnames',
+            'alltypenames',
+            'years',
+            'allpstages'
+        ))->with('model', $models);
     }
 
     public function editopen()
@@ -690,24 +748,23 @@ class ActionController extends Controller
             $id = $_GET['val'];
             $data = Issue::where('id', $id)->get();
             //$user = User::all();
-            $user = User::where('approved',true)->get();
+            $user = User::where('approved', true)->get();
             $res = Issue::where('id', $id)->value('responsibility');
             $resp = DB::table('users')->where('email', $res)->value('name');
             $type = Type::all();
             // $rec1 = DB::table('multipleissues')->where('id', $id)->select('issue_file')->distinct()->paginate(10);
             $rec1 = DB::table('multipleissues')->where('id', $id)
-                                               ->whereNotNull('issue_file')
-                                               ->where('issue_file', '!=', '')
-                                               ->get();
+                ->whereNotNull('issue_file')
+                ->where('issue_file', '!=', '')
+                ->get();
             // $rec2 = DB::table('multipleactions')->where('id', $id)->select('action_file')->distinct()->paginate(10);
             $rec2 = DB::table('multipleactions')->where('id', $id)
-                                                ->whereNotNull('action_file')
-                                                ->where('action_file', '!=', '')
-                                                ->get();
+                ->whereNotNull('action_file')
+                ->where('action_file', '!=', '')
+                ->get();
             $models = DB::table('modenadisable')->First();
-            $rootcorrectives = AuditRootCauseCorrectiveActionDetail::all();
             $typeHasManageWorkflow = Type::where('is_manage_workflow', true)->pluck('order')->toArray();
-            $userList = User::where('approved',true)->orderBy('name', 'ASC')->select('name', 'id')->get();
+            $userList = User::where('approved', true)->orderBy('name', 'ASC')->select('name', 'id')->get();
 
             return view('user.action.editopen')
                 ->withUser($user)
@@ -718,7 +775,6 @@ class ActionController extends Controller
                 ->with('resp', $resp)
                 ->with('userList', $userList)
                 ->with('typeHasManageWorkflow', $typeHasManageWorkflow)
-                ->with('rootcorrectives', $rootcorrectives)
                 ->with('model', $models);
         }
     }
@@ -730,14 +786,14 @@ class ActionController extends Controller
         $notificationUsers = User::whereIn('email', $notificationEmail)->get();
         $frequency = $data->frequency ? explode(',', $data->frequency) : [];
         //$user = User::all();
-        $user = User::where('approved',true)->get();
+        $user = User::where('approved', true)->get();
         $res = Issue::where('id', $id)->value('responsibility');
         $resp = DB::table('users')->where('email', $res)->value('name');
         $type = Type::all();
         $rec1 = DB::table('multipleissues')->where('id', $id)->select('issue_file')->distinct()->paginate(10);
         $rec2 = DB::table('multipleactions')->where('id', $id)->select('action_file')->distinct()->paginate(10);
-        $division = Division::where('id',$data->division_id)->value('name');
-        $area = Area::where('id',$data->area_id)->value('name');
+        $division = Division::where('id', $data->division_id)->value('name');
+        $area = Area::where('id', $data->area_id)->value('name');
         $models = DB::table('modenadisable')->First();
         $rootcorrectives = AuditRootCauseCorrectiveActionDetail::all();
         return view('user.action.detailopen')->with('notificationUsers', $notificationUsers)
@@ -749,8 +805,8 @@ class ActionController extends Controller
             ->withType($type)
             ->with('resp', $resp)
             ->with('rootcorrectives', $rootcorrectives)
-            ->with('division',$division)
-            ->with('area',$area)
+            ->with('division', $division)
+            ->with('area', $area)
             ->with('model', $models);
     }
 
@@ -758,8 +814,8 @@ class ActionController extends Controller
     {
         $issue = Issue::findOrFail($id);
         $dept = DB::table('departments')->where('id', $issue->department)->value('departmentname');
-        $division = Division::where('id',$issue->division_id)->value('name');
-        $area = Area::where('id',$issue->area_id)->value('name');
+        $division = Division::where('id', $issue->division_id)->value('name');
+        $area = Area::where('id', $issue->area_id)->value('name');
         $switch = 0;
         $type = App\Type::where('order', $issue->type)->first();
         $switch = $type ? 1 : 0;
@@ -768,112 +824,121 @@ class ActionController extends Controller
         $notificationEmail = explode(',', $issue->notification);
         $notificationUsers = User::whereIn('email', $notificationEmail)->get();
         $frequency = $issue->frequency ? explode(',', $issue->frequency) : [];
-        $pdf = \PDF::loadView('user.action.detailopen_pdf',
+        $pdf = \PDF::loadView(
+            'user.action.detailopen_pdf',
             compact(
-                'issue', 'dept', 'type', 'switch',
-                'issue_docs_of_one_item', 'action_docs_of_one_item',
-                'notificationUsers', 'frequency','division','area'
-            ));
+                'issue',
+                'dept',
+                'type',
+                'switch',
+                'issue_docs_of_one_item',
+                'action_docs_of_one_item',
+                'notificationUsers',
+                'frequency',
+                'division',
+                'area'
+            )
+        );
         return $pdf->download('detail_' . $issue->issueid . '.pdf');
     }
     public function exportauditreporttemplate($id)
     {
-         $file_name = ModuleReportDetail::where('module_name','audit')->value('file_name');
-         $templatePath = public_path('/storage/ModuleReportTemplates/audit/'.$file_name);
-         if (!File::exists(public_path('/storage/ModuleReportTemplates/user/audit/'))) {
+        $file_name = ModuleReportDetail::where('module_name', 'audit')->value('file_name');
+        $templatePath = public_path('/storage/ModuleReportTemplates/audit/' . $file_name);
+        if (!File::exists(public_path('/storage/ModuleReportTemplates/user/audit/'))) {
             File::makeDirectory(public_path() . '/storage/ModuleReportTemplates/user/audit/', 0755, true);
         }
-         $outputPath = public_path('storage/ModuleReportTemplates/user/audit/audit_issue_filled_template.docx');
-         copy($templatePath, $outputPath);
-         $issue = Issue::find($id);
-         if (!$issue) {
-             return response()->json(['error' => 'No data found'], 404);
-         }
+        $outputPath = public_path('storage/ModuleReportTemplates/user/audit/audit_issue_filled_template.docx');
+        copy($templatePath, $outputPath);
+        $issue = Issue::find($id);
+        if (!$issue) {
+            return response()->json(['error' => 'No data found'], 404);
+        }
 
-         $department_value = $issue->dept?$issue->dept->departmentname:'--';
-         $posted_by = $issue->postedBy?$issue->postedBy->name:'--';
-         $reviewed_by = $issue->reviewedBy?$issue->reviewedBy->name:'--';
-         $approved_by = $issue->approvedBy?$issue->approvedBy->name:'--';
-         $closed_by = $issue->closedBy?$issue->closedBy->name:'--';
-         $type = $issue->typ?$issue->typ->name:'--';
-         $category = $issue->category;
-         $division =$issue->division_id ? Division::where('id',$issue->division_id)->value('name') :'--';
-         $sub_division =$issue->area_id ? Area::where('id',$issue->area_id)->value('name') :'--';
-         if($issue->related_risks){
+        $department_value = $issue->dept ? $issue->dept->departmentname : '--';
+        $posted_by = $issue->postedBy ? $issue->postedBy->name : '--';
+        $reviewed_by = $issue->reviewedBy ? $issue->reviewedBy->name : '--';
+        $approved_by = $issue->approvedBy ? $issue->approvedBy->name : '--';
+        $closed_by = $issue->closedBy ? $issue->closedBy->name : '--';
+        $type = $issue->typ ? $issue->typ->name : '--';
+        $category = $issue->category;
+        $division = $issue->division_id ? Division::where('id', $issue->division_id)->value('name') : '--';
+        $sub_division = $issue->area_id ? Area::where('id', $issue->area_id)->value('name') : '--';
+        if ($issue->related_risks) {
             $relatedrisk = array();
             $relatedRisks = json_decode($issue->related_risks, true);
-            if(is_array($relatedRisks) || is_object($relatedRisks)){
-                foreach($relatedRisks as $riskId => $riskItem){
-                    array_push($relatedrisk,$riskItem);
+            if (is_array($relatedRisks) || is_object($relatedRisks)) {
+                foreach ($relatedRisks as $riskId => $riskItem) {
+                    array_push($relatedrisk, $riskItem);
                 }
             }
-            $related_risk_data = implode(',',$relatedrisk);
-         }else{
+            $related_risk_data = implode(',', $relatedrisk);
+        } else {
             $related_risk_data = '--';
-         }
+        }
 
-         // Open the DOCX file as a ZIP archive
-         $zip = new ZipArchive;
-         if ($zip->open($outputPath) === TRUE) {
-             $xmlString = $zip->getFromName('word/document.xml');
-             if (!$xmlString) {
-                 return response()->json(['error' => 'Failed to read document.xml'], 500);
-             }
+        // Open the DOCX file as a ZIP archive
+        $zip = new ZipArchive;
+        if ($zip->open($outputPath) === TRUE) {
+            $xmlString = $zip->getFromName('word/document.xml');
+            if (!$xmlString) {
+                return response()->json(['error' => 'Failed to read document.xml'], 500);
+            }
             File::put(public_path('storage/ModuleReportTemplates/user/audit/original_document.xml'), $xmlString);
             $dom = new \DOMDocument();
             $dom->loadXML($xmlString);
 
             $replacements = [
                 '{{id}}' => $issue->issueid,
-                '{{postdate}}' => $issue->created_at?date('d-m-Y',strtotime($issue->created_at)):'--',
+                '{{postdate}}' => $issue->created_at ? date('d-m-Y', strtotime($issue->created_at)) : '--',
                 '{{dept}}' => $department_value,
-                '{{cat}}'  => $category,
+                '{{cat}}' => $category,
                 '{{type}}' => $type,
-                '{{desp}}' => $issue->observation?$issue->observation:'--',
+                '{{desp}}' => $issue->observation ? $issue->observation : '--',
                 '{{reported}}' => $posted_by,
                 '{{actionreviewed}}' => $reviewed_by,
-                '{{root}}' => $issue->rootcause?$issue->rootcause:'--',
-                '{{correct}}' => $issue->correction?$issue->correction:'--',
-                '{{correctact}}' => $issue->correctiveaction?$issue->correctiveaction:'--',
+                '{{root}}' => $issue->rootcause ? $issue->rootcause : '--',
+                '{{correct}}' => $issue->correction ? $issue->correction : '--',
+                '{{correctact}}' => $issue->correctiveaction ? $issue->correctiveaction : '--',
                 //'{{approved}}' => $approved_by,
                 //'{{closed}}' => $closed_by,
                 //'{{tdate}}' => $issue->duedate?date('d-m-Y',strtotime($issue->duedate)):'--',
-                '{{div}}'=> $division,
-                '{{subdiv}}'=>$sub_division,
-                '{{relatedrisk}}'=>$related_risk_data,
-                '{{observe}}'=>$issue->observation,
-                '{{agreedact}}'=>$issue->agreedaction?$issue->agreedaction:'--',
-                '{{responsible}}'=>$issue->responsible ? $issue->responsible->name : '--',
-                '{{duedate}}'=>$issue->duedate ? date('d-m-Y', strtotime($issue->duedate)):'--',
-                '{{pstage}}'=>$issue->processstage,
-                '{{attachmentissues}}'=>$issue->file?$issue->file:'--',
-                '{{attachmentaction}}'=>$issue->action_file?$issue->action_file:'--',
-                '{{remarks}}'=>$issue->remarks?$issue->remarks:'--',
-                '{{actionremarks}}'=>$issue->action_remarks?$issue->action_remarks:'--',
-                '{{hodreviewed}}'=>$issue->hodreviewedBy?$issue->hodreviewedBy->name:'--',
-                '{{hodreviewdate}}'=>$issue->hod_reviewed_by_date ? date('d-m-Y', strtotime($issue->hod_reviewed_by_date)):'--',
-                '{{actionrevieweddate}}'=>$issue->reviewed_by_date ? date('d-m-Y', strtotime($issue->reviewed_by_date)):'--',
-                '{{closedby}}'=>$issue->closedBy ? $issue->closedBy->name : '-',
-                '{{closeddate}}'=>$issue->closed ? date('d-m-Y', strtotime($issue->closed)):'--',
+                '{{div}}' => $division,
+                '{{subdiv}}' => $sub_division,
+                '{{relatedrisk}}' => $related_risk_data,
+                '{{observe}}' => $issue->observation,
+                '{{agreedact}}' => $issue->agreedaction ? $issue->agreedaction : '--',
+                '{{responsible}}' => $issue->responsible ? $issue->responsible->name : '--',
+                '{{duedate}}' => $issue->duedate ? date('d-m-Y', strtotime($issue->duedate)) : '--',
+                '{{pstage}}' => $issue->processstage,
+                '{{attachmentissues}}' => $issue->file ? $issue->file : '--',
+                '{{attachmentaction}}' => $issue->action_file ? $issue->action_file : '--',
+                '{{remarks}}' => $issue->remarks ? $issue->remarks : '--',
+                '{{actionremarks}}' => $issue->action_remarks ? $issue->action_remarks : '--',
+                '{{hodreviewed}}' => $issue->hodreviewedBy ? $issue->hodreviewedBy->name : '--',
+                '{{hodreviewdate}}' => $issue->hod_reviewed_by_date ? date('d-m-Y', strtotime($issue->hod_reviewed_by_date)) : '--',
+                '{{actionrevieweddate}}' => $issue->reviewed_by_date ? date('d-m-Y', strtotime($issue->reviewed_by_date)) : '--',
+                '{{closedby}}' => $issue->closedBy ? $issue->closedBy->name : '-',
+                '{{closeddate}}' => $issue->closed ? date('d-m-Y', strtotime($issue->closed)) : '--',
 
             ];
 
-            $replacements = array_map(function($value) {
+            $replacements = array_map(function ($value) {
                 return htmlspecialchars($value, ENT_QUOTES | ENT_XML1, 'UTF-8');
             }, $replacements);
 
             foreach ($replacements as $placeholder => $value) {
-                 $xmlString = str_replace($placeholder, $value, $xmlString);
-             }
+                $xmlString = str_replace($placeholder, $value, $xmlString);
+            }
 
-             File::put(public_path('storage/ModuleReportTemplates/user/audit/modified_document.xml'), $xmlString);
-             $zip->addFromString('word/document.xml', $xmlString);
-             $zip->close();
+            File::put(public_path('storage/ModuleReportTemplates/user/audit/modified_document.xml'), $xmlString);
+            $zip->addFromString('word/document.xml', $xmlString);
+            $zip->close();
 
             return response()->download($outputPath)->deleteFileAfterSend(true);
-            }else {
-                return response()->json(['error' => 'Could not open DOCX file'], 500);
-            }
+        } else {
+            return response()->json(['error' => 'Could not open DOCX file'], 500);
+        }
     }
     public function displayrootcorrectiveajax(Request $request)
     {
@@ -994,7 +1059,7 @@ class ActionController extends Controller
                 // foreach ($emails as $em) {
                 //     Mail::to($em)->send(new ActionProposed($maildata));
                 // }
-                Mail::to($emails)->send(new ActionProposed($maildata));
+                \App\Services\ModuleMailer::send($emails,new ActionProposed($maildata),'auditmanagement');
 
                 $title = Issue::where('id', $id)->pluck('title');
                 $activity = "An open issue " . $title . " process stage is updated as Action Proposed ";
@@ -1015,6 +1080,7 @@ class ActionController extends Controller
 
             $models = DB::table('modenadisable')->First();
 
+            Session::flash('msgSuccess', 'Action proposed successfully');
             return redirect('/user/auditmgmt')->with('model', $models);
         }
     }
@@ -1044,7 +1110,7 @@ class ActionController extends Controller
             'duedate' => date('d-m-Y', strtotime($issue->duedate)),
             'app_url' => $appUrl
         ];
-        Mail::to($receiver)->send(new App\Mail\HodReviewNotification($emailData));
+        \App\Services\ModuleMailer::send($receiver,new App\Mail\HodReviewNotification($emailData),'auditmanagement');
         Log::info('[ActionController] Send mail to reviewer');
     }
 
@@ -1054,20 +1120,20 @@ class ActionController extends Controller
             $id = $_GET['val'];
             $data = Issue::where('id', $id)->get();
             //$user = User::orderBy('name')->get();
-            $user = User::where('approved',true)->get();
+            $user = User::where('approved', true)->get();
             $res = Issue::where('id', $id)->value('responsibility');
             $resp = DB::table('users')->where('email', $res)->value('name');
             $type = Type::all();
             //$rec1 = DB::table('multipleissues')->where('id', $id)->select('issue_file')->distinct()->paginate(10);
             $rec1 = DB::table('multipleissues')->where('id', $id)
-                                               ->whereNotNull('issue_file')
-                                               ->where('issue_file', '!=', '')
-                                               ->get();
+                ->whereNotNull('issue_file')
+                ->where('issue_file', '!=', '')
+                ->get();
             //$rec2 = DB::table('multipleactions')->where('id', $id)->select('action_file')->distinct()->paginate(10);
             $rec2 = DB::table('multipleactions')->where('id', $id)
-                                                ->whereNotNull('action_file')
-                                                ->where('action_file', '!=', '')
-                                                ->get();
+                ->whereNotNull('action_file')
+                ->where('action_file', '!=', '')
+                ->get();
             $models = DB::table('modenadisable')->First();
             return view('user.action.editrespondedissue')->withUser($user)
                 ->withData($data)
@@ -1149,13 +1215,14 @@ class ActionController extends Controller
                 'duedate' => date("d/m/Y", strtotime($d->duedate)),
             );
             $emails = IssueReviewer::pluck('email');
-            Mail::to($emails)->send(new ActionUpdated($data));
+            \App\Services\ModuleMailer::send($emails,new ActionUpdated($data),'auditmanagement');
 
             // if ($isNeedVerify == 1) {
             //     $this->sendNoticeMailToHodUser($hodUserId, $id);
             // }
 
             $models = DB::table('modenadisable')->First();
+            Session::flash('msgInfo', 'Action updated successfully');
             return redirect('/user/auditmgmt')->with('model', $models);
         }
     }
@@ -1168,14 +1235,14 @@ class ActionController extends Controller
             $data = Issue::where('id', $id)->get();
             //$rec1 = DB::table('multipleissues')->where('id', $id)->select('issue_file')->distinct()->paginate(10);
             $rec1 = DB::table('multipleissues')->where('id', $id)
-                                            ->whereNotNull('issue_file')
-                                            ->where('issue_file', '!=', '')
-                                            ->get();
+                ->whereNotNull('issue_file')
+                ->where('issue_file', '!=', '')
+                ->get();
             //$rec2 = DB::table('multipleactions')->where('id', $id)->select('action_file')->distinct()->paginate(10);
             $rec2 = DB::table('multipleactions')->where('id', $id)
-                                                ->whereNotNull('action_file')
-                                                ->where('action_file', '!=', '')
-                                                ->get();
+                ->whereNotNull('action_file')
+                ->where('action_file', '!=', '')
+                ->get();
             $models = DB::table('modenadisable')->First();
             return view('user.action.statusreview')->withData($data)
                 ->withRec1($rec1)
@@ -1204,7 +1271,7 @@ class ActionController extends Controller
             'correctiveaction' => $req->input('correctiveaction'),
             'correction' => $req->input('correction'),
             'reviewedby' => Auth::user()->employeeid,
-            'reviewed_by_date'=>date('Y-m-d'),
+            'reviewed_by_date' => date('Y-m-d'),
         );
         Issue::where('id', $id)->update($data);
 
@@ -1230,13 +1297,13 @@ class ActionController extends Controller
         );
 
         $responsible = $data->responsibility;
-        Mail::to($responsible)->send(new ReviewStatusFoundOK($maildata));
+        \App\Services\ModuleMailer::send($responsible,new ReviewStatusFoundOK($maildata),'auditmanagement');
 
         $notification = $data->notification;
         $noti = explode(',', $notification);
         foreach ($noti as $n) {
             if ($n != "") {
-                Mail::to($n)->send(new ReviewStatusFoundOK($maildata));
+                \App\Services\ModuleMailer::send($n,new ReviewStatusFoundOK($maildata),'auditmanagement');
             }
         }
 
@@ -1247,7 +1314,7 @@ class ActionController extends Controller
         $datas = array('name' => Auth::user()->name, 'email' => Auth::user()->email, 'date' => $date->format('Y-m-d'), 'time' => $date->format('H:i:s'), 'activity' => $activity, 'type' => 'admin', 'created_at' => Carbon::now()->format('Y-m-d H:i:s'), 'updated_at' => Carbon::now()->format('Y-m-d H:i:s'));
         DB::table('viewactivity')->insert($datas);
 
-        Session::flash('msg', "Action reviewed successfully");
+        Session::flash('msgSuccess', "Action approved successfully");
         $models = DB::table('modenadisable')->First();
         return redirect('/user/auditmgmt')->with('model', $models);
 
@@ -1275,7 +1342,7 @@ class ActionController extends Controller
             'processstage' => 'Action Reviewed, Not OK',
             'action_remarks' => $action_remarks,
             'reviewedby' => Auth::user()->employeeid,
-            'reviewed_by_date'=>date('Y-m-d'),
+            'reviewed_by_date' => date('Y-m-d'),
         );
         Issue::where('id', $id)->update($data);
 
@@ -1301,13 +1368,13 @@ class ActionController extends Controller
             'duedate' => date("d/m/Y", strtotime($data->duedate)),
         );
         $responsible = $data->responsibility;
-        Mail::to($responsible)->send(new ReviewStatusFoundNotOK($maildata));
+        \App\Services\ModuleMailer::send($responsible,new ReviewStatusFoundNotOK($maildata),'auditmanagement');
 
         $notification = $data->notification;
         $noti = explode(',', $notification);
         foreach ($noti as $n) {
             if ($n != "") {
-                Mail::to($n)->send(new ReviewStatusFoundNotOK($maildata));
+                \App\Services\ModuleMailer::send($n,new ReviewStatusFoundNotOK($maildata),'auditmanagement');
             }
         }
 
@@ -1318,7 +1385,7 @@ class ActionController extends Controller
         $datas = array('name' => Auth::user()->name, 'email' => Auth::user()->email, 'date' => $date->format('Y-m-d'), 'time' => $date->format('H:i:s'), 'activity' => $activity, 'type' => 'admin', 'created_at' => Carbon::now()->format('Y-m-d H:i:s'), 'updated_at' => Carbon::now()->format('Y-m-d H:i:s'));
         DB::table('viewactivity')->insert($datas);
 
-        echo "<script>alert('Action reviewed successfully')</script>";
+        Session::flash('msgDanger', "Action was not approved");
         $models = DB::table('modenadisable')->First();
         return redirect('/user/auditmgmt')->with('model', $models);
     }
@@ -1331,14 +1398,14 @@ class ActionController extends Controller
             $data = Issue::where('id', $id)->get();
             //$rec1 = DB::table('multipleissues')->where('id', $id)->select('issue_file')->distinct()->paginate(10);
             $rec1 = DB::table('multipleissues')->where('id', $id)
-                                                ->whereNotNull('issue_file')
-                                                ->where('issue_file', '!=', '')
-                                                ->get();
+                ->whereNotNull('issue_file')
+                ->where('issue_file', '!=', '')
+                ->get();
             //$rec2 = DB::table('multipleactions')->where('id', $id)->select('action_file')->distinct()->paginate(10);
             $rec2 = DB::table('multipleactions')->where('id', $id)
-                                                ->whereNotNull('action_file')
-                                                ->where('action_file', '!=', '')
-                                                ->get();
+                ->whereNotNull('action_file')
+                ->where('action_file', '!=', '')
+                ->get();
             $models = DB::table('modenadisable')->First();
             return view('user.action.closurereview')->withData($data)
                 ->withType($type)
@@ -1410,17 +1477,18 @@ class ActionController extends Controller
 
                     $maildata = array('issueid' => $data->issueid, 'year' => $year, 'app_url' => $app_url, 'company' => $company);
                     $responsible = $data->responsibility;
-                    Mail::to($responsible)->send(new IssueClosed($maildata));
+                    \App\Services\ModuleMailer::send($responsible,new IssueClosed($maildata),'auditmanagement');
 
                     $notification = $data->notification;
                     $noti = explode(',', $notification);
                     foreach ($noti as $n) {
                         if ($n != "") {
-                            Mail::to($n)->send(new IssueClosed($maildata));
+                            \App\Services\ModuleMailer::send($n,new IssueClosed($maildata),'auditmanagement');
                         }
                     }
                 }
                 $models = DB::table('modenadisable')->First();
+                Session::flash('msgSuccess', 'Issue closed successfully');
                 return redirect('/user/auditmgmt')->with('model', $models);
                 break;
         }
@@ -1552,11 +1620,11 @@ class ActionController extends Controller
         $remarks = $req->input('remarks');
         $id = $req->input('id');
 
-        $main_data = Issue::where('id',$id)->first();
+        $main_data = Issue::where('id', $id)->first();
         $posted_emp = User::where('employeeid', $main_data->postedby)->value('name');
-        $posted_emp_name = $posted_emp?$posted_emp:'--';
+        $posted_emp_name = $posted_emp ? $posted_emp : '--';
         $dept_name = DB::table('departments')->where('id', $main_data->department)->value('departmentname');
-        $dept = $dept_name?$dept_name:'--';
+        $dept = $dept_name ? $dept_name : '--';
         $type = Type::where('order', $main_data->type)->first();
         $type_name = $type ? $type->name : '--';
 
@@ -1580,13 +1648,13 @@ class ActionController extends Controller
                 'duedate' => date("d/m/Y", strtotime($main_data->duedate)),
             );
             $responsible = $main_data->responsibility;
-            Mail::to($responsible)->send(new ReviewStatusFoundNotOK($maildata));
+            \App\Services\ModuleMailer::send($responsible,new ReviewStatusFoundNotOK($maildata),'auditmanagement');
 
             $notification = $main_data->notification;
             $noti = explode(',', $notification);
             foreach ($noti as $n) {
                 if ($n != "") {
-                    Mail::to($n)->send(new ReviewStatusFoundNotOK($maildata));
+                    \App\Services\ModuleMailer::send($n,new ReviewStatusFoundNotOK($maildata),'auditmanagement');
                 }
             }
 
@@ -1615,13 +1683,13 @@ class ActionController extends Controller
                 'duedate' => date("d/m/Y", strtotime($main_data->duedate)),
             );
             $responsible = $main_data->responsibility;
-            Mail::to($responsible)->send(new ReviewStatusFoundOK($maildata));
+            \App\Services\ModuleMailer::send($responsible,new ReviewStatusFoundOK($maildata),'auditmanagement');
 
             $notification = $main_data->notification;
             $noti = explode(',', $notification);
             foreach ($noti as $n) {
                 if ($n != "") {
-                    Mail::to($n)->send(new ReviewStatusFoundOK($maildata));
+                    \App\Services\ModuleMailer::send($n,new ReviewStatusFoundOK($maildata),'auditmanagement');
                 }
             }
 
@@ -1633,7 +1701,7 @@ class ActionController extends Controller
             DB::table('viewactivity')->insert($datas);
 
         }
-
+        Session::flash('msgWarning', 'Additional action has been requested before closure.');
         $models = DB::table('modenadisable')->First();
         return redirect('/user/auditmgmt')->with('model', $models);
     }
@@ -1653,6 +1721,7 @@ class ActionController extends Controller
             $datas = array('name' => Auth::user()->name, 'email' => Auth::user()->email, 'date' => $date->format('Y-m-d'), 'time' => $date->format('H:i:s'), 'activity' => $activity, 'type' => 'admin', 'created_at' => Carbon::now()->format('Y-m-d H:i:s'), 'updated_at' => Carbon::now()->format('Y-m-d H:i:s'));
             DB::table('viewactivity')->insert($datas);
 
+            Session::flash('msgInfo', 'Progress updated successfully');
             $models = DB::table('modenadisable')->First();
             return redirect('/user/auditmgmt')->with('model', $models);
         }
@@ -1675,6 +1744,7 @@ class ActionController extends Controller
             $datas = array('name' => Auth::user()->name, 'email' => Auth::user()->email, 'date' => $date->format('Y-m-d'), 'time' => $date->format('H:i:s'), 'activity' => $activity, 'type' => 'admin', 'created_at' => Carbon::now()->format('Y-m-d H:i:s'), 'updated_at' => Carbon::now()->format('Y-m-d H:i:s'));
             DB::table('viewactivity')->insert($datas);
 
+            Session::flash('msgInfo', 'Progress updated successfully');
             $models = DB::table('modenadisable')->First();
             return redirect('/user/auditmgmt')->with('model', $models);
         }
@@ -1690,6 +1760,8 @@ class ActionController extends Controller
             );
             Issue::where('id', '=', $id)
                 ->update($data);
+
+            Session::flash('msgInfo', 'Progress updated successfully');
             $models = DB::table('modenadisable')->First();
             return redirect('/user/auditmgmt')->with('model', $models);
         }
@@ -1705,6 +1777,8 @@ class ActionController extends Controller
             );
             Issue::where('id', '=', $id)
                 ->update($data);
+
+            Session::flash('msgInfo', 'Progress updated successfully');
             $models = DB::table('modenadisable')->First();
             return redirect('/user/auditmgmt')->with('model', $models);
         }
@@ -1716,20 +1790,20 @@ class ActionController extends Controller
             $id = $_GET['val'];
             $type = Type::all();
             //$user = User::all();
-            $user = User::where('approved',true)->get();
+            $user = User::where('approved', true)->get();
             $categories = Categories::all();
             $departments = Departments::active()->get();
             $data = Issue::where('id', '=', $id)->get();
             //$rec1 = DB::table('multipleissues')->where('id', $id)->select('issue_file')->distinct()->paginate(10);
             $rec1 = DB::table('multipleissues')->where('id', $id)
-                                            ->whereNotNull('issue_file')
-                                            ->where('issue_file', '!=', '')
-                                            ->get();
+                ->whereNotNull('issue_file')
+                ->where('issue_file', '!=', '')
+                ->get();
             //$rec2 = DB::table('multipleactions')->where('id', $id)->select('action_file')->distinct()->paginate(10);
             $rec2 = DB::table('multipleactions')->where('id', $id)
-                                                ->whereNotNull('action_file')
-                                                ->where('action_file', '!=', '')
-                                                ->get();
+                ->whereNotNull('action_file')
+                ->where('action_file', '!=', '')
+                ->get();
             $models = DB::table('modenadisable')->First();
             return view('user.action.reopen')->withCategories($categories)
                 ->withDepartments($departments)
@@ -1929,10 +2003,10 @@ class ActionController extends Controller
     }
 
     //add audit observation button in auditschedule register
-    public function addauditobservation()
+    public function addauditobservation(Request $request)
     {
-        if (isset($_GET['val'])) {
-            $id = $_GET['val'];
+        if ($request->filled('val')) {
+            $id = $request->input('val');
 
             $data = DB::table('audit')->where('id', '=', $id)->first();
             $departmentname = DB::table('departments')->where('id', $data->department)->value('departmentname');
@@ -1969,7 +2043,7 @@ class ActionController extends Controller
             $count = count($auditors);
             $categories = Categories::all();
             $type = Type::all();
-            $user = User::where('approved',true)->orderBy('name')->get();
+            $user = User::where('approved', true)->orderBy('name')->get();
         }
         $models = DB::table('modenadisable')->First();
         $riskList = Risk::select('Rid', 'grp_id', 'riskname')->get();
@@ -1994,7 +2068,7 @@ class ActionController extends Controller
         $v = Validator::make($req->all(), [
             'title' => 'required',
             'observation' => 'required',
-            'duedate' => 'required|date|after:tomorrow',
+            'duedate' => 'required|date',
 
         ]);
 
@@ -2162,15 +2236,15 @@ class ActionController extends Controller
             // foreach ($emails as $em) {
             //     Mail::to($em)->send(new AddIssue($data));
             // }
-            Mail::to($emails)->send(new AddIssue($data));
+            \App\Services\ModuleMailer::send($emails,new AddIssue($data),'auditmanagement');
 
-            Mail::to($d->responsibility)->send(new ActionResponseNotification($data));
+            \App\Services\ModuleMailer::send($d->responsibility,new ActionResponseNotification($data),'auditmanagement');
 
             $noti = explode(',', $notification);
             foreach ($noti as $n) {
                 if ($n != "") {
-                    Mail::to($n)->send(new AddIssue($data));
-                    Mail::to($n)->send(new ActionResponseNotification($data));
+                    \App\Services\ModuleMailer::send($n,new AddIssue($data),'auditmanagement');
+                    \App\Services\ModuleMailer::send($n,new ActionResponseNotification($data),'auditmanagement');
                 }
             }
             Session::flash('msg', "Audit observation submitted successfully");
@@ -2280,7 +2354,9 @@ class ActionController extends Controller
             }
         }
 
-        $dhigh = DB::select("select s.id,COUNT(r.type)AS number
+        $dhigh = [];
+        if ($high_value) {
+            $dhigh = DB::select("select s.id,COUNT(r.type)AS number
                        FROM  issues AS r
                        right JOIN departments AS s
                        ON r.department= s.id
@@ -2288,22 +2364,32 @@ class ActionController extends Controller
                        group by s.id
                        order by s.departmentname ASC
                       ");
-        $dmoderate = DB::select("select s.id,COUNT(r.type)AS number
-                        FROM issues AS r
-                        right JOIN departments AS s
-                        ON r.department= s.id
-                        and r.type=" . $medium_value . " and r.approvement='yes'and r.status='open' and r.category='Internal Audit'
-                        group by s.id
-                        order by s.departmentname ASC
-                        ");
-        $dlow = DB::select("select s.id,COUNT(r.type)AS number
-                        FROM  issues AS r
-                        right JOIN departments AS s
-                        ON r.department= s.id
-                        and  r.type=" . $low_value . " and r.approvement='yes'and r.status='open' and r.category='Internal Audit'
-                        group by s.id
-                        order by s.departmentname ASC
-                    ");
+        }
+
+        $dmoderate = [];
+        if ($medium_value) {
+            $dmoderate = DB::select("select s.id,COUNT(r.type)AS number
+                FROM issues AS r
+                right JOIN departments AS s
+                ON r.department= s.id
+                and r.type=" . $medium_value . " and r.approvement='yes'and r.status='open' and r.category='Internal Audit'
+                group by s.id
+                order by s.departmentname ASC
+                ");
+        }
+
+        $dlow = [];
+        if ($low_value) {
+            $dlow = DB::select("select s.id,COUNT(r.type)AS number
+                FROM  issues AS r
+                right JOIN departments AS s
+                ON r.department= s.id
+                and  r.type=" . $low_value . " and r.approvement='yes'and r.status='open' and r.category='Internal Audit'
+                group by s.id
+                order by s.departmentname ASC
+            ");
+        }
+
         $highd = [];
         foreach ($dhigh as $key) {
             array_push($highd, $key->number);
@@ -2316,7 +2402,10 @@ class ActionController extends Controller
         foreach ($dlow as $key) {
             array_push($lowd, $key->number);
         }
-        $totalhigh = DB::select("select s.id,COUNT(r.type)AS number
+
+        $totalhigh = [];
+        if ($high_value) {
+            $totalhigh = DB::select("select s.id,COUNT(r.type)AS number
                        FROM  issues AS r
                        right JOIN departments AS s
                        ON r.department= s.id and r.category='Internal Audit'
@@ -2324,22 +2413,32 @@ class ActionController extends Controller
                        group by s.id
                        order by s.departmentname ASC
                       ");
-        $totalmoderate = DB::select("select s.id,COUNT(r.type)AS number
-                        FROM issues AS r
-                        right JOIN departments AS s
-                        ON r.department= s.id and r.category='Internal Audit'
-                        and r.type=" . $medium_value . "
-                        group by s.id
-                        order by s.departmentname ASC
-                        ");
-        $totallow = DB::select("select s.id,COUNT(r.type)AS number
-                        FROM  issues AS r
-                        right JOIN departments AS s
-                        ON r.department= s.id and r.category='Internal Audit'
-                        and  r.type=" . $low_value . "
-                        group by s.id
-                        order by s.departmentname ASC
-                    ");
+        }
+
+        $totalmoderate = [];
+        if ($medium_value) {
+            $totalmoderate = DB::select("select s.id,COUNT(r.type)AS number
+                FROM issues AS r
+                right JOIN departments AS s
+                ON r.department= s.id and r.category='Internal Audit'
+                and r.type=" . $medium_value . "
+                group by s.id
+                order by s.departmentname ASC
+                ");
+        }
+
+        $totallow = [];
+        if ($low_value) {
+            $totallow = DB::select("select s.id,COUNT(r.type)AS number
+                FROM  issues AS r
+                right JOIN departments AS s
+                ON r.department= s.id and r.category='Internal Audit'
+                and  r.type=" . $low_value . "
+                group by s.id
+                order by s.departmentname ASC
+            ");
+        }
+
         $hightotal = [];
         foreach ($totalhigh as $key) {
             array_push($hightotal, $key->number);
@@ -2506,7 +2605,7 @@ class ActionController extends Controller
             array_push($closuretrend, $count);
         }
         //last year
-        $updatedat = Issue::where('category', 'Internal Audit') /*->where('status', 'closed')*/->where('approvement', 'yes')->where('year', $lastyear)->pluck('updated_at');
+        $updatedat = Issue::where('category', 'Internal Audit') /*->where('status', 'closed')*/ ->where('approvement', 'yes')->where('year', $lastyear)->pluck('updated_at');
         $closuretrendlast = [];
         $mm = [];
 
@@ -2522,7 +2621,7 @@ class ActionController extends Controller
         }
 
         //two year
-        $updatedat = Issue::where('category', 'Internal Audit') /*->where('status', 'closed')*/->where('approvement', 'yes')->where('year', $twoyear)->pluck('updated_at');
+        $updatedat = Issue::where('category', 'Internal Audit') /*->where('status', 'closed')*/ ->where('approvement', 'yes')->where('year', $twoyear)->pluck('updated_at');
         $closuretrendtwo = [];
         $mm = [];
 
@@ -2538,7 +2637,7 @@ class ActionController extends Controller
         }
 
         //three year
-        $updatedat = Issue::where('category', 'Internal Audit') /*->where('status', 'closed')*/->where('approvement', 'yes')->where('year', $threeyear)->pluck('updated_at');
+        $updatedat = Issue::where('category', 'Internal Audit') /*->where('status', 'closed')*/ ->where('approvement', 'yes')->where('year', $threeyear)->pluck('updated_at');
         $closuretrendthree = [];
         $mm = [];
 
@@ -2610,20 +2709,20 @@ class ActionController extends Controller
     {
         $issue = Issue::findOrFail($id);
         //$user = User::orderBy('name')->get();
-        $user = User::where('approved',true)->orderBy('name')->get();
+        $user = User::where('approved', true)->orderBy('name')->get();
         $res = Issue::where('id', $id)->value('responsibility');
         $resp = DB::table('users')->where('email', $res)->value('name');
         $type = Type::all();
         //$rec1 = DB::table('multipleissues')->where('id', $id)->select('issue_file')->distinct()->paginate(10);
         $rec1 = DB::table('multipleissues')->where('id', $id)
-                                            ->whereNotNull('issue_file')
-                                            ->where('issue_file', '!=', '')
-                                            ->get();
+            ->whereNotNull('issue_file')
+            ->where('issue_file', '!=', '')
+            ->get();
         //$rec2 = DB::table('multipleactions')->where('id', $id)->select('action_file')->distinct()->paginate(10);
         $rec2 = DB::table('multipleactions')->where('id', $id)
-                                            ->whereNotNull('action_file')
-                                            ->where('action_file', '!=', '')
-                                            ->get();
+            ->whereNotNull('action_file')
+            ->where('action_file', '!=', '')
+            ->get();
         $department = Departments::select('departmentname')->find($issue->department);
         $models = DB::table('modenadisable')->First();
         return view('user.action.hodreview')->withUser($user)
@@ -2651,22 +2750,23 @@ class ActionController extends Controller
                 $issue->update([
                     'processstage' => 'Actions Completed',
                     'impl_status' => 'Completed-100%',
-                    'hod_reviewed_by_date'=>date('Y-m-d'),
+                    'hod_reviewed_by_date' => date('Y-m-d'),
                 ]);
             } else {
                 $issue->update([
                     'processstage' => 'Actions Proposed',
-                    'hod_reviewed_by_date'=>date('Y-m-d'),
+                    'hod_reviewed_by_date' => date('Y-m-d'),
                 ]);
             }
+            Session::flash('msgSuccess', "Action approved successfully");
         } else {
             $issue->update([
                 'processstage' => 'HOD Rejected',
-                'hod_reviewed_by_date'=>date('Y-m-d'),
+                'hod_reviewed_by_date' => date('Y-m-d'),
             ]);
+            Session::flash('msgDanger', "Action was not approved.");
         }
 
-        \Illuminate\Support\Facades\Session::flash('msg', "Change the process stage successfully");
 
         return redirect()->route('action.viewlist');
     }
@@ -2677,12 +2777,12 @@ class ActionController extends Controller
      */
     public function registertablecolumnactive($id)
     {
-        $user_id = User::where('email',Auth::user()->email)->value('id');
-        ModuleRegisterPageDetail::where('id',$id)
+        $user_id = User::where('email', Auth::user()->email)->value('id');
+        ModuleRegisterPageDetail::where('id', $id)
             ->where('module_name', 'audit')
             ->update([
-                'is_active'=>true,
-                'enabled_by_user'=>$user_id
+                'is_active' => true,
+                'enabled_by_user' => $user_id
             ]);
 
         $models = DB::table('modenadisable')->first();
@@ -2716,11 +2816,11 @@ class ActionController extends Controller
             'closure reviewed by' => 19,
             'closure reviewed date' => 20,
         ];
-        ModuleRegisterPageDetail::where('enabled_by_user','!=',0)
+        ModuleRegisterPageDetail::where('enabled_by_user', '!=', 0)
             ->where('module_name', 'audit')
             ->update([
-                'is_active'=>false,
-                'enabled_by_user'=>false
+                'is_active' => false,
+                'enabled_by_user' => false
             ]);
         $headers = ModuleRegisterPageDetail::where('module_name', 'audit')->get();
         foreach ($headers as $header) {
@@ -2754,10 +2854,10 @@ class ActionController extends Controller
      */
     public function removecolumn(Request $request)
     {
-        ModuleRegisterPageDetail::where('id',$request->remove_column_id)
+        ModuleRegisterPageDetail::where('id', $request->remove_column_id)
             ->update([
-                'is_active'=>false,
-                'enabled_by_user'=>false
+                'is_active' => false,
+                'enabled_by_user' => false
             ]);
         return response()->json([
             'status' => 200,
@@ -2770,7 +2870,7 @@ class ActionController extends Controller
         $originalId = $request->get('startIndex');
         $targetId = $request->get('targetIndex');
 
-        \Illuminate\Support\Facades\DB::transaction(function() use ($originalId, $targetId) {
+        \Illuminate\Support\Facades\DB::transaction(function () use ($originalId, $targetId) {
             $originalItem = ModuleRegisterPageDetail::where('module_name', 'audit')
                 ->where('id', $originalId)
                 ->firstOrFail();
@@ -2812,12 +2912,12 @@ class ActionController extends Controller
     //closed page --- making register table dynamic
     public function closedregistertablecolumnactive($id)
     {
-        $user_id = User::where('email',Auth::user()->email)->value('id');
-        ModuleClosedPageDetail::where('id',$id)
+        $user_id = User::where('email', Auth::user()->email)->value('id');
+        ModuleClosedPageDetail::where('id', $id)
             ->where('module_name', 'audit')
             ->update([
-                'is_active'=>true,
-                'enabled_by_user'=>$user_id
+                'is_active' => true,
+                'enabled_by_user' => $user_id
             ]);
 
         $models = DB::table('modenadisable')->first();
@@ -2848,11 +2948,11 @@ class ActionController extends Controller
             'closure reviewed by' => 19,
             'closure reviewed date' => 20,
         ];
-        ModuleClosedPageDetail::where('enabled_by_user','!=',0)
+        ModuleClosedPageDetail::where('enabled_by_user', '!=', 0)
             ->where('module_name', 'audit')
             ->update([
-                'is_active'=>false,
-                'enabled_by_user'=>false
+                'is_active' => false,
+                'enabled_by_user' => false
             ]);
         $headers = ModuleClosedPageDetail::where('module_name', 'audit')->get();
         foreach ($headers as $header) {
@@ -2882,10 +2982,10 @@ class ActionController extends Controller
 
     public function closedremovecolumn(Request $request)
     {
-        ModuleClosedPageDetail::where('id',$request->remove_column_id)
+        ModuleClosedPageDetail::where('id', $request->remove_column_id)
             ->update([
-                'is_active'=>false,
-                'enabled_by_user'=>false
+                'is_active' => false,
+                'enabled_by_user' => false
             ]);
         return response()->json([
             'status' => 200,
@@ -2898,7 +2998,7 @@ class ActionController extends Controller
         $startIndex = $request->get('startIndex');
         $targetIndex = $request->get('targetIndex');
 
-        \Illuminate\Support\Facades\DB::transaction(function() use ($startIndex, $targetIndex) {
+        \Illuminate\Support\Facades\DB::transaction(function () use ($startIndex, $targetIndex) {
             $updateData = [];
             $moduleclosedRegisterPageDetailOriginal = ModuleClosedPageDetail::where('module_name', 'audit')
                 ->where('id', $startIndex)

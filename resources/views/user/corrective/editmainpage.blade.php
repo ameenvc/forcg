@@ -1,4 +1,6 @@
 @extends('layouts.multiselect')
+@section('record-workflow-module', 'corrective')
+@section('record-workflow-title', 'Edit corrective action')
 @section('content')
     <script src="https://unpkg.com/sweetalert/dist/sweetalert.min.js"></script>
     <style>
@@ -66,24 +68,7 @@
 
 
         <!-- Horizontal -->
-        <div class="block block-rounded" style="box-shadow: 0px 0px 15px;background-color: #ffffff;">
-            <nav aria-label="breadcrumb" style="display: flex; justify-content: space-between; background: #f6f7f9;">
-                <ol class="breadcrumb">
-                    <li class="breadcrumb-item font-w700">
-                        <a href="/user/corrective/corrissues" class="text-black">
-                            NCR & Corrective Actions
-                        </a>
-                    </li>
-                    <li class="breadcrumb-item" aria-current="page">
-                        Edit
-                    </li>
-                </ol>
-                {{-- <ol class="breadcrumb">
-                    <li class="breadcrumb-item">
-                        <a href="/user/corrective/corrissues">Corrective Management</a>
-                    </li>
-                </ol> --}}
-            </nav>
+        <div class="block block-rounded record-intake-card">
 
             <div class="block-content block-content-full">
                 <div class="row">
@@ -97,7 +82,7 @@
                     @endforeach
                     @endif --}}
                     @include('sweet::alert')
-                    <form class="mb-5" action="{{route ('user.corrective.update')}}" enctype="multipart/form-data" method="post" files="true">
+                    <form class="record-workflow-form risk-module-form mb-5" action="{{route ('user.corrective.update')}}" enctype="multipart/form-data" method="post" files="true">
                         {{csrf_field()}}
                         @if(count($data)>0)
                         @foreach($data as $dat)
@@ -170,15 +155,15 @@
                                     </select>
                                 </div>
                             </div>
-                            <div class="form-group col-sm-6">
+                            <div class="form-group col-md-6 corrective-type-field">
                                 <label class="col-sm-12 col-form-label" for="type" style="font-size:13px;">Type <span style="color:red">*</span></label>
                                 <div class="col-sm-12">
-                                    <select class="form-control" name="type" required="true" style="font-size:13px;" required>
+                                    <select data-choice-cards data-configured-type-cards data-corrective-compact-type aria-label="Type" class="form-control" name="type" required="true" style="font-size:13px;" required>
                                         {{-- <option value=" {{$dat->type }}" style="font-size:13px;"> {{$dat->type }}</option></br> --}}
                                         @if(count($type)>0)
                                         @foreach($type as $typ)
                                         {{-- @if($dat->type != $typ->name) --}}
-                                        <option value="{{$typ->order}}" style="font-size:13px;" {{ $dat->typ && $dat->typ->name === $typ->name ? 'selected' : ''}}> {{$typ->name}}</option></br>
+                                        @include('user.corrective._type-option', ['typeOption' => $typ, 'selectedType' => old('type', $dat->type)])
                                         {{-- @endif --}}
                                         @endforeach
                                         @endif
@@ -277,7 +262,7 @@
                                 </div>
                             </div>
                             <div class="form-group col-sm-6">
-                                <label class="col-sm-12 col-form-label" for="action_file" style="font-size:13px;">Attach issue related files(avoid '#' and '&' in file names)</label>
+                                <label class="col-sm-12 col-form-label" for="action_file" style="font-size:13px;">Attach issue related files</label>
                                 <div class="col-sm-12">
                                     <input type="file" class="form-control" id="action_file" style="font-size: 13px;" name="action_file[]" multiple>
                                 </div>
@@ -286,9 +271,9 @@
                             <div class="form-group col-sm-6">
                                 <label class="col-sm-12 col-form-label" for="download" style="font-size:13px;">Attached files</label>
                                 <div class="col-sm-12">
-                                    <button type="button" class="btn btn-primary btn-small" style="font-size:12px;width: 150px;" data-toggle="modal" data-id="{{ $dat->id }}" data-target="#viewModal{{$dat->id}}"><strong>Attachments&nbsp(Issues)</strong> </button>
+                                    <button type="button" class="btn btn-outline-primary record-attachment-button" data-toggle="modal" data-id="{{ $dat->id }}" data-target="#viewModal{{$dat->id}}">View issue attachments</button>
                                     @if( count($actiondocs) > 0 )
-                                    <button type="button" class="btn btn-primary btn-small" style="font-size:12px;width: 157px;" data-toggle="modal" data-id="" data-target="#viewModal"><strong>Attachments&nbsp(Actions)</strong> </button>
+                                    <button type="button" class="btn btn-outline-primary record-attachment-button" data-toggle="modal" data-id="" data-target="#viewModal">View action attachments</button>
                                     @endif
                                     <div id="viewModal{{$dat->id}}" class="modal fadebd-example-modal-lg" tabindex="-1" role="dialog" aria-hidden="false">
                                         <div class="modal-dialog modal-lg">
@@ -317,7 +302,7 @@
                                                             <tr>
                                                                 <td style="font-size:10px;">{{ $sno=$sno+1}}</td>
                                                                 <td style="font-size:12px;">{{ $value1}}</td>
-                                                                <td><a style="font-size:11px;" class="btn btn-success" href="{{asset("storage/issue_files/".$value1)}}" download="{{$value1}}">Download</a></td>
+                                                                <td><a style="font-size:11px;" class="btn btn-success" href="{{asset("storage/issue_files/" . rawurlencode($value1))}}" download="{{$value1}}">Download</a></td>
                                                             </tr>
                                                         </tbody>
                                                         @else
@@ -371,7 +356,7 @@
                                                     <tr>
                                                         <td style="font-size:10px;">{{ $n=$n+1}}</td>
                                                         <td style="font-size:12px;">{{ $value2}}</td>
-                                                        <td><a style="font-size:11px;" class="btn btn-success" href="{{asset("storage/issue_files/".$value2)}}" download="{{$value2}}">Download</a></td>
+                                                        <td><a style="font-size:11px;" class="btn btn-success" href="{{asset("storage/issue_files/" . rawurlencode($value2))}}" download="{{$value2}}">Download</a></td>
                                                     </tr>
                                                 </tbody>
                                                 @else
@@ -394,11 +379,12 @@
                                 </div>
                             </div>
                             <div class="form-group col-sm-12">
-                                <label class="col-sm-12 col-form-label" for="action_file" style="font-size:13px;">Attach action files(avoid '#' and '&' in file names)</label>
+                                <label class="col-sm-12 col-form-label" for="action_file" style="font-size:13px;">Attach action files</label>
                                 <div class="col-sm-12">
                                     <input type="file" class="form-control" id="action_file" style="font-size: 13px;" name="action_file[]" multiple>
                                 </div>
                             </div>
+                            @if($dat->canEditMocOnRecord())
                             <div class="form-group col-sm-12" style="margin-bottom:10px;">
                                     <label class="col-sm-6 col-form-label" for="action_file" style="font-size:13px;">Is MOC Required? <span class="text-danger">*</span></label>
                                     <div class="col-sm-6">
@@ -442,7 +428,7 @@
                                 <div class="form-group moc-detail d-none col-sm-4">
                                     <label class="col-sm-12 col-form-label" style="font-size:13px;">Review Authority <span class="text-danger">*</span></label>
                                     <div class="col-sm-12">
-                                        <select class="js-select2 form-control" name="reviewAuthority" id="reviewAuthority"  style="font-size:13px;width:100%;" data-placeholder="Choose Review Authority">
+                                        <select data-people-select class="js-select2 form-control" name="reviewAuthority" id="reviewAuthority"  style="font-size:13px;width:100%;" data-placeholder="Choose Review Authority">
                                             <option value=""></option>
                                             @if(count($reviewers)>0)
                                             @foreach($reviewers as $reviewer)
@@ -455,7 +441,7 @@
                                 <div class="form-group moc-detail d-none col-sm-4">
                                     <label class="col-sm-12 col-form-label" style="font-size:13px;">Approve Authority <span class="text-danger">*</span></label>
                                     <div class="col-sm-12">
-                                        <select class="js-select2 form-control" name="approveAuthority" id="approveAuthority"  style="font-size:13px;width:100%;" data-placeholder="Choose Approve Authority">
+                                        <select data-people-select class="js-select2 form-control" name="approveAuthority" id="approveAuthority"  style="font-size:13px;width:100%;" data-placeholder="Choose Approve Authority">
                                             <option value=""></option>
                                             @if(count($approvers)>0)
                                             @foreach($approvers as $approver)
@@ -472,6 +458,7 @@
                                         <textarea class="form-control" id="changeDescription" placeholder="Enter change description" name="changeDescription" style="font-size:13px;">{{$dat->moc ? $dat->change_description : ''}}</textarea>
                                     </div>
                                 </div>
+                            @endif
                             </div>
                             <div class="row">
                                 <div class="form-group col-sm-12 text-right">

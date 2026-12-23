@@ -121,18 +121,8 @@ class LicensePermitRenewalEmailNotifications extends Command
             try {
                 $res = explode(',', $d->responsible);
                 $responsibilities = User::whereIn('id', $res)->pluck('email')->toArray();
-                //sending mail for responsible persons
-                if (count($responsibilities) > 0) {
-                    Mail::to($responsibilities)->send(new LicensePermitRenewalNotification($emaildata));
-                }
-                // sending mail for legal coordinator
-                if (count($coordinatorsArray)) {
-                    Mail::to($coordinatorsArray)->send(new LicensePermitRenewalNotification($emaildata));
-                }
-                //sending users added for email notifications in admin panel
-                if (count($userdatas) > 0) {
-                    Mail::to($userdatas)->send(new LicensePermitRenewalNotification($emaildata));
-                }
+                $recipients = \App\Services\ModuleMailer::reminderRecipients($responsibilities, $coordinatorsArray, $userdatas);
+                foreach ($recipients as $recipient) Mail::to($recipient)->send(new LicensePermitRenewalNotification($emaildata));
             } catch (\Exception $e) {
                 Log::error('Error sending license permit renewal notification: ' . $e->getMessage());
             }

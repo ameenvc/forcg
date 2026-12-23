@@ -1,3 +1,6 @@
+@php
+ $stepPeople=app(\App\Services\CorrectivePeopleLookup::class)->load($department??[],$responsibility??[]);
+@endphp
 <table class="table table-bordered table-custom">
     <thead>
         <tr>
@@ -13,9 +16,9 @@
         @if(count($rootcause)>0 && $rootcause[0] != '')
         @foreach($rootcause as $item)
             @php
-                $dept = isset($department[$count - 1]) ? App\Departments::where('id', $department[$count - 1])->value('departmentname') : '';
-                $resp = isset($responsibility[$count - 1]) ? App\User::where('email', $responsibility[$count - 1])->value('name') : '';
-                $respProfile = isset($responsibility[$count - 1]) ? App\User::where('email', $responsibility[$count - 1])->value('profile_picture') : '';
+                $dept = isset($department[$count - 1]) ? ($stepPeople['departments']->get($department[$count-1])->departmentname ?? null) : '';
+                $resp = isset($responsibility[$count - 1]) ? ($stepPeople['people']->get($responsibility[$count-1])->name ?? null) : '';
+                $respProfile = isset($responsibility[$count - 1]) ? ($stepPeople['people']->get($responsibility[$count-1])->profile_picture ?? null) : '';
                 $rootcauseText = isset($rootcause[$count - 1]) ? $rootcause[$count - 1] : '';
                 $first_RCs_array = $corrective->RCs_added_by_responsible_person ? explode('$', $corrective->RCs_added_by_responsible_person) : null;
                 $second_RCs_array = $corrective->RCs_added_by_investigation_team ? explode('$', $corrective->RCs_added_by_investigation_team) : null;

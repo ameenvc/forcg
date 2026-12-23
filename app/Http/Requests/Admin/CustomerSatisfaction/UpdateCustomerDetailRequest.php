@@ -33,7 +33,7 @@ class UpdateCustomerDetailRequest extends FormRequest
             ],
             'qstn' => ['required','string','max:1000'],
             //'type' => ['required','string','in:product,service,project'],
-            'score' => ['nullable','integer'],
+            'score' => ['required', 'integer', 'in:5,10,15'],
         ];
     }
 

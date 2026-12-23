@@ -78,6 +78,7 @@
 </head>
 
 <body>
+@include('exporting.brand-header')
 
 <h2>Guest Near Miss Reporting</h2>
 

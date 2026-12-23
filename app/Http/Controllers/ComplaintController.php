@@ -49,8 +49,8 @@ use Carbon\Carbon;
 use DB;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
+use App\Services\ModuleMailer;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Validator;
 use App\Imports\CustomersImport;
 use Illuminate\Http\JsonResponse;
@@ -78,6 +78,9 @@ class ComplaintController extends Controller
     public function __construct()
     {
         $this->middleware(['auth:web,admin', 'mfa']);
+        $this->middleware(\App\Http\Middleware\RecordChangeHistory::class.':complaint,complaint_id')->only(['changeRespRequest', 'submitInvestigationForm']);
+        $this->middleware(\App\Http\Middleware\RecordChangeHistory::class.':complaint,compid')->only(['postUpdatePercentage', 'review', 'resubmitcomplaint', 'proposeaction', 'editproposeaction', 'reviewok', 'reviewnotok']);
+        $this->middleware(\App\Http\Middleware\RecordChangeHistory::class.':complaint,id')->only(['suggestchanges', 'disapproving']);
     }
 
     /**
@@ -87,6 +90,13 @@ class ComplaintController extends Controller
      */
     public function add()
     {
+        $activeComplaintTemplate = ComplaintFormConfigurationHelper::getActiveComplaintTemplate();
+        if (!$activeComplaintTemplate) {
+            return response()->view('user.complaint.template-unavailable', [
+                'model' => DB::table('modenadisable')->first(),
+            ], 503);
+        }
+
         $employees = EmployeeDetails::where('is_deleted',false)->get();
         $issue_reviewers = Complaintreviewer::pluck('email')->toArray();
         //$departments = Departments::all();
@@ -99,9 +109,8 @@ class ComplaintController extends Controller
         $states = State::all();
         $units = ComplaintUnit::where('is_deleted',false)->get();
         $models = DB::table('modenadisable')->First();
-        $activeComplaintTemplate = ComplaintFormConfigurationHelper::getActiveComplaintTemplate();
         $complaintTemplateSectionFields = ComplaintFormConfigurationHelper::getComplaintTemplateSectionsFields();
-        $category_plant_dependency = AppConfiguration::where('meta_key', 'complaint_category_plant_dependency')->first();
+        $category_plant_dependency = AppConfiguration::where('meta_key', 'complaint_category_plant_dependency')->value('meta_value') ?? 'Independent';
         $vendors = Vendor::where('is_deleted', false)->get();
 
         return view('user.complaint.add')
@@ -182,7 +191,7 @@ class ComplaintController extends Controller
             'location' => 'nullable|string|max:255',
             'country' => 'required',
             'state' => 'nullable|string',
-            'pinajax' => 'required|string',
+            'pinajax' => 'nullable|string',
             'emailajax' => 'nullable|email',
             'phoneajax' => 'nullable|numeric',
             'other_country' => 'nullable|string',
@@ -195,7 +204,6 @@ class ComplaintController extends Controller
             'productajax.*.exists' => 'The selected product/service is invalid.',
             'country.required' => 'The country field is required.',
             'country.exists' => 'The selected country is invalid.',
-            'pinajax.required' => 'The Customer Code field is required',
             'emailajax.email' => 'The email must be a valid email address.',
         ]);
         if ($validator->fails()) {
@@ -213,7 +221,7 @@ class ComplaintController extends Controller
             $phone = $req->input('phoneajax');
             $country = $req->input('country');
             $state = $req->input('state');
-            $pin = $req->input('pinajax');
+            $pin = (string) $req->input('pinajax');
             $customer_survey = $req->input('customer_survey');
             $other_country = $req->input('other_country');
             $other_state = $req->input('other_state');
@@ -290,7 +298,7 @@ class ComplaintController extends Controller
             $customersMap = Customer::where('is_deleted', false)
                             ->get(['id', DB::raw('LOWER(customer) as customer'), 'country_id', DB::raw('LOWER(pin) as pin'), DB::raw('LOWER(other_country) as other_country')])
                             ->mapWithKeys(function ($item) {
-                                $key = $item->pin . '|' . $item->customer . '|' . $item->country_id . '|' . $item->other_country;
+                                $key = ($item->pin ?? '') . '|' . $item->customer . '|' . $item->country_id . '|' . $item->other_country;
                                 return [$key => $item->id];
                             })
                             ->toArray();
@@ -301,7 +309,7 @@ class ComplaintController extends Controller
             if ($total_records > 0) {
                 foreach ($rows as $row) {
                     ++$row_number;
-                    if (empty($row['customer_name']) || empty($row['products']) || empty($row['country']) || empty($row['customer_code'])) {
+                    if (empty($row['customer_name']) || empty($row['products']) || empty($row['country'])) {
                         $msg = null;
                         if(empty($row['customer_name'])){
                             $msg = 'Customer Name is empty in row '. $row_number.'. Please refer Note for excel upload format.';
@@ -309,10 +317,8 @@ class ComplaintController extends Controller
                             $msg = 'Plant Name is empty in row '. $row_number.'. Please refer Note for excel upload format.';
                         }elseif(empty($row['country'])){
                             $msg = 'Country Name is empty in row '. $row_number.'. Please refer Note for excel upload format.';
-                        }elseif(empty($row['customer_code'])){
-                            $msg = 'Customer Code is empty '. $row_number.'. Please refer Note for excel upload format.';
                         }else{
-                            $msg = 'Customer Name or Plant Name or Country Name or Customer Code data is empty in row '. $row_number.'. Please refer Note for excel upload format.';
+                            $msg = 'Customer Name or Plant Name or Country Name data is empty in row '. $row_number.'. Please refer Note for excel upload format.';
                         }
                         return response()->json([
                             'success' => false,
@@ -338,8 +344,8 @@ class ComplaintController extends Controller
                             }
                         }
                         $location = $row['location'];
-                        $customer_code = $row['customer_code'];
-                        $key = strtolower($row['customer_code']) . '|' . strtolower($row['customer_name']) . '|' . $country . '|' . strtolower($other_country);
+                        $customer_code = trim((string) ($row['customer_code'] ?? ''));
+                        $key = strtolower($customer_code) . '|' . strtolower($row['customer_name']) . '|' . $country . '|' . strtolower($other_country);
                         $check = $customersMap[$key] ?? null;
                         $email = filter_var($row['email'], FILTER_VALIDATE_EMAIL) ? $row['email'] : null;
                         $phone = $row['phone'];
@@ -456,12 +462,12 @@ class ComplaintController extends Controller
                 collect(Constants::WARRANTY_COVERAGES)->pluck('title')->toArray()
             )],
             'meta.complaint_category_id' => 'required_if:active_template,Project Template|nullable|exists:complaint_categories,id',
+            'meta' => 'nullable|array',
             'meta.vendor_id' => 'nullable|exists:vendor,id',
             'meta.no_of_occurrence' => 'nullable|integer|min:1',
             'department' => 'string|required|exists:departments,id',
             'responsibility' => 'string|required|exists:users,email',
             'action' => 'string|required',
-            'crdate' => 'date|nullable',
             'lead' => 'required_if:seperate,yes',
             'financial_loss' => 'nullable|string|max:32',
             'potential_cost_savings' => 'nullable|string|max:32',
@@ -495,7 +501,6 @@ class ComplaintController extends Controller
             $complaint = $req->input('complaint');
             $customer = $req->input('customer');
             $product = $req->input('product') ? implode(',',$req->input('product')) : null;
-            $exist = DB::table('complaint')->orderBy('id', 'desc')->first();
 
             $type = $req->input('type');
             $action = $req->input('action');
@@ -536,24 +541,11 @@ class ComplaintController extends Controller
             $investigation_date = $req->input('investigation_date');
             $financial_loss = $req->input('financial_loss');
             $potential_cost_savings = $req->input('potential_cost_savings');
-            $list = collect([]);
-            foreach ($reviewers as $reviewer) {
-                $list = $list->push($reviewer->email);
-            }
-            $auditors = $list->unique();
-            foreach ($auditors as $a) {
-                if (Auth::user('id')->email == $a) {
-                    $processstage = "Approved";
-                    $approvedby = Auth::user()->employeeid;
-                    $approvedat = now();
-                    break;
-                }
-                if (Auth::user('id')->email != $a) {
-                    $processstage = "Under Review";
-                    $approvedby = null;
-                    $approvedat = null;
-                }
-            }
+            $auditors = $reviewers->pluck('email')->unique();
+            $isReviewer = $auditors->containsStrict(Auth::user()->email);
+            $processstage = $isReviewer ? 'Approved' : 'Under Review';
+            $approvedby = $isReviewer ? Auth::user()->employeeid : null;
+            $approvedat = $isReviewer ? now() : null;
 
             $data = [
                 'addedby' => $addedby,
@@ -600,9 +592,20 @@ class ComplaintController extends Controller
                 'area_id' => $area,
             ];
             // DB::table('complaint')->insert($data); prevoiusly insert function was like this
-            $complaintId = DB::table('complaint')->insertGetId($data); //later i have changed to this to get id
+            $complaintId = app(\App\Services\AttachmentFiles::class)->save(
+                $req, ['file'], public_path('storage/complaint'), function (array $attachments) use ($data) {
+                    $id = DB::table('complaint')->insertGetId($data);
+                    foreach ($attachments['file'] ?? [] as $name) {
+                        DB::table((new ComplaintIssueFile)->getTable())->insert([
+                            'complaint_id' => $id, 'issue_file' => $name, 'is_deleted' => false,
+                            'created_at' => now(), 'updated_at' => now(),
+                        ]);
+                    }
+                    return $id;
+                }
+            );
 
-            $meta = $req->input('meta');
+            $meta = $req->input('meta') ?? [];
             $metaData = [];
             foreach ($meta as $key => $value) {
                 if (!is_null($value)) {
@@ -613,8 +616,8 @@ class ComplaintController extends Controller
                     ];
                 }
             }
-            $complaint = Complaint::find($complaintId);
-            $complaint->complaintMeta()->createMany($metaData);
+            $record = Complaint::findOrFail($complaintId);
+            $record->complaintMeta()->createMany($metaData);
 
             $itemcodes = $req->input('itemcode');
             $productdesc = $req->input('productdesc');
@@ -632,11 +635,10 @@ class ComplaintController extends Controller
             $sizeofitem = $req->input('sizeofitem');
             if ($itemcodes && count($itemcodes)) {
                 $totalcodes = count($itemcodes);
-                $complaint = Complaint::orderBy('id', 'desc')->first();
                 for ($i=0;$i<$totalcodes;$i++) {
-                    if ($complaint) {
+                    if ($record) {
                         ComplaintProductDetail::insert([
-                            'complaint_id' => $complaint->id,
+                            'complaint_id' => $complaintId,
                             'item_code' => $itemcodes[$i] ?? null,
                             'product_description' =>$productdesc[$i] ?? null,
                             'size_of_item' => $sizeofitem[$i] ?? null,
@@ -658,13 +660,12 @@ class ComplaintController extends Controller
             if ($investigators && count($investigators)) {
 
                 foreach ($investigators as $investigator) {
-                    $complaint = Complaint::orderBy('id', 'desc')->first();
-                    if ($complaint && $investigator) {
-                        $found = ComplaintInvestigator::where('user_id', $investigator)->where('complaint_id', $complaint->id)->first();
+                    if ($investigator) {
+                        $found = ComplaintInvestigator::where('user_id', $investigator)->where('complaint_id', $complaintId)->first();
                         if (!$found) {
                             ComplaintInvestigator::insert([
                                 'user_id' => $investigator,
-                                'complaint_id' => $complaint->id,
+                                'complaint_id' => $complaintId,
                                 'created_at' => now(),
                                 'updated_at' => now(),
                             ]);
@@ -674,6 +675,7 @@ class ComplaintController extends Controller
                     }
                 }
             }
+            $complaint = $record;
             $send = array('complaint' => $complaint, 'title' => $title, 'customer' => $customer, 'product' => $product,
                 'trackno' => $track, 'dept' => $department);
             $activity = "Inserted new Complaint with Name as " . $title . " and with customer named " . $customer;
@@ -681,24 +683,6 @@ class ComplaintController extends Controller
             $date = Carbon::parse($date);
             $datas = array('name' => Auth::user()->name, 'email' => Auth::user()->email, 'date' => $date->format('Y-m-d'), 'time' => $date->format('H:i:s'), 'activity' => $activity, 'type' => 'user');
             DB::table('viewactivity')->insert($datas);
-            $d = Complaint::orderBy('id', 'desc')->first();
-            $id = $d->id;
-            $destination_path = public_path('storage/complaint');
-            if ($req->hasFile('file')) {
-                $file_array = $req->file('file');
-                $insertData = [];
-                foreach ($file_array as $file) {
-                    $new_file_name = $file->getClientOriginalName();
-                    $file->move($destination_path, $new_file_name);
-                    $insertData[] = [
-                        'complaint_id' => $id,
-                        'issue_file' => $new_file_name,
-                        'created_at' => now(),
-                        'updated_at' => now()
-                    ];
-                }
-                ComplaintIssueFile::insert($insertData);
-            }
             $m = 0;
             $departmentname = Departments::where('id',$department)->value('departmentname');
             $date = $req->input('date');
@@ -720,14 +704,14 @@ class ComplaintController extends Controller
                         );
                         $noti = $notification ? getNonDeletedUsersEmail(explode(',', $notification)) : [];
                         if (count($noti)>0) {
-                            Mail::to($noti)->send(new ComplaintAddIssue($emaildata));
+                            ModuleMailer::sendAfterSave($noti, new ComplaintAddIssue($emaildata), 'complaintmanagement', $complaintId);
                         }
                         $com_add_userdatas = EmailNotificationsUserDetails::where('notification_id', $com_add_emails->id)->get();
                         if (count($com_add_userdatas) > 0) {
                             $adminaddedusers = $com_add_userdatas->pluck('user_id')->toArray();
                             $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                             if (count($userdatas) > 0) {
-                                Mail::to($userdatas)->send(new ComplaintAddIssue($emaildata));
+                                ModuleMailer::sendAfterSave($userdatas, new ComplaintAddIssue($emaildata), 'complaintmanagement', $complaintId);
                             }
                         }
                     } else {
@@ -749,7 +733,7 @@ class ComplaintController extends Controller
                         );
                         $responsibility = $responsibility != "" && $responsibility != null ? getNonDeletedUsersEmail($responsibility): [];
                         if (count($responsibility)>0) {
-                            Mail::to($responsibility)->send(new ComplaintResponseNotification($emaildata));
+                            ModuleMailer::sendAfterSave($responsibility, new ComplaintResponseNotification($emaildata), 'complaintmanagement', $complaintId);
                         }
                         //sending mail for participants and management participants
                         $com_res_userdatas = EmailNotificationsUserDetails::where('notification_id', $com_res_emails->id)->get();
@@ -757,7 +741,7 @@ class ComplaintController extends Controller
                             $adminaddedusers = $com_res_userdatas->pluck('user_id')->toArray();
                             $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                             if (count($userdatas) > 0) {
-                                Mail::to($userdatas)->send(new ComplaintResponseNotification($emaildata));
+                                ModuleMailer::sendAfterSave($userdatas, new ComplaintResponseNotification($emaildata), 'complaintmanagement', $complaintId);
                             }
                         }
                     } else {
@@ -784,7 +768,7 @@ class ComplaintController extends Controller
                     );
                     $emails = getNonDeletedUsersEmail(Complaintreviewer::pluck('email')->toArray());
                     if (count($emails)>0) {
-                        Mail::to($emails)->send(new ComplaintIssueAwaitingApproval($emaildata));
+                        ModuleMailer::sendAfterSave($emails, new ComplaintIssueAwaitingApproval($emaildata), 'complaintmanagement', $complaintId);
                     }
                     //sending mail for participants and management participants
                     $com_app_userdatas = EmailNotificationsUserDetails::where('notification_id', $com_app_emails->id)->get();
@@ -792,7 +776,7 @@ class ComplaintController extends Controller
                         $adminaddedusers = $com_app_userdatas->pluck('user_id')->toArray();
                         $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                         if (count($userdatas) > 0) {
-                            Mail::to($userdatas)->send(new ComplaintIssueAwaitingApproval($emaildata));
+                            ModuleMailer::sendAfterSave($userdatas, new ComplaintIssueAwaitingApproval($emaildata), 'complaintmanagement', $complaintId);
                         }
                     }
                 } else {
@@ -817,7 +801,7 @@ class ComplaintController extends Controller
                 if ($lead) {
                     $leaderemail = User::where('id', $lead)->value('email');
                     if ($leaderemail != "") {
-                        Mail::to($leaderemail)->send(new ComplaintInvestigate($emaildata));
+                        ModuleMailer::sendAfterSave($leaderemail, new ComplaintInvestigate($emaildata), 'complaintmanagement', $complaintId);
                     }
                 }
                 //sending mail for participants and management participants
@@ -826,7 +810,7 @@ class ComplaintController extends Controller
                     $adminaddedusers = $com_inves_userdatas->pluck('user_id')->toArray();
                     $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                     if (count($userdatas) > 0) {
-                        Mail::to($userdatas)->send(new ComplaintInvestigate($emaildata));
+                        ModuleMailer::sendAfterSave($userdatas, new ComplaintInvestigate($emaildata), 'complaintmanagement', $complaintId);
                     }
                 }
             } else {
@@ -850,21 +834,25 @@ class ComplaintController extends Controller
                 if ($investigators) {
                     //mail to team members
                     $team_members = User::whereIn('id',$investigators)->pluck('email');
-                    Mail::to($team_members)->send(new ComplaintTeamMembers($datateam));
+                    ModuleMailer::sendAfterSave($team_members, new ComplaintTeamMembers($datateam), 'complaintmanagement', $complaintId);
                 }
                 $com_member_userdatas = EmailNotificationsUserDetails::where('notification_id', $com_member_emails->id)->get();
                 if (count($com_member_userdatas) > 0) {
                     $adminaddedusers = $com_member_userdatas->pluck('user_id')->toArray();
                     $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                     if (count($userdatas) > 0) {
-                        Mail::to($userdatas)->send(new ComplaintTeamMembers($datateam));
+                        ModuleMailer::sendAfterSave($userdatas, new ComplaintTeamMembers($datateam), 'complaintmanagement', $complaintId);
                     }
                 }
 
             } else {
                 Session::flash('err', 'Mail Sending Blocked for Complaint Issue Team Members');
             }
-            Session::flash('msg', "Complaint sent for approval successfully");
+            $draftKey = (string) $req->input('_record_draft_key');
+            if (preg_match('/^new(?:-[a-z0-9-]+)?$/', $draftKey)) {
+                app(ModuleDraftController::class)->clearAssessmentDraft($req, 'complaint', $draftKey);
+            }
+            Session::flash('msg', "Complaint saved");
             $models = DB::table('modenadisable')->First();
             return redirect()->back()->with('model', $models);
         }
@@ -928,7 +916,7 @@ class ComplaintController extends Controller
             'location' => 'nullable|string|max:255',
             'country' => 'required',
             'state' => 'nullable|string',
-            'pin' => 'required|string',
+            'pin' => 'nullable|string',
             'email' => 'nullable|email',
             'phone' => 'nullable|numeric',
             'other_country' => 'nullable|string',
@@ -951,7 +939,7 @@ class ComplaintController extends Controller
             $other_country = $req->input('other_country');
             $other_state = $req->input('other_state');
             $state = $req->input('state');
-            $pin = $req->input('pin');
+            $pin = (string) $req->input('pin');
             $customer_survey = $req->input('customer_survey');
             $ID = Auth::user()->employeeid;
             //check country exist or not
@@ -1008,6 +996,7 @@ class ComplaintController extends Controller
             //end of superadmin code
             Session::flash('msg', "customer details added successfully");
 
+            if ($req->input('from') === 'customer-satisfaction') return redirect()->route('customer.register');
             return redirect()->back()->with('model', $models);
         }
     }
@@ -1032,17 +1021,16 @@ class ComplaintController extends Controller
         }
     }
     //complaint register
-    public function register()
+    public function register(Request $request)
     {
+        $filters = $request->validate([
+            'from' => 'nullable|date_format:Y-m-d',
+            'to' => 'nullable|date_format:Y-m-d'.($request->filled('from') ? '|after_or_equal:from' : ''),
+            'department' => 'nullable|integer|min:1',
+            'analysis_scope' => 'nullable|in:open,overdue,awaiting-closure',
+        ]);
         //below is superadmin related codes
-        $complaintmanagement = DB::table('modpageload')->where('id', 1)->get();
-        if (sizeof($complaintmanagement) == 0) {
-            DB::table('modpageload')->insert(['id' => 1, 'correctiveaction' => 0, 'riskmanagement' => 1, 'objectives' => 0, 'opportunity' => 0, 'compliance' => 0, 'enviaspects' => 0, 'auditmanagement' => 0, 'ohsrisk' => 0, 'documentmanagement' => 0, 'contextmanagement' => 0, 'complaintmanagement' => 1]);
-        } else {
-            $complaintmanagement = DB::table('modpageload')->where('id', 1)->First();
-            $complaintmanagement->complaintmanagement = $complaintmanagement->complaintmanagement + 1;
-            DB::table('modpageload')->update(['complaintmanagement' => $complaintmanagement->complaintmanagement]);
-        }
+        app(\App\Services\PageLoadCounter::class)->record('complaintmanagement');
         //superadmin code ends
         $allproducts = Product::pluck("product")->toArray();
         $allproducts = implode(',',$allproducts);
@@ -1070,7 +1058,7 @@ class ComplaintController extends Controller
         $recievedbynames = EmployeeDetails::whereIn('emp_number',$recievedby)->pluck('emp_name')->toArray();
         $recievedbynames = $recievedbynames ? array_unique($recievedbynames):[];
         $allrecievedbynames = implode(',',$recievedbynames);
-        $complaintRecords = Complaint::all();
+        $complaintRecords = Complaint::get(['tardate', 'crdate', 'investigation_date', 'created_at', 'reviewedat', 'closed_at']);
         //Due date
         $years = $this->getYearAndMonthToFilter($complaintRecords, 'tardate');
         //complaint recieved date
@@ -1099,7 +1087,7 @@ class ComplaintController extends Controller
         $allteamleaders = implode(',',$allteamleadersnames);
 
         //investigation_date
-        $inyears = $complaintRecievedDates = $this->getYearAndMonthToFilter($complaintRecords, 'investigation_date');
+        $inyears = $this->getYearAndMonthToFilter($complaintRecords, 'investigation_date');
         //added date
         $addedyears = $this->getYearAndMonthToFilter($complaintRecords, 'created_at');
         //reviewed date
@@ -1117,8 +1105,15 @@ class ComplaintController extends Controller
         $models = DB::table('modenadisable')->First();
 
         //--------------------Register------------
-        $data = Complaint::with('complaintMeta', 'vendor')
-            ->where('status', '!=', 'Closed')
+        $records = Complaint::with('complaintMeta', 'vendor')->where('status', '!=', 'Closed');
+        app(\App\Services\RecordWorkflowAnalysis::class)->applyFilters($records, $filters, 'dept');
+        if (($filters['analysis_scope'] ?? '') === 'awaiting-closure') {
+            $records->where('status', 'Actions Completed');
+        }
+        if (($filters['analysis_scope'] ?? '') === 'overdue') {
+            $records->where('tardate', '>=', '0001-01-01')->where('tardate', '<', today('Asia/Riyadh')->toDateString());
+        }
+        $data = (clone $records)
             ->where(function ($query) {
                 $query->whereNull('complaint_template_id')
                     ->orWhere('complaint_template_id', 1);
@@ -1134,8 +1129,7 @@ class ComplaintController extends Controller
                 return (object)array_merge($productArray, $metaArray);
             });
 
-        $dataProject = Complaint::with('complaintMeta', 'vendor')
-            ->where('status', '!=', 'Closed')
+        $dataProject = (clone $records)
             ->where('complaint_template_id', 2)
             ->orderByDesc('id')
             ->get()
@@ -1315,8 +1309,13 @@ class ComplaintController extends Controller
         $all_customer_names = Customer::whereIn('id',$customer_ids)->pluck('customer')->toArray();
         $all_customers = implode(',',$all_customer_names);
 
+        $registerLookup=app(\App\Services\ComplaintRegisterLookups::class)->forIds($data->pluck('id')->merge($dataProject->pluck('id'))->all());
+        $registerProducts=Product::get(['id','product'])->keyBy('id');
+        $registerVerifiedUsers=DB::table('users')->where('is_email_verified',true)->get();
+        $registerDepartmentDirectory=$departments->keyBy('id');
         return view('user.complaint.register',compact('all_customers', 'productVendors', 'projectVendors', 'complaintCategoriesTable','allComplaintCategories','complaintIdsData','departmentsData','responsibilitiesData',
                 'raisedbyRecordsData','receivedbyRecordsData','plantsData','subdivisionsData','divisionsData','usersData','productDetailsData','categoryNamesData'))
+            ->with(compact('registerLookup','registerProducts','registerVerifiedUsers','registerDepartmentDirectory'))
             ->with('model', $models)
             ->with('rootcorrectives',$rootcorrectives)
             ->with('user', $user)
@@ -1495,104 +1494,86 @@ class ComplaintController extends Controller
             'data' => null,
         ]);
     }
-    public function complaintActionAttachment(Request $request, int $id)
+    public function complaintActionAttachment(Request $request, int $id, \App\Services\AttachmentFiles $files)
     {
-        $destination_path = public_path('storage/complaint');
-        if ($request->hasFile('fileToUpload')) {
-            $file_array = $request->file('fileToUpload');
-            $insertData = [];
-            foreach ($file_array as $file) {
-                $new_file_name = $file->getClientOriginalName();
-                $file->move($destination_path, $new_file_name);
-                $insertData[] = [
-                    'complaint_id' => $id,
-                    'action_file' => $new_file_name,
-                    'created_at' => now(),
-                    'updated_at' => now()
-                ];
-            }
-            ComplaintActionFile::insert($insertData);
-        }
-        if ($request->hasFile('fileToUpload1')) {
-            $file_array = $request->file('fileToUpload1');
-            $insertData = [];
-            foreach ($file_array as $file) {
-                $new_file_name = $file->getClientOriginalName();
-                $file->move($destination_path, $new_file_name);
-                $insertData[] = [
-                    'complaint_id' => $id,
-                    'issue_file' => $new_file_name,
-                    'created_at' => now(),
-                    'updated_at' => now()
-                ];
-            }
-            ComplaintIssueFile::insert($insertData);
-        }
-        return response()->json(['data' => null]);
+        $count = $files->append($request, 'complaint', [
+            'fileToUpload' => [(new \App\ComplaintActionFile)->getTable(), 'action_file'],
+            'fileToUpload1' => [(new \App\ComplaintIssueFile)->getTable(), 'issue_file'],
+        ], ['complaint_id' => $id, 'created_at' => now(), 'updated_at' => now()], function () use ($id) {
+            Complaint::lockForUpdate()->findOrFail($id);
+        });
+
+        return response()->json(['data' => null, 'uploaded' => $count]);
     }
+
     public function list() {
         $models = DB::table('modenadisable')->first();
         return view('user.complaint.list')
             ->with('model', $models);
     }
-    public function getAllCustomers(Request $request) {
-        $length = $request->input('length');
-        $start = $request->input('start');
-        $totalRecords = Customer::where('is_deleted', false)->count();
-        $customers = null;
-        $filteredRecords = 0;
-        if ($request->has('search.value') && $request->input('search.value')) {
-            $search = $request->input('search.value');
-            $query = Customer::query()
-                    ->join('products', function ($join) {
-                        $join->whereRaw('FIND_IN_SET(products.id, customer.product)');
-                    })
-                    ->leftJoin('countries', 'customer.country_id', '=', 'countries.id')
-                    ->leftJoin('states', 'customer.state_id', '=', 'states.id')
-                    ->select('customer.*', 'products.product as product_name', 'countries.country_name as country_name', 'states.state_name as state_name')
-                    ->where('customer.is_deleted', false);
-            $query->where(function ($subQuery) use ($search) {
-                $subQuery->where('customer.customer', 'like', "%{$search}%")
-                    ->orWhere('customer.location', 'like', "%{$search}%")
-                    ->orWhere('customer.other_country', 'like', "%{$search}%")
-                    ->orWhere('customer.other_state', 'like', "%{$search}%")
-                    ->orWhere('customer.pin', 'like', "%{$search}%")
-                    ->orWhere('customer.email', 'like', "%{$search}%")
-                    ->orWhere('customer.phone', 'like', "%{$search}%")
-                    ->orWhere('customer.customer_survey_emails', 'like', "%{$search}%")
-                    ->orWhere('products.product', 'like', "%{$search}%")
-                    ->orWhere('countries.country_name', 'like', "%{$search}%")
-                    ->orWhere('states.state_name', 'like', "%{$search}%");
-            });
-            $customers = $query->count();
+    public function getAllCustomers(Request $request)
+    {
+        $length = max(1, min(2000, (int) $request->input('length', 25)));
+        $start = max(0, (int) $request->input('start', 0));
+        $query = Customer::query()->where('customer.is_deleted', false);
+        $totalRecords = $query->count();
+        $search = trim((string) $request->input('search.value', ''));
+        $filteredRecords = $totalRecords;
+
+        if ($search !== '') {
+            $pattern = '%' . $search . '%';
+            $query->leftJoin('countries', 'customer.country_id', '=', 'countries.id')
+                ->leftJoin('states', 'customer.state_id', '=', 'states.id')
+                ->where(function ($matches) use ($pattern) {
+                    $matches->where('customer.customer', 'like', $pattern)
+                        ->orWhere('customer.location', 'like', $pattern)
+                        ->orWhere('customer.other_country', 'like', $pattern)
+                        ->orWhere('customer.other_state', 'like', $pattern)
+                        ->orWhere('customer.pin', 'like', $pattern)
+                        ->orWhere('customer.email', 'like', $pattern)
+                        ->orWhere('customer.phone', 'like', $pattern)
+                        ->orWhere('customer.customer_survey_emails', 'like', $pattern)
+                        ->orWhere('countries.country_name', 'like', $pattern)
+                        ->orWhere('states.state_name', 'like', $pattern)
+                        ->orWhereExists(function ($products) use ($pattern) {
+                            $products->selectRaw('1')->from('products')
+                                ->whereRaw('FIND_IN_SET(products.id, customer.product)')
+                                ->where('products.product', 'like', $pattern);
+                        });
+                });
+
             $filteredRecords = $query->count();
-            $customers = $query->skip($start)->take($length)->get()->unique('id')->values();
-        }else{
-            $queryForOrder = Customer::where('is_deleted', false);
-            if ($request->has('order')) {
-                $orderColumnIndex = $request->input('order')[0]['column'];
-                $orderDir = $request->input('order')[0]['dir'];
-                $columns = ['id', 'customer', 'location', 'email', 'product'];
-                $orderColumn = $columns[$orderColumnIndex] ?? 'id';
-                $queryForOrder->orderBy($orderColumn, $orderDir);
-            }else{
-                $queryForOrder->orderBy('id', 'desc');
-            }
-            $filteredRecords =  $totalRecords;
-            $customers = $queryForOrder->skip($start)->take($length)->get();
         }
 
-        $productsArray = $customers->pluck('product')->toArray();
-        for($i=0;$i<count($customers);$i++){
-            $customers[$i]->product_name = implode(',',Product::whereIn('id',explode(',',$productsArray[$i]))->pluck('product')->toArray());
+        $orderIndex = (int) $request->input('order.0.column', -1);
+        $orderColumn = $request->input("columns.{$orderIndex}.data");
+        if (in_array($orderColumn, ['id', 'pin', 'customer', 'location', 'email'], true)) {
+            $direction = $request->input('order.0.dir') === 'asc' ? 'asc' : 'desc';
+            $query->orderBy('customer.' . $orderColumn, $direction);
         }
+
+        $customers = $query->orderByDesc('customer.id')->skip($start)->take($length)->get(['customer.*']);
+        $productIds = $customers->pluck('product')->flatMap(function ($product) {
+            return explode(',', (string) $product);
+        })->filter()->unique()->values();
+        $productNames = Product::whereIn('id', $productIds)->pluck('product', 'id');
+
+        foreach ($customers as $customer) {
+            $customer->product_name = collect(explode(',', (string) $customer->product))
+                ->unique()
+                ->map(function ($id) use ($productNames) {
+                    return $productNames->get($id);
+                })->filter()->implode(', ');
+        }
+
         return response()->json([
-            'draw' => intval($request->input('draw')),
+            'draw' => (int) $request->input('draw'),
             'recordsTotal' => $totalRecords,
             'recordsFiltered' => $filteredRecords,
             'data' => $customers,
         ]);
     }
+
     public function getAllCustomersForAddComplaint(Request $request)
     {
         $search = $request->input('search');
@@ -1657,7 +1638,7 @@ class ComplaintController extends Controller
         ];
         $complaintregisters = DB::table('complaintregisters')->pluck('email')->toArray();
         $processstages = implode(',',$processstages);
-        return view('user.complaint.my')->with('model', $models)->with('data2', $data2)->with('docs', $docs)->with('user', $user)
+        return view('user.complaint.my')->with('model', $models)->with('data2', $data2)->with('complainIds', $complainIds)->with('docs', $docs)->with('user', $user)
                 ->with([
                     'allproducts' => $allproducts,
                     'types' => $types,
@@ -1669,14 +1650,7 @@ class ComplaintController extends Controller
     public function closedc()
     {
         //below is superadmin related codes
-        $complaintmanagement = DB::table('modpageload')->where('id', 1)->get();
-        if (sizeof($complaintmanagement) == 0) {
-            DB::table('modpageload')->insert(['id' => 1, 'correctiveaction' => 0, 'riskmanagement' => 1, 'objectives' => 0, 'opportunity' => 0, 'compliance' => 0, 'enviaspects' => 0, 'auditmanagement' => 0, 'ohsrisk' => 0, 'documentmanagement' => 0, 'contextmanagement' => 0, 'complaintmanagement' => 1]);
-        } else {
-            $complaintmanagement = DB::table('modpageload')->where('id', 1)->First();
-            $complaintmanagement->complaintmanagement = $complaintmanagement->complaintmanagement + 1;
-            DB::table('modpageload')->update(['complaintmanagement' => $complaintmanagement->complaintmanagement]);
-        }
+        app(\App\Services\PageLoadCounter::class)->record('complaintmanagement');
         //superadmin code ends
         $allproducts = Product::pluck("product")->toArray();
         $allproducts = implode(',',$allproducts);
@@ -1727,7 +1701,7 @@ class ComplaintController extends Controller
         $allteamleaders = implode(',',$allteamleadersnames);
 
         //investigation_date
-        $inyears = $complaintRecievedDates = $this->getYearAndMonthToFilter($complaintRecords, 'investigation_date');
+        $inyears = $this->getYearAndMonthToFilter($complaintRecords, 'investigation_date');
         //added date
         $addedyears = $this->getYearAndMonthToFilter($complaintRecords, 'created_at');
         //reviewed date
@@ -2511,11 +2485,11 @@ class ComplaintController extends Controller
                 // Sending Mail(Responsibility Notification) To responsibile HOD
                 $responsibilityMail = getNonDeletedUsersEmail($data->responsibility);
                 if (count($responsibilityMail)>0) {
-                    Mail::to($data->responsibility)->send(new ComplaintResponseNotification($emaildata));
+                    ModuleMailer::sendAfterSave($data->responsibility, new ComplaintResponseNotification($emaildata), 'complaintmanagement');
                 }
                 $notifi = $data->sendnotif ? getNonDeletedUsersEmail(explode(',', $data->sendnotif)) : [];
                 if (count($notifi) > 0) {
-                    Mail::to($notifi)->send(new ComplaintResponseNotification($emaildata));
+                    ModuleMailer::sendAfterSave($notifi, new ComplaintResponseNotification($emaildata), 'complaintmanagement');
                 }
 
                 //sending mail for participants and management participants
@@ -2524,7 +2498,7 @@ class ComplaintController extends Controller
                     $adminaddedusers = $com_respon_userdatas->pluck('user_id')->toArray();
                     $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                     if (count($userdatas) > 0) {
-                        Mail::to($userdatas)->send(new ComplaintResponseNotification($emaildata));
+                        ModuleMailer::sendAfterSave($userdatas, new ComplaintResponseNotification($emaildata), 'complaintmanagement');
                     }
                 }
             } else {
@@ -2547,14 +2521,14 @@ class ComplaintController extends Controller
                 );
                 // Sending Mail(Responsibility Notification) To responsibile HOD
                 if ($addedbyemail) {
-                    Mail::to($addedbyemail)->send(new ComplaintIssueApproved($emaildata));
+                    ModuleMailer::sendAfterSave($addedbyemail, new ComplaintIssueApproved($emaildata), 'complaintmanagement');
                 }
                 $com_app_userdatas = EmailNotificationsUserDetails::where('notification_id', $com_app_emails->id)->get();
                 if (count($com_app_userdatas) > 0) {
                     $adminaddedusers = $com_app_userdatas->pluck('user_id')->toArray();
                     $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                     if (count($userdatas) > 0) {
-                        Mail::to($userdatas)->send(new ComplaintIssueApproved($emaildata));
+                        ModuleMailer::sendAfterSave($userdatas, new ComplaintIssueApproved($emaildata), 'complaintmanagement');
                     }
                 }
             } else {
@@ -2614,14 +2588,14 @@ class ComplaintController extends Controller
             );
             // Sending Mail(Responsibility Notification) To responsibile HOD
             if ($addedbyemail) {
-                Mail::to($addedbyemail)->send(new ComplaintIssueDisapproved($emaildata));
+                ModuleMailer::sendAfterSave($addedbyemail, new ComplaintIssueDisapproved($emaildata), 'complaintmanagement');
             }
             $com_app_userdatas = EmailNotificationsUserDetails::where('notification_id', $com_app_emails->id)->get();
             if (count($com_app_userdatas) > 0) {
                 $adminaddedusers = $com_app_userdatas->pluck('user_id')->toArray();
                 $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                 if (count($userdatas) > 0) {
-                    Mail::to($userdatas)->send(new ComplaintIssueDisapproved($emaildata));
+                    ModuleMailer::sendAfterSave($userdatas, new ComplaintIssueDisapproved($emaildata), 'complaintmanagement');
                 }
             }
         } else {
@@ -2636,6 +2610,13 @@ class ComplaintController extends Controller
         DB::table('viewactivity')->insert($datas);
         //end of superadmin codes
         $models = DB::table('modenadisable')->First();
+        if ($req->boolean('_dialog')) {
+            return view('shared.forms.task-saved', [
+                'message' => 'Complaint rejected.',
+                'destination' => url('/user/complaintmgmt'),
+            ]);
+        }
+
         return redirect('/user/complaintmgmt')->with('model', $models);
     }
 
@@ -3038,11 +3019,11 @@ class ComplaintController extends Controller
                 // Sending Mail(Responsibility Notification) To responsibile HOD
                 $responsibilityMail = getNonDeletedUsersEmail($data->responsibility);
                 if (count($responsibilityMail)>0) {
-                    Mail::to($responsibilityMail)->send(new ComplaintIssueResubmitNotification($emaildata));
+                    ModuleMailer::sendAfterSave($responsibilityMail, new ComplaintIssueResubmitNotification($emaildata), 'complaintmanagement');
                 }
                 $notifi = $data->sendnotif ? getNonDeletedUsersEmail(explode(',', $data->sendnotif)) : [];
                 if (count($notifi) > 0) {
-                    Mail::to($notifi)->send(new ComplaintIssueResubmitNotification($emaildata));
+                    ModuleMailer::sendAfterSave($notifi, new ComplaintIssueResubmitNotification($emaildata), 'complaintmanagement');
                 }
                 //sending mail for participants and management participants
                 $com_respon_userdatas = EmailNotificationsUserDetails::where('notification_id', $com_respon_emails->id)->get();
@@ -3050,7 +3031,7 @@ class ComplaintController extends Controller
                     $adminaddedusers = $com_respon_userdatas->pluck('user_id')->toArray();
                     $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                     if (count($userdatas) > 0) {
-                        Mail::to($userdatas)->send(new ComplaintIssueResubmitNotification($emaildata));
+                        ModuleMailer::sendAfterSave($userdatas, new ComplaintIssueResubmitNotification($emaildata), 'complaintmanagement');
                     }
                 }
             } else {
@@ -3075,18 +3056,18 @@ class ComplaintController extends Controller
                 );
                 $emails = getNonDeletedUsersEmail(Complaintreviewer::pluck('email')->toArray());
                 if(count($emails)>0){
-                    Mail::to($emails)->send(new ComplaintResubmitIssue($emaildata));
+                    ModuleMailer::sendAfterSave($emails, new ComplaintResubmitIssue($emaildata), 'complaintmanagement');
                 }
                 // Sending Mail(Responsibility Notification) To responsibile HOD
                 if ($addedbyemail) {
-                    Mail::to($addedbyemail)->send(new ComplaintResubmitIssue($emaildata));
+                    ModuleMailer::sendAfterSave($addedbyemail, new ComplaintResubmitIssue($emaildata), 'complaintmanagement');
                 }
                 $com_app_userdatas = EmailNotificationsUserDetails::where('notification_id', $com_app_emails->id)->get();
                 if (count($com_app_userdatas) > 0) {
                     $adminaddedusers = $com_app_userdatas->pluck('user_id')->toArray();
                     $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                     if (count($userdatas) > 0) {
-                        Mail::to($userdatas)->send(new ComplaintResubmitIssue($emaildata));
+                        ModuleMailer::sendAfterSave($userdatas, new ComplaintResubmitIssue($emaildata), 'complaintmanagement');
                     }
                 }
             } else {
@@ -3188,6 +3169,7 @@ class ComplaintController extends Controller
     public function proposeaction(Request $req)
     {
         $v = Validator::make($req->all(), [
+            'compid' => 'required|integer|min:1',
             'correction' => 'required|string',
             'date' => 'required|date',
         ],[
@@ -3209,7 +3191,8 @@ class ComplaintController extends Controller
             $correction = $req->input('correction');
             $financial_loss = $req->input('financial_loss');
             $potential_cost_savings = $req->input('potential_cost_savings');
-            $complaint = Complaint::findOrFail($id);
+            Complaint::findOrFail($id);
+            $actions = $this->proposalActionRows($req, (int) $id);
             $data = [
                 'type' => $type,
                 'tardate' => $date,
@@ -3291,7 +3274,7 @@ class ComplaintController extends Controller
                     $reindexedCollection = $collection->values();
                     $category = $reindexedCollection->toArray();
                     for($i=0;$i<count($product_desc_id);$i++){
-                        ComplaintProductDetail::where('id',$product_desc_id[$i])->update([
+                        ComplaintProductDetail::where('complaint_id', $id)->where('id',$product_desc_id[$i])->update([
                             'complaint_category' => $category && isset($category[$i+1]) ? implode(',',$category[$i+1]) : null,
                             'sale_return_request' => $srr[$i] ?? null,
                             'rework_request' => $rr[$i] ?? null,
@@ -3303,7 +3286,7 @@ class ComplaintController extends Controller
             }else{
                 if(count($product_desc_id)>0){
                     for($i=0;$i<count($product_desc_id);$i++){
-                        ComplaintProductDetail::where('id',$product_desc_id[$i])->update([
+                        ComplaintProductDetail::where('complaint_id', $id)->where('id',$product_desc_id[$i])->update([
                             'sale_return_request' => $srr[$i] ?? null,
                             'rework_request' => $rr[$i] ?? null,
                             'size_of_item' => $sizeofitem[$i] ?? null,
@@ -3312,56 +3295,13 @@ class ComplaintController extends Controller
                     }
                 }
             }
-            $cr_ids = $req->input('rid');
-            $rootcause = $req->input('rootcause');
-            $correctiveaction = $req->input('correctiveaction');
-            $department = $req->input('department');
-            $responsibility = $req->input('responsibility');
-            $corr_tardate = $req->input('corr_tardate');
-            $complaint = Complaint::findOrFail($id);
-            if(!($rootcause[0]==null || $correctiveaction[0]==null || $department[0]==null || $responsibility[0]==null || $corr_tardate[0]==null)){
-                $complaint_rca_details_ids = ComplaintRootCauseCorrectiveActionDetail::where('complaint_id',$id)->pluck('id')->toArray();
-                foreach($complaint_rca_details_ids as $crid){
-                    if(!in_array($crid,$cr_ids)){
-                        ComplaintRootCauseCorrectiveActionDetail::where('id',$crid)->delete();
-                    }
-                }
-                $count = 0;
-                for($i=0;$i<count($complaint_rca_details_ids);$i++){
-                    ComplaintRootCauseCorrectiveActionDetail::where('id',$complaint_rca_details_ids[$i])->update([
-                        'root_cause' => $rootcause[$i],
-                        'corrective_action' => $correctiveaction[$i],
-                        'department' => $department[$i],
-                        'responsibility' => $responsibility[$i],
-                        'target_date' => $corr_tardate[$i],
-                        'complaint_id' => $id,
-                        'updated_at' => now(),
-                    ]);
-                    $count++;
-                }
-                $total_records_to_add = count($responsibility);
-                for($i=$count;$i<$total_records_to_add;$i++) {
-                    ComplaintRootCauseCorrectiveActionDetail::insert([
-                        'complaint_id' => $id,
-                        'root_cause' => $rootcause[$i],
-                        'corrective_action' => $correctiveaction[$i],
-                        'department' => $department[$i],
-                        'responsibility' => $responsibility[$i],
-                        'target_date' => $corr_tardate[$i],
-                        'created_at' => now(),
-                        'updated_at' => now(),
-                    ]);
-                }
-            }
-            $rc = ComplaintRootCauseCorrectiveActionDetail::where('complaint_id',$id)->first();
-            /** ---------------------END Product Details ------------------------------ */
-            // if both rootcause and correction updated
-            if ($correction != $complaint->correction && $rc) {
-                $data['status'] = "Actions Proposed- Review Awaiting";
-            }else{
-                $data['status'] = "Correction Proposed- RC Awaiting";
-            }
-            DB::table('complaint')->where('id', $id)->update($data);
+            DB::transaction(function () use ($id, $actions, $data) {
+                Complaint::whereKey($id)->lockForUpdate()->firstOrFail();
+                $this->saveProposalActionRows((int) $id, $actions);
+                $hasActions = ComplaintRootCauseCorrectiveActionDetail::where('complaint_id', $id)->exists();
+                $data['status'] = $hasActions ? 'Actions Proposed- Review Awaiting' : 'Correction Proposed- RC Awaiting';
+                DB::table('complaint')->where('id', $id)->update($data);
+            });
             $updateddata = DB::table('complaint')->where('id', $id)->first();
 
             $com_up_emails = EmailNotification::where('module', 'complaintmanagement')
@@ -3379,14 +3319,14 @@ class ComplaintController extends Controller
                 );
                 $emails = getNonDeletedUsersEmail(Complaintreviewer::pluck('email')->toArray());
                 if(count($emails)>0){
-                    Mail::to($emails)->send(new ComplaintUpdated($emaildata));
+                    ModuleMailer::sendAfterSave($emails, new ComplaintUpdated($emaildata), 'complaintmanagement');
                 }
                 $com_app_userdatas = EmailNotificationsUserDetails::where('notification_id', $com_up_emails->id)->get();
                 if (count($com_app_userdatas) > 0) {
                     $adminaddedusers = $com_app_userdatas->pluck('user_id')->toArray();
                     $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                     if (count($userdatas) > 0) {
-                        Mail::to($userdatas)->send(new ComplaintUpdated($emaildata));
+                        ModuleMailer::sendAfterSave($userdatas, new ComplaintUpdated($emaildata), 'complaintmanagement');
                     }
                 }
             } else {
@@ -3402,6 +3342,61 @@ class ComplaintController extends Controller
             return redirect('/user/complaintmgmt')->with('model', $models);
         }
     }
+    private function proposalActionRows(Request $request, int $complaintId): array
+    {
+        $fields = [
+            'rid' => 'id', 'rootcause' => 'root_cause', 'correctiveaction' => 'corrective_action',
+            'department' => 'department', 'responsibility' => 'responsibility', 'corr_tardate' => 'target_date',
+        ];
+        $inputs = $request->validate(array_fill_keys(array_keys($fields), 'sometimes|array|max:100'));
+        $rows = [];
+        foreach ($fields as $input => $column) {
+            foreach ($inputs[$input] ?? [] as $index => $value) {
+                $rows[$index][$column] = $value;
+            }
+        }
+        $rows = array_filter($rows, function ($row) {
+            return collect($row)->contains(function ($value) { return filled($value); });
+        });
+        $table = (new ComplaintRootCauseCorrectiveActionDetail)->getTable();
+        return Validator::make(['actions' => $rows], [
+            'actions.*.id' => ['nullable', 'integer', 'distinct',
+                \Illuminate\Validation\Rule::exists($table, 'id')->where('complaint_id', $complaintId)],
+            'actions.*.root_cause' => 'required|string',
+            'actions.*.corrective_action' => 'required|string',
+            'actions.*.department' => 'required|integer|min:1',
+            'actions.*.responsibility' => 'required|string',
+            'actions.*.target_date' => 'required|date',
+        ], [
+            'actions.*.required' => 'Complete all fields for each corrective action you add.',
+        ])->validate()['actions'] ?? [];
+    }
+
+    private function saveProposalActionRows(int $complaintId, array $rows): void
+    {
+        if (!$rows) {
+            return;
+        }
+        $query = ComplaintRootCauseCorrectiveActionDetail::where('complaint_id', $complaintId);
+        $existing = (clone $query)->lockForUpdate()->pluck('id');
+        $retained = [];
+        foreach ($rows as $row) {
+            $id = isset($row['id']) ? (int) $row['id'] : null;
+            unset($row['id']);
+            if ($id) {
+                abort_unless($existing->contains($id), 409, 'The corrective actions changed. Reload the complaint.');
+                (clone $query)->whereKey($id)->update($row + ['updated_at' => now()]);
+                $retained[] = $id;
+            } else {
+                ComplaintRootCauseCorrectiveActionDetail::create($row + ['complaint_id' => $complaintId]);
+            }
+        }
+        $removed = $existing->diff($retained);
+        if ($removed->isNotEmpty()) {
+            (clone $query)->whereIn('id', $removed)->delete();
+        }
+    }
+
     //ADD investigation report
     public function submitInvestigationForm(SubmitInvestigationFormRequest $request)
     {
@@ -3579,6 +3574,7 @@ class ComplaintController extends Controller
     public function editproposeaction(Request $req)
     {
         $v = Validator::make($req->all(), [
+            'compid' => 'required|integer|min:1',
             'correction' => 'required|string',
             'date' => 'required|date',
         ],[
@@ -3601,7 +3597,8 @@ class ComplaintController extends Controller
             $correction = $req->input('correction');
             $financial_loss = $req->input('financial_loss');
             $potential_cost_savings = $req->input('potential_cost_savings');
-            $complaint = Complaint::findOrFail($id);
+            Complaint::findOrFail($id);
+            $actions = $this->proposalActionRows($req, (int) $id);
             $data = [
                 'type' => $type,
                 'tardate' => $date,
@@ -3681,7 +3678,7 @@ class ComplaintController extends Controller
                     $reindexedCollection = $collection->values();
                     $category = $reindexedCollection->toArray();
                     for($i=0;$i<count($product_desc_id);$i++){
-                        ComplaintProductDetail::where('id',$product_desc_id[$i])->update([
+                        ComplaintProductDetail::where('complaint_id', $id)->where('id',$product_desc_id[$i])->update([
                             'complaint_category' => $category && isset($category[$i+1]) ? implode(',',$category[$i+1]) : null,
                             'sale_return_request' => $srr[$i] ?? null,
                             'rework_request' => $rr[$i] ?? null,
@@ -3693,7 +3690,7 @@ class ComplaintController extends Controller
             }else{
                 if(count($product_desc_id)>0){
                     for($i=0;$i<count($product_desc_id);$i++){
-                        ComplaintProductDetail::where('id',$product_desc_id[$i])->update([
+                        ComplaintProductDetail::where('complaint_id', $id)->where('id',$product_desc_id[$i])->update([
                             'sale_return_request' => $srr[$i] ?? null,
                             'rework_request' => $rr[$i] ?? null,
                             'size_of_item' => $sizeofitem[$i] ?? null,
@@ -3702,71 +3699,13 @@ class ComplaintController extends Controller
                     }
                 }
             }
-            $cr_ids = $req->input('rid');
-            $rootcause = $req->input('rootcause');
-            $correctiveaction = $req->input('correctiveaction');
-            $department = $req->input('department');
-            $responsibility = $req->input('responsibility');
-            $corr_tardate = $req->input('corr_tardate');
-            $complaint = Complaint::findOrFail($id);
-            $record_before_update = ComplaintRootCauseCorrectiveActionDetail::where('complaint_id',$id)->get()->toArray();
-            $record_root = ComplaintRootCauseCorrectiveActionDetail::where('complaint_id',$id)->pluck('root_cause')->toArray();
-            $record_ca = ComplaintRootCauseCorrectiveActionDetail::where('complaint_id',$id)->pluck('corrective_action')->toArray();
-            $record_res = ComplaintRootCauseCorrectiveActionDetail::where('complaint_id',$id)->pluck('responsibility')->toArray();
-            $record_date = ComplaintRootCauseCorrectiveActionDetail::where('complaint_id',$id)->pluck('target_date')->toArray();
-            $record_dept = ComplaintRootCauseCorrectiveActionDetail::where('complaint_id',$id)->pluck('department')->toArray();
-            $is_record_updated = null;
-            $flag = !($rootcause[0]==null || $correctiveaction[0]==null || $department[0]==null || $responsibility[0]==null || $corr_tardate[0]==null);
-            $flag2 = $record_ca || $record_root || $record_res || $record_date || $record_dept;
-            if($flag==true && $flag2==true){
-                $is_record_updated = !($record_root==$rootcause &&  $record_ca == $correctiveaction && $record_res==$responsibility && $record_date==$corr_tardate && $record_dept == $department);
-            }elseif($flag==false && $flag2==false){
-                $is_record_updated = false;
-            }elseif($flag==true && $flag2==false){
-                $is_record_updated = true;
-            }
-            if($is_record_updated){
-                $complaint_rca_details_ids = ComplaintRootCauseCorrectiveActionDetail::where('complaint_id',$id)->pluck('id')->toArray();
-                foreach($complaint_rca_details_ids as $crid){
-                    if(!in_array($crid,$cr_ids)){
-                        ComplaintRootCauseCorrectiveActionDetail::where('id',$crid)->delete();
-                    }
-                }
-                $count = 0;
-                for($i=0;$i<count($complaint_rca_details_ids);$i++){
-                    ComplaintRootCauseCorrectiveActionDetail::where('id',$complaint_rca_details_ids[$i])->update([
-                        'root_cause' => $rootcause[$i],
-                        'corrective_action' => $correctiveaction[$i],
-                        'department' => $department[$i],
-                        'responsibility' => $responsibility[$i],
-                        'target_date' => $corr_tardate[$i],
-                        'complaint_id' => $id,
-                        'updated_at' => now(),
-                    ]);
-                    $count++;
-                }
-                $total_records_to_add = count($responsibility);
-                for($i=$count;$i<$total_records_to_add;$i++) {
-                    ComplaintRootCauseCorrectiveActionDetail::insert([
-                        'complaint_id' => $id,
-                        'root_cause' => $rootcause[$i],
-                        'corrective_action' => $correctiveaction[$i],
-                        'department' => $department[$i],
-                        'responsibility' => $responsibility[$i],
-                        'target_date' => $corr_tardate[$i],
-                        'created_at' => now(),
-                        'updated_at' => now(),
-                    ]);
-                }
-            }
-            $record_after_update = ComplaintRootCauseCorrectiveActionDetail::where('complaint_id',$id)->get()->toArray();
-            if($flag==false){
-                $data['status'] = 'Correction Proposed- RC Awaiting';
-            }else{
-                $data['status'] = 'Actions Proposed- Review Awaiting';
-            }
-            /** ---------------------END Product Details ------------------------------ */
-            DB::table('complaint')->where('id', $id)->update($data);
+            DB::transaction(function () use ($id, $actions, $data) {
+                Complaint::whereKey($id)->lockForUpdate()->firstOrFail();
+                $this->saveProposalActionRows((int) $id, $actions);
+                $hasActions = ComplaintRootCauseCorrectiveActionDetail::where('complaint_id', $id)->exists();
+                $data['status'] = $hasActions ? 'Actions Proposed- Review Awaiting' : 'Correction Proposed- RC Awaiting';
+                DB::table('complaint')->where('id', $id)->update($data);
+            });
             //inserting values to activity table superadmin
             $activity = "Complaint edited for Reviewer Response where Complaint Id is " . $id;
             $date = Carbon::now()->toDateTimeString();
@@ -4050,20 +3989,20 @@ class ComplaintController extends Controller
                     'tardate' => $complaint->tardate ? date("d/m/Y", strtotime($complaint->tardate)) : '',
                 );
                 if ($addedbyemail) {
-                    Mail::to($addedbyemail)->send(new ComplaintReviewStatusFoundOK($emaildata));
+                    ModuleMailer::sendAfterSave($addedbyemail, new ComplaintReviewStatusFoundOK($emaildata), 'complaintmanagement');
                 }
                 if ($responsibility) {
-                    Mail::to($responsibility)->send(new ComplaintReviewStatusFoundOK($emaildata));
+                    ModuleMailer::sendAfterSave($responsibility, new ComplaintReviewStatusFoundOK($emaildata), 'complaintmanagement');
                 }
                 if ($noti) {
-                    Mail::to($noti)->send(new ComplaintReviewStatusFoundOK($emaildata));
+                    ModuleMailer::sendAfterSave($noti, new ComplaintReviewStatusFoundOK($emaildata), 'complaintmanagement');
                 }
                 $com_rev_userdatas = EmailNotificationsUserDetails::where('notification_id', $com_rev_emails->id)->get();
                 if (count($com_rev_userdatas) > 0) {
                     $adminaddedusers = $com_rev_userdatas->pluck('user_id')->toArray();
                     $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                     if (count($userdatas) > 0) {
-                        Mail::to($userdatas)->send(new ComplaintReviewStatusFoundOK($emaildata));
+                        ModuleMailer::sendAfterSave($userdatas, new ComplaintReviewStatusFoundOK($emaildata), 'complaintmanagement');
                     }
                 }
             } else {
@@ -4113,6 +4052,13 @@ class ComplaintController extends Controller
         //end of superadmin code
         // Session::flash('msg',"Suggested Changes Successfully");
         $models = DB::table('modenadisable')->First();
+        if ($req->boolean('_dialog')) {
+            return view('shared.forms.task-saved', [
+                'message' => 'Review remarks saved.',
+                'destination' => url('/user/complaintmgmt'),
+            ]);
+        }
+
         return redirect('/user/complaintmgmt')->with('model', $models);
     }
     //update progress
@@ -4419,26 +4365,26 @@ class ComplaintController extends Controller
                 );
                 if($addedbyemail) {
                     if($req->action_modified == "yes"){
-                        Mail::to($addedbyemail)->send(new ComplaintReviewStatusFoundNotOK($emaildata));
+                        ModuleMailer::sendAfterSave($addedbyemail, new ComplaintReviewStatusFoundNotOK($emaildata), 'complaintmanagement');
                     }elseif($req->action_modified == "no"){
-                        Mail::to($addedbyemail)->send(new ComplaintReviewStatusFoundOK($emaildata));
+                        ModuleMailer::sendAfterSave($addedbyemail, new ComplaintReviewStatusFoundOK($emaildata), 'complaintmanagement');
                     }
                 }
                 $responsibilityMail = getNonDeletedUsersEmail($complaint->responsibility);
                 if(count($responsibilityMail)>0) {
                     if($req->action_modified == "yes"){
-                        Mail::to($responsibilityMail)->send(new ComplaintReviewStatusFoundNotOK($emaildata));
+                        ModuleMailer::sendAfterSave($responsibilityMail, new ComplaintReviewStatusFoundNotOK($emaildata), 'complaintmanagement');
                     }elseif($req->action_modified == "no"){
-                        Mail::to($responsibilityMail)->send(new ComplaintReviewStatusFoundOK($emaildata));
+                        ModuleMailer::sendAfterSave($responsibilityMail, new ComplaintReviewStatusFoundOK($emaildata), 'complaintmanagement');
                     }
                 }
                 //Sending Mail(Notification) To Other HOD
                 $noti = $complaint->sendnotif ? getNonDeletedUsersEmail(explode(',', $complaint->sendnotif)) : [];
                 if(count($noti)>0){
                     if($req->action_modified == "yes"){
-                        Mail::to($noti)->send(new ComplaintReviewStatusFoundNotOK($emaildata));
+                        ModuleMailer::sendAfterSave($noti, new ComplaintReviewStatusFoundNotOK($emaildata), 'complaintmanagement');
                     }elseif($req->action_modified == "no"){
-                        Mail::to($noti)->send(new ComplaintReviewStatusFoundOK($emaildata));
+                        ModuleMailer::sendAfterSave($noti, new ComplaintReviewStatusFoundOK($emaildata), 'complaintmanagement');
                     }
                 }
                 //sending mail for participants and management participants
@@ -4448,9 +4394,9 @@ class ComplaintController extends Controller
                     $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                     if (count($userdatas) > 0) {
                         if($req->action_modified == "yes"){
-                            Mail::to($userdatas)->send(new ComplaintReviewStatusFoundNotOK($emaildata));
+                            ModuleMailer::sendAfterSave($userdatas, new ComplaintReviewStatusFoundNotOK($emaildata), 'complaintmanagement');
                         }elseif($req->action_modified == "no"){
-                            Mail::to($userdatas)->send(new ComplaintReviewStatusFoundOK($emaildata));
+                            ModuleMailer::sendAfterSave($userdatas, new ComplaintReviewStatusFoundOK($emaildata), 'complaintmanagement');
                         }
                     }
                 }
@@ -4468,6 +4414,13 @@ class ComplaintController extends Controller
             $datas = array('name' => Auth::user()->name, 'email' => Auth::user()->email, 'date' => $date->format('Y-m-d'), 'time' => $date->format('H:i:s'), 'activity' => $activity, 'type' => 'user', 'created_at' => $now, 'updated_at' => $now);
             ViewActivity::insert($datas);
             $models = DB::table('modenadisable')->first();
+            if ($req->boolean('_dialog')) {
+                return view('shared.forms.task-saved', [
+                    'message' => 'Changes requested.',
+                    'destination' => url('/user/complaintmgmt'),
+                ]);
+            }
+
             return redirect('/user/complaintmgmt')->with('model', $models);
 
         }
@@ -4475,7 +4428,20 @@ class ComplaintController extends Controller
 
     public function closed(Request $request)
     {
+        abort_unless(auth('admin')->check() || Complaintreviewer::where('email', $request->user()->email)->exists(), 403);
+        $request->validate(['id' => 'required|integer|min:1']);
+        $complaint = Complaint::findOrFail($request->input('id'));
+        abort_unless($complaint->status === 'Actions Completed', 409, 'This complaint is not awaiting closure review.');
+        $review = app(\App\Services\RecordClosure::class);
+        $evidence = $review->evidence($request, true);
+        if ($review->needsFollowUp($evidence)) {
+            $review->apply($request, 'complaint', $complaint, $evidence, ['status' => 'Need More Action']);
+            return response()->json(['success' => true, 'message' => 'Review recorded. The complaint remains open for follow-up.']);
+        }
+
         $rules = [
+            'rid' => 'required|array',
+            'rid.*' => 'required|integer|distinct',
             'rootcause' => 'array|required',
             'rootcause.*' => 'string|required',
             'correctiveaction' => 'array|required',
@@ -4517,6 +4483,14 @@ class ComplaintController extends Controller
         } else {
             $id = $request->input("id");
             $rid = $request->input("rid");
+            $savedIds = ComplaintRootCauseCorrectiveActionDetail::where('complaint_id', $id)->pluck('id')->map(function ($value) {
+                return (int) $value;
+            })->all();
+            abort_unless(count($savedIds) === count($rid) && !array_diff($savedIds, $rid)
+                && count($rid) === count($request->input('rootcause'))
+                && count($rid) === count($request->input('correctiveaction'))
+                && count($rid) === count($request->input('department'))
+                && count($rid) === count($request->input('responsibility')), 422, 'The action rows changed. Reload the closure review.');
             $crdate = $request->input('crdate');
             $rootcause = $request->input('rootcause');
             $correctiveaction = $request->input('correctiveaction');
@@ -4527,54 +4501,55 @@ class ComplaintController extends Controller
 
             $closedby = User::where('email',Auth::user()->email)->value('id');
             $complaint = Complaint::find($id);
-            $complaintTemplateSectionFields = json_decode($complaint->complaint_template_section_field_rules, true);
+            $complaintTemplateSectionFields = ComplaintFormConfigurationHelper::savedFields($complaint->complaint_template_section_field_rules);
             $source_of_issue_field = json_decode($request->input('source_of_issue_field'), true);
             if ($source_of_issue_field) {
                 $complaintTemplateSectionFields['source_of_issue'] = $source_of_issue_field;
             }
 
-            Complaint::where('id', $id)->update([
-                'status' => 'Closed', 'closed_by' => $closedby, 'closed_at' => now(),
-                'actionstatus' => 'Completed-100%', 'correction_status' => 100, 'updated_at' => now(),
-                'average_percent' => 100,
-                'issue_authenticity' => $authenticity,
-                'complaint_template_section_field_rules' => json_encode($complaintTemplateSectionFields)
-            ]);
-            if (isset($source_of_issue)) {
-                ComplaintMeta::create([
-                    'complaint_id' => $id,
-                    'meta_key' => 'source_of_issue',
-                    'meta_value' => $source_of_issue,
-                ]);
-            }
-            for($i = 0; $i < count($rid); $i++){
-                ComplaintRootCauseCorrectiveActionDetail::where('id',$rid[$i])->update([
-                    'root_cause' => $rootcause[$i],
-                    'corrective_action' => $correctiveaction[$i],
-                    'department' => $department[$i],
-                    'responsibility' => $responsibility[$i],
-                    'percent_status' => 100,
+            DB::transaction(function () use ($request, $id, $rid, $rootcause, $correctiveaction, $department, $responsibility,
+                $authenticity, $source_of_issue, $closedby, $complaint, $complaintTemplateSectionFields, $review, $evidence) {
+                $review->apply($request, 'complaint', $complaint, $evidence, [
+                    'status' => 'Closed', 'closed_by' => $closedby, 'closed_at' => now(),
                     'updated_at' => now(),
+                    'issue_authenticity' => $authenticity,
+                    'complaint_template_section_field_rules' => json_encode($complaintTemplateSectionFields)
                 ]);
-            }
-            $removedFileIds = json_decode($request->input('removedFileIds'),true);
-            $removedIssueFileIds = json_decode($request->input('removedIssueFileIds'),true);
-            $removedActionFileIds = json_decode($request->input('removedActionFileIds'),true);
-            if(count($removedFileIds)>0){
-               DB::table('complaintfiles')->whereIn('sno',$removedFileIds)->delete();
-            }
-            if(count($removedIssueFileIds)>0){
-                ComplaintIssueFile::whereIn('id',$removedIssueFileIds)->update([
-                    'updated_at' => now(),
-                    'is_deleted' => true
-                ]);
-            }
-            if(count($removedActionFileIds)>0){
-                ComplaintActionFile::whereIn('id',$removedActionFileIds)->update([
-                    'updated_at' => now(),
-                    'is_deleted' => true
-                ]);
-            }
+                if (isset($source_of_issue)) {
+                    ComplaintMeta::create([
+                        'complaint_id' => $id,
+                        'meta_key' => 'source_of_issue',
+                        'meta_value' => $source_of_issue,
+                    ]);
+                }
+                for($i = 0; $i < count($rid); $i++){
+                    ComplaintRootCauseCorrectiveActionDetail::where('complaint_id', $id)->where('id', $rid[$i])->update([
+                        'root_cause' => $rootcause[$i],
+                        'corrective_action' => $correctiveaction[$i],
+                        'department' => $department[$i],
+                        'responsibility' => $responsibility[$i],
+                        'updated_at' => now(),
+                    ]);
+                }
+                $removedFileIds = json_decode($request->input('removedFileIds', '[]'), true) ?: [];
+                $removedIssueFileIds = json_decode($request->input('removedIssueFileIds', '[]'), true) ?: [];
+                $removedActionFileIds = json_decode($request->input('removedActionFileIds', '[]'), true) ?: [];
+                if(count($removedFileIds)>0){
+                   DB::table('complaintfiles')->where('id', $id)->whereIn('sno', $removedFileIds)->delete();
+                }
+                if(count($removedIssueFileIds)>0){
+                    ComplaintIssueFile::where('complaint_id', $id)->whereIn('id', $removedIssueFileIds)->update([
+                        'updated_at' => now(),
+                        'is_deleted' => true
+                    ]);
+                }
+                if(count($removedActionFileIds)>0){
+                    ComplaintActionFile::where('complaint_id', $id)->whereIn('id', $removedActionFileIds)->update([
+                        'updated_at' => now(),
+                        'is_deleted' => true
+                    ]);
+                }
+            });
             //mail
             $com_res_emails = EmailNotification::where('module', 'complaintmanagement')
                 ->where('item', 'Complaint Issue Closed')
@@ -4595,16 +4570,16 @@ class ComplaintController extends Controller
                     'tardate' => $complaint->tardate ? date("d/m/Y", strtotime($complaint->tardate)) : '',
                 );
                 if($addedbyemail) {
-                    Mail::to($addedbyemail)->send(new ComplaintIssueClosed($emaildata));
+                    ModuleMailer::sendAfterSave($addedbyemail, new ComplaintIssueClosed($emaildata), 'complaintmanagement');
                 }
                 $responsibilityMail = getNonDeletedUsersEmail($complaint->responsibility);
                 if(count($responsibilityMail)>0) {
-                    Mail::to($responsibilityMail)->send(new ComplaintIssueClosed($emaildata));
+                    ModuleMailer::sendAfterSave($responsibilityMail, new ComplaintIssueClosed($emaildata), 'complaintmanagement');
                 }
                 //Sending Mail(Notification) To Other HOD
                 $noti = $complaint->sendnotif ? getNonDeletedUsersEmail(explode(',', $complaint->sendnotif)) : [];
                 if(count($noti)>0){
-                    Mail::to($noti)->send(new ComplaintIssueClosed($emaildata));
+                    ModuleMailer::sendAfterSave($noti, new ComplaintIssueClosed($emaildata), 'complaintmanagement');
                 }
                 //sending mail for participants and management participants
                 $com_res_userdatas = EmailNotificationsUserDetails::where('notification_id', $com_res_emails->id)->get();
@@ -4612,7 +4587,7 @@ class ComplaintController extends Controller
                     $adminaddedusers = $com_res_userdatas->pluck('user_id')->toArray();
                     $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                     if (count($userdatas) > 0) {
-                        Mail::to($userdatas)->send(new ComplaintIssueClosed($emaildata));
+                        ModuleMailer::sendAfterSave($userdatas, new ComplaintIssueClosed($emaildata), 'complaintmanagement');
                     }
                 }
             } else {
@@ -4710,7 +4685,8 @@ class ComplaintController extends Controller
     }
     public function delete(Request $request)
     {
-            $id = $request->input('id');
+            abort_unless(auth('admin')->check() || \Illuminate\Support\Facades\Gate::any(['delete-complaint', 'delete-all']), 403);
+        $id = $request->validate(['id' => ['required', 'string', 'max:2000', 'regex:/^\d+(?:,\s*\d+)*$/']])['id'];
             $ids = explode(',',$id);
             //inserting data to activities table
             $activity = "Customers name deleted.";
@@ -4747,13 +4723,19 @@ class ComplaintController extends Controller
 
     public function editreq(Request $req)
     {
-        $idString = $req->input('id');
-        session(['edit_customer_ids' => $idString]);
+        abort_unless(auth('admin')->check() || \Illuminate\Support\Facades\Gate::any(['edit-complaint', 'edit-all']), 403);
+        $raw = $req->validate(['id' => ['required', 'string', 'max:2000', 'regex:/^\d+(?:,\s*\d+)*$/']])['id'];
+        session([
+            'edit_customer_ids' => $raw,
+            'edit_customer_from_satisfaction' => $req->input('from') === 'customer-satisfaction',
+        ]);
         return response()->json(['redirect_url' => route('editcustomer_session')]);
     }
     public function editreqFromSession()
     {
+        abort_unless(auth('admin')->check() || \Illuminate\Support\Facades\Gate::any(['edit-complaint', 'edit-all']), 403);
         $idString = session('edit_customer_ids');
+        abort_unless($idString, 404);
         $idArray = explode(',', $idString);
 
         // Fetch customer data
@@ -4770,21 +4752,14 @@ class ComplaintController extends Controller
             ->with('model', $models);
     }
 
-    public function editreqcomplaint()
+    public function editreqcomplaint(Request $request)
     {
+        abort_unless(\Illuminate\Support\Facades\Gate::any(['edit-complaint', 'edit-all']), 403);
+        $selection = $request->validate(['val' => ['required', 'regex:/^[0-9]+(?:,[0-9]+)*$/']]);
+        $id = array_values(array_unique(explode(',', $selection['val'])));
+        $data = DB::table('complaint')->whereIn('id', $id)->get();
+        abort_unless($data->count() === count($id), 404);
 
-        if (isset($_GET['val'])) {
-            $id = $_GET['val'];
-            $id = explode(',', $_GET['val']);
-            $m = count($id);
-            $n = 0;
-            foreach ($id as $d) {
-                if ($n < $m) {
-                    $data[] = DB::table('complaint')->where('id', $d)->first();
-                }
-                $n = $n + 1;
-            }
-        }
         $product = DB::table('products')->get();
         $departments = Departments::all();
         $users = User::where('approved', 1)->get();
@@ -4795,6 +4770,7 @@ class ComplaintController extends Controller
 
     public function editrequest(Request $req)
     {
+        abort_unless(auth('admin')->check() || \Illuminate\Support\Facades\Gate::any(['edit-complaint', 'edit-all']), 403);
         $validator = Validator::make($req->all(), [
             'customer' => 'required|array',
             'customer.*' => 'required|string',
@@ -4803,8 +4779,9 @@ class ComplaintController extends Controller
             'country' => 'required|array',
             'country' => 'required',
             'pin' => 'required|array',
-            'pin.*' => 'required|string',
-            'customer_survey' => new CommaSeparatedEmailsRule,
+            'pin.*' => 'nullable|string',
+            'survey_emails' => 'nullable|array',
+            'survey_emails.*' => ['bail', 'nullable', 'string', new CommaSeparatedEmailsRule],
         ]);
         if ($validator->fails()) {
 
@@ -4844,14 +4821,14 @@ class ComplaintController extends Controller
                 if($countryArray[$index]=='0'){
                     $duplicateCheck = DB::table('customer')
                         ->where('customer', $customerArray[$index])
-                        ->where('pin', $pinArray[$index])
+                        ->where('pin', ($pinArray[$index] ?? ''))
                         ->where('other_country', $other_countryArray[$index])
                         ->where('id', '!=', $idsArray[$index])
                         ->exists();
                 }else{
                     $duplicateCheck = DB::table('customer')
                         ->where('customer', $customerArray[$index])
-                        ->where('pin', $pinArray[$index])
+                        ->where('pin', ($pinArray[$index] ?? ''))
                         ->where('country_id', $countryArray[$index])
                         ->where('id', '!=', $idsArray[$index])
                         ->exists();
@@ -4867,7 +4844,7 @@ class ComplaintController extends Controller
                     'phone' => $phoneArray[$index],
                     'country_id' => $countryArray[$index],
                     'state_id' => $stateArray[$index],
-                    'pin' => $pinArray[$index],
+                    'pin' => ($pinArray[$index] ?? ''),
                     'other_country' => $other_countryArray[$index],
                     'other_state' => $other_stateArray[$index],
                     'customer_survey_emails' => $customer_surveyArray[$index],
@@ -4888,15 +4865,18 @@ class ComplaintController extends Controller
             $p = Product::all();
             $models = DB::table('modenadisable')->first();
             Session::flash('msg','Customer details have been updated successfully.');
-            return redirect('user/complaint/list')
-                ->with('model', $models);
+            if ($req->session()->pull('edit_customer_from_satisfaction')) {
+                return redirect()->route('customer.register');
+            }
+            return redirect('user/complaint/list')->with('model', $models);
             }
 
     }
 
      public function editrequestcomplaint(Request $req)
     {
-        $sno = $req->input('sno');
+        abort_unless(\Illuminate\Support\Facades\Gate::any(['edit-complaint', 'edit-all']), 403);
+        $sno = $req->validate(['sno' => 'required|array|min:1', 'sno.*' => 'required|integer|distinct|exists:complaint,id'])['sno'];
         $m = count($sno);
         $n = 0;
         foreach ($sno as $d) {
@@ -4942,6 +4922,11 @@ class ComplaintController extends Controller
         $models = DB::table('modenadisable')->First();
         return redirect('/user/complaintmgmt')->with('model', $models);
     }
+    public function workflowAnalysis(Request $request)
+    {
+        return app(\App\Services\RecordWorkflowAnalysis::class)->show($request, 'complaint');
+    }
+
     public function analysis()
     {
         $today = date('Y-m-d');
@@ -5252,7 +5237,7 @@ class ComplaintController extends Controller
         $models = DB::table('modenadisable')->first();
 
         // adding complaint meta datas as column of complaint
-        $complaint = Complaint::with('complaintMeta', 'previousComplaintRef')->withTrashed()->findOrFail($id);
+        $complaint = Complaint::with('complaintMeta', 'previousComplaintRef', 'responsiblePerson', 'teamLead', 'recievedByPerson')->withTrashed()->findOrFail($id);
         $meta = $complaint->complaintMeta->pluck('meta_value', 'meta_key');
         foreach ($meta as $key => $value) {
             $complaint->$key = $value;
@@ -5276,7 +5261,7 @@ class ComplaintController extends Controller
         $postedBy = User::withTrashed()->where('employeeid',$complaint->addedby)->first();
         $reviewedBy = null;
         $approvedBy = User::withTrashed()->where('employeeid',$complaint->approved_by)->first();
-        if($complaint->status=="Approved" || $complaint->status="Closed"){
+        if($complaint->status=="Approved" || $complaint->status=="Closed"){
             if(User::where('employeeid',$complaint->reviewed_by)->first()){
                 $reviewedBy = User::withTrashed()->where('employeeid',$complaint->reviewed_by)->first();
             }else{
@@ -5312,6 +5297,15 @@ class ComplaintController extends Controller
         $products = explode(',',$complaint->product);
         $productNames = Product::whereIn('id',$products)->pluck('product')->toArray();
         $records = ComplaintProductDetail::where('complaint_id',$complaint->id)->get();
+        $complaintProductUnits = \App\ComplaintUnit::where('is_deleted', false)
+            ->whereIn('id', $records->pluck('unit')->filter()->unique())->pluck('name', 'id');
+        $productCategoryIds = $records->pluck('complaint_category')->flatMap(static function ($value) {
+            return array_map('trim', explode(',', (string) $value));
+        })->filter()->unique();
+        $complaintProductCategories = ComplaintCategory::whereIn('id', $productCategoryIds)->pluck('category_name', 'id');
+        $complaintActions = ComplaintRootCauseCorrectiveActionDetail::where('complaint_id', $complaint->id)->orderBy('id')->get();
+        $complaintActionOwners = User::withTrashed()->whereIn('id', $complaintActions->pluck('responsibility')->filter()->unique())->pluck('name', 'id');
+        $complaintActionDepartments = Departments::whereIn('id', $complaintActions->pluck('department')->filter()->unique())->pluck('departmentname', 'id');
         $notificationEmail = explode(',', $complaint->sendnotif);
         $notificationUsers = User::whereIn('email', $notificationEmail)->get();
         $frequency = $complaint->eremainder ? explode(',', $complaint->eremainder) : [];
@@ -5324,13 +5318,18 @@ class ComplaintController extends Controller
         }
         $issuedocs = ComplaintIssueFile::where('complaint_id',$id)->where('is_deleted',false)->get();
         $actiondocs = ComplaintActionFile::where('complaint_id',$id)->where('is_deleted',false)->get();
-        $investigationTeams = ComplaintInvestigator::where('complaint_id', $complaint->id)->get();
+        $closedBy = $complaint->closed_by ? User::withTrashed()->find($complaint->closed_by) : null;
+        if (!$closedBy && in_array($complaint->status, ['Closed', 'Need More Action'], true) && $complaint->reviewed_by) {
+            $closedBy = User::withTrashed()->where('employeeid', $complaint->reviewed_by)->first();
+        }
+        $investigationTeams = ComplaintInvestigator::with('user')->where('complaint_id', $complaint->id)->get();
         $issue_reviewers = Complaintreviewer::pluck('email')->toArray();
 
         return view('user.complaint.detail',compact(
             'plant','department', 'projectComplaint', 'division','countryName', 'vendor', 'stateName','productNames','issue_reviewers',
+            'complaintActions','complaintActionOwners','complaintActionDepartments','complaintProductUnits','complaintProductCategories',
             'area','postedBy','reviewedBy','customer','countryPhoneCode','phonenumber','customeraddress',
-            'records','frequency','notificationUsers','investigationTeams','issuedocs','approvedBy','complaintdocs','actiondocs'
+            'records','frequency','notificationUsers','investigationTeams','issuedocs','approvedBy','closedBy','complaintdocs','actiondocs'
         ))->with('model',$models)->with('complaint',$complaint);
     }
 
@@ -5362,7 +5361,7 @@ class ComplaintController extends Controller
         $postedBy = User::where('employeeid',$complaint->addedby)->first();
         $reviewedBy = null;
         $approvedBy = User::where('employeeid',$complaint->approved_by)->first();
-        if($complaint->status=="Approved" || $complaint->status="Closed"){
+        if(in_array($complaint->status, ['Approved', 'Closed'], true)){
             if(User::where('employeeid',$complaint->reviewed_by)->first()){
                 $reviewedBy = User::where('employeeid',$complaint->reviewed_by)->first();
             }else{
@@ -5438,12 +5437,18 @@ class ComplaintController extends Controller
         $issuedocs = ComplaintIssueFile::where('complaint_id',$id)->where('is_deleted',false)->get();
         $actiondocs = ComplaintActionFile::where('complaint_id',$id)->where('is_deleted',false)->get();
         $clientDetails = ClientDetail::first();
-        $pdf =  \PDF::loadView('user.complaint.detail_pdf',compact(
+        $directory = storage_path('app/mpdf');
+        \Illuminate\Support\Facades\File::ensureDirectoryExists($directory);
+        $pdf = new \Mpdf\Mpdf(['format' => 'A4', 'tempDir' => $directory]);
+        $pdf->WriteHTML(view('user.complaint.detail_pdf',compact(
             'clientDetails', 'complaint','plant', 'projectComplaint', 'vendor', 'department','division','countryName','stateName','productNames','resp','dept','records','employee',
             'area','postedBy','reviewedBy','customer','countryPhoneCode','phonenumber','customeraddress','closedBy','closedat',
             'records2','frequency','notificationUsers','investigationTeams','issuedocs','approvedBy','approvedat','complaintdocs','actiondocs'
-        ));
-        return $pdf->download('detail_' . $complaint->trackno . '.pdf');
+        ))->render());
+        return response($pdf->Output('', \Mpdf\Output\Destination::STRING_RETURN), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="detail_' . preg_replace('/[^a-zA-Z0-9_-]/', '-', $complaint->trackno) . '.pdf"',
+        ]);
     }
     /**
      * Display the detail popup when click "View" button
@@ -5515,8 +5520,16 @@ class ComplaintController extends Controller
                                         ->get();
             $user = User::where('is_email_verified',true)->get();
             $rootcausedetails = ComplaintRootCauseCorrectiveActionDetail::where('complaint_id',$data->id)->get();
+            $categoryIds = ComplaintProductDetail::where('complaint_id', $id)->pluck('complaint_category')
+                ->flatMap(function ($categories) {
+                    return explode(',', (string) $categories);
+                })
+                ->merge($data->complaintMeta()->where('meta_key', 'complaint_category_id')->pluck('meta_value'))
+                ->map(function ($category) { return trim((string) $category); })->filter()->unique();
+            $categoryNames = ComplaintCategory::whereIn('id', $categoryIds)->orderBy('category_name')
+                ->pluck('category_name')->implode(', ');
             $responseData['view'] = \view('user.complaint.changeresponsibility', compact(
-                'data', 'models','departments','user','rootcausedetails'
+                'data', 'models', 'departments', 'user', 'rootcausedetails', 'categoryNames'
             ))->render();
             $responseData['id'] = $id;
             $responseData['success'] = true;

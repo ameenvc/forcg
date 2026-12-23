@@ -1,0 +1,172 @@
+/* Native table sizing keeps long rich text and existing editor controls intact. */
+.document-workspace .document-procedure-table.procedure-reader{display:table!important;width:100%;border:0!important;border-collapse:separate;border-spacing:0;table-layout:auto;border-radius:0;background:transparent;overflow:visible!important}
+.document-workspace .procedure-reader>tbody{display:table-row-group!important}
+.document-workspace .procedure-reader>tbody>tr{display:table-row!important;height:auto!important;max-height:none!important;overflow:visible!important}
+.document-workspace .procedure-reader>tbody>tr>td{display:table-cell!important;height:auto!important;max-height:none!important;overflow:visible!important;vertical-align:top!important;border:0!important;padding:16px 14px!important;background:var(--doc-panel)!important;line-height:1.85;white-space:normal;overflow-wrap:anywhere}
+.document-workspace .procedure-reader>tbody>tr>td:first-child{width:56px!important;min-width:56px;color:var(--doc-muted);font-variant-numeric:tabular-nums;text-align:center}
+.document-workspace .procedure-reader>tbody>tr>td:nth-child(2){width:225px!important;min-width:150px}
+.document-workspace .procedure-reader>tbody>.procedure-section-start>td{background:#eeebfc!important;color:#344367!important;font-weight:600;border-top:18px solid var(--doc-panel)!important;border-bottom:1px solid #dcd5f5!important;vertical-align:middle!important;padding-top:14px!important;padding-bottom:14px!important}
+.document-workspace .procedure-reader>tbody>.procedure-section-start:first-child>td{border-top-width:0!important}
+.document-workspace .procedure-reader>tbody>.procedure-section-start>td:first-child{border-inline-start:3px solid var(--procedure-accent)!important;border-radius:9px 0 0 9px}
+.document-workspace .procedure-reader>tbody>.procedure-section-start>td:last-child{border-radius:0 9px 9px 0}
+.document-workspace .procedure-reader>tbody>.procedure-section-start>td:nth-child(3){font-size:16px!important;line-height:1.5}
+.document-workspace .procedure-reader>tbody>.procedure-section-start>td:nth-child(n+4){width:44px!important;min-width:44px}
+.document-workspace .procedure-reader>tbody>.procedure-section-start>td:first-child span{display:inline-flex;align-items:center;justify-content:center;min-width:34px;min-height:30px;padding-inline:6px;white-space:nowrap;overflow-wrap:normal;border-radius:8px;background:var(--procedure-icon-fill);color:var(--procedure-icon-ink)!important;font-size:var(--procedure-section-title-size)!important}
+.document-workspace .procedure-reader>tbody>.procedure-content-row>td{border-bottom:1px solid var(--doc-line)!important}
+.document-workspace .procedure-reader>tbody>.procedure-content-row>td:nth-child(3){font-size:14px!important;line-height:1.9;padding-right:24px!important}
+html body #main-container .document-workspace .procedure-reader>tbody>.procedure-content-row>td {
+    vertical-align: top !important;
+    border-inline-color: transparent !important;
+}
+.document-workspace .procedure-reader .procedure-responsibility {
+    display: block;
+    color: var(--doc-ink);
+    font-size: 13px;
+    line-height: 1.65;
+}
+.document-workspace .procedure-reader .procedure-responsibility>span {
+    display: block;
+}
+.document-workspace .procedure-reader>tbody>.procedure-modal-host>td{padding:0!important;border:0!important;height:0!important;line-height:0;font-size:0}
+.document-workspace .procedure-reader .procedure-modal-host .modal{font-size:13px;line-height:1.5}
+.document-workspace .procedure-reader .rich_text_container{height:auto!important;max-height:none!important;overflow:visible!important;white-space:normal;line-height:1.9}
+.document-workspace .procedure-reader .rich_text_container p{height:auto!important;max-height:none!important;overflow:visible!important;line-height:1.9!important;margin-bottom:10px}
+.document-workspace .procedure-reader .rich_text_container p:last-child{margin-bottom:0}
+.document-workspace .procedure-reader .rich_text_container img{max-width:100%;height:auto}
+.document-workspace .procedure-reader .rich_text_container table{max-width:100%;table-layout:auto}
+html[data-risk-theme=dark] .document-workspace .procedure-reader>tbody>.procedure-section-start>td{background:#302b4c!important;color:#e4defb!important;border-bottom-color:#51476d!important}
+@media(max-width:700px){.document-workspace .procedure-reader>tbody>tr>td{padding:12px 8px!important}.document-workspace .procedure-reader>tbody>tr>td:nth-child(2){width:125px!important;min-width:90px}.document-workspace .procedure-reader>tbody>.procedure-section-start>td:nth-child(3){font-size:14px!important}}
+@media print{.document-workspace .procedure-reader>tbody>tr{break-inside:auto}.document-workspace .procedure-reader>tbody>.procedure-section-start{break-after:avoid}.document-workspace .procedure-reader>tbody>.procedure-section-start>td:nth-child(n+4){display:none!important}}
+.document-workspace[data-document-page^=procedures] .procedure-document-heading{display:flex;justify-content:space-between;align-items:center;gap:24px;padding:26px 28px!important;border-bottom:1px solid var(--doc-line);border-radius:12px 12px 0 0;min-height:114px}
+.procedure-title-group{display:flex;gap:16px;align-items:center;min-width:0;flex:1}
+.procedure-title-icon{display:grid;place-items:center;width:52px;height:52px;flex-shrink:0;border-radius:11px;background:var(--procedure-icon-fill);color:var(--procedure-icon-ink)}
+.document-workspace .procedure-title-icon svg{width:27px;height:27px}
+.procedure-title-copy{min-width:0}
+.document-workspace[data-document-page^=procedures] .procedure-document-heading .block-title{font-size:24px!important;font-weight:600;line-height:1.25;color:#19284b!important;overflow-wrap:anywhere;margin:0!important;padding:0!important}
+.procedure-title-meta{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:5px;font-size:12px;color:var(--doc-muted)}
+.procedure-document-heading .block-options{flex-shrink:0;margin:0}
+.document-workspace [data-record-export-bar]{position:relative;z-index:40}
+.document-workspace [data-record-export-bar] .document-column-options{z-index:41}
+html[data-risk-theme=dark] .document-workspace[data-document-page^=procedures] .procedure-document-heading .block-title{color:var(--doc-ink)!important}
+@media(max-width:650px){.document-workspace[data-document-page^=procedures] .procedure-document-heading{padding:20px 16px!important;gap:12px;flex-wrap:wrap}.procedure-title-group{gap:12px}.procedure-title-icon{width:42px;height:42px}.document-workspace[data-document-page^=procedures] .procedure-document-heading .block-title{font-size:20px!important}.procedure-document-heading .block-options{margin-left:auto}}
+/* Shade section titles immediately, including dynamically refreshed draft rows. */
+html body .document-workspace :is(table.document-procedure-table,table.parent-table)>tbody>tr.table-active>td{background:#eae5fb!important;border-bottom:1px solid #d7cdf3!important;color:#334467!important}
+html body .document-workspace :is(table.document-procedure-table,table.parent-table)>tbody>tr.table-active>td:nth-child(3){font-size:15px!important;font-weight:600;line-height:1.6}
+html[data-risk-theme=dark] body .document-workspace :is(table.document-procedure-table,table.parent-table)>tbody>tr.table-active>td{background:#37304f!important;border-bottom-color:#5c4d7d!important;color:#eee7fb!important}
+.document-workspace[data-document-page^=procedures] .procedure-document-heading[data-procedure-controls]{position:sticky;top:var(--document-search-top,70px);z-index:30;flex-wrap:wrap;padding-bottom:14px!important;box-shadow:0 4px 14px #27355508}
+.procedure-document-heading>.document-procedure-search{position:static;flex:1 1 100%;width:100%;display:flex;align-items:center;gap:8px;flex-wrap:wrap;border:0;border-top:1px solid #dfd8f1;border-radius:0;box-shadow:none;background:transparent;margin:0;padding:14px 0 0}
+.procedure-document-heading .document-procedure-search input{min-width:170px;width:230px;background:var(--doc-panel)}.procedure-document-heading .document-procedure-search span{margin-right:auto}.procedure-document-heading .document-procedure-search>details{margin-left:8px}.procedure-document-heading .document-procedure-search .document-column-options{z-index:50}.document-procedure-search>details{position:relative}.document-procedure-search>details[open]{z-index:50}
+html[data-risk-theme=dark] .procedure-document-heading>.document-procedure-search{border-top-color:#514568}
+@media(max-width:650px){.procedure-document-heading .document-procedure-search label{flex:1 1 100%}.procedure-document-heading .document-procedure-search input{width:auto;flex:1;min-width:0}.procedure-document-heading .document-procedure-search span{flex:1 1 100%;margin:0}.procedure-document-heading .document-procedure-search>details{margin-left:auto}}
+.document-workspace .block:has(>.procedure-document-heading){overflow:visible}
+.document-workspace[data-document-page^=procedures] .procedure-document-heading[data-procedure-controls]{top:var(--document-search-top,0px);isolation:isolate;border-top-left-radius:0;border-top-right-radius:0}
+.document-workspace mark[data-procedure-match]{scroll-margin-top:var(--document-match-offset,120px)}
+.document-workspace[data-document-page^=procedures] .procedure-document-heading[data-procedure-controls]{flex-wrap:nowrap;gap:24px;min-height:112px;padding:22px 26px!important}
+.procedure-document-heading[data-procedure-controls]>.procedure-title-group{flex:0 1 330px}
+.procedure-document-heading[data-procedure-controls]>.document-procedure-search{flex:1 1 660px;width:auto;border:0;padding:0;margin:0;flex-wrap:nowrap;gap:8px;min-width:0}
+.procedure-document-heading .document-procedure-search label{flex:1 1 220px;min-width:120px;margin:0}.procedure-document-heading .document-procedure-search input{width:100%;min-width:0;max-width:340px}.procedure-document-heading .document-search-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.procedure-document-heading .document-procedure-search>span{flex:0 0 auto;margin:0;font-size:10px}.procedure-document-heading .document-procedure-search>span[hidden]{display:none}.procedure-document-heading .document-procedure-search>button,.procedure-document-heading .document-procedure-search>details,.procedure-document-heading .block-options{flex:0 0 auto}.procedure-document-heading .document-procedure-search>details{margin:0}.procedure-document-heading .block-options .input-group{display:flex;flex-wrap:nowrap}
+@media(max-width:1100px){.document-workspace[data-document-page^=procedures] .procedure-document-heading[data-procedure-controls]{flex-wrap:wrap;gap:16px}.procedure-document-heading[data-procedure-controls]>.procedure-title-group{flex:1 1 100%}.procedure-document-heading[data-procedure-controls]>.document-procedure-search{flex:1 1 100%}}
+@media(max-width:650px){.procedure-document-heading[data-procedure-controls]>.document-procedure-search{flex-wrap:wrap}.procedure-document-heading .document-procedure-search label{flex:1 1 100%}.procedure-document-heading .document-procedure-search input{max-width:none}.procedure-document-heading .document-procedure-search>span{flex:1 1 100%}.procedure-document-heading .document-procedure-search>details{margin-left:auto}.document-workspace[data-document-page^=procedures] .procedure-document-heading[data-procedure-controls]{padding:16px!important}}
+.procedure-document-heading[data-procedure-controls]>.procedure-title-group{flex:1 1 330px}.procedure-document-heading[data-procedure-controls]>.document-procedure-search{flex:0 1 auto;margin-left:auto}.procedure-document-heading .document-procedure-search label{flex:0 1 320px;width:320px}.procedure-document-heading .document-procedure-search input{max-width:none}@media(max-width:1100px){.procedure-document-heading[data-procedure-controls]>.document-procedure-search{flex:1 1 100%;margin-left:0}.procedure-document-heading .document-procedure-search label{flex:1 1 220px;width:auto}}@media(max-width:650px){.procedure-document-heading .document-procedure-search label{flex:1 1 100%;width:100%}}
+.document-workspace {
+    --procedure-section-fill: #f8faff;
+    --procedure-section-title-size: 16px;
+    --procedure-accent: #525cd1;
+    --procedure-icon-fill: #edf0ff;
+    --procedure-icon-ink: #4a54c9;
+}
+html[data-risk-theme=dark] .document-workspace {
+    --procedure-section-fill: var(--doc-panel);
+    --procedure-icon-fill: #323755;
+    --procedure-icon-ink: #c2c8ff;
+}
+.document-workspace .procedure-reader>tbody>.procedure-section-start>td:nth-child(2)>span {
+    color: var(--doc-muted);
+    font-size: var(--procedure-section-title-size) !important;
+    font-weight: 600;
+    letter-spacing: normal;
+    text-transform: none !important;
+}
+.document-workspace[data-document-page^=procedures] .procedure-document-heading,
+.document-workspace[data-document-page^=procedures] .procedure-document-heading[data-procedure-controls]{
+    background:#f5f8ff!important;
+    border-color:var(--doc-line)!important;
+    border-inline-start:3px solid var(--procedure-accent)!important;
+}
+html:not([data-risk-theme=dark]) .document-workspace .procedure-document-heading :is(.procedure-search-field input,.procedure-match-navigation,.document-export-menu>summary){
+    background:#fff!important;
+}
+html body .document-workspace :is(table.document-procedure-table,table.parent-table)>tbody>tr.table-active>td{background:var(--procedure-section-fill)!important;color:var(--doc-ink)!important;border-bottom-color:var(--doc-line)!important}
+html[data-risk-theme=dark] .document-workspace[data-document-page^=procedures] .procedure-document-heading,html[data-risk-theme=dark] .document-workspace[data-document-page^=procedures] .procedure-document-heading[data-procedure-controls]{background:#1e2b43!important}
+.procedure-document-heading .document-procedure-search{gap:12px!important}.procedure-document-heading .procedure-search-field{position:relative;display:flex;align-items:center;margin:0!important}.procedure-document-heading .procedure-search-field>svg{position:absolute;left:11px;width:16px;height:16px;color:var(--doc-muted);pointer-events:none}.procedure-document-heading .procedure-search-field input{height:38px;min-height:38px;padding:8px 35px!important;border-radius:8px!important;font-size:12px}.procedure-document-heading .procedure-search-clear{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:29px;height:29px;min-height:29px;padding:6px!important;border:0;background:transparent;color:var(--doc-muted)}.procedure-search-clear svg{width:15px;height:15px}.procedure-match-navigation{display:inline-flex;align-items:center;flex:0 0 auto;border:1px solid var(--doc-line);border-radius:8px;background:var(--doc-panel);overflow:hidden}.document-workspace .procedure-match-navigation button{display:grid;place-items:center;width:36px;height:36px;min-height:36px;padding:8px!important;border:0;border-radius:0;background:transparent;color:var(--doc-ink)}.procedure-match-navigation button+button{border-left:1px solid var(--doc-line)!important}.procedure-match-navigation button:disabled{opacity:.4}.procedure-match-navigation svg{width:16px;height:16px}.procedure-document-heading .document-export-menu>summary{min-height:38px;height:38px;display:inline-flex;align-items:center;padding:8px 13px!important}.procedure-document-heading .block-options{padding-left:12px;border-left:1px solid var(--doc-line)}.procedure-document-heading .block-options .input-group{font-size:0!important;gap:6px}.document-workspace .procedure-document-heading .block-options button{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;min-height:38px;padding:9px!important;margin:0!important;border:1px solid var(--doc-line);border-radius:8px;background:var(--doc-panel);color:var(--doc-muted)}.procedure-document-heading button[data-action=fullscreen_toggle]::before,.procedure-document-heading button[data-action=fullscreen_toggle]::after{content:none!important}.procedure-document-heading button[data-action=fullscreen_toggle] svg{width:17px;height:17px}.procedure-match-navigation button:hover:not(:disabled),.procedure-search-clear:hover{background:#8176d40e!important;color:#7961ca}.procedure-document-heading .procedure-search-field input::-webkit-search-cancel-button{-webkit-appearance:none}
+@media(max-width:650px){.procedure-document-heading .block-options{padding-left:8px}.procedure-document-heading .document-procedure-search{gap:8px!important}}
+html body #main-container .document-workspace .procedure-reader>tbody>tr.procedure-modal-host>td{border:0!important;padding:0!important;height:0!important;line-height:0!important}
+
+.document-workspace[data-document-page^=procedures] .rich_text_container,
+.document-workspace[data-document-page=editdraft] .rich_text_container {
+    font-family: Arial, sans-serif;
+    font-size: 14px;
+}
+
+.document-workspace .document-procedure-table .procedure-section-title,
+.document-workspace .parent-table .procedure-section-title {
+    display: block;
+    font-family: inherit;
+    font-size: var(--procedure-section-title-size) !important;
+    font-weight: 650 !important;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+@media (max-width: 700px) {
+    .document-workspace {
+        --procedure-section-title-size: 14px;
+    }
+}
+
+html body #main-container .document-workspace .procedure-document-heading .procedure-title-name {
+    font-family: inherit;
+    font-size: clamp(22px, 2.1vw, 30px) !important;
+    font-weight: 700 !important;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+}
+
+.procedure-info-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    gap: 10px;
+    margin: 0 0 12px;
+}
+.procedure-info-item {
+    min-width: 0;
+    padding: 13px 15px;
+    border: 1px solid var(--doc-line);
+    border-radius: 8px;
+    background: var(--procedure-section-fill);
+}
+.procedure-info-item dt {
+    margin-bottom: 5px;
+    color: var(--doc-muted);
+    font-size: 12px;
+    font-weight: 500;
+}
+.procedure-info-item dd {
+    margin: 0;
+    color: var(--doc-ink);
+    font-size: 14px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+.procedure-info-people {
+    margin-bottom: 0;
+}
+.procedure-info-people dd {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+}
+.procedure-info-empty {
+    color: var(--doc-muted);
+    font-weight: 400;
+}

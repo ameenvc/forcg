@@ -8,10 +8,33 @@
 @include('user.risks.review-assets')
 <link rel="stylesheet" href="{{ asset('css/risk-register.css') }}?v={{ filemtime(public_path('css/risk-register.css')) }}">
 <script src="{{ asset('js/risk-register-ai.js') }}?v={{ filemtime(public_path('js/risk-register-ai.js')) }}" defer></script>
+@include('shared.people.assigned-assets')
 <script src="{{ asset('js/risk-register.js') }}?v={{ filemtime(public_path('js/risk-register.js')) }}" defer></script>
-<div class="content cgbod-form risk-register risk-module-page" id="risk-register" data-density="compact"
-     data-edit-url="{{ route('risk.editrisk') }}" data-delete-url="{{ route('risk.deleterisk') }}">
-    @include('user.risks.register-header')
+@php
+    $riskReturnFilters = array_filter(request()->only(['scope', 'rank', 'riskgroup', 'backlog', 'opened_year']), 'is_scalar');
+    if ($myRisks ?? false) $riskReturnFilters['return_view'] = 'mine';
+@endphp
+<div class="content cgbod-form risk-register risk-module-page" id="risk-register" data-density="compact" data-my-risks="{{ ($myRisks ?? false) ? 'true' : 'false' }}"
+     data-edit-url="{{ route('risk.editrisk') }}" data-delete-url="{{ route('risk.deleterisk', [], false) }}">
+    @include('user.risks.register-header', ['registerTitle' => ($myRisks ?? false) ? 'My risks' : null])
+    @if($allRisks ?? request('scope') === 'all')<p class="register-scope-note">Analysis view: all recorded risks, including closed risks{{ isset($openedYear) ? ' · Created in '.$openedYear : '' }}.<a href="{{ route('risk.index') }}">Return to current register</a></p>@endif
+    @php
+        $backlogLabel = null;
+    @endphp
+    @isset($backlogView)
+        @php
+            $backlogLabel = [
+                'open' => 'Open risks',
+                'overdue' => 'Overdue risks',
+                'review' => 'Risks in review',
+                'closure' => 'Risks awaiting closure',
+            ][$backlogView];
+        @endphp
+        <p class="register-scope-note">
+            {{ $backlogLabel }} · {{ $openedYear ? 'Created in '.$openedYear : 'All creation years' }}
+            <a href="{{ route($myRisks ? 'risk.mine' : 'risk.index') }}">Clear backlog filter</a>
+        </p>
+    @endisset
     <div class="block block-rounded risk-register-card">
         <div class="block-content block-content-full">
             @include('user.risks.notification-warning')
@@ -32,8 +55,8 @@
             <div id="risk-register-feedback" role="status" aria-live="polite"></div>
             <input type="hidden" value="a1" id="tabselected">
             <div id="risk-register-empty" class="register-empty-state" @if(count($data)) hidden @endif role="status">
-                <i class="fa fa-search" aria-hidden="true"></i><strong id="risk-empty-title">No risks in this view</strong>
-                <p id="risk-empty-description">Add a risk or clear any page filters to see more records.</p>
+                <i class="fa fa-search" aria-hidden="true"></i><strong id="risk-empty-title">{{ $backlogLabel ? 'No '.strtolower($backlogLabel).' in this view' : (($myRisks ?? false) ? 'No risks assigned to you' : 'No risks in this view') }}</strong>
+                <p id="risk-empty-description">{{ $backlogLabel ? 'Clear the backlog filter to see the full register view.' : (($myRisks ?? false) ? 'Risks you own or are assigned to review appear here.' : 'Add a risk or clear any page filters to see more records.') }}</p>
             </div>
             <div class="register-table-hint" aria-hidden="true"><i class="fa fa-arrows-alt-h"></i>Swipe the table to see more columns</div>
             <div id="content" class="risk-table-scroll" role="region" aria-label="Risk register table; scroll horizontally for more columns" tabindex="0">
@@ -41,7 +64,7 @@
                     <thead>
                     <tr>
                         <th data-orderable="false" data-searchable="false"><input type="checkbox" id="risk-select-page" aria-label="Select risks on this page"></th>
-                        <th data-searchable="false">S.No</th>
+                        <th data-searchable="false" data-visible="false">S.No</th>
                         <th class="d-none" data-searchable="false">Internal ID</th>
                         <th class="register-col-id">Risk ID</th>
                         <th>Risk name</th>
@@ -60,7 +83,7 @@
                         @foreach($data as $value)
                         @php
                             $rr = $value->Rid;
-                            $riskowners = explode(',', (string) $value->risk_owner);
+                            $riskowners = array_map('trim', explode(',', (string) $value->risk_owner));
                             $ownerSearch = [];
                             $rowOwners = [];
                             foreach ($riskowners as $ownerEmail) {
@@ -70,13 +93,13 @@
                                 }
                             }
                         @endphp
-                        <tr data-risk-id="{{ $value->Rid }}" data-risk-rank="{{ $value->rank }}" data-owner-assigned="{{ trim((string) $value->risk_owner) !== '' ? 'true' : 'false' }}">
+                        <tr data-risk-id="{{ $value->Rid }}" data-risk-rank="{{ in_array($value->rank, ['High', 'Moderate', 'Low'], true) ? $value->rank : 'Unassessed' }}" data-owner-assigned="{{ trim((string) $value->risk_owner) !== '' ? 'true' : 'false' }}">
                             <td><input class="risk-row-select" type="checkbox" id="risk-select-{{ $value->Rid }}" value="{{ $value->Rid }}" name="id[]" aria-label="Select risk {{ $value->grp_id }}"></td>
-                            <td class="text-center " style="font-size:10px;">{{$no=$no+1}}</td>
+                            <td class="text-center " style="font-size:10px;">@include('shared.record-reference',['reference'=>++$no,'referenceUrl'=>route('risk.detail', ['id' => $value->Rid] + $riskReturnFilters)])</td>
                             <td class="d-none">{{ $value->Rid }}</td>
-                            <td class="text-center " style="font-size:10px;"><span class="register-id-text" title="{{ $value->grp_id }}">{{ $value->grp_id }}</span></td>
+                            <td data-search="{{ $value->grp_id }} {{ $value->legacy_reference ?? '' }}" class="text-center " style="font-size:10px;">@include('shared.record-reference',['reference'=>$value->grp_id,'referenceUrl'=>route('risk.detail', ['id' => $value->Rid] + $riskReturnFilters),'referenceClass'=>'register-id-text'])</td>
                             <td class="register-risk-name" style="font-size:10px;">
-                                <a href="{{ route('risk.detail', $value->Rid) }}" title="{{ $value->riskname }}"><span class="register-name-text">{{ $value->riskname }}</span></a>
+                                <a href="{{ route('risk.detail', ['id' => $value->Rid] + $riskReturnFilters) }}" title="{{ $value->riskname }}"><span class="register-name-text">{{ $value->riskname }}</span></a>
                             </td>
                             <td class="register-risk-group" data-search="{{ $value->riskgroup }}" style="font-size:10px;">
                                 <span class="register-cell-text" title="{{ $value->riskgroup }}">{{ $value->riskgroup }}</span>
@@ -84,13 +107,15 @@
                             <td class="register-risk-area" data-search="{{ $value->department ? $value->department->departmentname : '-' }}" style="font-size:10px;">
                                 <span class="register-cell-text" title="{{ $value->department ? $value->department->departmentname : '-' }}">{{ $value->department ? $value->department->departmentname : '—' }}</span>
                             </td>
-                            <td class="register-risk-rating" data-search="{{ $value->rank }}" data-order="{{ $value->rank === 'High' ? 3 : ($value->rank === 'Moderate' ? 2 : 1) }}">
+                            <td class="register-risk-rating" data-search="{{ in_array($value->rank, ['High', 'Moderate', 'Low'], true) ? $value->rank : 'Unassessed' }}" data-order="{{ $value->rank === 'High' ? 3 : ($value->rank === 'Moderate' ? 2 : ($value->rank === 'Low' ? 1 : 0)) }}">
                                 @if($value->rank=="High")
                                     <span class="status status-red" style="font-size:10px;">{{$value->rank }}</span>
                                 @elseif($value->rank=="Moderate")
                                     <span class="status status-warning" style="font-size:10px;">{{$value->rank }}</span>
-                                @else
+                                @elseif($value->rank === 'Low')
                                     <span class="status status-success" style="font-size:10px;">{{$value->rank }}</span>
+                                @else
+                                    <span class="status status-secondary">Unassessed</span>
                                 @endif
                             </td>
                             <td class="d-none"></td>
@@ -104,12 +129,15 @@
                                             @else
                                                 <span class="register-avatar register-avatar-initial" aria-hidden="true">{{ mb_substr($riskOwnerItem['name'], 0, 1) }}</span>
                                             @endif
-                                            <span class="register-owner-label"><span title="{{ $riskOwnerItem['name'] }}">{{ $riskOwnerItem['name'] }}</span><small title="{{ $riskOwnerItem['employeeid'] }}">{{ $riskOwnerItem['employeeid'] }}</small></span>
+                                            <span class="register-owner-label"><span class="register-owner-name-line"><span class="register-owner-name-text" title="{{ $riskOwnerItem['name'] }}">{{ $riskOwnerItem['name'] }}</span>@if(!empty($riskOwnerItem['id']))@include('shared.people.badges', ['badgeEmployeeId' => $riskOwnerItem['id']])@endif</span><small title="{{ $riskOwnerItem['employeeid'] }}">{{ $riskOwnerItem['employeeid'] }}</small></span>
                                         </div>
                                         @if(count($rowOwners) > 1)
-                                        <details class="register-owner-more"><summary aria-label="Show {{ count($rowOwners) - 1 }} additional owners">+{{ count($rowOwners) - 1 }}</summary>
-                                            <div class="register-owner-popover"><strong>Additional owners</strong><ul>@foreach(array_slice($rowOwners, 1) as $extraOwner)<li><span>{{ $extraOwner['name'] }}</span><small>{{ $extraOwner['employeeid'] }}</small></li>@endforeach</ul></div>
-                                        </details>
+                                        @php
+                                            $assignedOwners = array_map(function ($owner) {
+                                                return ['name' => $owner['name'], 'employeeId' => $owner['employeeid']];
+                                            }, $rowOwners);
+                                        @endphp
+                                        <button type="button" class="audit-extra-people" data-assigned-people="{{ json_encode($assignedOwners) }}" data-assigned-people-label="Risk owners" aria-haspopup="dialog" aria-label="Show all {{ count($rowOwners) }} risk owners">+{{ count($rowOwners) - 1 }}</button>
                                         @endif
                                     </div>
                                 @endif
@@ -127,11 +155,16 @@
                                     <span class="status status-red"  style="font-size:10px;">{{$value->action_status}}</span>
                                 @elseif($value->action_status=='Under review')
                                     <span class="status status-warning" style="font-size:10px;">{{$value->action_status}}</span>
+                                @elseif($value->action_status=='Closed')
+                                    <span class="status status-secondary">Closed</span>
                                 @elseif($value->action_status=='Awaiting Periodic Review')
                                     <span class="status status-warning" style="font-size:10px;">{{$value->action_status}}</span>
                                 @endif
                             </td>
                             <td class="register-row-actions">
+                                @if($value->action_status === 'Closed')
+                                <a class="btn btn-sm btn-alt-primary module-row-icon" href="{{ route('risk.detail', ['id' => $value->Rid] + $riskReturnFilters) }}" aria-label="View closed risk"><i class="fa fa-eye" aria-hidden="true"></i></a>
+                                @else
                                 <div class="btn-group">
                                     <button type="button" class="btn register-action-menu" data-toggle="dropdown" data-display="static" aria-haspopup="true" aria-expanded="false" aria-label="Actions for risk {{ $value->grp_id }}" id="risk-actions-{{ $value->Rid }}">
                                         <i class="fa fa-fw fa-ellipsis-v" aria-hidden="true"></i>
@@ -255,6 +288,8 @@
                                         <i class="far fa-eye" aria-hidden="true"></i>
                                     </button>
                                 </div>
+
+                                @endif
                             </td>
                         </tr>
                         @endforeach
@@ -436,7 +471,7 @@
                                     <div class="block-content text-center" style="height:130px">
                                         <i class="fas fa-chart-bar fa-2x text-primary"></i>
                                         <p class="font-w600 font-size-sm mt-2 mb-3">
-                                            Analysis
+                                            Risk Overview
                                         </p>
                                     </div>
                                 </a>

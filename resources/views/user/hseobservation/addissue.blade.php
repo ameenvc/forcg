@@ -1,5 +1,8 @@
 @extends('layouts.multiselect')
 @section('content')
+<div class="content safety-workspace safety-form cgbod-form">
+@include('user.safety.header', ['safetyModule' => 'hseobservation', 'safetyPage' => 'addissue', 'safetyTitle' => 'Add observation'])
+
 <style>
     .border-3 {
         border-width: 3px !important;
@@ -26,43 +29,26 @@
 <div class="content">
     <!-- Horizontal -->
     <div class="block block-rounded" style="box-shadow: 0px 0px 15px;background-color: #ffffff;">
-        <nav aria-label="breadcrumb" style="display: flex; justify-content: space-between; background: #f6f7f9;">
-            <ol class="breadcrumb">
-                <li class="breadcrumb-item font-w700">
-                    <a href="{{ route('hseobservation.index') }}" class="text-black">
-                        HSE Observations
-                    </a>
-                </li>
-                <li class="breadcrumb-item" aria-current="page">
-                    Add Issue
-                </li>
-            </ol>
-        </nav>
+
         <div class="block-content block-content-full">
             <div class="row">
                 <div class="col-lg-12">
-                    <form action="{{route('hseobservation.insertissue')}}" enctype="multipart/form-data" method="POST" files="true">
+                    <form data-safety-workflow-form action="{{route('hseobservation.insertissue')}}" enctype="multipart/form-data" method="POST" files="true">
                         {{csrf_field()}}
                         <input type="hidden" name="posted" value="{{Auth::user()->email}}">
                         <input type="hidden" name="postedby" value="{{Auth::user()->employeeid}}">
-                        @if(count($errors) >0 )
-                        @foreach($errors->all() as $error)
-                        <div class='alert alert-warning'>
-                            {{ $error }}
-                        </div>
-                        @endforeach
-                        @endif
                         @if(Session::has('msg'))
                         <div class="alert alert-primary">
                             <a class="close" data-dismiss="alert">×</a>
                             {!!Session::get('msg')!!}
                         </div>
                         @endif
+                        @include('shared.forms.section-heading', ['number' => '1', 'headingId' => 'report-details', 'title' => 'Observation details'])
                         <div class="row">
                             <div class="form-group col-sm-6">
-                                <label class="col-sm-12 col-form-label" for="raised" style="font-size:13px;">Raised by</label>
+                                <label class="col-sm-12 col-form-label" for="name" style="font-size:13px;">Raised by</label>
                                 <div class="col-sm-12">
-                                    <input type="riskname" class="form-control" id="name" style="font-size:13px;" name="name" value="{{Auth::user()->name}}" readonly="">
+                                    <input type="text" class="form-control" id="name" style="font-size:13px;" name="name" value="{{Auth::user()->name}}" readonly="">
                                 </div>
                             </div>
                             <div class="form-group col-sm-6">
@@ -85,11 +71,11 @@
                             <div class="form-group col-sm-6">
                                 <label class="col-sm-12 col-form-label" style="font-size:13px;" for="responsibility">Responsibility <span class="text-danger">*</span></label>
                                 <div class="col-sm-12">
-                                    <select class="js-select2 form-control" name="responsibility" required="true" style="font-size:13px;width:100%;" data-placeholder="Choose Responsibility">
+                                    <select data-people-select class="js-select2 form-control" name="responsibility" required="true" style="font-size:13px;width:100%;" data-placeholder="Choose Responsibility">
                                         <option value=""></option>
                                         @if(count($user)> 0 )
                                         @foreach($user as $use)
-                                        <option value=" {{$use->email}}"> {{ $use->name }}</option><br>
+                                        <option value="{{$use->email}}"> {{ $use->name }}</option><br>
                                         @endforeach
                                         @endif
                                     </select>
@@ -124,25 +110,25 @@
                             </div>
 
 
+                            <div class="col-12 safety-form-section">
+                                @include('shared.forms.section-heading', ['number' => '2', 'headingId' => 'observation-evidence', 'title' => 'Description and evidence'])
+                            </div>
                             <div class="form-group col-sm-12">
-                                <label class="col-sm-12 col-form-label" style="font-size:13px;" for="observation">Observation <span class="text-danger">*</span></label>
+                                <label class="col-sm-12 col-form-label" style="font-size:13px;" for="observation">What was observed <span class="text-danger">*</span></label>
                                 <div class="col-sm-12">
-                                    <textarea type="text" class="form-control" required style="font-size:13px;" id="observation" name="observation" placeholder="Enter observation" value="{{ old('observation') }}"></textarea>
+                                    <textarea type="text" class="form-control" required style="font-size:13px;" id="observation" name="observation" placeholder="Enter observation">{{ old('observation') }}</textarea>
                                 </div>
                             </div>
                             <div class="form-group col-sm-12">
                                 <label class="col-sm-12 col-form-label" style="font-size:13px;" for="agreedaction">Recommended action</label>
                                 <div class="col-sm-12">
-                                    <textarea type="text" class="form-control" style="font-size:13px;" id="agreedaction" name="agreedaction" placeholder="Enter recommended action" value="{{ old('agreedaction') }}"></textarea>
+                                    <textarea type="text" class="form-control" style="font-size:13px;" id="agreedaction" name="agreedaction" placeholder="Enter recommended action">{{ old('agreedaction') }}</textarea>
                                 </div>
                             </div>
-                            <div class="form-group col-sm-6">
-                                <label class="col-sm-12 col-form-label" style="font-size:13px;" for="issue_file">Attach issue related files(avoid '#' and '&' in file names)</label>
-                                <div class="col-sm-12">
-                                    <input type="file" class="form-control" style="font-size:13px;" id="issue_file" name="issue_file[]" multiple value="{{old('issue_file')}}">
-                                </div>
+                            <div class="col-12 mb-3">
+                                @include('user.safety.attachment-field', ['attachmentModule' => 'hseobservation',
+                                    'uploadField' => 'issue_file', 'uploadLabel' => 'Add observation files (optional)'])
                             </div>
-
 
                             <div class="form-group col-sm-6">
                                 <label class="col-sm-12 col-form-label" for="date" style="font-size:13px;">Due date <span class="text-danger">*</span></label>
@@ -152,9 +138,9 @@
                             </div>
 
                             <div class="form-group col-sm-6">
-                                <label class="col-sm-12 col-form-label" for="frequency" style="font-size:13px;">Email reminder for action:</label>
+                                <label class="col-sm-12 col-form-label" for="frequency" style="font-size:13px;">Email reminders</label>
                                 <div class="col-sm-12">
-                                    <select class="js-select2 form-control" id="frequency" name="frequency[]" style="font-size:13px;width:100%;" data-placeholder="Choose Frequencies" multiple>
+                                    <select data-email-reminder-choices class="form-control" id="frequency" name="frequency[]" style="font-size:13px;width:100%;" data-placeholder="Choose Frequencies" multiple>
                                         <option value=" Monthly"> Monthly</option><br>
                                         <option value=" Weekly"> Weekly</option><br>
                                         <option value=" 2 Days Before"> 2 Days Before</option><br>
@@ -165,10 +151,10 @@
                             <div class="form-group col-sm-6">
                                 <label class="col-sm-12 col-form-label" for="notification" style="font-size:13px;">Send notifications to:</label>
                                 <div class="col-sm-12">
-                                    <select class="js-select2 form-control" id="example-select2-multiple" style="font-size:13px;width:100%;" name="notification[]" multiple data-placeholder="Choose Users">
+                                    <select data-people-select class="js-select2 form-control" id="notification" style="font-size:13px;width:100%;" name="notification[]" multiple data-placeholder="Choose Users">
                                         @if(count($user)> 0 )
                                         @foreach($user as $use)
-                                        <option value=" {{$use->email}}" style="font-size:13px;"> {{ $use->name }}</option><br>
+                                        <option value="{{$use->email}}" style="font-size:13px;"> {{ $use->name }}</option><br>
                                         @endforeach
                                         @endif
                                     </select>
@@ -208,7 +194,7 @@
                         </div>
                         <div class="row">
                             <div class="form-group col-sm-12 text-right">
-                                <button type="submit" class="btn btn-primary" onclick="return ddldd()" style="font-size:13px;">Add</button>
+                                <button type="submit" class="btn btn-primary" onclick="return ddldd()" style="font-size:13px;">Submit observation</button>
                             </div>
                         </div>
                     </form>
@@ -367,4 +353,5 @@
         });
     }
 </script>
+</div>
 @endsection

@@ -1,4 +1,4 @@
-@component('mail::message')
+@component('mail::message', ['workflowModule' => 'customer_satisfaction'])
 You received a new survey response from a valued customer.
 
 Customer Name: {{ $data['name'] }}<br>

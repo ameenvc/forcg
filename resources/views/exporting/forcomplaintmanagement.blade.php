@@ -943,6 +943,7 @@
         const orientation = document.getElementById('orientation').value;
         const paper = document.getElementById('paper').value;
         if (type == 'excel') {
+            if(window.CGBODExportBranding){window.CGBODExportBranding.excel(tab.outerHTML);return false;}
             const tab = document.getElementById(exptable); // id of table
             tab_text = "<style>.text-center{ text-align: center }</style><table style='border-collapse:collapse;width:100%;' border='1' align='center' >";
             for (j = 0; j < tab.rows.length; j++) {
@@ -961,7 +962,7 @@
                 if (msie > 0 || !!navigator.userAgent.match(/Trident.*rv\:11\./)) // If Internet Explorer
                 {
                     txtArea1.document.open("txt/html", "replace");
-                    txtArea1.document.write(tab_text);
+                    txtArea1.document.write(window.CGBODExportBranding?window.CGBODExportBranding.html(tab_text):tab_text);
                     txtArea1.document.close();
                     txtArea1.focus();
                     sa = txtArea1.document.execCommand("SaveAs", true, "Say Thanks to Setilas.xlsx");
@@ -981,6 +982,7 @@
             }
 
         } else if (type == 'word') {
+            if(window.CGBODExportBranding){window.CGBODExportBranding.word(tab.outerHTML);return false;}
             const html = "<style>@page portrait_A4_page{size:595.3pt 841.9pt;margin:72.0pt 72.0pt 72.0pt 72.0pt;mso-header-margin:35.4pt;mso-footer-margin:35.4pt;mso-paper-source:0;} " +
                 " div.portrait_A4_page { page:portrait_A4_page;} " +
                 " @page landscape_A4_page {size:841.9pt 595.3pt;mso-page-orientation:landscape;margin:72.0pt 72.0pt 72.0pt 72.0pt;mso-header-margin:35.45pt;mso-footer-margin:35.45pt;mso-paper-source:0;} " +
@@ -1019,12 +1021,12 @@
 
         } else if (type == 'print') {
             var oldPage = document.body.innerHTML;
-            document.body.innerHTML = tab_text;
+            document.body.innerHTML=window.CGBODExportBranding?window.CGBODExportBranding.html(tab_text):tab_text;
             window.print();
             document.body.innerHTML = oldPage;
         } else if (type == "screenshot") {
             oldpage = document.body.innerHTML;
-            document.body.innerHTML = tab_text;
+            document.body.innerHTML=window.CGBODExportBranding?window.CGBODExportBranding.html(tab_text):tab_text;
             document.body.innerHTML = document.body.innerHTML + "<br/><button value='10' style='float:right'  class='btn btn-success' onclick='saveme()' id='save' download='file-name.png'>Save</button><span></span><button style='float:right' class='btn btn-success' onclick='back()'>Back</button><a id='blank'></a>";
         } else if (type == "pdf") {
             document.getElementById(pdfvalue).value = tab_text;

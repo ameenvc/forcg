@@ -46,38 +46,40 @@ class CustomFieldController extends Controller
         'password' => 'Password',
     ];
     private $modules = [
-        'auditmanagement' => 'Audit Management',
+        // 'auditmanagement' => 'Audit Management',
         'calibration' => 'Calibration Management',
-        'complaintmanagement' => 'Customer Complaint',
-        'compliance' => 'Compliance Management',
-        'contextmanagement' => 'Context Management',
-        'correctiveaction' => 'NCR & Corrective Actions',
+        // 'complaintmanagement' => 'Customer Complaint',
+        // 'compliance' => 'Compliance Management',
+        // 'contextmanagement' => 'Context Management',
+        // 'correctiveaction' => 'NCR & Corrective Actions',
         'customer_satisfaction' => 'Customer Satisfaction',
-        'documentmanagement' => 'Document Management',
-        'elearning' => 'E-Learning',
-        'emergencyresponse' => 'Emergency Response',
-        'enviaspects' => 'Environmental Aspect',
-        'hse' => 'HSE Observations',
-        'hr' => 'Human Resource',
-        'incidentreport' => 'Incident Report',
-        'managementreview' => 'Management Review',
-        'maintainance' => 'Maintenance Management',
-        'nearmiss' => 'Near Miss',
-        'objectives' => 'Objectives',
-        'occhealth' => 'Occupational Health',
-        'ohsrisk' => 'Health and Safety Risk',
-        'opportunity' => 'Opportunity',
-        'riskmanagement' => 'Enterprise Risk',
-        'vendormanagement' => 'Vendor Management',
-        'wastemanagement' => 'Waste Management',
+        // 'documentmanagement' => 'Document Management',
+        // 'elearning' => 'E-Learning',
+        // 'emergencyresponse' => 'Emergency Response',
+        // 'enviaspects' => 'Environmental Aspect',
+        // 'hse' => 'HSE Observations',
+        // 'hr' => 'Human Resource',
+        // 'incidentreport' => 'Incident Report',
+        // 'managementreview' => 'Management Review',
+        // 'maintainance' => 'Maintenance Management',
+        // 'nearmiss' => 'Near Miss',
+        // 'objectives' => 'Objectives',
+        // 'occhealth' => 'Occupational Health',
+        // 'ohsrisk' => 'Health and Safety Risk',
+        // 'opportunity' => 'Opportunity',
+        // 'riskmanagement' => 'Enterprise Risk',
+        // 'vendormanagement' => 'Vendor Management',
+        // 'wastemanagement' => 'Waste Management',
     ];
     private $model;
     private $modulenames;
     public function __construct()
     {
         $this->middleware(['auth:web,admin', 'mfa']);
-        $this->model = DB::table('modenadisable')->first();
-        $this->modulenames = getModuleNames();
+        if (!config('tenancy.enabled') || app(\App\Tenancy\TenantContext::class)->tenant) {
+            $this->model = \App\Tenancy\TenantModules::mask(DB::table('modenadisable')->first());
+            $this->modulenames = getModuleNames();
+        }
     }
     /**
      * Display a listing of the resource.
@@ -110,6 +112,31 @@ class CustomFieldController extends Controller
      * @param  \Illuminate\Http\Request  $request
      * @return \Illuminate\Http\Response
      */
+
+    public function validateFieldName(Request $request)
+    {
+        $request->validate([
+            'modulename' => 'required|string',
+            'field_name' => 'required|string',
+        ]);
+
+        $exists = CustomField::where('module_name', $request->input('modulename'))
+            ->where('field_name', $request->input('field_name'))
+            ->where('deleted', false)
+            ->exists();
+
+        if ($exists) {
+            return response()->json([
+                'success' => 0,
+                'message' => 'This field name already exists in this module.'
+            ]);
+        }
+
+        return response()->json([
+            'success' => 1
+        ]);
+    }
+
     public function store(Request $request)
     {
         $enable = DB::table('customfield_enadisable')->first();
@@ -129,7 +156,7 @@ class CustomFieldController extends Controller
                 ->where('deleted', false)
                 ->exists();
                 if ($exists) {
-                    $fail('Custom Field with this Module and Field Name already exists.');
+                    $fail('This field name already exists in this module. Please choose a different name.');
                 }
             }
             ],
@@ -185,8 +212,8 @@ class CustomFieldController extends Controller
                 $migrationSuccess = $this->addColumnToTable('correctiveaction', $fieldName);
                 break;
             case 'customer_satisfaction':
-                $modelName = 'CustomerSatisfaction';
-                $migrationSuccess = $this->addColumnToTable('customer_satisfaction', $fieldName);
+                $modelName = 'CustomerSurveyRegister';
+                $migrationSuccess = $this->addColumnToTable('customer_survey_registers', $fieldName);
                 break;
             case 'documentmanagement':
                 $modelName = 'DocumentManagement';
@@ -327,6 +354,7 @@ class CustomFieldController extends Controller
         session()->flash('msg', 'Custom Field added successfully.');
         return redirect()->route('admin.custom_field.custom_field_configuration');
     }
+
     private function addColumnToTable($table, $column)
     {
         try {
@@ -413,7 +441,7 @@ class CustomFieldController extends Controller
                     ->where('id', '!=', $request->input('id'))
                     ->exists();
                 if ($exists) {
-                    $fail('Custom Field with this Module and Field Name already exists.');
+                    $fail('This field name already exists in this module. Please choose a different name.');
                 }
             }
             ],
@@ -443,33 +471,78 @@ class CustomFieldController extends Controller
         $now = now();
         $migrationSuccess = true;
         $modelName = null;
-        if($subModule){
-            if($subModule=='external'){
-                $modelName = 'CalibrationExternal';
-                $isSubModuleChanged = $field->sub_module !== $subModule;
-                $parameters = [
-                    'old_column' => Str::slug($field->field_name, '_'),
-                    'new_column' => Str::slug($fieldName, '_'),
-                    'table_name' => 'calibration_external',
-                    'old_table_name' => 'calibration_internal',
-                    'is_sub_module_changed' => $isSubModuleChanged,
-                ];
-                $migrationSuccess = $this->editColumnInTable($parameters);
-            }elseif($subModule=='internal'){
-                $modelName = 'CalibrationInternal';
-                $isSubModuleChanged = $field->sub_module !== $subModule;
-                $parameters = [
-                    'old_column' => Str::slug($field->field_name, '_'),
-                    'new_column' => Str::slug($fieldName, '_'),
-                    'table_name' => 'calibration_internal',
-                    'old_table_name' => 'calibration_external',
-                    'is_sub_module_changed' => $isSubModuleChanged,
-                ];
-                $migrationSuccess = $this->editColumnInTable($parameters);
-            }
-        }else{
 
+        $modelNames = [
+            'customer_satisfaction' => 'CustomerSurveyRegister',
+            'calibration_internal' => 'CalibrationInternal',
+            'calibration_external' => 'CalibrationExternal'
+        ];
+
+        $tableNames = [
+            'customer_satisfaction' => 'customer_survey_registers',
+            'calibration_internal' => 'calibration_internal',
+            'calibration_external' => 'calibration_external'
+        ];
+
+        if ($field->module_name == "calibration") {
+            if ($field->sub_module == "external") {
+                $old_table_name = 'calibration_external';
+            } else {
+                $old_table_name = 'calibration_internal';
+            }
+        } else {
+            $old_table_name = $tableNames[$field->module_name];
         }
+
+        if ($moduleName == "calibration") {
+            if ($subModule && $subModule=='external') {
+                $new_table_name = 'calibration_external';
+                $modelName = $modelNames['calibration_external'];
+            } else {
+                $new_table_name = 'calibration_internal';
+                $modelName = $modelNames['calibration_internal'];
+            }
+        } else {
+            $new_table_name = $tableNames[$moduleName];
+            $modelName = $modelNames[$moduleName];
+        }
+
+        $parameters = [
+            'old_column' => Str::slug($field->field_name, '_'),
+            'new_column' => Str::slug($fieldName, '_'),
+            'table_name' => $new_table_name,
+            'old_table_name' => $old_table_name,
+            'is_sub_module_changed' => $field->sub_module !== $subModule,
+        ];
+        $migrationSuccess = $this->editColumnInTable($parameters);
+
+        // if($subModule){
+        //     if($subModule=='external'){
+        //         $modelName = 'CalibrationExternal';
+        //         $isSubModuleChanged = $field->sub_module !== $subModule;
+        //         $parameters = [
+        //             'old_column' => Str::slug($field->field_name, '_'),
+        //             'new_column' => Str::slug($fieldName, '_'),
+        //             'table_name' => 'calibration_external',
+        //             'old_table_name' => 'calibration_internal',
+        //             'is_sub_module_changed' => $isSubModuleChanged,
+        //         ];
+        //         $migrationSuccess = $this->editColumnInTable($parameters);
+        //     }elseif($subModule=='internal'){
+        //         $modelName = 'CalibrationInternal';
+        //         $isSubModuleChanged = $field->sub_module !== $subModule;
+        //         $parameters = [
+        //             'old_column' => Str::slug($field->field_name, '_'),
+        //             'new_column' => Str::slug($fieldName, '_'),
+        //             'table_name' => 'calibration_internal',
+        //             'old_table_name' => 'calibration_external',
+        //             'is_sub_module_changed' => $isSubModuleChanged,
+        //         ];
+        //         $migrationSuccess = $this->editColumnInTable($parameters);
+        //     }
+        // }else{
+
+        // }
         if($migrationSuccess){
             $field = CustomField::with('dropdownOption')->findOrFail($id);
             $allTargetDisplayPages = ModuleBladePageDetail::whereIn('id', $combineTargetDisplayPage)
@@ -621,8 +694,8 @@ class CustomFieldController extends Controller
                     $model = 'CorrectiveAction';
                     break;
                 case 'customer_satisfaction':
-                    $table = 'customer_satisfaction';
-                    $model = 'CustomerSatisfaction';
+                    $table = 'customer_survey_registers';
+                    $model = 'CustomerSurveyRegister';
                     break;
                 case 'documentmanagement':
                     $table = 'documentmanagement';
@@ -785,7 +858,7 @@ class CustomFieldController extends Controller
                     $field->hasData = DB::table('correctiveaction')->whereNotNull(Str::slug($field->field_name, '_'))->exists();
                     break;
                 case 'customer_satisfaction':
-                    $field->hasData = DB::table('customer_satisfaction')->whereNotNull(Str::slug($field->field_name, '_'))->exists();
+                    $field->hasData = DB::table('customer_survey_registers')->whereNotNull(Str::slug($field->field_name, '_'))->exists();
                     break;
                 case 'documentmanagement':
                     $field->hasData = DB::table('documentmanagement')->whereNotNull(Str::slug($field->field_name, '_'))->exists();

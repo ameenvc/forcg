@@ -124,7 +124,7 @@
                                                   $trainingdate = DateTime::createFromFormat('Y-m-d', $data->periods);
                                                   $trainingdate=$trainingdate->format('Y-m-d');
                                                 ?>
-                                                <input type="date" class="js-datepicker form-control" id="periods" name="periods" value="{{$trainingdate}}" data-week-start="1" data-autoclose="true" data-today-highlight="true" data-date-format="dd/mm/yy" placeholder="dd/mm/yy"style="font-size: 13px;">
+                                                <input type="date" class="form-control" id="periods" name="periods" value="{{$trainingdate}}" data-week-start="1" data-autoclose="true" data-today-highlight="true" data-date-format="dd/mm/yy" placeholder="dd/mm/yy"style="font-size: 13px;">
                                             </div>
                                         </div>
                                        
@@ -295,7 +295,7 @@
             <!-- END Apps Modal -->
        
     </body>
-    <script src="http://ajax.googleapis.com/ajax/libs/jquery/1.10.1/jquery.min.js"></script>
+    <script src="{{ asset('js/jquery.min.js') }}"></script>
     <script type="text/javascript">
 $(document).ready(function() {
     $('#lblagency').hide();

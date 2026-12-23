@@ -1,10 +1,6 @@
 @extends('pages.datatables')
 @section('exportadd')
-{{-- <div class="input-group input-group-sm" style="display: none">
-    <a href="" class="btn btn-sm btn-dual" style="margin-left:0px;" onclick="return fnCovertTable('print')">
-        <i class="fa fa-print  fa-1x" style="color:grey"></i>
-    </a>
-</div> --}}
+
 @php
     $papersize = 'a4';
     $no_of_columns = count($table_columns_active);
@@ -16,23 +12,27 @@
         $papersize = 'a1';
     }
 @endphp
-<div class="input-group input-group-sm">
-    <button type="button" class=" btn-sm btn-dual btn btn-default dropdown-toggle mr-0 mb-0" data-toggle="dropdown">
-        <i class="fa fa-file-export fa-1x" style="color:grey;"></i>
+<div class="dropdown" data-record-table-actions>
+    <button type="button" class="btn btn-outline-primary risk-header-button dropdown-toggle register-toolbar-trigger" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+        <i class="fa fa-download mr-1" aria-hidden="true"></i>Export <i class="fa fa-chevron-down ml-1" aria-hidden="true"></i>
     </button>
-    <ul class="dropdown-menu" role="menu" style="min-width:10px;text-align:center;">
-        <li><button title="Pdf" onclick="onClickExport('pdf')" style="width:50px;  font-size:10px;border:none;background-color:white;">Pdf</button></li>
-        <li><button onclick="onClickExport('excel')" style="width:60px;  font-size:10px;border:none;background-color:white;">Excel</button></li>
-        <li><button onclick="onClickExport('word')" style="width:60px;  font-size:10px;border:none;background-color:white;">Word</button></li>
+    <ul class="dropdown-menu dropdown-menu-right" role="menu">
+        <li><button title="Pdf" onclick="onClickExport('pdf')" class="dropdown-item">Pdf</button></li>
+        <li><button onclick="onClickExport('excel')" class="dropdown-item">Excel</button></li>
+        <li><button onclick="onClickExport('word')" class="dropdown-item">Word</button></li>
     </ul>
 </div>
 
 <div class="input-group input-group-sm">
-    <a type="button" class="btn btn-sm btn-dual" style="margin-left:8px;" style="" id="addComplaint">
-        <i class="fa fa-1x fa-plus" style="color:grey;"></i>
+    <a type="button" class="btn btn-primary risk-header-button" id="addComplaint">
+        <i class="fa fa-plus" aria-hidden="true"></i> Add complaint
     </a>
 </div>
 @endsection
+@section('record-workflow-register', 'true')
+@section('record-workflow-ai', 'true')
+@section('record-workflow-module', 'complaint')
+@section('record-workflow-title', 'Closed complaints')
 @section('content')
 <style>
     .scrollable {
@@ -320,22 +320,31 @@
 <!-- Page Content -->
 <div class="alert alert-danger" id="columnremovaldangernotremoved" style="display:none"></div>
 <div class="content" style="width:100%;">
-    <nav aria-label="breadcrumb">
-        <ol class="breadcrumb d-flex justify-content-between align-items-center">
-            <div class="d-flex breadcrumb-slash">
-                <li class="breadcrumb-item font-w700">Closed Complaints</li>
-                <li class="breadcrumb-item">Customer Complaint</li>
-            </div>
+    <!-- Dynamic Table Full -->
+    <div class="block block-rounded">
+        <div class="block-content block-content-full">
+            <div class="record-register-tabbar">
+            <ul class="nav nav-tabs nav-tabs-alt" role="tablist">
+                @if ($data3->count() > 0)
+                    <li class="nav-item">
+                        <a class="nav-link {{ $activeTemplate->title == 'Product Template' ? 'active' : '' }}" href="#tab-1" data-toggle="tab" onclick="toggleTab('#tab-1')">Register{{ $dataProject->count() > 0 ? '(Product)' : ''}}</a>
+                    </li>
+                @endif
+                @if ($dataProject->count() > 0)
+                    <li class="nav-item">
+                        <a class="nav-link {{ $activeTemplate->title == 'Project Template' ? 'active' : '' }}" href="#tab-2" data-toggle="tab" onclick="toggleTab('#tab-2')">Register{{ $data3->count() > 0 ? '(Project)' : ''}}</a>
+                    </li>
+                @endif
+            </ul>
+                <ul class="record-register-tools list-unstyled" data-record-table-tools>
             @if ($data3->count() > 0)
-                <li class="breadcrumb-item" id="configuretable" style="display: {{ $activeTemplate->title == 'Product Template' ? 'block' : 'none' }}">
-                    <a href="#" class="btn btn-sm btn-alt-secondary btn-configure-table" data-toggle="dropdown" data-placement="top">
-                        <span data-toggle="tooltip" title="Click here to configure column">
-                        <i class="fa fa-sliders-h text-center" style="font-size:17px;cursor:pointer"></i>
-                        </span>
+                <li class="dropdown" id="configuretable" style="display: {{ $activeTemplate->title == 'Product Template' ? 'block' : 'none' }}">
+                    <a href="#" class="btn btn-outline-primary risk-header-button btn-configure-table register-toolbar-trigger" data-toggle="dropdown" data-placement="top">
+                        Columns <i class="fa fa-chevron-down ml-1" aria-hidden="true"></i>
                     </a>
-                    <div class="dropdown-menu font-size-sm scrollable2" aria-labelledby="dropdown-dropleft-outline-dark" id="dropdownMenu">
+                    <div class="dropdown-menu dropdown-menu-right font-size-sm record-register-menu" aria-labelledby="dropdown-dropleft-outline-dark" id="dropdownMenu">
                         @foreach($table_columns_non_active as $value)
-                            <a href="{{ route('complaint.closed.table.column.activation',['id'=>$value->id])}}" class="dropdown-item text-dark" style="font-size:11px;"
+                            <a data-column-activate href="{{ route('complaint.closed.table.column.activation',['id'=>$value->id])}}" class="dropdown-item text-dark" style="font-size:11px;"
                                 id="table_column_value{{$value->id}}"><i class="si si-plus" style="font-size:10px;"></i>&nbsp;
                                 @switch($value->column_name)
                                     @case('customer')
@@ -379,15 +388,13 @@
                 </li>
             @endif
             @if ($dataProject->count() > 0)
-                <li class="breadcrumb-item" id="configuretableProject" style="display: {{ $activeTemplate->title == 'Project Template' ? 'block' : 'none' }}">
-                    <a href="#" class="btn btn-sm btn-alt-secondary btn-configure-table" data-toggle="dropdown" data-placement="top">
-                        <span data-toggle="tooltip" title="Click here to configure column">
-                        <i class="fa fa-sliders-h text-center" style="font-size:17px;cursor:pointer"></i>
-                        </span>
+                <li class="dropdown" id="configuretableProject" style="display: {{ $activeTemplate->title == 'Project Template' ? 'block' : 'none' }}">
+                    <a href="#" class="btn btn-outline-primary risk-header-button btn-configure-table register-toolbar-trigger" data-toggle="dropdown" data-placement="top">
+                        Columns <i class="fa fa-chevron-down ml-1" aria-hidden="true"></i>
                     </a>
-                    <div class="dropdown-menu font-size-sm scrollable2" aria-labelledby="dropdown-dropleft-outline-dark" id="dropdownMenu">
+                    <div class="dropdown-menu dropdown-menu-right font-size-sm record-register-menu" aria-labelledby="dropdown-dropleft-outline-dark" id="dropdownMenu">
                         @foreach($project_table_columns_non_active as $value)
-                            <a href="{{ route('complaint.closed.table.column.activation',['id'=>$value->id])}}" class="dropdown-item text-dark" style="font-size:11px;"
+                            <a data-column-activate href="{{ route('complaint.closed.table.column.activation',['id'=>$value->id])}}" class="dropdown-item text-dark" style="font-size:11px;"
                                 id="table_column_value{{$value->id}}"><i class="si si-plus" style="font-size:10px;"></i>&nbsp;
                                 @switch($value->column_name)
                                     @case('customer')
@@ -437,32 +444,15 @@
                     </div>
                 </li>
             @endif
-        </ol>
-    </nav>
-    <!-- Dynamic Table Full -->
-    <div class="block block-rounded">
-        <div class="block-content block-content-full">
-            <ul class="nav nav-tabs nav-tabs-alt" role="tablist">
-                @if ($data3->count() > 0)
-                    <li class="nav-item">
-                        <a class="nav-link {{ $activeTemplate->title == 'Product Template' ? 'active' : '' }}" href="#tab-1" data-toggle="tab" onclick="toggleTab('#tab-1')">Register{{ $dataProject->count() > 0 ? '(Product)' : ''}}</a>
-                    </li>
-                @endif
-                @if ($dataProject->count() > 0)
-                    <li class="nav-item">
-                        <a class="nav-link {{ $activeTemplate->title == 'Project Template' ? 'active' : '' }}" href="#tab-2" data-toggle="tab" onclick="toggleTab('#tab-2')">Register{{ $data3->count() > 0 ? '(Project)' : ''}}</a>
-                    </li>
-                @endif
-            </ul>
-            <div id="content" class="tab-content mt-4">
+                </ul>
+            </div>
+            <div id="content" class="tab-content record-register-tabs">
                 <div  class="tab-pane {{ $activeTemplate->title == 'Product Template' ? 'active' : '' }} table-responsive scrollable" id="tab-1" role="tabpanel">
                     <!-- DataTables init on table by adding .js-dataTable-full class, functionality is initialized in js/pages/be_tables_datatables.min.js which was auto compiled from _es6/pages/be_tables_datatables.js -->
-                    <table class="table table-bordered table-striped table-vcenter js-dataTable-full" id="tabledata">
+                    <table class="table table-bordered table-striped table-vcenter js-dataTable-full record-register-table" id="tabledata">
                         <thead >
                             <tr style="position: sticky; top: 0;z-index:5;">
-                                <td id='sno' class="text-center titleheading  px-1" style="background-color:#fff;font-size:10px;font-weight:bold !important;cursor:pointer;" draggable="false" data-orderable="false">
-                                    S.No
-                                </td>
+                                <td id='sno' class="text-center titleheading  px-1" style="background-color:#fff;font-size:10px;font-weight:bold !important;cursor:pointer;" draggable="false" data-orderable="false" data-record-serial data-searchable="false">S.No</td>
                                 <td class="text-center titleheading  titleheading2 px-1" draggable="false" style="background-color:#fff;font-size:10px;font-weight:bold !important;cursor:pointer;" data-orderable="false">
                                     Complaint ID
                                 </td>
@@ -558,12 +548,12 @@
                                 $leadername =$usersData[$value->team_lead_id]??'--';
                                 $reviewedbyname = $usersData[$value->reviewed_by]??'--';
                                 $closedbyname = $usersData[$value->closed_by]??'--';
-                                $fieldRules = json_decode($value->complaint_template_section_field_rules, true);
+                                $fieldRules = \App\Helpers\Complaint\ComplaintFormConfigurationHelper::savedFields($value->complaint_template_section_field_rules);
                             ?>
                             <tr data-id="{{$value->id}}">
                                 <td class="text-center px-1" style="font-size:10px;">{{ $no = $no + 1 }}</td>
-                                <td class="text-center px-1" style="font-size:10px;">
-                                    {{$value->trackno}}
+                                <td data-search="{{ $value->trackno }} {{ $value->legacy_reference ?? '' }}" class="text-center px-1" style="font-size:10px;">
+                                    @include('shared.record-reference', ['reference' => $value->trackno, 'legacyReference' => $value->legacy_reference ?? null, 'referenceUrl' => route('complaint.detail', $value->id)])
                                 </td>
                                 <td class="text-center font-w600 px-1" style="font-size:10px;word-wrap: break-word;">
                                     <a href="{{ route('complaint.detail', $value->id) }}"  data-toggle="tooltip" title="Click to view details" data-position="top">{{$value->title}}</a>
@@ -929,15 +919,12 @@
                                     @endif
                                 </td>
                                 <td class="text-center px-1" style="font-size:10px;">
-                                    <div class="progress mb-1" style="height: 5px;">
-                                        <div class="progress-bar bg-success" role="progressbar" style="width: {{$value->average_percent}}%;" aria-valuenow="{{$value->average_percent}}" aria-valuemin="0" aria-valuemax="100"></div>
-                                    </div>
-                                    <p class="fs-xs fw-semibold mb-0">{{$value->average_percent}}%</p>
+                                    @include('shared.module-progress', ['percent' => $value->average_percent ?? 0, 'label' => 'Action progress'])
                                 </td>
                                 <div class="dropdown font-size-sm">
                                     <td>
                                         <div class="btn-group m-auto d-flex justify-content-center">
-                                            <a href="#" data-route="{{$value->id}}" class="btn btn-sm btn-alt-primary btn-view-detail" data-id="{{ $value->id }}" data-toggle="tooltip" data-placement="top" title="View">
+                                            <a aria-label="Quick view" href="{{ route('complaint.detail', $value->id) }}" data-route="{{$value->id}}" class="btn btn-sm btn-alt-primary btn-view-detail register-view-button" data-id="{{ $value->id }}" data-toggle="tooltip" data-placement="top" title="Quick view">
                                                 <i class="far fa-eye text-center " style="font-size:10px;cursor:pointer"></i>
                                             </a>
                                         </div>
@@ -950,13 +937,11 @@
                 </div>
                 <div class="tab-pane {{ $activeTemplate->title == 'Project Template' ? 'active' : '' }} table-responsive-2 scrollable" id="tab-2" role="tabpanel">
                     <!-- DataTables init on table by adding .js-dataTable-full class, functionality is initialized in js/pages/be_tables_datatables.min.js which was auto compiled from _es6/pages/be_tables_datatables.js -->
-                    <table class="table table-bordered table-striped table-vcenter js-dataTable-full" id="tabledata2">
+                    <table class="table table-bordered table-striped table-vcenter js-dataTable-full record-register-table" id="tabledata2">
                         <thead >
                             <tr style="position: sticky; top: 0;z-index:5;">
                                 <td class="text-center px-1" data-orderable="false" style="background-color:#fff;"></td>
-                                <td class="text-center titleheading  px-1" style="background-color:#fff;font-size:10px;font-weight:bold !important;cursor:pointer;" draggable="false" data-orderable="false">
-                                    S.No
-                                </td>
+                                <td class="text-center titleheading  px-1" style="background-color:#fff;font-size:10px;font-weight:bold !important;cursor:pointer;" draggable="false" data-orderable="false" data-record-serial data-searchable="false">S.No</td>
                                 <td class="text-center titleheading  titleheading2 px-1" draggable="false" style="background-color:#fff;font-size:10px;font-weight:bold !important;cursor:pointer;" data-orderable="false">
                                     Complaint ID
                                 </td>
@@ -1051,13 +1036,13 @@
                                 $leadername =$usersData[$value->team_lead_id]??'--';
                                 $reviewedbyname = $usersData[$value->reviewed_by]??'--';
                                 $closedbyname = $usersData[$value->closed_by]??'--';
-                                $fieldRules = json_decode($value->complaint_template_section_field_rules, true);
+                                $fieldRules = \App\Helpers\Complaint\ComplaintFormConfigurationHelper::savedFields($value->complaint_template_section_field_rules);
                             ?>
                             <tr data-id="{{$value->id}}">
                                 <td><input class="text-center " style="font-size:10px;" type="checkbox" id="{{ $value->id}}" name="id[]"></td>
                                 <td class="text-center px-1" style="font-size:10px;">{{ $no = $no + 1 }}</td>
-                                <td class="text-center px-1" style="font-size:10px;">
-                                    {{$value->trackno}}
+                                <td data-search="{{ $value->trackno }} {{ $value->legacy_reference ?? '' }}" class="text-center px-1" style="font-size:10px;">
+                                    @include('shared.record-reference', ['reference' => $value->trackno, 'legacyReference' => $value->legacy_reference ?? null, 'referenceUrl' => route('complaint.detail', $value->id)])
                                 </td>
                                 <td class="text-center font-w600 px-1" style="font-size:10px;word-wrap: break-word;">
                                     <a href="{{ route('complaint.detail', $value->id) }}"  data-toggle="tooltip" title="Click to view details" data-position="top">{{$value->title}}</a>
@@ -1470,15 +1455,12 @@
                                     @endif
                                 </td>
                                 <td class="text-center px-1" style="font-size:10px;">
-                                    <div class="progress mb-1" style="height: 5px;">
-                                        <div class="progress-bar bg-success" role="progressbar" style="width: {{$value->average_percent}}%;" aria-valuenow="{{$value->average_percent}}" aria-valuemin="0" aria-valuemax="100"></div>
-                                    </div>
-                                    <p class="fs-xs fw-semibold mb-0">{{$value->average_percent}}%</p>
+                                    @include('shared.module-progress', ['percent' => $value->average_percent ?? 0, 'label' => 'Action progress'])
                                 </td>
                                 <div class="dropdown font-size-sm">
                                     <td>
                                         <div class="btn-group m-auto d-flex justify-content-center">
-                                            <a href="#" data-route="{{$value->id}}" class="btn btn-sm btn-alt-primary btn-view-detail" data-id="{{ $value->id }}" data-toggle="tooltip" data-placement="top" title="View">
+                                            <a aria-label="Quick view" href="{{ route('complaint.detail', $value->id) }}" data-route="{{$value->id}}" class="btn btn-sm btn-alt-primary btn-view-detail register-view-button" data-id="{{ $value->id }}" data-toggle="tooltip" data-placement="top" title="Quick view">
                                                 <i class="far fa-eye text-center " style="font-size:10px;cursor:pointer"></i>
                                             </a>
                                         </div>
@@ -1685,7 +1667,9 @@
     }
 </script>
 <script>
-    $('body').on('click', '.btn-view-detail', function () {
+    $('body').on('click', '.btn-view-detail', function (event) {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
         const id = $(this).attr('data-route');
         viewDetailsModal(id);
     });

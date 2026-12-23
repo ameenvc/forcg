@@ -62,7 +62,7 @@
     <div class="block block-rounded" style="box-shadow: 0 0 15px;background-color: #ffffff;">
         <div class="d-flex justify-content-between align-items-center d-block-643" style="background: #F5F5F5;">
             <div class="d-flex d-flex-left p-2 align-items-center">
-                <a href="{{ url('/user/home') }}" class="btn btn-secondary btn-sm bg-black mr-4 rounded-0" style="border: 1px solid">
+                <a href="{{ url('/admin/home') }}" class="btn btn-secondary btn-sm bg-black mr-4 rounded-0" style="border: 1px solid">
                     <i class="fa fa-arrow-left"></i> Back
                 </a>
                 <span class="mr-2" style="font-size:14px;">Custom Field Configuration</span>
@@ -96,10 +96,18 @@
             </div>
         @endif
         @if(Session::has('msg'))
-            <div class="alert alert-success">
+            <div id="success-message" class="alert alert-success">
                 <a class="close" data-dismiss="alert">×</a>
                 {!!Session::get('msg')!!}
             </div>
+            <script>
+                setTimeout(function () {
+                    const alert = document.getElementById('success-message');
+                    if (alert) {
+                        alert.remove();
+                    }
+                }, 5000);
+            </script>
         @endif
         <ul class="nav nav-tabs nav-tabs-alt" role="tablist" id="customFieldTabs">
             <li class="nav-item">
@@ -115,13 +123,13 @@
                 {!!$form!!}
             </div>
             <div class="tab-pane fade mt-4 table-responsive" id="tab-2" role="tabpanel" aria-labelledby="view-custom-field-tab">
-                 {!!$table!!}        
+                 {!!$table!!}
             </div>
         </div>
     </div>
 </div>
 
-<script src="{{ asset('js/admin/customFields.js') }}"></script>
+<script src="{{ versionedCache('js/admin/customFields.js') }}"></script>
 <script>
     $(document).ready(function () {
         function initializeDropdowns(tableId, dropdownConfigs) {
@@ -172,6 +180,11 @@
                 placeholder: 'Type',
             }
         ]);
+
+        let pageType = $('.submit-button').data('page-type');
+        let tabName = pageType == "Create" ? 'Create Custom Field' : 'Edit Custom Field';
+
+        $('#tab1').text(tabName);
     });
     $(document).on('click', '.delete-custom-field', function (e) {
         e.preventDefault();

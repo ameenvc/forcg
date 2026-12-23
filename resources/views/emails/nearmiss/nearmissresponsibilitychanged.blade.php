@@ -1,4 +1,4 @@
-@component('mail::message')
+@component('mail::message', ['workflowModule' => 'nearmiss'])
 Module: Near Miss.
 
 Responsibility changed to you.

@@ -1,4 +1,4 @@
-@component('mail::message')
+@component('mail::message', ['workflowModule' => 'riskmanagement'])
 Module: Enterprise Risk.
 
 <strong>{{$data['item']}}</strong>
@@ -10,4 +10,6 @@ Disapprove Reason: <strong style="color:red">{{ $data['disapprovereason'] }}</st
 
 Thanks & Regards,<br>
 {{ config('app.name') }}
+
+@include('emails.shared.record-link',['notificationModule'=>'risk'])
 @endcomponent

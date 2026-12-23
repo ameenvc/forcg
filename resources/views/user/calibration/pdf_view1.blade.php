@@ -9,6 +9,7 @@
 </style>
 </head>
 <body>
+@include('exporting.brand-header')
 @if( count($data1) > 0)
 <div style="margin-left:-35px;">
   <table>
@@ -26,7 +27,7 @@
           $caldt = $value->Dateofcal;
           $cdate = date('Y-m-d',strtotime($caldt));
           $caldat = explode('-',$cdate);
-          $datecalval = $caldt == null ? null : $caldat[2]."-".$caldat[1]."-".$caldat[0];
+          $datecalval = \App\Helpers\Calibration\CalibrationDate::display($caldt);
       @endphp
       <tr class="bor">
         <td class="bor" style="width:20px;font-size:10px;background:#ededed;">&nbsp;&nbsp;&nbsp;Instrument<br>&nbsp;&nbsp;Description</td>
@@ -34,7 +35,7 @@
         <td  class="bor" style="width:100px;height:45px;font-size:10px;background:#ededed">&nbsp;&nbsp;&nbsp;Instrument<br>&nbsp;&nbsp;Number</td>
         <td class="bor" style="width:130px;height:35px;font-size:10px">&nbsp;&nbsp;&nbsp;{{$value->Instrument_no}}</td>
 
-        <td  class="bor" style="width:5px;height:15px;font-size:10px;background:#ededed">&nbsp;&nbsp;&nbsp;Calibration<br>&nbsp;&nbsp;Procedure</td>
+        <td  class="bor" style="width:5px;height:15px;font-size:10px;background:#ededed">&nbsp;&nbsp;&nbsp;Calibration<br>&nbsp;&nbsp;Calibration procedure</td>
         <td class="bor" style="width:70px;height:15px;font-size:10px">&nbsp;&nbsp;&nbsp;
         @if($value->Calib_procedure==NULL)
             &nbsp;&nbsp;&nbsp;
@@ -45,13 +46,13 @@
       </tr>
       <tr class="bor"><td class="bor"style="width:110px;height:35px;font-size:10px;background:#ededed">&nbsp;&nbsp;&nbsp;Acceptable<br>&nbsp;&nbsp;Error</td>
             <td class="bor"  style="width:120px;height:35px;font-size:10px">&nbsp;&nbsp;&nbsp;{{$value->Acc_error}}</td>
-            <td class="bor"  style="width:120px;height:35px;font-size:10px;background:#ededed">&nbsp;&nbsp;&nbsp;Master instrument</td>
+            <td class="bor"  style="width:120px;height:35px;font-size:10px;background:#ededed">&nbsp;&nbsp;&nbsp;Reference instrument</td>
             <td class="bor"  style="width:120px;height:35px;font-size:10px">&nbsp;&nbsp;&nbsp;{{$value->M_instru}}</td>
-            <td class="bor"  style="width:130px;height:35px;font-size:10px;background:#ededed">&nbsp;&nbsp;&nbsp;Master Instrument<br> Certificate Number</td>
+            <td class="bor"  style="width:130px;height:35px;font-size:10px;background:#ededed">&nbsp;&nbsp;&nbsp;Master Instrument<br> Certificate number</td>
             <td class="bor"  style="width:130px;height:35px;font-size:10px">&nbsp;&nbsp;&nbsp;{{$value->Certificate_no}}</td>
       </tr>
       <tr>                                       
-        <td class="bor"  style="width:80px;height:40px;font-size:10px;background:#ededed;">&nbsp;&nbsp;&nbsp;Report Number</td>
+        <td class="bor"  style="width:80px;height:40px;font-size:10px;background:#ededed;">&nbsp;&nbsp;&nbsp;Report number</td>
         <td class="bor" style="width:90px;height:40px;font-size:10px;">&nbsp;&nbsp;&nbsp;{{$value-> Report_no}}</td>
         <td class="bor"  style="width:90px;height:40px;font-size:10px;background:#ededed;">&nbsp;&nbsp;&nbsp;Calibration Status</td>
         <td class="bor" style="width:90px;height:40px;font-size:10px;">&nbsp;&nbsp;&nbsp;{{$value-> Status}}</td>
@@ -59,7 +60,7 @@
         <td class="bor" style="width:80px;height:40px;font-size:10px;">&nbsp;&nbsp;&nbsp;{{$value-> Adj_made}}</td>
       </tr>
       <tr>                                             
-        <td class="bor"  style="width:80px;height:40px;font-size:10px;background:#ededed;">&nbsp;&nbsp;&nbsp;Date of calibration</td>
+        <td class="bor"  style="width:80px;height:40px;font-size:10px;background:#ededed;">&nbsp;&nbsp;&nbsp;Calibration date</td>
         <td class="bor" style="width:90px;height:40px;font-size:10px;">&nbsp;&nbsp;&nbsp;
             @if($value->Dateofcal=="1970-01-01")
                   &nbsp;&nbsp;&nbsp;
@@ -133,7 +134,7 @@
       <td class="bor" style="width:160px;height:35px;font-size:10px;background:#ededed"><center>Instrument Reading</center></td>
       <td class="bor" style="width:90px;height:35px;font-size:10px;background:#ededed"><center>Error<center></td>
       <td class="bor" style="width:264px;height:35px;font-size:10px;background:#ededed"><center>Remarks</center></td>
-      <!-- <td class="bor" style="width:254px;height:45px;font-size:10px;background:#ededed"><center><br><br>Report Number</center></td> -->
+      <!-- <td class="bor" style="width:254px;height:45px;font-size:10px;background:#ededed"><center><br><br>Report number</center></td> -->
       <!-- <td class="bor" style="width:254px;height:45px;font-size:10px;background:#ededed"><center><br><br></center></td> -->
     </tr>
     <?php $no=1;?>
@@ -152,7 +153,7 @@
 </div>
 @else
   <div class="row justify-content-center">
-      <h2>No Calibration log available</h2>
+      <h2>No calibration history yet</h2>
   </div>
 @endif                     
 </body>

@@ -71,7 +71,7 @@
                     <form method="post" action="{{url('/admin/addAdmin')}}" onsubmit="return validation()">
                         {{csrf_field()}}
                             <div class="input-group mb-3">
-                                <select class="form-control" style="font-size:13px;" id="admin"   name="admin" required  onchange="ddlselect()"   onchange="ddlselect()">
+                                <select data-people-select class="form-control" style="font-size:13px;" id="admin"   name="admin" required  onchange="ddlselect()"   onchange="ddlselect()">
                                     <option value="">Please select Name</option>
                                     @if(count($user)>0)
                                     @foreach($user as $use)

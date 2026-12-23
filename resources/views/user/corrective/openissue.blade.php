@@ -1,36 +1,29 @@
 @extends('pages.datatables')
 @section('exportadd')
-<div class="input-group input-group-sm">
-    <a href="" class="btn btn-sm btn-dual" style="margin-left:0px;" onclick="return fnCovertTable('print')">
-        <i class="fa fa-print  fa-1x" style="color:grey"></i>
-    </a>
-</div>
-<div class="input-group input-group-sm">
-    <button type="button" class=" btn-sm btn-dual btn btn-default dropdown-toggle mr-0 mb-0" style="margin-left:8px; " data-toggle="dropdown">
-        <i class="fa fa-file-export fa-1x" style="color:grey;"></i>
+    @if(in_array(request()->query('queue'), \App\Services\CorrectiveWorkQueue::OVERVIEW_GROUPS, true))
+        <a href="{{ url('user/corrective/openissue') }}" class="btn btn-outline-primary risk-header-button">Show all my work</a>
+    @endif
+    <button type="button" class="btn btn-outline-primary risk-header-button register-toolbar-trigger" data-record-table-actions onclick="window.print()">
+        <i class="fa fa-print" aria-hidden="true"></i> Print
     </button>
-    <ul class="dropdown-menu" role="menu" style="min-width:10px;text-align:center;">
-        <li>
-            <!--change route as below-->
-            <form method="post" action="{{url('/user/convert/file/'.'tvalue3')}}" style="margin-bottom: 0px">
-                @csrf
-
-                <button title="Pdf" onclick="return fnCovertTable('pdf')" style="width:50px;  font-size:10px;border:none;background-color:white;">Pdf</button>
-                <!--change hidden input type id as below-->
-                <input type="hidden" id="tvalue3" name="tvalue3" />
-            </form>
-        </li>
-        <li><button title="Excel" onclick="fnCovertTable('excel')" style="width:50px;  font-size:10px;border:none;background-color:white;">Excel </button></li>
-        <li><button title="Word" onclick="fnCovertTable('word')" style="width:50px;  font-size:10px;border:none;background-color:white;">Word</button></li>
-    </ul>
-</div>
-
-<div class="input-group input-group-sm">
-    <a type="button" href="{{url('/user/corrective/addcorrective')}}" class="btn btn-sm btn-dual" style="margin-left:8px;" style="">
-        <i class="fa fa-1x fa-plus" style="color:grey;"></i>
+    <div class="dropdown" data-record-table-actions>
+        <button type="button" class="btn btn-outline-primary risk-header-button dropdown-toggle register-toolbar-trigger" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+            <i class="fa fa-download mr-1" aria-hidden="true"></i>Export <i class="fa fa-chevron-down ml-1" aria-hidden="true"></i>
+        </button>
+        <div class="dropdown-menu dropdown-menu-right">
+            @foreach (['pdf' => 'PDF', 'excel' => 'Excel', 'word' => 'Word'] as $format => $label)
+                <a href="{{ route('corrective.exportData', [$format, 'my_open']) }}" class="dropdown-item" data-record-export-table="tabledata">{{ $label }}</a>
+            @endforeach
+        </div>
+    </div>
+    <a href="{{ url('user/corrective/addcorrective') }}" class="btn btn-primary risk-header-button">
+        <i class="fa fa-plus" aria-hidden="true"></i> Add corrective action
     </a>
-</div>
 @endsection
+@section('record-workflow-register', 'true')
+@section('record-workflow-ai', 'true')
+@section('record-workflow-module', 'corrective')
+@section('record-workflow-title', 'My work')
 @section('content')
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="stylesheet" href="https://cdn.datatables.net/responsive/2.2.3/css/responsive.bootstrap.css">
@@ -168,18 +161,8 @@
     <input type="hidden" value="a3" id="tabselected">
     <!--Start of Change Log  -->
     <!-- Page Content -->
-    <div class="tab-pane active" id="My_open" role="tabpanel" style="">
+    <div class="tab-pane active" id="My_open" role="tabpanel">
         <div class="content" style="width:100%">
-
-            <nav aria-label="breadcrumb">
-                <ol class="breadcrumb">
-                    <li class="breadcrumb-item font-w700">My Open Corrective Actions</li>
-                    <li class="breadcrumb-item">
-                        Corrective action
-                    </li>
-                </ol>
-            </nav>
-
 
             <!-- Dynamic Table Full -->
             <div class="block block-rounded">
@@ -190,129 +173,99 @@
                     <div class="scrollable" id="content">
 
                         <!-- DataTables init on table by adding .js-dataTable-full class, functionality is initialized in js/pages/be_tables_datatables.min.js which was auto compiled from _es6/pages/be_tables_datatables.js -->
-                        <table class="table table-bordered table-striped table-vcenter js-dataTable-full" id="tabledata">
+                        <table class="table table-bordered table-striped table-vcenter js-dataTable-full record-register-table" id="tabledata" data-order="[]">
                             <thead>
                                 <tr>
-                                    <th class="text-center" data-orderable="false" style="font-size:10px;width: 50px;text-transform:capitalize;position:sticky;top:-1;padding-bottom:25px;">Slno</th>
-                                    <th class="text-center" data-orderable="false" style="font-size:10px;width: 30px;text-transform:capitalize;position:sticky;top:-1;padding-bottom:25px;">Id</th>
-                                    <th class="text-center" data-orderable="false"style="font-size:10px;width: 30px;text-transform:capitalize;position:sticky;top:-1;padding-bottom:25px;">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Title&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</th>
-                                    <th id="categoryselectdata" class="text-center" data-orderable="false" style="text-transform:capitalize;position:sticky;width:30px;"></th>
-                                    <th id="typeselectdata" class="text-center" data-orderable="false" style="text-transform:capitalize;width:30px;"></th>
-                                    <th id="deptselectdata" class="text-center" data-orderable="false" style="text-transform:capitalize;position:sticky;width:30px;"></th>
-                                    <th id="duedateselectdata" class="text-center" data-orderable="false" style="text-transform:capitalize;position:sticky; width:30px;"></th>
-                                    <th id="stageselectdata" class="text-center" data-orderable="false" class="text-center" style="text-transform:capitalize;position:sticky;width:30px;"></th>
-                                    <th class="text-center" data-orderable="false" style="font-size:10px;width: 50px;text-transform:capitalize;position:sticky;top:-1;">Action Status</th>
-                                    <th class="text-center" data-orderable="false" style="font-size:10px;width: 30px;text-transform:capitalize;position:sticky;top:-1;z-index:99;padding-bottom:25px;">Actions</th>
+                                    <th scope="col" data-orderable="false" data-record-serial data-searchable="false">No.</th>
+                                    <th scope="col" class="corrective-work-reference" data-orderable="false">ID</th>
+                                    <th scope="col" class="corrective-work-title" data-orderable="false">Title</th>
+                                    @foreach([
+                                        3 => ['Category', $allcategoriesname],
+                                        4 => ['Type', $alltypenames],
+                                        5 => ['Department', $alldeptnames],
+                                        6 => ['Correction due date', $years],
+                                        7 => ['Process stage', $allpstages],
+                                    ] as $column => [$label, $options])
+                                        <th scope="col" data-orderable="false" @if($column === 7) class="corrective-work-stage" @endif>
+                                            <select class="headingselect" data-work-queue-column="{{ $column }}" aria-label="Filter by {{ strtolower($label) }}">
+                                                <option value="">{{ $label }}</option>
+                                                @foreach(array_filter((array) $options) as $option)
+                                                    <option value="{{ $option }}">{{ $column === 7 ? \App\Helpers\CorrectiveStageLabel::for($option) : $option }}</option>
+                                                @endforeach
+                                            </select>
+                                        </th>
+                                    @endforeach
+                                    <th scope="col" class="corrective-work-progress" data-orderable="false">Action progress</th>
+                                    <th scope="col" class="corrective-work-action-column" data-orderable="false">Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 <?php $no=0;?>
                                 @foreach ($issues2 as $issue)
-                                <?php $rr=$issue->id;
-                                    $date = $issue->correction_target_date;
-                                    $today = Date("Y-m-d");
-                                    $issuedocs=explode(',',$issue->file);
-                                    $actiondocs=explode(',',$issue->action_file);
-                                    $dept = DB::table('departments')->where('id',$issue->correction_department)->value('departmentname');
-                                    $cat = $issue->cat ? $issue->cat->categoryname : '';
-                                ?>
-                                <tr>
-
+                                @php
+                                    $dept = optional($issue->correctionDept)->departmentname;
+                                    $cat = optional($issue->cat)->categoryname ?: (is_numeric($issue->category) ? '' : $issue->category);
+                                    $workflowActions = $workflowActionsById[$issue->id] ?? [];
+                                    $due = $issue->correction_target_date && $issue->correction_target_date !== '0000-00-00'
+                                        ? strtotime($issue->correction_target_date) : false;
+                                @endphp
+                                <tr data-record-id="{{ $issue->id }}">
                                     <td class="text-center " style="font-size:10px;">{{ $no=$no+1}}</td>
-                                    <td class="d-none d-sm-table-cell" style="font-size:12px;">
-                                        @if (($issue->status == 'open' || $issue->status == 'NULL')&& $today > $issue->correction_target_date)
-                                        <span class="status status-red" data-toggle="popover" data-placement="right" data-content="Due">{{$issue->issueid}}</span>
-                                        @else
-                                        <span class="status status-success">{{$issue->issueid}}</span>
-                                        @endif
+                                    <td data-search="{{ $issue->issueid }} {{ $issue->legacy_reference ?? '' }}" class="corrective-work-reference">
+                                        @include('shared.record-reference', ['reference' => $issue->issueid, 'legacyReference' => $issue->legacy_reference ?? null, 'referenceUrl' => route('corrective.detail', $issue->id)])
                                     </td>
-                                    <td class=" font-w600 " style="font-size:10px;">
+                                    <td class="corrective-work-title">
                                         <a href="{{ route('corrective.detail', $issue->id) }}">{{$issue->title}}</a>
                                     </td>
-                                    @if($cat=="Internal Audit")
-                                    <td class="text-center " style="font-size:10px;width: 5%;color:#0033cc">{{$cat}}</td>
-                                    @elseif($cat=="External Audit")
-                                    <td class="text-center " style="font-size:10px;width: 5%;color:orange">{{$cat}}</td>
-                                    @elseif($cat=="Management Review")
-                                    <td class="text-center " style="font-size:10px;width: 5%;color:#33cc33">{{$cat}}</td>
-                                    @elseif($cat=="Corrective Action")
-                                    <td class="text-center " style="font-size:10px;width: 5%;color:#ff0066">{{$cat}}</td>
-                                    @elseif($issue->category=='Legal Requirement')
-                                    <td class="text-center" style="font-size:10px;width: 5%;color:#ff0066">{{$issue->category}}</td>
-                                    @elseif($issue->category=='Incident Investigation')
-                                    <td class="text-center" style="font-size:10px;width: 5%;color:#ff0066">{{$issue->category}}</td>
-                                    @elseif($issue->category=="Management Review")
-                                    <td class="text-center " style="font-size:10px;width: 5%;color:#33cc33">{{$issue->category}}</td>
-                                    @else
-                                    <td class="text-center " style="font-size:10px;width: 5%;color:black">{{$cat}}</td>
-                                    @endif
+                                    <td>{{ $cat ?: '—' }}</td>
                                     <td class="text-center" style="font-size:12px;">
                                         @if($issue->type=='' || $issue->type=='-')
                                         <span class="status status-blue">-</span>
                                         @elseif($issue->typ)
-                                        <span style="font-size:10px;background-color:{{ $issue->typ->background_color }};color:{{ $issue->typ->text_color}}" class="badge-class">{{$issue->typ ? $issue->typ->name : ''}}</span>
+                                        @include('user.corrective._type-chip', ['correctiveType' => $issue->typ])
                                         @else
                                         <span class="status status-blue"></span>
                                         @endif
                                     </td>
-                                    <td class="d-none d-sm-table-cell " style="font-size:10px;">
-                                        <em class="text-muted">{{$dept}}</em>
+                                    <td>
+                                        {{ $dept ?: '—' }}
                                     </td>
 
-                                    <td class="d-none d-sm-table-cell " style="font-size:10px;">
-                                        <em class="text-muted">{{$issue->correction_target_date ? date('M/d/Y',strtotime($issue->correction_target_date)) : '' }}</em>
-                                    </td>
-                                    <td class="d-none d-sm-table-cell" style="font-size:12px;">
-                                        @if($issue->processstage=='Awaiting actions')
-                                        <span class="status status-gray">Awaiting actions</span>
-                                        @elseif($issue->processstage == 'Correction Proposed- RC Awaiting' || $issue->processstage == 'Actions Proposed- Review Awaiting' || $issue->processstage == 'RC Updated- Correction Awaiting')
-                                        <span class="status status-blue">{{$issue->processstage}}</span>
-                                        @elseif($issue->processstage=='Action Reviewed, OK')
-                                        <span class="status status-success">Action Approved</span>
-                                        @elseif($issue->processstage=='Action Reviewed, Not OK' /*|| $issue->processstage=='rejected'*/)
-                                        <span class="status status-red">Action Rejected</span>
-                                        @elseif($issue->processstage=='rejected')
-                                        <span class="status status-red">Entry Rejected</span>
-                                        @elseif($issue->processstage=='Need More Action' || $issue->processstage=='Entry Under Review')
-                                        <span class="status status-warning">{{$issue->processstage}}</span>
-                                        @elseif($issue->processstage=='Actions Completed')
-                                        <span class="status status-blue">{{$issue->processstage}}</span>
-                                        {{-- @elseif($issue->processstage=='Approved')
-                                        <span class="status status-success">{{$issue->processstage}}</span> --}}
+                                    <td>
+                                        @if($due !== false)
+                                            <time class="record-date" datetime="{{ date('Y-m-d', $due) }}">{{ date('d M Y', $due) }}</time>
+                                        @else
+                                            —
                                         @endif
-
                                     </td>
-                                    <td class="d-none d-sm-table-cell " style="font-size:10px;">
-                                        <div class="progress mb-1" style="height: 5px;">
-                                            <div class="progress-bar bg-success" role="progressbar" style="width: {{ $issue->average_percent }}%;" aria-valuenow="{{ $issue->average_precent }}" aria-valuemin="0" aria-valuemax="100"></div>
-                                        </div>
-                                        <p class="fs-xs fw-semibold mb-0">{{ $issue->average_percent }}%</p>
+                                    <td class="corrective-stage-cell">
+                                        @include('user.corrective._detail-stage', ['corrective' => $issue])
+                                    </td>
+                                    <td>
+                                        @include('shared.module-progress', ['percent' => $issue->average_percent ?? 0, 'label' => 'Action progress'])
                                     </td>
 
-                                    <div class="dropdown font-size-sm">
-                                        <td>
-                                            <div class="btn-group m-auto d-flex justify-content-center">
-                                                <a href="#" class="btn btn-sm btn-alt-primary" data-toggle="dropdown" data-placement="top" title="Actions" id="drop{{$issue->id}}">
-                                                    <i class="fa fa-fw fa-ellipsis-v" style="font-size:10px;cursor:pointer"></i>
-                                                </a>
-                                                <div class="dropdown-menu font-size-sm" aria-labelledby="dropdown-dropleft-outline-dark" id="dropdownMenu{{ $issue->id }}">
-                                                    @if ($issue->processstage =='Awaiting actions' || $issue->processstage == 'RC Updated- Correction Awaiting')
-                                                    <a style="font-size:10px;" class="dropdown-item" href="{{url('/user/corrective/proposeaction?val='.$rr)}}">Propose Action</a>
-                                                    {{-- @elseif ($issue->processstage =='Action Reviewed, Not OK' || $issue->processstage =='Action Reviewed, OK' || $issue->processstage == 'Need More Action' || $issue->processstage == 'Correction Proposed- RC Awaiting' || $issue->processstage == 'Actions Proposed- Review Awaiting' || $issue->processstage == 'RC Updated- Correction Awaiting') --}}
+                                    <td class="corrective-work-action-column register-row-actions">
+                                        <div class="module-row-action-group">
+                                            <div class="dropdown corrective-work-menu">
+                                                <button type="button" class="btn register-action-menu" data-toggle="dropdown" data-display="static"
+                                                        id="corrective-work-actions-{{ $issue->id }}"
+                                                        aria-label="Actions for {{ $issue->issueid }}" aria-haspopup="true" aria-expanded="false">
+                                                    <i class="fa fa-fw fa-ellipsis-v" aria-hidden="true"></i>
+                                                </button>
+                                                <div class="dropdown-menu dropdown-menu-right" aria-labelledby="corrective-work-actions-{{ $issue->id }}">
+                                                    @include('user.record-workflow.action-links', ['workflowActionClass' => 'dropdown-item'])
+                                                    @if(empty($workflowActions))
+                                                        <a class="dropdown-item" href="{{ route('corrective.detail', $issue->id) }}">View record</a>
                                                     @endif
-                                                    <a style="font-size:10px;" class="dropdown-item {{ $issue->processstage == 'Awaiting actions' || $issue->processstage == 'RC Updated- Correction Awaiting' ? 'disabled-link' : ''}}" href="{{url('/user/corrective/editrespondedissue?val='.$rr)}}">Edit</a>
-                                                    @if( $issue->processstage=='Action Reviewed, OK' )
-                                                    <a href="{{ route("user.corrective.update_percentage", ["id" => $rr])}}" class="dropdown-item" style="font-size:10px;">Update Progress</a>
-                                                    @endif
-
                                                 </div>
-                                                <a href="#" class="btn btn-sm btn-alt-primary btn-view-detail viewDetails" data-route="{{ $issue->id }}">
-                                                    <i class="far fa-eye text-center " style="font-size:10px;cursor:pointer"></i>
-                                                </a>
                                             </div>
-                                        </td>
-                                    </div>
-
+                                            <a aria-label="Quick view for {{ $issue->issueid }}" href="{{ route('corrective.detail', $issue->id) }}"
+                                               class="btn btn-view-detail viewDetails register-view-button" data-route="{{ $issue->id }}">
+                                                <i class="far fa-eye" aria-hidden="true"></i>
+                                            </a>
+                                        </div>
+                                    </td>
                                 </tr>
                                 @endforeach
                             </tbody>
@@ -323,193 +276,7 @@
             <div class="corrective-area"></div>
             <div id="view-detail"></div>
         </div>
-        <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.4.1/jquery.min.js"></script>
-        <script>
-            function ViewBtn(id) {
-                $('#viewModal' + id).modal('show');
-            }
 
-            $(document).ready(function() {
-                $(".viewDetails").on('click', function() {
-                    var id = $(this).attr('data-route');
-                    $.ajax({
-                        url: window.location.protocol + "//" + window.location.host+"/show/" + id + "/" + "corrective"
-                        , type: 'get'
-                        , data: {
-                            id: id
-                        }
-                        , dataType: "json"
-                        , success: function(response) {
-                            response.data.responsibleUser ? $('#responsible' + id).attr('src', '/storage/profile/' + response.data.responsibleUser.profile_picture) : $('#responsible').attr('src', '');
-                            response.data.postedByUser ? $('#postedbyUser' + id).attr('src', '/storage/profile/' + response.data.postedByUser.profile_picture) : $('#postedbyUser').attr('src', '');
-                        }
-                    });
-                });
-
-                $("#tabledata").one("preInit.dt", function() {
-                    let table = $('#tabledata').DataTable();
-
-                    let alltypenames = "{{ $alltypenames }}".split(',');
-                    let type_text = "";
-                    for (var i = 0; i < alltypenames.length; i++) {
-                        type_text += `<option value="${alltypenames[i]}">${alltypenames[i]}</option>`;
-                    }
-                    $typeheading = $(`<select class="headingselect" style="border:none;" id="type_dropdown">
-                         <option value="">Type&nbsp;&nbsp;&#9207;</option>` +
-                        type_text +
-                        `
-                     </select>`);
-                    $('#typeselectdata').html($typeheading);
-                    $("#type_dropdown").on('change', function() {
-                        if ($(this).val()) {
-                            table.columns(4).search($(this).val()).draw();
-                            $(this).addClass('text-primary');
-                            $("#type_dropdown option").css('color', 'black')
-                        } else {
-                            location.reload();
-                        }
-                    });
-                    let allcategoriesname = "{{ $allcategoriesname }}".split(',');
-                    let catgy_text = "";
-                    for (var i = 0; i < allcategoriesname.length; i++) {
-                        catgy_text += `<option value="${allcategoriesname[i]}">${allcategoriesname[i]}</option>`;
-                    }
-                    $catgyheading = $(`<select class="headingselect" style="margin-left:10px;" id="catgy_dropdown">
-                            <option value="">Category&nbsp;&nbsp;&#9207;</option>` + catgy_text +
-                        `
-                        </select>`);
-
-                    $('#categoryselectdata').html($catgyheading);
-                    $("#catgy_dropdown").on('change', function() {
-                        if ($(this).val()) {
-                            table.columns(3).search($(this).val()).draw();
-                            $(this).addClass('text-primary');
-                            $("#catgy_dropdown option").css('color', 'black')
-                        } else {
-                            location.reload();
-                        }
-                    });
-
-                    let alldeptnames = "{{ $alldeptnames }}".split(',');
-                    let dept_text = "";
-                    for (var i = 0; i < alldeptnames.length; i++) {
-                        dept_text += `<option value="${alldeptnames[i]}">${alldeptnames[i]}</option>`;
-                    }
-                    $deptheading = $(`<select class="headingselect" style="width:120px;margin-left:10px;" id="dept_dropdown">
-                            <option value="">Department&nbsp;&nbsp;&#9207;</option>` + dept_text +
-                        `
-                        </select>`);
-
-                    $('#deptselectdata').html($deptheading);
-                    $("#dept_dropdown").on('change', function() {
-                        if ($(this).val()) {
-                            table.columns(5).search($(this).val()).draw();
-                            $(this).addClass('text-primary');
-                            $("#dept_dropdown option").css('color', 'black')
-                        } else {
-                            location.reload();
-                        }
-                    });
-
-                    let years = "{{ $years }}".split(',');
-                    let duedate_text = "";
-                    for (var i = 0; i < years.length; i++) {
-                        duedate_text += `<option value="${years[i]}">${years[i]}</option>`;
-                    }
-
-
-                    $duedateheading = $(`<select class="headingselect" style="width:100px;" id="year_dropdown">
-                        <option value="">Due&nbspDate&nbsp;&nbsp;&#9207;</option>` +
-                        duedate_text +
-                        `
-                    </select>`);
-                    $('#duedateselectdata').html($duedateheading);
-                    $("#year_dropdown").on('change', function() {
-                        if ($(this).val()) {
-                            table.columns(6).search($(this).val()).draw();
-                            $(this).addClass('text-primary');
-                            $("#year_dropdown option").css('color', 'black')
-                        } else {
-                            location.reload();
-                        }
-                    });
-
-
-                    let allpstages = "{{ $allpstages }}".split(',');
-                    let stage_text = "";
-                    for (var i = 0; i < allpstages.length; i++) {
-                        stage_text += `<option value="${allpstages[i]}">${allpstages[i]}</option>`;
-                    }
-                    $stageheading = $(`<select class="headingselect" style="width:85px !important;" id="stage_dropdown">
-                             <option value="">Process Stage&nbsp;&nbsp;&#9207;</option>` + stage_text + `
-                         </select>`);
-
-                    $('#stageselectdata').html($stageheading);
-                    $("#stage_dropdown").on('change', function() {
-                        if ($(this).val()) {
-                            // search the exact word
-                            table.column(7).search("^" + $(this).val() + "$", true, false).draw();
-                            $(this).addClass('text-primary');
-                            $("#stage_dropdown option").css('color', 'black')
-                        } else {
-                            location.reload();
-                        }
-                    });
-
-
-                });
-
-            });
-
-            function autoResizeDiv(height) {
-                document.getElementById('content').style.height = (height) + 'px';
-            }
-            window.onresize = autoResizeDiv;
-            autoResizeDiv(window.innerHeight - 100);
-
-        </script>
-        <script>
-            $('body').on('click', '.view-moc-detail', function () {
-                const id = $(this).attr('data-route');
-                $.ajax({
-                    url : window.location.origin+`/user/context/changelog/${id}/show`,
-                    type: 'GET',
-                    success: function (data) {
-                        if (data.success) {
-                            $('#view-detail').html(data.view)
-                            const modalEle = $(`#viewModal${data.id}`);
-                            modalEle.modal('show');
-                        } else {
-                            alert('Data is not found')
-                        }
-                    },
-                    error: function () {
-                        alert('Handle error');
-                    }
-                })
-            });
-        </script>
-        <script>
-            $('body').on('click', '.btn-view-detail', function () {
-                const id = $(this).attr('data-route');
-                $.ajax({
-                    url : window.location.protocol + "//" + window.location.host+`/user/corrective/corrissues/${id}/show`,
-                    type: 'GET',
-                    success: function (data) {
-                        if (data.success) {
-                            $('.corrective-area').html(data.view)
-                            const modalEle = $(`#viewModal${data.id}`);
-                            modalEle.modal('show');
-                        } else {
-                            alert('Data is not found')
-                        }
-                    },
-                    error: function () {
-                        alert('Handle error');
-                    }
-                })
-            });
-        </script>
         <!-- Apps Modal -->
         <!-- Opens from the modal toggle button in the header -->
         <div class="modal fade" id="one-modal-apps" tabindex="-1" role="dialog" aria-labelledby="one-modal-apps" aria-hidden="true">
@@ -583,5 +350,63 @@
         </div>
         <!-- END Apps Modal -->
     </div>
-    @include('exporting.forcorrective');
+@endsection
+
+@section('js_after')
+    @parent
+    <script>
+            $('#tabledata thead').on('change', '[data-work-queue-column]', function () {
+                const table = $('#tabledata').DataTable();
+                const index = Number(this.dataset.workQueueColumn);
+                const exact = index !== 6 && this.value !== '';
+                const value = index === 7 && this.value ? this.selectedOptions[0].text : this.value;
+                const term = exact ? '^' + $.fn.dataTable.util.escapeRegex(value) + '$' : value;
+                table.column(index).search(term, exact, false).draw();
+            });
+    </script>
+
+        <script>
+            $('body').on('click', '.view-moc-detail', function () {
+                const id = $(this).attr('data-route');
+                $.ajax({
+                    url : window.location.origin+`/user/context/changelog/${id}/show`,
+                    type: 'GET',
+                    success: function (data) {
+                        if (data.success) {
+                            $('#view-detail').html(data.view)
+                            const modalEle = $(`#viewModal${data.id}`);
+                            modalEle.modal('show');
+                        } else {
+                            alert('Data is not found')
+                        }
+                    },
+                    error: function () {
+                        alert('Handle error');
+                    }
+                })
+            });
+        </script>
+        <script>
+            $('body').on('click', '.btn-view-detail', function (event) {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+                const id = $(this).attr('data-route');
+                $.ajax({
+                    url : window.location.protocol + "//" + window.location.host+`/user/corrective/corrissues/${id}/show`,
+                    type: 'GET',
+                    success: function (data) {
+                        if (data.success) {
+                            $('.corrective-area').html(data.view)
+                            const modalEle = $(`#viewModal${data.id}`);
+                            modalEle.modal('show');
+                        } else {
+                            alert('Data is not found')
+                        }
+                    },
+                    error: function () {
+                        alert('Handle error');
+                    }
+                })
+            });
+        </script>
 @endsection

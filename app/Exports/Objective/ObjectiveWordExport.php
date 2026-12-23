@@ -16,6 +16,7 @@ class ObjectiveWordExport {
     }
 
     public function generate(){
+        \PhpOffice\PhpWord\Settings::setOutputEscapingEnabled(true);
         $phpWord = new PhpWord();
         $orientation = 'portrait';
         $paperSize = 'a4';
@@ -58,15 +59,16 @@ class ObjectiveWordExport {
 
         $table->addRow();
 
-        $logoPath = public_path('storage/clientlogos/'.$this->clientDetails->client_logo);
+        $logoPath = app(\App\Services\ExportBranding::class)->resolve($this->clientDetails)['path'];
 
         // Logo (Left aligned inside its cell)
         $cell1 = $table->addCell(intval($usedWidth*0.25));
-        if (!empty($this->clientDetails->client_logo) && file_exists($logoPath)) {
+        if ($logoPath && is_file($logoPath)) {
+            $logoSize=getimagesize($logoPath);$logoWidth=min(80,40*$logoSize[0]/$logoSize[1]);$logoHeight=$logoWidth*$logoSize[1]/$logoSize[0];
             // FIX: Add left alignment to the image container if needed
             $cell1->addImage($logoPath, [
-                'width' => 80,
-                'height' => 40,
+                'width' => $logoWidth,
+                'height' => $logoHeight,
                 'alignment' => \PhpOffice\PhpWord\SimpleType\Jc::LEFT
             ]);
         }
@@ -74,7 +76,7 @@ class ObjectiveWordExport {
         // Company Name (Centered)
         $cell2 = $table->addCell(intval($usedWidth*0.5));
         $cell2->addText(
-            $this->clientDetails->company_name,
+            ($this->clientDetails->company_name ?? ''),
             ['bold' => true, 'size' => 14, 'color' => '000000'],
             ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::CENTER]
         );
@@ -177,7 +179,7 @@ class ObjectiveWordExport {
             $table->addCell($colWidth, $cellStyle)
                 ->addText($this->safe($d->objectives ?? ''), $fontStyle, $centerAlign);
             $table->addCell($colWidth, $cellStyle)
-                ->addText($this->safe($d->otarget ?? ''), $fontStyle, $centerAlign);
+                ->addText($this->safe(app(\App\Services\ObjectiveMeasurement::class)->exportTarget($d) ?? ''), $fontStyle, $centerAlign);
             $table->addCell($colWidth, $cellStyle)
                 ->addText($this->safe($d->oachieved ?? ''), $fontStyle, $centerAlign);
             $table->addCell($colWidth, $cellStyle)

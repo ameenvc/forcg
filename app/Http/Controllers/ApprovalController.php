@@ -24,7 +24,6 @@ use App\Neartarget;
 use App\EmployeeDetails;
 use App\Http\Requests\AddNearMissRequest;
 use App\Mail\NewGuestNearMissAwaitingInitialReview;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Auth;
 use App\Nearmiss;
 use App\ViewActivity;
@@ -90,7 +89,7 @@ class ApprovalController extends Controller
                         //sending mail for responsible persons
                         if($regulatory->creator && $regulatory->creator->name){
                             try {
-                                Mail::to($regulatory->creator->email)->send(new RegulatoryAuthorityApproved($emailData));
+                                \App\Services\ModuleMailer::sendAfterSave($regulatory->creator->email, new RegulatoryAuthorityApproved($emailData), 'approval');
                             } catch (\Exception $e) {
                                 Log::error('Failed sending RegulatoryAuthorityApproved to creator: '.$e->getMessage(), ['email' => $regulatory->creator->email]);
                             }
@@ -102,7 +101,7 @@ class ApprovalController extends Controller
                             $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                             if (count($userdatas)>0) {
                                 try {
-                                    Mail::to($userdatas)->send(new RegulatoryAuthorityApproved($emailData));
+                                    \App\Services\ModuleMailer::sendAfterSave($userdatas, new RegulatoryAuthorityApproved($emailData), 'approval');
                                 } catch (\Exception $e) {
                                     Log::error('Failed sending RegulatoryAuthorityApproved to notification users: '.$e->getMessage(), ['emails' => $userdatas]);
                                 }
@@ -152,7 +151,7 @@ class ApprovalController extends Controller
                         //sending mail for responsible persons
                         if($regulatory->creator && $regulatory->creator->name){
                             try {
-                                Mail::to($regulatory->creator->email)->send(new RegulatoryAuthorityRejected($emailData));
+                                \App\Services\ModuleMailer::sendAfterSave($regulatory->creator->email, new RegulatoryAuthorityRejected($emailData), 'approval');
                             } catch (\Exception $e) {
                                 Log::error('Failed sending RegulatoryAuthorityRejected to creator: '.$e->getMessage(), ['email' => $regulatory->creator->email]);
                             }
@@ -164,7 +163,7 @@ class ApprovalController extends Controller
                             $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                             if (count($userdatas)>0) {
                                 try {
-                                    Mail::to($userdatas)->send(new RegulatoryAuthorityRejected($emailData));
+                                    \App\Services\ModuleMailer::sendAfterSave($userdatas, new RegulatoryAuthorityRejected($emailData), 'approval');
                                 } catch (\Exception $e) {
                                     Log::error('Failed sending RegulatoryAuthorityRejected to notification users: '.$e->getMessage(), ['emails' => $userdatas]);
                                 }
@@ -220,7 +219,7 @@ class ApprovalController extends Controller
                         //sending mail for responsible persons
                         if($legalDocument->creator && $legalDocument->creator->name){
                             try {
-                                Mail::to($legalDocument->creator->email)->send(new LegalDocumentApproved($emailData));
+                                \App\Services\ModuleMailer::sendAfterSave($legalDocument->creator->email, new LegalDocumentApproved($emailData), 'approval');
                             } catch (\Exception $e) {
                                 Log::error('Failed sending LegalDocumentApproved to creator: '.$e->getMessage(), ['email' => $legalDocument->creator->email]);
                             }
@@ -232,7 +231,7 @@ class ApprovalController extends Controller
                             $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                             if (count($userdatas)>0) {
                                 try {
-                                    Mail::to($userdatas)->send(new LegalDocumentApproved($emailData));
+                                    \App\Services\ModuleMailer::sendAfterSave($userdatas, new LegalDocumentApproved($emailData), 'approval');
                                 } catch (\Exception $e) {
                                     Log::error('Failed sending LegalDocumentApproved to notification users: '.$e->getMessage(), ['emails' => $userdatas]);
                                 }
@@ -268,7 +267,7 @@ class ApprovalController extends Controller
                         //sending mail for responsible persons
                         if($legalDocument->creator && $legalDocument->creator->name){
                             try {
-                                Mail::to($legalDocument->creator->email)->send(new LegalDocumentRejected($emailData));
+                                \App\Services\ModuleMailer::sendAfterSave($legalDocument->creator->email, new LegalDocumentRejected($emailData), 'approval');
                             } catch (\Exception $e) {
                                 Log::error('Failed sending LegalDocumentRejected to creator: '.$e->getMessage(), ['email' => $legalDocument->creator->email]);
                             }
@@ -280,7 +279,7 @@ class ApprovalController extends Controller
                             $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                             if (count($userdatas)>0) {
                                 try {
-                                    Mail::to($userdatas)->send(new LegalDocumentRejected($emailData));
+                                    \App\Services\ModuleMailer::sendAfterSave($userdatas, new LegalDocumentRejected($emailData), 'approval');
                                 } catch (\Exception $e) {
                                     Log::error('Failed sending LegalDocumentRejected to notification users: '.$e->getMessage(), ['emails' => $userdatas]);
                                 }
@@ -409,7 +408,7 @@ class ApprovalController extends Controller
                 if(count($reviewers) > 0){
                     $emailData['url'] = $appUrl . 'user/nearmiss/initial-review/'.$data->id;
                     $emailData['btn_txt'] = 'Review Near Miss';
-                    Mail::to($reviewers)->send(new NewGuestNearMissAwaitingInitialReview($emailData));
+                    \App\Services\ModuleMailer::sendAfterSave($reviewers, new NewGuestNearMissAwaitingInitialReview($emailData), 'approval');
                 }
                 if (count($userdatas) > 0) {
                     $adminaddedusers = $userdatas->pluck('user_id')->toArray();
@@ -417,7 +416,7 @@ class ApprovalController extends Controller
                     if (count($userdatas)>0) {
                         $emailData['url'] = $appUrl . 'user/nearmiss';
                         $emailData['btn_txt'] = 'Near Miss Register';
-                        Mail::to($userdatas)->send(new NewGuestNearMissAwaitingInitialReview($emailData));
+                        \App\Services\ModuleMailer::sendAfterSave($userdatas, new NewGuestNearMissAwaitingInitialReview($emailData), 'approval');
                     }
                 }
             } catch (\Exception $e) {

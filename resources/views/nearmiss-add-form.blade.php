@@ -1,13 +1,14 @@
 @extends('layouts.simple')
 @section('content')
 
-<div class="content" style="width:90%;">
+<div class="content safety-workspace safety-form cgbod-form">
+    @include('user.safety.header', ['safetyModule' => 'nearmiss', 'safetyPage' => 'public', 'safetyTitle' => 'Report near miss', 'safetyPublic' => true])
     <!-- Horizontal -->
     <div class="block block-rounded" style="box-shadow: 0px 0px 15px;background-color: #ffffff;">
         <div class="block-content block-content-full" >
                 <div class="row no-gutters justify-content-center">
                     <div class="col-sm-12 col-xl-12">
-                        <form class="mb-5" action="{{ route('nearmiss.submit') }}" enctype="multipart/form-data" method="POST" files="true">
+                        <form data-safety-workflow-form class="mb-5" action="{{ route('nearmiss.submit') }}" enctype="multipart/form-data" method="POST" files="true">
                             {{csrf_field()}}
                             @if(count($errors) >0 )
                             @foreach($errors->all() as $error)
@@ -128,13 +129,13 @@
                                     </div>
                                 </div>
                                 <div class="form-group col-sm-6 d-none commanField">
-                                    <label class="col-sm-12 col-form-label" style="font-size:13px;" for="issue_file">Attach issue related files (avoid '#' and '&' in file names)</label>
+                                    <label class="col-sm-12 col-form-label" style="font-size:13px;" for="issue_file">Attach issue related files</label>
                                     <div class="col-sm-12">
                                         <input type="file" class="form-control" style="font-size:13px;" id="issue_file" name="issue_file[]" multiple>
                                     </div>
                                 </div>
                                 <div class="form-group col-sm-12 text-right d-none commanField">
-                                    <button type="submit" class="btn btn-primary">Add</button>
+                                    <button type="submit" class="btn btn-primary">Submit report</button>
                                 </div>
                             </div>
                         </form>

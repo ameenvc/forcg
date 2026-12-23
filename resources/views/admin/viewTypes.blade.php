@@ -467,7 +467,7 @@
                 </nav>
             </div>
             <div class="block-content block-content-full" style="width:80%;">
-                 <button class="btn btn-primary text-right ml-auto d-flex" style="font-size:10px" data-toggle="modal" data-target="#AddTypeModal" {{ count($types) < 3 ? '' : 'disabled'}}>Add</button>
+                 <button class="btn btn-primary text-right ml-auto d-flex" style="font-size:10px" data-toggle="modal" data-target="#AddTypeModal">Add</button>
                  <div id="AddTypeModal" class="modal fadebd-example-modal-lg" aria-labelledby="AddTypeModalLabel" tabindex="-1" role="dialog" aria-hidden="true">
                      <div class="modal-dialog modal-md" role="document">
                          <div class="modal-content">
@@ -560,7 +560,7 @@
 
                             <td class="text-left">
                                 <div class="btn-group">
-                                    <a href="{{url('/admin/editTypeCorAction?val='.$id.'&name='.$name)}}" class="btn btn-sm btn-alt-primary" style="font-size:13px" data-toggle="tooltip" title="Edit"><i class="fa fa-fw fa-pencil-alt"></i></a>
+                                    <a href="{{url('/admin/editTypeCorAction?val='.$id)}}" class="btn btn-sm btn-alt-primary" style="font-size:13px" data-toggle="tooltip" title="Edit"><i class="fa fa-fw fa-pencil-alt"></i></a>
                                     <a href="{{url('/admin/removeTypeCorAction?val='.$id)}}" class="btn btn-sm btn-alt-primary" onclick="return confirm('Are you sure?')" style="font-size:13px" data-toggle="tooltip" title="Delete"><i class="fa fa-fw fa-times"></i></a>
                                 </div>
                             </td>

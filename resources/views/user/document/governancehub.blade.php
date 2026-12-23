@@ -1,37 +1,11 @@
 
 @extends('pages.datatables')
-@section('exportadd')
-    <div class="input-group input-group-sm">
-        <a href="" class="btn btn-sm btn-dual" style="margin-left:0px;" onclick="return fnCovertTable('print')">
-            <i class="fa fa-print  fa-1x" style="color:grey"></i>
-        </a>
-    </div>
-    <div class="input-group input-group-sm">
-        <button type="button" class=" btn-sm btn-dual btn btn-default dropdown-toggle mr-0 mb-0" style="margin-left:8px; " data-toggle="dropdown">
-            <i class="fa fa-file-export fa-1x" style="color:grey;"></i>
-        </button>
-        <ul class="dropdown-menu" role="menu" style="min-width:10px;text-align:center;">
-            <li>
-                <!--change route as below-->
-                <form method="post" action="{{url('/user/convert/file/'.'tvalue1')}}" style="margin-bottom: 0px">
-                    @csrf
 
-                    <button title="Pdf" onclick="return fnCovertTable('pdf')" style="width:50px;  font-size:10px;border:none;background-color:white;">Pdf</button>
-                    <input type="hidden" name="paper" id="paper" value="a4">
-                    <input type="hidden" name="orientation" id="orientation" value="portrait">
-                    <input type="hidden" name="" id="current_user_name" value="{{ Auth::user()->name }}">
-                    <!--change hidden input type id as below-->
-                    <input type="hidden" id="tvalue1" name="tvalue1" />
-                </form>
-            </li>
-            <li><button onclick="fnCovertTable('excel')" style="width:60px;  font-size:10px;border:none;background-color:white;">Excel</button></li>
-            <li><button onclick="fnCovertTable('word')" style="width:60px;  font-size:10px;border:none;background-color:white;">Word</button></li>
-
-        </ul>
-    </div>
-@endsection
 
 @section('content')
+<div class="content risk-module-page document-workspace" data-document-page="governancehub">
+@include('user.document.shared.header',['documentTitle'=>'Governance Hub'])
+
 <style>
     .select2-results__options,
     .select2 {
@@ -121,69 +95,48 @@
 </div> 
 <div class="content" style="width:100%;">
     <!-- heading part starts -->  
-    <div class="block-header block-header-default">
-        <div class="block-options" style="margin-left:-25px; font-size: 1rem;">
-                    <span style="text-transform: uppercase;font-weight:bold" class="font-w700">
-                        Governance Hub</span> /
-                    <span style="text-transform: capitalize;font-weight:normal;font-size:15px;"> 
-                    Document Management </span>
-        </div>
-        <div>
-            <table width="100%" style="padding-top:5px;padding-right:15px;">
-                <tr>
-                    <td align="right">
-                        <a href="{{ route('doc.document_draft') }}" class="btn btn-sm btn-alt-primary" title="Draft">
-                            <i class="fa fa-2x fa-pencil-alt" style="font-size:13px;"></i>&nbsp;Draft</a> 
 
-                        <a href="{{ route('doc.trashdocumentlist') }}" class="btn btn-sm btn-alt-primary" title="Trash">
-                            <i class="far fa-2x fa-trash-alt" style="font-size:13px;"></i>&nbsp;Trash</a>
-
-                        <button type="button" class="btn btn-sm btn-alt-primary" data-toggle="modal" data-target="#adddocumentModal">
-                            <span data-toggle="tooltip" title="Click here to Add New Documents">
-                            <i class="fa fa-plus mr-1"></i>&nbsp;Add</span> 
-                        </button>
-                    </td>                    
-                </tr>
-            </table>
-        </div>
-    </div>
         <!-- Ends heading part  -->
     <div class="block block-rounded">
         <div class="block-content block-content-full">
+<div class="document-table-view-actions" data-document-table-actions role="group" aria-label="Governance document views">
+<a class="btn document-secondary" href="{{ route('doc.document_draft') }}">@include('user.audit.shared.icon',['auditIcon'=>'edit']) Drafts</a>
+@if(app(\App\Services\DocumentWorkspace::class)->canDelete(Auth::user()))<a class="btn document-secondary" href="{{ route('doc.trashdocumentlist') }}">@include('user.audit.shared.icon',['auditIcon'=>'trash']) Trash</a>@endif
+</div>
             <div style="overflow-x:hidden;overflow-y:auto;" id="content">
                     <!-- approved documents listing starts -->
                 <table class="table table-borderless table-striped table-vcenter js-dataTable-full" id="tabledata">
                     <thead class="border-top">
                         <tr>
-                            <th class="text-center" style="font-size:11px;width:1%;text-transform:capitalize;position:sticky;">#</th>
-                            <th class="text-center" style="width:15%;text-transform: capitalize;font-size: 13px;position:sticky;top:2px;font-weight:600;">
+                            <th class="text-center" style="font-size:11px;width:1%;text-transform:capitalize;position:sticky;" data-searchable="false" data-document-column-title="#">#</th>
+                            <th class="text-center" style="width:15%;text-transform: capitalize;font-size: 13px;position:sticky;top:2px;font-weight:600;" data-document-column-title="Document number">
                                     Document #</th>
-                            <th class="text-center" style="width:20%;text-transform: capitalize;font-size: 13px;position:sticky;top:2px;font-weight:600;">
+                            <th class="text-center" style="width:20%;text-transform: capitalize;font-size: 13px;position:sticky;top:2px;font-weight:600;" data-document-column-title="Document name">
                                     Document Name</th>
-                            <th id="typeselectdata" class="text-center" data-orderable="false" style="width:10%;text-transform:capitalize;position:sticky;"> </th>
-                            <th class="text-center" style="width: 15%;text-transform: capitalize;font-size: 13px;position:sticky;top:2px;font-weight:600;">
+                            <th id="typeselectdata" class="text-center" data-orderable="false" style="width:10%;text-transform:capitalize;position:sticky;" data-document-column-title="Type"> </th>
+                            <th class="text-center" style="width: 15%;text-transform: capitalize;font-size: 13px;position:sticky;top:2px;font-weight:600;" data-document-column-title="Revision">
                                 Revision #</th>
-                            <th class="text-center" style="width: 15%;text-transform: capitalize;font-size: 13px;position:sticky;top:2px;font-weight:600;">
+                            <th class="text-center" style="width: 15%;text-transform: capitalize;font-size: 13px;position:sticky;top:2px;font-weight:600;" data-document-column-title="Dated">
                                 Dated</th>
-                            <th id="deptselectdata" class="text-center" data-orderable="false" style="width:15%;text-transform:capitalize;position:sticky;"> </th>
-                            <th class="text-center" style="width: 10%;text-transform: capitalize;font-size: 13px;z-index: 1;position:sticky;top:2px;font-weight:600;">
+                            <th id="deptselectdata" class="text-center" data-orderable="false" style="width:15%;text-transform:capitalize;position:sticky;" data-document-column-title="Department"> </th>
+                            <th class="text-center" style="width: 10%;text-transform: capitalize;font-size: 13px;z-index: 1;position:sticky;top:2px;font-weight:600;" data-searchable="false" data-document-column-title="Read & rate">
                                 <span data-toggle="tooltip" title="Reviews"> 
                                     <i class="far fa-star" style="font-size:15px;cursor:pointer;"></i>
                                 </span>
                             </th>
-                            <th class="text-center" style="width: 10%;text-transform: capitalize;font-size: 13px;z-index: 1;position:sticky;top:2px;font-weight:600;">
+                            <th class="text-center" style="width: 10%;text-transform: capitalize;font-size: 13px;z-index: 1;position:sticky;top:2px;font-weight:600;" data-searchable="false" data-document-column-title="Views">
                             <span data-toggle="tooltip" title="Views">
                                 <i class="far fa-eye" style="font-size:13px;cursor:pointer"></i>
                             </span>
                             </th>
-                            <th class="text-center" style="width: 10%;font-size:13px;z-index: 1;text-transform:capitalize;position:sticky;top:2px;font-weight:600;">
+                            <th class="text-center" style="width: 10%;font-size:13px;z-index: 1;text-transform:capitalize;position:sticky;top:2px;font-weight:600;" data-searchable="false" data-document-column-title="Actions">
                             Actions</th>
                         </tr>
                     </thead>
                     <tbody>
                         <?php $no = 1; ?>
                         @foreach($datas as $data)
-                        <tr>
+                        <tr data-document-record-id="{{ $data->id }}">
                             <td class="text-center" style="font-size:12px;">{{$no}}</td>
                             <td style="font-size: 13px;" class="text-center">
                                 <span>{{ $data->document_number }}</span>
@@ -201,7 +154,7 @@
                                 <span class="font-size-sm">{{ $data->revision }}</span>
                             </td>
                             <td class=" d-md-table-cell text-center" style="font-size: 13px;">
-                                <span class="text-center">{{date('d-m-Y',strtotime($data->date))}}</span>
+                                <span class="text-center">{{ \App\Helpers\DocumentDate::display($data->date) }}</span>
                             </td>
                             @php
                             $owner = \App\Departments::where('id',$data->owner)->first();
@@ -247,7 +200,6 @@
                             <td class=" d-md-table-cell text-center" style="font-size: 13px;">
                                 <span class="text-center">{{ $data->views }}</span>
                             </td>
-                            <div class="dropdown font-size-sm">
                                 <td class="d-md-table-cell ">
                                     <div class="btn-group m-auto d-flex justify-content-center">
                                         <a href="#" class="btn btn-sm btn-alt-primary" data-toggle="dropdown" data-placement="top" title="Actions">
@@ -257,7 +209,7 @@
                                             @php
                                             $email = Auth::user()->email;
                                             $docAccess = \App\Doccontroller::where('email', $email)->first();
-                                            $doc_privileged = $docAccess?true:false;
+                                            $doc_privileged = app(\App\Services\DocumentWorkspace::class)->canControl(Auth::user());
                                             @endphp
                                             @if($data->change_request_submit==1)
                                                 <a href="#" class="dropdown-item disabled-link" style="font-size:10px;color:grey;"><i class="fa fa-1x fa-plus text-gray"></i>&nbsp;&nbsp;Add Content</a>
@@ -299,11 +251,11 @@
                                                 @endif
                                             @endif
                                         </div>
-                                        <a href="#" class="btn btn-sm btn-alt-primary" data-id="{{ $data->id }}" data-toggle="tooltip" data-placement="top" title="View" onclick="ViewBtn('{{$data->id}}')">
+                                        <a href="#" class="btn btn-sm btn-alt-primary" data-id="{{ $data->id }}" data-toggle="tooltip" data-placement="top" title="View" data-target="#viewModal{{$data->id}}" data-document-full="{{ route('doc.record',['hub',$data->id]) }}" onclick="ViewBtn('{{$data->id}}')">
                                             <i class="far fa-eye text-center " style="font-size:10px;cursor:pointer"></i>
                                         </a>
                                     </div>
-                                    <div id="viewModal{{$data->id}}" class="modal fadebd-example-modal-lg" tabindex="-1" role="dialog" aria-hidden="false">
+                                    <div id="viewModal{{$data->id}}" class="modal fade" tabindex="-1" role="dialog" aria-hidden="false">
                                         <div class="modal-dialog modal-lg">
                                             <div class="modal-content">
                                                 <div class="modal-header">
@@ -336,7 +288,7 @@
 
                                                     <tr>
                                                         <th>Date</th>
-                                                        <td>{{ date('d-m-Y',strtotime($data->date)) }}</td>
+                                                        <td>{{ \App\Helpers\DocumentDate::display($data->date) }}</td>
                                                     </tr>
 
                                                     <tr>
@@ -390,7 +342,6 @@
                                         </div>
                                     </div>
                                 </td>
-                            </div>
                             <?php $no++; ?>
                         </tr>
                         @endforeach
@@ -470,7 +421,7 @@
                     </div>
                     <div class="form-group d-none" id="prepared_by_div">
                         <label for="prepared_by" class="col-sm-12" style="padding-left:2px;">Prepared by<span style="color:red;">*</span></label>
-                        <select class="form-select js-select2 col-sm-12" id="PreparedBy" name="prepared_by[]" required multiple 
+                        <select data-people-select class="form-select js-select2 col-sm-12" id="PreparedBy" name="prepared_by[]" required multiple
                         style="font-size:12px;width:450px;">
                             @foreach($users as $user)
                             <option value="{{ $user->email }}">{{ $user->name }}</option>
@@ -480,7 +431,7 @@
                                                                     
                     <div class="form-group d-none" id="reviewed_by_div">
                         <label for="reviewed_by" class="col-sm-12" style="padding-left:2px;">Reviewed by<span style="color:red;">*</span></label>
-                        <select class="js-select2 col-sm-12" id="ReviewedBy" name="reviewed_by[]" required multiple 
+                        <select data-people-select class="js-select2 col-sm-12" id="ReviewedBy" name="reviewed_by[]" required multiple
                         style="font-size:12px;width:450px;">
                             @foreach($users as $user)
                             <option value="{{ $user->email }}">{{ $user->name }}</option>
@@ -489,7 +440,7 @@
                     </div>
                     <div class="form-group d-none" id="approved_by_div">
                         <label for="approved_by">Approved by<span style="color:red;">*</span></label>
-                        <select class="form-control" id="ApprovedBy" name="approved_by" required style="font-size: 13px;width:100%">
+                        <select data-people-select class="form-control" id="ApprovedBy" name="approved_by" required style="font-size: 13px;width:100%">
                             <option value="">Choose Approver</option>
                             @foreach($users as $user)
                             <option value="{{ $user->email }}">{{ $user->name }}</option>
@@ -613,7 +564,7 @@
                         <label for="read_users" class="col-sm-12 col-form-label" style="font-size:12px;">Select Users <span style="color:red">*</span>
                         </label>
                         <div class="col-sm-12">
-                            <select class="js-select2" id="read_users" name="read_users[]" 
+                            <select data-people-select class="js-select2" id="read_users" name="read_users[]"
                                 style="font-size:12px;width:350px;" required multiple>
                                 <option value="">Please select users</option>
                                 @if(count($users)>0)
@@ -653,8 +604,8 @@
     </div>
 </div>
 <!-- read request  ends-->
-<script src="{{ asset('js/jquery.min.js') }}"></script> 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/js/select2.min.js"></script>
+
+
 
 <script>
     $('#reviewers').select2();
@@ -663,69 +614,13 @@
 <script>
     // Function to update sequence numbers in the first column
     function updateSequenceNumbers(table) {
-        var info = table.page.info();
-        var startIndex = info.start;
-        
-        table.rows({page: 'current'}).every(function(rowIdx, tableLoop, rowLoop) {
-            var data = this.data();
-            var node = this.node();
-            
-            // Calculate continuous sequence number across pages
-            var sequenceNumber = startIndex + rowLoop + 1;
-            
-            // Update the first cell (sequence number) with the calculated sequence number
-            $(node).find('td:first').text(sequenceNumber);
-        });
+        const serial=table.columns().indexes().toArray().find(index=>/^(S\.?No|#)$/i.test((table.column(index).header().dataset.documentTitle||table.column(index).header().textContent).trim()));
+        if(serial===undefined)return;
+        const start=table.page.info().start;
+        table.rows({page:'current'}).every(function(rowIdx,tableLoop,rowLoop){const cell=table.cell(this.index(),serial).node();if(cell)cell.textContent=start+rowLoop+1;});
     }
 
     $(document).ready(function() {
-        $("#tabledata").one("preInit.dt", function() {
-            let table = $('#tabledata').DataTable();
-            let alltypenames = "{{ $alltypenames }}".split(',');
-            let type_text = "";
-            for (var i = 0; i < alltypenames.length; i++) {
-                type_text += `<option value="${alltypenames[i]}">${alltypenames[i]}</option>`;
-            }
-                $typeheading = $(`<select class="headingselect" style="width:100px;border:none;font-size:13px;line-height:25px;" id="type_dropdown">
-                <option value="">Type&nbsp;&nbsp;&#9207;</option>` +
-                    type_text +
-                    `</select>`);
-            $('#typeselectdata').html($typeheading);
-            $("#type_dropdown").on('change', function() {
-                        if ($(this).val()) {
-                            table.columns(3).search($(this).val()).draw();
-                            $(this).addClass('text-primary');
-                            $("#type_dropdown option").css('color', 'black')
-                        } else {
-                            location.reload();
-                        }
-                    });
-                });
-
-
-                let alldeptnames = "{{ $alldeptnames }}".split(',');
-                let dept_text = "";
-                for (var i = 0; i < alldeptnames.length; i++) {
-                    dept_text += `<option value="${alldeptnames[i]}">${alldeptnames[i]}</option>`;
-                }
-                $("#tabledata").one("preInit.dt", function() {
-                    let table = $('#tabledata').DataTable();
-                    $deptheading = $(`<select class="headingselect" style="width:120px;margin-left:10px;font-size:13px;line-height:25px;" id="dept_dropdown">
-                    <option value="">Owner&nbsp;&nbsp;&#9207;</option>` +dept_text +
-                        `</select>`);
-
-            $('#deptselectdata').html($deptheading);
-            $("#dept_dropdown").on('change', function() {
-                        if ($(this).val()) {
-                            table.columns(6).search($(this).val()).draw();
-                            $(this).addClass('text-primary');
-                            $("#dept_dropdown option").css('color', 'black')
-                        } else {
-                            location.reload();
-                        }
-                    });
-                });
-
         // Add single event listener to update sequence numbers after any search/filter
         $("#tabledata").one("init.dt", function() {
             let table = $('#tabledata').DataTable();
@@ -982,7 +877,10 @@ $is_privileged = $docAccess?true:false;
                     {
                         $('#trashdanger').hide();
                         $('#trashsuccess').css('display', 'block');
-                        window.location.reload();
+                        const register = $('#tabledata').DataTable();
+                        register.row(function (index, data, row) {
+                            return row && row.dataset.documentRecordId === String(id);
+                        }).remove().draw(false);
                     }
                     else if(response.status==404){
                             $('#trashdanger').css('display', 'block');
@@ -1117,100 +1015,6 @@ $is_privileged = $docAccess?true:false;
        $('#main_document_data_id').val(id);
      }
 
-   window.onload = function() {
-      /**-------------change request starts---------------- */
-      $(document).ready(function() {
-            $('#add_change_request_ajax').submit(function(event) {
-                $('.btn-submit-change-request').attr('disabled', true);
-                event.preventDefault();
-                var formData = $(this).serialize();
-                $.ajaxSetup({
-                    headers: {
-                        'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
-                    }
-                });
-                $.ajax({
-                        type: 'POST',
-                        url: '/user/doc/governancehubchangerequests',
-                        data: formData
-                        ,success: function(response) {
-                            if(response.status == 200)
-                            {
-                                $('#changerequestaddeddanger').hide();
-                                $('#changerequestdangernotadded').hide();
-                                $('#changerequestaddedsuccess').css('display', 'block');
-                                window.location.reload();
-                            }
-                        }
-                       ,error: function(err) {
-                            $('.btn-submit-change-request').attr('disabled', false);
-                           if(err.status === 500) {
-                                $('#changerequestdangernotadded').hide();
-                                $('#changerequestaddeddanger').css('display', 'block');
-                            }
-                            else if (err.status === 422) {
-                                var error_text='';                               
-                                $.each(err.responseJSON.errors, function(i) {
-                                    $.each(err.responseJSON.errors[i], function(key, val) {
-                                        error_text += '<li style="font-size:12px;">' + val + '</li>';
-                                    });
-                               }); 
-                                $('#changerequestdangernotadded').html(error_text);
-                                $('#changerequestaddeddanger').hide();
-                                $('#changerequestdangernotadded').css('display', 'block');        
-                            }
-                       }                   
-                });              
-            });
-        });
-        /**-------------End change request ---------------- */ 
-        /**-------------Read request starts---------------- */
-        $(document).ready(function() {
-            $('#add_read_request_ajax').submit(function(event) {
-                event.preventDefault();
-                var formData = $(this).serialize();
-                $.ajaxSetup({
-                    headers: {
-                        'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
-                    }
-                });
-                $.ajax({
-                        type: 'POST',
-                        url: '/user/doc/governancehubreaderequest',
-                        data: formData
-                        ,success: function(response) {
-                            console.log(response);
-                            if(response.status == 200)
-                            {
-                                $('#readrequestaddeddanger').hide();
-                                $('#readrequestdangernotadded').hide();
-                                $('#readrequestaddedsuccess').css('display', 'block');
-                                window.location.reload();
-                            }
-                        }
-                       ,error: function(err) { 
-                           if(err.status === 500) {
-                                $('#readrequestdangernotadded').hide();
-                                $('#readrequestaddeddanger').css('display', 'block');
-                            }
-                            else if (err.status === 422) {
-                                var error_text='';                               
-                                $.each(err.responseJSON.errors, function(i) {
-                                    $.each(err.responseJSON.errors[i], function(key, val) {
-                                        error_text += '<li style="font-size:12px;">' + val + '</li>';
-                                    });
-                               }); 
-                                $('#readrequestdangernotadded').html(error_text);
-                                $('#readrequestaddeddanger').hide();
-                                $('#readrequestdangernotadded').css('display', 'block');        
-                            }
-                       }                   
-                });              
-            });
-        });
-            
-        /**-------------End Read request ---------------- */ 
-   }
 </script>
 <script>
     function confirmcancelrequest() {
@@ -1234,9 +1038,11 @@ $is_privileged = $docAccess?true:false;
     autoResizeDiv(window.innerHeight - 230);
 
 </script>
+<script defer src="{{ asset('js/governance-requests.js') }}?v={{ sha1_file(public_path('js/governance-requests.js')) }}"></script>
 @include('user.document.governance_hub_headers')
-@include('exporting.forgovernancehub')
 
+
+</div>
 @section('notification')
 @include('user.document.governance_hub_notification')
 @endsection

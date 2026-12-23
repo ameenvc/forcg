@@ -1,109 +1,92 @@
 @extends('admin.nav')
 
 @section('content')
-
-
-<!doctype html>
-<html lang="en">
-<!-- Main Container -->
-<main id="main-container">
-    <!-- Hero -->
-    <!-- END Hero -->
-    <!-- Page Content -->
-    <div class="content" style="width:92%;margin-top:-75px">
-        <!-- Full Table -->
-        <div class="block block-rounded">
-            <div class="block-header">
-                <h3 class="block-title">pending approvals</h3>
-                <div class="block-options"></div>
-            </div>
-            <div class="block-content">
-                <div class="table-responsive">
-                    @if(count($users)>0)
-                    <table class="table table-bordered table-striped table-vcenter js-dataTable-full">
-                        <thead>
-                            <tr>
-                                <th class="text-left" style="width:5%;font-size:10px">Name</th>
-                                <th class="text-left" style="font-size:10px">Email</th>
-                                <th class="text-left" style="width: 15%;font-size:10px">Approve Status</th>
-                                <th class="text-left" style="width: 15%;font-size:10px">Email Verification Status</th>
-                                <th class="text-left" style="width: 5%;font-size:10px">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <?php $number = 1; ?>
-                            <?php
-                            // Sort the users array so that verified users appear first
-                            $sortedUsers = $users->sort(function ($a, $b) {
-                                $aVerified = App\User::where('email', $a->email)->where('is_email_verified', 1)->exists();
-                                $bVerified = App\User::where('email', $b->email)->where('is_email_verified', 1)->exists();
-                                return $bVerified - $aVerified;
-                            });
-                            ?>
-                            @foreach($sortedUsers as $user)
-                            {{csrf_field()}}
-                            <tr>
-                                <td style="width:5%;font-size:10px" class="text-left">{{$user->name}}</td>
-                                <td style="width: 15%;font-size:10px" class="text-left">{{$user->email}}</td>
-                                <td style="width: 15%;font-size:10px" class="text-left">Not Approved</td>
-                                <td style="width: 15%;font-size:10px" class="text-left">{{$user->is_email_verified === 1 ? 'Verified' : 'Not Verified'}}</td>
-                                <td>
-                                    @php
-                                    // Query the user table to check if the user's email is verified
-                                    $is_verified = App\User::where('email', $user->email)->where('is_email_verified', 1)->exists();
-                                    @endphp
-                                    @if($is_verified)
-                                    <form method="POST" action="{{route('accept.approval')}}" class="form1">
-                                        @csrf
-                                        <input type="hidden" name="userid" value="{{$user->id}}">
-                                        <button class="btn btn-success" style="font-size:10px;margin-bottom:-20px;margin-left:15px;" onclick="return checkavl()">Accept</button>
-                                    </form>
-                                    <form method="POST" action="{{route('reject.approval')}}" class="form1">
-                                        @csrf
-                                        <input type="hidden" name="userid" value="{{$user->id}}">
-                                        <button class="btn btn-danger" style="margin-left:90px;margin-bottom:-27px;margin-top:-55px;font-size:10px">Reject</button>
-                                    </form>
-                                    @else
-                                    <form method="POST" action="{{route('reject.approval')}}" class="form1">
-                                        @csrf
-                                        <input type="hidden" name="userid" value="{{$user->id}}">
-                                        <button class="btn btn-danger" style="font-size:10px;margin-left:50px;">Delete</button>
-                                    </form>
-                                    @endif
-                                </td>
-                            </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                    @else
-                    <h2 style="font-size:13px">No pending requests</h2>
-                    @endif
-                </div>
-            </div>
+<link rel="stylesheet" href="{{ asset('css/admin-home.css') }}?v={{ filemtime(public_path('css/admin-home.css')) }}">
+<div class="content risk-module-page admin-home admin-approvals">
+    <header class="admin-home-header">
+        <div>
+            <p class="admin-home-eyebrow">Administration</p>
+            <h1>Account approvals</h1>
+            <p>Review registration requests and approve accounts with verified emails.</p>
         </div>
-        <!-- END Full Table -->
-    </div>
-    <!-- END Page Content -->
-</main>
-<!-- END Main Container -->
+        <a class="btn btn-outline-primary" href="{{ route('admin.successlogin') }}"><i class="fa fa-arrow-left" aria-hidden="true"></i> Admin overview</a>
+    </header>
 
+    <section class="admin-home-metrics" aria-label="Approval queue totals">
+        @foreach ([
+            ['Pending requests', $pendingCount, '', 'fa-users'],
+            ['Ready for approval', $verifiedCount, 'verified', 'fa-user-check'],
+            ['Awaiting verification', $pendingCount - $verifiedCount, 'unverified', 'fa-envelope'],
+        ] as [$label, $count, $value, $icon])
+            <a class="admin-home-metric" href="{{ route('app.view', array_filter(['verification' => $value, 'q' => $search], 'strlen')) }}"
+                @if ($verification === $value) aria-current="true" @endif>
+                <i class="fa {{ $icon }}" aria-hidden="true"></i>
+                <span>{{ $label }}</span>
+                <strong>{{ number_format($count) }}</strong>
+            </a>
+        @endforeach
+    </section>
 
-<!--</div>-->
-<!-- END Page Container -->
-<script type="text/javascript">
-    function checkavl() {
-        var total = parseInt(document.getElementById('size').innerHTML, 10);
-        var cur = parseInt(document.getElementById('curr').innerHTML, 10);
-        if (cur >= total) {
-            alert('You Cannot Approve Users As Company Reached The Specified Size Limit.To Approve User Please Wait for Company Size to Be Expand');
-            return false;
-        }
-        return true;
-    }
-</script>
+    @if (session('approvalSuccess'))
+        <div class="alert alert-success" role="status">{{ session('approvalSuccess') }}</div>
+    @endif
+    @if (session('approvalWarning'))
+        <div class="alert alert-warning" role="alert">{{ session('approvalWarning') }}</div>
+    @endif
+    @include('shared.forms.submission-errors')
 
+    <section class="admin-home-panel" aria-labelledby="approval-requests-title">
+        <div class="admin-home-panel-heading">
+            <div><h2 id="approval-requests-title">Registration requests</h2><p>{{ number_format($users->total()) }} matching {{ \Illuminate\Support\Str::plural('request', $users->total()) }}</p></div>
+        </div>
+        <form action="{{ route('app.view') }}" method="get" class="admin-approval-filters" role="search">
+            <label><span class="sr-only">Search requests</span><input class="form-control" type="search" name="q" maxlength="120" placeholder="Search name, email, or department…" value="{{ $search }}"></label>
+            <label><span class="sr-only">Email verification</span>
+                <select class="form-control" name="verification">
+                    <option value="">All verification statuses</option>
+                    <option value="verified" @if($verification === 'verified') selected @endif>Verified</option>
+                    <option value="unverified" @if($verification === 'unverified') selected @endif>Awaiting verification</option>
+                </select>
+            </label>
+            <button class="btn btn-primary" type="submit">Search</button>
+            @if ($search !== '' || $verification !== '')<a class="btn btn-outline-primary" href="{{ route('app.view') }}">Clear filters</a>@endif
+        </form>
 
-</body>
-
-</html>
+        @if ($users->count())
+            <div class="admin-home-table admin-approval-table" role="region" aria-label="Registration requests" tabindex="0">
+                <table>
+                    <thead><tr><th scope="col">Applicant</th><th scope="col">Department</th><th scope="col">Requested</th><th scope="col">Email verification</th><th scope="col">Actions</th></tr></thead>
+                    <tbody>
+                        @foreach ($users as $user)
+                            @php($verified = (bool) $user->is_email_verified)
+                            <tr>
+                                <th scope="row"><strong>{{ $user->name }}</strong><small>{{ $user->email }}</small></th>
+                                <td>{{ $user->deptid ?: 'Unassigned' }}</td>
+                                <td>@if ($user->created_at)<time datetime="{{ \Carbon\Carbon::parse($user->created_at)->toAtomString() }}">{{ \Carbon\Carbon::parse($user->created_at)->format('d M Y') }}</time>@else — @endif</td>
+                                <td><span class="admin-approval-status" @if($verified) data-verified @endif>{{ $verified ? 'Verified' : 'Awaiting verification' }}</span></td>
+                                <td><div class="admin-approval-actions">
+                                    @if ($verified)
+                                        <form method="post" action="{{ route('accept.approval') }}">
+                                            @csrf
+                                            <input type="hidden" name="userid" value="{{ $user->id }}">
+                                            <button class="btn btn-primary btn-sm" type="submit" aria-label="Approve {{ $user->name }}">Approve</button>
+                                        </form>
+                                    @endif
+                                    <form method="post" action="{{ route('reject.approval') }}" onsubmit="return confirm('Remove this pending account? This cannot be undone.');">
+                                        @csrf
+                                        <input type="hidden" name="userid" value="{{ $user->id }}">
+                                        <button class="btn btn-outline-danger btn-sm" type="submit" aria-label="{{ $verified ? 'Reject' : 'Remove' }} {{ $user->name }}">{{ $verified ? 'Reject' : 'Remove' }}</button>
+                                    </form>
+                                </div></td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+            @if ($users->hasPages())<div class="admin-approval-pagination">{{ $users->links() }}</div>@endif
+        @else
+            <p class="admin-home-empty">{{ $pendingCount ? 'No requests match this search or filter.' : 'No accounts are awaiting approval.' }}</p>
+        @endif
+    </section>
+</div>
 @endsection

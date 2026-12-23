@@ -347,7 +347,8 @@ function enableHeaderFilterForComplaint(tableSelector,columnKey, filterData = ''
             }
             $table.find('thead td').eq(columnPosition).html($heading);
             if (isDateFilter) {
-                const dateFilterElement = $('.' + columnKey);
+                const dateFilterElement = $table.find('thead td').eq(columnPosition).find('.' + columnKey);
+                dateFilterElement.on('click', event => event.stopPropagation());
                 dateFilterElement.find('.filter-header').click(function() {
                     $(this).next('.filter-content').slideToggle();
                     // $(this).find('span').text($(this).find('span').text() === '▼' ? '▲' : '▼'); // Toggle arrow
@@ -422,7 +423,6 @@ function enableHeaderFilterForComplaint(tableSelector,columnKey, filterData = ''
                     })
                     const searchKeyWord = searchDataList.join('|');
                     $tableD.columns(columnPosition).search(filterPostfix ? searchKeyWord + filterPostfix : searchKeyWord, true, false).draw()
-                    $(this).closest('.filter-content').slideToggle();
                 });
             } else {
                 $("#" + $columnId + "_dropdown").on('change', function () {

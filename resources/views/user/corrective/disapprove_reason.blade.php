@@ -1,8 +1,10 @@
-@extends('layouts.backend')
+@extends(request()->boolean('_dialog') ? 'layouts.module-dialog' : 'layouts.backend')
+@section('record-workflow-module', 'corrective')
+@section('record-workflow-title', 'Record rejection reason')
 @section('content')
-<!doctype html>
-<html lang="en">
-<head>
+
+
+
     <style>
         .breadcrumb>li+li:before {
             display: none !important;
@@ -40,9 +42,6 @@
         }
 
     </style>
-</head>
-
-<body>
 
     <!-- Hero -->
     {{-- <div class="bg-body-light">
@@ -70,37 +69,23 @@
 
 
         <!-- Horizontal -->
-        <div class="block block-rounded" style="box-shadow: 0px 0px 15px;background-color: #ffffff;">
-            <nav aria-label="breadcrumb" style="display: flex; justify-content: space-between; background: #f6f7f9;">
-                <ol class="breadcrumb">
-                    <li class="breadcrumb-item font-w700">
-                        <a href="/user/corrective/corrissues" class="text-black">
-                            NCR & Corrective Actions
-                        </a>
-                    </li>
-                    <li class="breadcrumb-item" aria-current="page">
-                        Disapprove
-                    </li>
-                </ol>
-                {{-- <ol class="breadcrumb">
-                    <li class="breadcrumb-item">
-                        <a href="/user/corrective/corrissues">Corrective Management</a>
-                    </li>
-                </ol> --}}
-            </nav>
+        <div class="block block-rounded record-intake-card">
 
             <div class="block-content block-content-full">
                 <!-- Form Horizontal - Default Style -->
-                <form action="{{route('user.corrective.disapprove')}}" method="post">
-                    {{csrf_field()}}
-                    <div class="jumbotron jumbotron-fluid">
-                        <div class="container">
-                            <textarea rows="4" class="form-control" name="disapprove_reason" required></textarea>
-                            <br>
-                            <input type="hidden" name="id" value="{{$id}}">
-                            <input type="submit" value="Submit" class="btn btn-primary" style="font-size:13px;margin-left:83% " onclick="return confirm('Are You Sure To Submit')">
-                            <input type="reset" value="Reset" class="btn btn-primary" style="font-size:13px;">
-                        </div>
+                <form class="record-workflow-form risk-module-form" action="{{ route('user.corrective.disapprove') }}" method="post">
+                    @if(request()->boolean('_dialog'))
+                        <input type="hidden" name="_dialog" value="1">
+                    @endif
+                    @csrf
+                    <input type="hidden" name="id" value="{{ $id }}">
+                    <div class="form-group">
+                        <label for="disapprove_reason">Reason for rejection</label>
+                        <textarea rows="4" class="form-control" id="disapprove_reason" name="disapprove_reason" required></textarea>
+                    </div>
+                    <div class="record-intake-actions">
+                        <button type="reset" class="btn btn-outline-primary">Reset</button>
+                        <button type="submit" class="btn btn-primary" onclick="return confirm('Are You Sure To Submit')">Submit</button>
                     </div>
                 </form>
                 <!-- END Form Horizontal - Default Style -->
@@ -180,8 +165,6 @@
             </div>
         </div>
 
-</body>
-
 <script type="text/javascript">
     $(document).ready(function() {
         $('#sel').select2({});
@@ -190,6 +173,4 @@
 
 </script>
 
-
-</html>
 @endsection

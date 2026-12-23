@@ -1,27 +1,11 @@
 @extends('layouts.multiselect')
 @section('content')
-    <!-- Hero -->
-    <div class="bg-body-light">
-        <div class="content content-full">
-            <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center" style="height:0px;">
-                <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
-                    <ol class="breadcrumb breadcrumb-alt">
-                        <li class="breadcrumb-item">Objectives</li>
-                        <li class="breadcrumb-item" aria-current="page">
-                            <a class="link-fx" href="">Add Objectives</a>
-                        </li>
-                        <li class="breadcrumb-item" aria-current="page">
-                            <a class="link-fx" href="{{ url('/user/objectives/folders') }}">Back</a>
-                        </li>
-                    </ol>
-                </nav>
-            </div>
-        </div>
-    </div>
-    <!-- END Hero -->
+@include('user.objectives.shared.assets')
+<div class="content objective-workspace risk-module-page">
+@include('user.objectives.shared.header', ['objectivePageTitle' => 'Add objective', 'objectivePageKind' => 'form'])
 
     <!-- Page Content -->
-    <div class="content">
+    <div class="content objective-module-page objective-form-page risk-form-page objective-create-page">
         @if(count($errors) >0 )
         @foreach($errors->all() as $error)
         <div class='alert alert-warning'>
@@ -41,29 +25,19 @@
 
             <div class="block-content block-content-full">
                 <div class="row">
-                    <div class="col-lg-9">
+                    <div class="col-lg-12">
                         <!-- Form Horizontal - Default Style -->
-                        <form class="mb-5" action="{{url('/user/objectives/submit')}}" enctype="multipart/form-data" onsubmit="return validation()" method="POST">
+                        <form class="objective-module-form risk-module-form objective-create-form" data-selected-division="{{ old('division_select') }}" data-selected-area="{{ old('area_select') }}" data-default-department="{{ request('department') ?: (Auth::user()->deptid ?? '') }}" data-preserve-values="{{ session()->hasOldInput()?'true':'false' }}" action="{{url('/user/objectives/submit')}}" enctype="multipart/form-data" onsubmit="return validation()" method="POST">
+@include('user.objectives.shared.template-tools')
+<section class="objective-form-section"><div class="objective-form-section-heading"><span class="objective-section-number" aria-label="Section 1">01</span><div><h2>Define the objective</h2><p>Set a clear outcome, department, and delivery period.</p></div></div>
+@include('user.objectives.shared.cycle-fields')
                             {{csrf_field()}}
-                            <div class="row">
-                                <div class="form-group col-sm-12 objective-category-wrap">
-                                    <label class="col-sm-12 col-form-label text-primary" style="font-size: 13px;" for="objectivecategory">Does the objective you are currently defining align with any of the categories listed below? <br>Based on your response, cgbod can offer suggestions tailored to your needs.</label>
-                                    <div class="col-sm-12">
-                                        @foreach(config('constants.objectives.category') as $key => $item)
-                                            <div class="custom-control custom-radio  mr-3" style="display: inline-block; font-size: 12px">
-                                                <input type="radio" class="custom-control-input objective-category" value="{{ $item['value'] }}" id="objectivecategory{{ $key }}" name="objectivecategory">
-                                                <label class="custom-control-label labelClass label-risk-cat" id="labelobjectivecategory{{ $key }}" for="objectivecategory{{ $key }}">{{ $item['value'] }}</label>
-                                            </div>
-                                        @endforeach
-                                    </div>
-                                </div>
-                            </div>
                             <div class="row">
                                 <div class="form-group col-sm-6">
                                     <label class="col-sm-12 col-form-label" style="font-size: 13px;" for="department">Department <span style="color:red">*</span></label>
                                     <div class="col-sm-12">
                                         {{-- @if($type == 'divisional' || $type == 'subdivisional')--}}
-                                        <select class="form-control" id="department" name="department" style="font-size: 13px;width:100%;" placeholder="Choose a Department" onchange="chooseDivision($(this).val())">
+                                        <select class="form-control" id="department" name="department" style="font-size: 13px;width:100%;" placeholder="Choose a Department" required>
                                             {{-- @elseif($type == null)--}}
                                             {{-- <select class="form-control" id="department" name="department" style="font-size: 13px;" placeholder="Choose a Department">--}}
                                             {{-- @endif--}}
@@ -72,7 +46,7 @@
                                             </option>
                                             @if(count($departments)> 0)
                                             @foreach($departments as $value)
-                                            <option value="{{$value->id}}" style="font-size: 13px;"> {{ $value->departmentname }}</option></br>
+                                            <option value="{{$value->id}}" {{ (string)old('department')===(string)$value->id?'selected':'' }} style="font-size: 13px;"> {{ $value->departmentname }}</option></br>
                                             @endforeach
                                             @endif
                                         </select>
@@ -85,31 +59,30 @@
                                         <select class="js-select2 form-control" id="objective_type" name="objective_type[]" style="font-size: 13px;width:100%;" data-placeholder="Choose an objective type" required multiple>
                                             @if(count($objective_types)> 0 )
                                                 @foreach($objective_types as $item)
-                                                    <option value="{{$item->id}}" style="font-size: 13px;"> {{ $item->name }}</option></br>
+                                                    <option value="{{$item->id}}" {{ in_array((string)$item->id,array_map('strval',(array)old('objective_type',[])),true)?'selected':'' }} style="font-size: 13px;"> {{ $item->name }}</option></br>
                                                 @endforeach
                                             @endif
                                         </select>
                                     </div>
                                 </div>
                             </div>
-                            <div class="row">
+
+<div class="row">
                                 <div class="form-group col-sm-12">
                                     <label class="col-sm-12 col-form-label" for="objective name" style="font-size: 13px;">Objective name <span style="color:red">*</span></label>
-                                    <div class="col-sm-12" style="padding-bottom:10px;"  id="getobjnamedetails">
-
-                                    </div>
-                                    <div class="col-sm-6">
-                                        <input type="text" class="form-control" id="objectives" style="font-size: 13px;" name="objectives" required placeholder="Enter Objective">
+                                    <div class="col-sm-12">
+                                        <input type="text" class="form-control" id="objectives" style="font-size: 13px;" name="objectives" required placeholder="e.g. Reduce energy use per unit by 10%" value="{{ old('objectives') }}">
                                     </div>
                                 </div>
                             </div>
-                            <div class="row">
+                            @include('user.objectives.shared.strategy-field')
+<div class="row">
                                 {{-- @if($type == 'divisional' || $type == 'subdivisional')--}}
                                 <div class="form-group d-none col-sm-6" id="division">
                                     <label class="col-sm-12 col-form-label" style="font-size: 13px;" for="division_select">Division</label>
                                     <div class="col-sm-12">
-                                        <select class="form-control" id="division_select" name="division_select" style="width: 100%;font-size: 13px;" data-placeholder="Choose Division">
-                                            <option value="0">Choose Division</option>
+                                        <select disabled class="form-control" id="division_select" name="division_select" style="width: 100%;font-size: 13px;" data-placeholder="Choose Division">
+                                            <option value="0" {{ old('nature','0')==='0'?'selected':'' }}>Choose Division</option>
                                             <br>
                                         </select>
                                     </div>
@@ -119,8 +92,8 @@
                                 <div class="form-group d-none col-sm-6" id="area">
                                     <label class="col-sm-12 col-form-label" style="font-size: 13px;" for="area_select">Sub-Division</label>
                                     <div class="col-sm-12">
-                                        <select class="form-control" id="area_select" name="area_select" style="width: 100%;font-size: 13px;" data-placeholder="Choose Sub-Division">
-                                            <option value="0">Choose Sub-Division</option>
+                                        <select disabled class="form-control" id="area_select" name="area_select" style="width: 100%;font-size: 13px;" data-placeholder="Choose Sub-Division">
+                                            <option value="0" {{ old('nature','0')==='0'?'selected':'' }}>Choose Sub-Division</option>
                                             <br>
                                         </select>
                                     </div>
@@ -131,13 +104,13 @@
                                 <div class="form-group col-sm-6">
                                     <label class="col-sm-12 col-form-label" for="riskdri" style="font-size: 13px;">From<span style="color:red">*</span></label>
                                     <div class="col-sm-12">
-                                        <input class="form-control" type="Date" name="fromdate" style="font-size: 13px;" required value="{{ old('duedate') }}">
+                                        <input class="form-control" type="Date" name="fromdate" style="font-size: 13px;" required value="{{ old('fromdate') }}">
                                     </div>
                                 </div>
                                 <div class="form-group col-sm-6">
                                     <label class="col-sm-12 col-form-label" style="font-size: 13px;" for="riskdri">To <span style="color:red">*</span></label>
                                     <div class="col-sm-12">
-                                        <input class="form-control" type="Date" style="font-size: 13px;" name="todate" required value="{{ old('duedate') }}">
+                                        <input class="form-control" type="Date" style="font-size: 13px;" name="todate" required value="{{ old('todate') }}">
                                     </div>
                                 </div>
                             </div>
@@ -146,11 +119,12 @@
                                     <label class="col-sm-12 col-form-label" for="riskdec" style="font-size: 13px;">Objective
                                         description <span style="color:red">*</span></label>
                                     <div class="col-sm-12">
-                                        <textarea type="text" class="form-control" id="description" style="font-size: 13px;" name="description" required placeholder="Enter Description"></textarea>
+                                        <textarea type="text" class="form-control" id="description" style="font-size: 13px;" name="description" required placeholder="Describe the intended outcome, scope, and how success will be demonstrated.">{{ old('description') }}</textarea>
                                     </div>
                                 </div>
                             </div>
-                            <div class="row">
+                            </section><section class="objective-form-section"><div class="objective-form-section-heading"><span class="objective-section-number" aria-label="Section 2">02</span><div><h2>Measure success</h2><p>Use a measurable target and specify whether the result should increase or decrease.</p></div></div>
+<div class="row">
                                 <div class="form-group col-sm-6">
                                     <label class="col-sm-12 col-form-label" style="font-size: 13px;" for="baseline">Baseline</label>
                                     <div class="col-sm-12">
@@ -164,7 +138,7 @@
                                 <div class="form-group col-sm-6">
                                     <label class="col-sm-12 col-form-label" style="font-size: 13px;" for="riskname">Target <span style="color:red">*</span></label>
                                     <div class="col-sm-12">
-                                        <input type="number" class="form-control" id="otarget" style="font-size: 13px;" step="any" required name="otarget" placeholder="Enter Target">
+                                        <input type="number" class="form-control" id="otarget" style="font-size: 13px;" step="any" required name="otarget" placeholder="Enter Target" value="{{ old('otarget') }}">
                                     </div>
                                 </div>
                             </div>
@@ -173,41 +147,31 @@
                                     <label class="col-sm-12 col-form-label" style="font-size: 13px;" for="unit">Unit</label>
                                     <div class="col-sm-12">
                                         <select class="form-control" name="unit" style="font-size: 13px;width:100%;" placeholder="Choose Unit" id="unit">
-                                            <option value="2">%</option>
-                                            <option value="3">No sign</option>
-                                            <option value="4">Other</option>
+                                            <option value="2" {{ old('unit','2')==='2'?'selected':'' }}>%</option>
+                                            <option value="3" {{ old('unit','2')==='3'?'selected':'' }}>No sign</option>
+                                            <option value="4" {{ old('unit','2')==='4'?'selected':'' }}>Other</option>
                                         </select>
                                     </div>
                                     <div class="form-group" id="otherunit">
                                         <label class="col-sm-12 col-form-label" for="riskname" style="font-size: 13px;"></label>
                                         <div class="col-sm-12">
-                                            <input type="text" id="otherunitid" class="form-control" name="otherunit" style="font-size: 13px;">
+                                            <input type="text" id="otherunitid" class="form-control" name="otherunit" style="font-size: 13px;" value="{{ old('otherunit') }}">
                                         </div>
                                     </div>
                                 </div>
 
-                                <div class="form-group col-sm-6" id="nature_div">
-                                    <label class="col-sm-12 col-form-label" style="font-size: 13px;" for="nature">Objective
-                                        Nature</label>
-                                    <div class="col-sm-12">
-                                        <select class="form-control" name="nature" style="font-size: 13px;width:100%;" placeholder="Choose Nature" id="nature">
-                                            <option value="0">Choose Target nature</option>
-                                            <option value="increase">Increase</option>
-                                            <option value="decrease">Decrease</option>
-                                        </select>
-                                    </div>
-                                </div>
+                                @include('user.objectives.shared.success-direction')
                             </div>
                             <div class="row">
                                 <div class="form-group col-sm-6">
                                     <label class="col-sm-12 col-form-label" style="font-size: 13px;" for="hod">Program
                                         Span <span style="color:red">*</span></label>
                                     <div class="col-sm-12">
-                                        <select class="form-control" style="font-size: 13px;width:100%;" name="span" id="span" required>
+                                        <select class="form-control" style="font-size: 13px;width:100%;" required name="span" id="span" required>
                                             <option value=""> Choose Program Span</option>
-                                            <option value="Short">Short</option>
-                                            <option value="Medium">Medium</option>
-                                            <option value="Long">Long</option>
+                                            <option value="Short" {{ old('span','')==='Short'?'selected':'' }}>Short</option>
+                                            <option value="Medium" {{ old('span','')==='Medium'?'selected':'' }}>Medium</option>
+                                            <option value="Long" {{ old('span','')==='Long'?'selected':'' }}>Long</option>
                                         </select>
                                     </div>
                                 </div>
@@ -215,15 +179,16 @@
                                     <label class="col-sm-12 col-form-label" for="riskname" style="font-size: 13px;">Target
                                         date <span style="color:red">*</span></label>
                                     <div class="col-sm-12">
-                                        <input class="form-control" type="Date" name="tardate" required style="font-size: 13px;" value="{{ old('duedate') }}">
+                                        <input class="form-control" type="Date" name="tardate" required style="font-size: 13px;" value="{{ old('tardate') }}">
                                     </div>
                                 </div>
                             </div>
-                            <div class="row">
+                            </section><section class="objective-form-section"><div class="objective-form-section-heading"><span class="objective-section-number" aria-label="Section 3">03</span><div><h2>Plan and assign</h2><p>Explain the approach, assign accountable people, and choose reviewers.</p></div></div>
+<div class="row">
                                 <div class="form-group col-sm-12">
                                     <label class="col-sm-12 col-form-label" for="riskdec" style="font-size: 13px;">Methodology <span style="color:red">*</span></label>
                                     <div class="col-sm-12">
-                                        <textarea type="text" class="form-control" id="methodology" required style="font-size: 13px;" name="methodology" placeholder="Enter Methodology"></textarea>
+                                        <textarea type="text" class="form-control" id="methodology" required style="font-size: 13px;" name="methodology" placeholder="Explain the activities and evidence used to achieve and measure this objective.">{{ old('methodology') }}</textarea>
                                     </div>
                                 </div>
                             </div>
@@ -231,7 +196,7 @@
                                 <div class="form-group col-sm-12">
                                     <label class="col-sm-12 col-form-label" for="riskdec" style="font-size: 13px;">Resources <span style="color:red">*</span></label>
                                     <div class="col-sm-12">
-                                        <textarea type="text" class="form-control" id="resources" required style="font-size: 13px;" name="resources" placeholder="Enter Resources"></textarea>
+                                        <textarea type="text" class="form-control" id="resources" required style="font-size: 13px;" name="resources" placeholder="People, budget, equipment, or systems needed.">{{ old('resources') }}</textarea>
                                     </div>
                                 </div>
                             </div>
@@ -239,11 +204,11 @@
                                 <div class="form-group col-sm-6">
                                     <label class="col-sm-12 col-form-label" for="riskgroup" style="font-size: 13px;">Responsibility <span style="color:red">*</span></label>
                                     <div class="col-sm-12">
-                                        <select class="js-select2 form-control" id="responsibility" style="font-size: 13px;width:100%;" name="responsibility[]" data-placeholder="Choose Responsible Persons" required multiple>
+                                        <select data-people-select class="js-select2 form-control" id="responsibility" style="font-size: 13px;width:100%;" name="responsibility[]" data-placeholder="Choose Responsible Persons" required multiple>
                                             <option value="" disabled>Choose Responsibility</option>
                                             @if(count($users)> 0 )
                                             @foreach($users as $value)
-                                            <option value="{{$value->email}}"> {{ $value->name }}</option>
+                                            <option value="{{$value->email}}" {{ in_array($value->email,(array)old('responsibility',[]),true)?'selected':'' }}> {{ $value->name }}</option>
                                             @endforeach
                                             @endif
                                         </select>
@@ -255,10 +220,10 @@
                                     <div class="col-sm-12">
                                         <select class="form-control" name="frequency" id="frequency" style="font-size: 13px;width:100%;" required>
                                             <option value="" disabled selected>Choose Frequency</option>
-                                            <option value="Monthly">Monthly</option>
-                                            <option value="Quarterly">Quarterly</option>
-                                            <option value="Half yearly">Half yearly</option>
-                                            <option value="Yearly">Yearly</option>
+                                            <option value="Monthly" {{ old('frequency','')==='Monthly'?'selected':'' }}>Monthly</option>
+                                            <option value="Quarterly" {{ old('frequency','')==='Quarterly'?'selected':'' }}>Quarterly</option>
+                                            <option value="Half yearly" {{ old('frequency','')==='Half yearly'?'selected':'' }}>Half yearly</option>
+                                            <option value="Yearly" {{ old('frequency','')==='Yearly'?'selected':'' }}>Yearly</option>
                                         </select>
                                     </div>
                                 </div>
@@ -267,11 +232,11 @@
                                 <div class="form-group col-sm-6">
                                     <label class="col-sm-12 col-form-label" for="reviewer" style="font-size: 13px;">Reviewer <span style="color:red">*</span></label>
                                     <div class="col-sm-12">
-                                        <select class="js-select2 form-control selectm select_reviewer" name="reviewers[]" id="reviewers" style="font-size: 13px;width:100%;" multiple required data-placeholder="Choose Reviewers">
+                                        <select data-people-select class="js-select2 form-control selectm select_reviewer" name="reviewers[]" id="reviewers" style="font-size: 13px;width:100%;" multiple required data-placeholder="Choose Reviewers">
                                             @if(count($users)>0)
                                             @foreach($users as $value)
                                             @if(in_array($value->id,$objective_reviewers))
-                                            <option value="{{$value->id}}"> {{ $value->name }}</option>
+                                            <option value="{{$value->id}}" {{ in_array((string)$value->id,array_map('strval',(array)old('reviewers',[])),true)?'selected':'' }}> {{ $value->name }}</option>
                                             @endif
                                             @endforeach
                                             @endif
@@ -281,12 +246,12 @@
                                 <div class="form-group col-sm-6">
                                     <label class="col-sm-12 col-form-label" for="approver" style="font-size: 13px;">Approver <span style="color:red">*</span></label>
                                     <div class="col-sm-12">
-                                        <select class="js-select2 form-control" id="approver" style="font-size: 13px;width:100%;" name="approver" required>
+                                        <select data-people-select class="js-select2 form-control" id="approver" style="font-size: 13px;width:100%;" name="approver" required>
                                             <option value="" disabled selected>Choose Approver</option>
                                             @if(count($users)> 0 )
                                             @foreach($users as $value)
                                             @if(in_array($value->id,$objective_approvers))
-                                            <option value="{{$value->id}}"> {{ $value->name }}</option>
+                                            <option value="{{$value->id}}" {{ (string)old('approver')===(string)$value->id?'selected':'' }}> {{ $value->name }}</option>
                                             @endif
                                             @endforeach
                                             @endif
@@ -303,10 +268,12 @@
                                     </div>
                                 </div>
                             </div>
-                            <div class="row">
-                                <div class="col-sm-12 text-right" style="">
-                                    <button type="submit" class="btn btn-primary" style="font-size:13px;" data-toggle="click-ripple" onclick="return confirm('Do you want to proceed?')">Submit</button>
-                                    <button for="reset" type="reset" class="btn btn-primary" style="font-size:13px;">Reset</button>
+                            </section>
+<div class="row">
+                                <div class="col-sm-12 text-right objective-form-actions">
+                                    <a class="btn btn-outline-primary" href="{{ url('/user/objectives/folders') }}">Cancel</a>
+                                    <button type="reset" class="btn btn-outline-primary">Reset</button>
+                                    <button type="submit" class="btn btn-primary" data-toggle="click-ripple"><i class="fa fa-check" aria-hidden="true"></i> Create objective</button>
                                 </div>
                             </div>
                         </form>
@@ -317,7 +284,6 @@
             </div>
         </div>
         <!-- END Horizontal -->
-
 
         <!-- Apps Modal -->
         <!-- Opens from the modal toggle button in the header -->
@@ -373,7 +339,6 @@
 
                                 </div>
 
-
                                 <div class="col-6">
                                     <!-- Sales -->
                                     <br>
@@ -397,7 +362,11 @@
         <!-- END Apps Modal -->
     </div>
     <!-- END Page Content -->
-<script src="https://ajax.googleapis.com/ajax/libs/jquery/1.10.1/jquery.min.js"></script>
+
+</div>
+@endsection
+
+@section('js_after')
 <script>
     $(document).ready(function() {
         $("#otherunit").hide();
@@ -419,98 +388,9 @@
             $('#nature_div').css('width', '49%')
         }
     });
-    let category_name = undefined;
-    let pre_btn_id = undefined;
-    let btn_id = undefined;
-    $('.objective-category').click(function () {
-        if($(this).prop("checked")) {
-            category_name = $(this).val();
-            var idValue = $(this).attr('id');
-            let labelId = '#label'+idValue;
-            $('.labelClass').removeClass('text-primary');
-            $(labelId).addClass('text-primary');
-            getobjdetails($(this).val())
-        }
-    });
-    function getobjdetails(category_name = ''){
-        $.ajax({
-            data:{
-                "obj_category_name": category_name,
-                _token: CSRF_TOKEN
-            },
-            url: "{{ route('objectives.displayobjectivegroupnameajax')}}",
-            type: "POST",
-            success:function(response) {
-                if(response.status == 200){
-                    var namedatalist = response.objnames;
-                    var userhtmldatas='';
-                    if(namedatalist.length>0){
-                        var m = 0;
-                        var items_per_row = 2;
-                        for(let i=0;i<namedatalist.length;i++)
-                            {
-                            userhtmldatas += '<button type="button" class="btn btn-sm btn-outline-primary" id="btn-' + i + '" style="margin-right:4px;margin-bottom:10px;font-size:11px;" onclick="passvalue(\'' + namedatalist[i] + '\', ' + i + ');">' + namedatalist[i] + '</button>';
-                            m++;
-                            if(m % items_per_row == 0){ '<br>'}
-                            }
-                        }
-                    else{
-                        userhtmldatas+='<div class="col-12">&nbsp;</div>';
-                    }
-                    $('#getobjnamedetails').html(userhtmldatas);
-                }
-            }
-        });
-    }
-    function passvalue(obj_name,index){
-        $('#objectives').val(obj_name);
-        // Add the 'active' class to the clicked button
-        pre_btn_id = btn_id;
-        $(pre_btn_id).removeClass('btn-primary');
-        $(pre_btn_id).addClass('btn-outline-primary');
-        btn_id = '#btn-'+index;
-        $(btn_id).removeClass('btn-outline-primary');
-        $(btn_id).addClass('btn-primary');
-        $.ajax({
-            data: {
-                    "obj_name": obj_name,
-                    'category_name': category_name,
-                    _token: CSRF_TOKEN
-                },
-            url: "{{ route('objectives.displayobjectivegroupdetailsajax')}}",
-            type: "POST",
-            success:function(response) {
-                if(response.status == 200){
-                    let obj_desp  = response.obj_desp;
-                    let obj_unit = response.obj_unit;
-                    let obj_target = response.obj_target;
-                    let obj_method = response.obj_method;
-                    let obj_resource = response.obj_resource;
-                    $('#description').val(obj_desp);
-                    $('#otarget').val(obj_target);
-                    $('#methodology').val(obj_method);
-                    $('#resources').val(obj_resource);
-                    if(obj_unit=='%'){
-                        $('#unit').val('2');
-                        $('#otherunit').hide();
-                    }else if(obj_unit==''){
-                        $('#unit').val('3');
-                        $('#otherunit').hide();
-                    }else{
-                        $('#unit').val('4');
-                        $('#otherunitid').val(obj_unit);
-                        $('#otherunit').show();
-                    }
-
-                }
-            }
-        });
-    }
 </script>
-
 <script>
     function validation() {
-
 
         if (document.getElementById('department').value == 'none') {
             alert('Please select a department');
@@ -534,69 +414,8 @@
     }
 
 </script>
-
 <script>
     let CSRF_TOKEN = $('meta[name="csrf-token"]').attr('content');
 
-    function chooseDivision(id) {
-        let the_url = '{{ route("admin.departmentDivisions.getDivisions", ":id") }}';
-        the_url = the_url.replace(':id', id);
-        let area_url = '{{ route("admin.departmentAreas.getAreas", ":id") }}';
-        area_url = area_url.replace(':id', id);
-
-        let option_text = "";
-        let area_option_text = "";
-
-        $.ajax({
-            headers: {
-                'X-CSRF-TOKEN': CSRF_TOKEN
-            }
-            , method: 'get'
-            , url: the_url
-            , success: function(resp) {
-                if (resp.data.length) {
-                    $('#division').removeClass('d-none');
-                    $('#division').css('display', 'inline-block');
-                    for (var i = 0; i < resp.data.length; i++) {
-                        option_text += `<option value="${resp.data[i].id}">${resp.data[i].name}</option>`
-                    }
-                    $('#division_select').empty().append(`<option value="0">Choose Division</option>` + option_text);
-                } else {
-                    $('#division').addClass('d-none');
-                }
-            }
-            , error: function(result) {
-                console.log(result);
-            }
-        });
-
-
-        $.ajax({
-            headers: {
-                'X-CSRF-TOKEN': CSRF_TOKEN
-            }
-            , method: 'get'
-            , url: area_url
-            , success: function(resp) {
-                if (resp.data.length) {
-                    $('#area').removeClass('d-none');
-                    $('#area').css('display', 'inline-block');
-                    for (var i = 0; i < resp.data.length; i++) {
-                        area_option_text += `<option value="${resp.data[i].id}">${resp.data[i].name}</option>`
-                    }
-                    $('#area_select').empty().append(`<option value="0">Choose Sub-Division</option>` + area_option_text);
-                } else {
-                    $('#area').addClass('d-none');
-                }
-            }
-            , error: function(result) {
-                console.log(result);
-            }
-        });
-
-
-    }
-
 </script>
-
 @endsection

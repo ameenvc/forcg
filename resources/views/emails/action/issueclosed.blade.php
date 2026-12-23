@@ -1,4 +1,4 @@
-@component('mail::message')
+@component('mail::message', ['workflowModule' => 'auditmanagement'])
 Module: Audit Management.
 
 Issue closed.
@@ -8,10 +8,7 @@ The issue no <strong>{{$data['issueid']}} </strong>  has been closed by the issu
 
 Thanks,<br>
 {{ config('app.name') }}
-@component('mail::button', ['url' => $data['app_url'] . 'user/actionsystem/closedissues/' . $data['year'] ])
-
-View Closed Issue
-@endcomponent
+@include('emails.shared.record-link',['notificationModule'=>'finding'])
 
 @endcomponent
 

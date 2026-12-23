@@ -1,4 +1,7 @@
 @extends('layouts.multiselect')
+@section('record-workflow-module', 'opportunity')
+@section('record-workflow-title', 'Review opportunity')
+@section('record-workflow-record', 'true')
 @section('content')
 <style>
     .breadcrumb>li+li:before {
@@ -18,23 +21,13 @@
 <!-- Page Content -->
 <div class="content">
     <!-- Horizontal -->
-    <div class="block block-rounded" style="box-shadow: 0px 0px 15px;background-color: #ffffff;">
-        <nav aria-label="breadcrumb" style="display: flex; justify-content: space-between; background: #f6f7f9;">
-            <ol class="breadcrumb">
-                <li class="breadcrumb-item font-w700">
-                    <a href="{{ route('opportunity.oppindex') }}" class="text-black">
-                        Opportunity
-                    </a>
-                </li>
-                <li class="breadcrumb-item" aria-current="page">
-                    Initial Review
-                </li>
-            </ol>
-        </nav>
+    <div class="block block-rounded record-intake-card">
         <div class="block-content block-content-full">
             <div class="row">
                 <div class="col-lg-12">
-                    <form class="mb-5" action="{{url('/user/opportunity/update')}}" method="post" onsubmit="return validateChips()">
+                    <form class="record-workflow-form risk-module-form" action="{{url('/user/opportunity/update')}}" method="post" onsubmit="return validateChips()">
+                        <p class="record-intake-hint">Review the expected benefit, action plan, and ownership before recording your decision.</p>
+                        @include('shared.forms.submission-errors')
                         {{csrf_field()}}
                         @if(count($data)> 0 )
                             @foreach($data as $dat)
@@ -87,7 +80,7 @@
                                     <div class="form-group col-sm-6">
                                         <label class="col-sm-12 col-form-label" style="font-size:13px;" for="type">Type<span class="text-danger {{$dat->ohs=="Yes"?'':'d-none'}}" id="asterisk">*</span></label>
                                         <div class="col-sm-12" id="shipping_number" name="type">
-                                            <select class="form-control js-select2" style="font-size: 13px;width:100%;" id="type" name="type[]" data-placeholde="Choose Type" multiple data-placeholder="Choose Type" {{$dat->ohs=="Yes"?'required':''}}>
+                                            <select data-choice-cards class="form-control " style="font-size: 13px;width:100%;" id="type" name="type[]" data-placeholde="Choose Type" multiple data-placeholder="Choose Type" {{$dat->ohs=="Yes"?'required':''}}>
                                                 @foreach($types as $type)
                                                 <option value="{{$type->id}}" {{in_array($type->id,$storedTypes) ? 'selected' : ''}}>{{$type->name}}</option>
                                                 @endforeach
@@ -119,10 +112,10 @@
                                         }
                                     @endphp
                                     <div class="form-group col-sm-4 {{count($divisions)>0 ? '' : 'd-none'}}" id="division">
-                                        <label class="col-sm-12 col-form-label" style="font-size:13px;" for="division">Division</label>
+                                        <label class="col-sm-12 col-form-label" style="font-size:13px;" for="division">Responsible Division</label>
                                         <div class="col-sm-12">
                                             <select class="form-control js-select2" id="division_select" name="division" style="font-size: 13px;width:100%;" placeholder="Division" onchange="chooseArea($(this).val())">
-                                                <option value="0">Choose Division</option></br>
+                                                <option value="0">Choose Responsible Division</option></br>
                                                 @if($divisions)
                                                     @foreach($divisions as $division)
                                                         <option value="{{$division->id}}" {{$dat->division_id==$division->id?'selected':''}}> {{ $division->name }}</option></br>
@@ -133,10 +126,10 @@
                                         </div>
                                     </div>
                                     <div class="form-group col-sm-4 {{$divisions && $dat->department && $dat->division_id!=0 && count($subdivisions)>0 ? '' : 'd-none'}}" id="area">
-                                        <label class="col-sm-12 col-form-label" style="font-size:13px;" for="area">Sub Division</label>
+                                        <label class="col-sm-12 col-form-label" style="font-size:13px;" for="area">Responsible Sub Division</label>
                                         <div class="col-sm-12" id="action_number" name="action">
                                             <select class="form-control js-select2" id="area_select" name="area" style="font-size: 13px;width:100%;" placeholder="Sub Division">
-                                                <option value="0">Choose Sub Division</option></br>
+                                                <option value="0">Choose Responsible Sub Division</option></br>
                                                 @if($subdivisions)
                                                     @foreach($subdivisions as $subdivision)
                                                         <option value="{{$subdivision->id}}" {{$dat->area_id==$subdivision->id?'selected':''}}> {{ $subdivision->name }}</option></br>
@@ -150,7 +143,7 @@
                                     <div class="form-group col-sm-6">
                                         <label class="col-sm-12 col-form-label" style="font-size:13px;" for="department">Responsible Person<span class="text-danger">*</span></label>
                                         <div class="col-sm-12">
-                                            <select class="js-select2 form-select w-100" style="font-size: 13px;width:100%;" id="responsible_person" name="responsible_person" required="true">
+                                            <select data-people-select class="js-select2 form-select w-100" style="font-size: 13px;width:100%;" id="responsible_person" name="responsible_person" required="true">
                                                 <option value="" selected disabled>Select Responsible Person</option>
                                                 @if(count($user)> 0 )
                                                 @foreach($user as $u)
@@ -255,7 +248,7 @@
                                                                     <tr>
                                                                         <td style="font-size:10px; ;">{{ $sno=$sno+1}}</td>
                                                                         <td style="font-size:15px;width: 100%;">{{ $value1}}</td>
-                                                                        <td><a style="margin-left:70px;font-size:11px;width: 80px;" class="btn btn-success" href="{{asset("storage/opportunity/".$value1)}}" download="{{$value1}}">Download</a></td>
+                                                                        <td><a style="margin-left:70px;font-size:11px;width: 80px;" class="btn btn-success" href="{{asset("storage/opportunity/" . rawurlencode($value1))}}" download="{{$value1}}">Download</a></td>
                                                                     </tr>
                                                                 </tbody>
                                                                 @else
@@ -284,7 +277,7 @@
                                     <div class="form-group col-sm-6">
                                         <label class="col-sm-12 col-form-label" for="additional" style="font-size:13px;">Additional email notification</label>
                                         <div class="col-sm-12">
-                                            <select class="js-select2 form-control" id="example-select2-multiple" style="font-size:13px;width:100%;" name="additional[]" multiple data-placeholder="Choose Users">
+                                            <select data-people-select class="js-select2 form-control" id="example-select2-multiple" style="font-size:13px;width:100%;" name="additional[]" multiple data-placeholder="Choose Users">
                                                 {{-- <option value="0" selected="" disabled>Select</option> --}}
                                                 @foreach($user as $u)
                                                 <option value=" {{$u->email}}"> {{ $u->name }}</option></br>
@@ -294,9 +287,12 @@
                                         </div>
                                     </div>
                                     <input type="hidden" name="posted" value="{{ $dat->id}}">
-                                    <div class="col-sm-12 text-right pr-4">
-                                        <a href="{{ route('opportunity.disapproveopp', ["id" => $id])}}"  class="btn btn-outline-danger" style="font-size: 13px;">Disapprove</a>
-                                        <button type="submit" for="submit"  class="btn btn-primary" data-toggle="click-ripple"  onclick="return confirm('Are you sure?')" style="font-size: 13px;">Approve</button>
+                                    <div class="col-12">
+                                        <div class="record-intake-actions workflow-decision" role="group" aria-label="Opportunity review">
+                                            <span class="workflow-decision-title">Opportunity review</span>
+                                            <a href="{{ route('opportunity.disapproveopp', ["id" => $id])}}"  class="btn workflow-decision-button workflow-decision-button--secondary">Reject opportunity</a>
+                                            <button type="submit" for="submit"  class="btn workflow-decision-button workflow-decision-button--primary" data-toggle="click-ripple"  onclick="return confirm('Are you sure?')">Approve opportunity</button>
+                                        </div>
                                     </div>
                                 </div>
                             @endforeach

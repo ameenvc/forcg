@@ -4,6 +4,7 @@ namespace App;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Schema;
 
 class Mitigation extends Model
 {
@@ -27,6 +28,27 @@ class Mitigation extends Model
         'reviewed_by',
         'reviewed_date',
     ];
+
+    protected $casts = ['completed_at' => 'datetime'];
+
+    protected static function boot()
+    {
+        parent::boot();
+
+        static::saving(function (Mitigation $action) {
+            if (!$action->isDirty('status') || !Schema::hasColumn($action->getTable(), 'completed_at')) {
+                return;
+            }
+
+            $completed = config('constants.risk_management.mitigation.statuses_mapping_progresses.completed');
+            $closed = config('constants.risk_management.mitigation.closed');
+            if ($action->status === $completed) {
+                $action->completed_at = now();
+            } elseif ($action->status !== $closed) {
+                $action->completed_at = null;
+            }
+        });
+    }
 
     public function user()
     {

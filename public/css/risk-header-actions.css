@@ -20,3 +20,11 @@ html[data-risk-theme=dark] body #main-container .risk-header-button.btn-outline-
 html[data-risk-theme=dark] body #main-container .risk-header-button.btn-outline-primary:hover { background:#2b3c5b; border-color:#8aa2d4; }
 @media(pointer:coarse) { html body #main-container .risk-header-button { min-height:44px; padding-top:11px; padding-bottom:11px; } }
 .risk-page-banner .risk-header-actions { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:8px; max-width:100%; }
+
+.risk-register-back{display:inline-flex;align-items:center;gap:4px;margin:0 0 14px;font-size:12px;font-weight:600;line-height:20px;color:#526fca;text-decoration:none}
+.risk-register-back:hover{color:#365fd1;text-decoration:underline}
+html[data-risk-theme=dark] .risk-register-back{color:#b4c7fa}
+@media print{.risk-register-back{display:none!important}}
+
+.readiness-header { flex-wrap: wrap; }
+.readiness-header > .readiness-header-back { flex: 0 0 100%; margin-bottom: 0; }

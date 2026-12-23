@@ -1,230 +1,32 @@
 @extends('layouts.multiselect')
-@section('content')    
-                <div class="bg-body-light">
-                    <div class="content content-full">
-                        <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center" style="height:0px;">                         
-                          <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
-                                <ol class="breadcrumb breadcrumb-alt">
-                                    <li class="breadcrumb-item">Audit Management</li>
-                                    <li class="breadcrumb-item" aria-current="page">
-                                        <a class="link-fx" href="#"> Checklist Library</a>
-                                    </li>
-                                   <li class="breadcrumb-item" aria-current="page">
-                                        <a class="link-fx" href="#">Add Checklist Points</a>
-                                    </li> 
-                                    <li class="breadcrumb-item" aria-current="page">
-                                        <a class="link-fx" href="{{url('/user/internalaudit/checklistdetails/'.$checklist->id)}}">Back</a>
-                                    </li> 
-                                </ol>
-                            </nav>
-                        </div>
-                    </div>
-                </div>
-               
-                <div class="content">
-                    <div class="block block-rounded">                      
-                        <div class="block-content block-content-full">                                                   
-                            <div class="row">                              
-                                <div class="col-lg-10">                                
-                                    <form class="mb-5" action="{{route('insertchecklistpoint')}}" enctype="multipart/form-data"  method="POST" files="true">
-                                        {{csrf_field()}}
-                                        @if(count($errors) >0 )
-                                            @foreach($errors->all() as $error)
-                                            <div class='alert alert-warning'>
-                                                    {{ $error }}
-                                            </div>
-                                            @endforeach
-                                        @endif	
-                                        @if(Session::has('msg'))
-                                            <div class="alert alert-primary">
-                                                <a class="close" data-dismiss="alert">×</a>
-                                                {!!Session::get('msg')!!}
-                                            </div>
-                                        @endif                                   
-                                        @if($checklist->department_id!=null)                                
-                                        <div class="form-group" style="display:inline-block;width:49%;">
-                                            <label class="col-sm-12 col-form-label"style="font-size:13px;"  for="department">Department</label>
-                                            <div class="col-sm-12">
-                                               <input type="text" class="form-control"style="font-size: 13px;" id="department" name="department" value="{{$checklist->departmentdetails?ucfirst($checklist->departmentdetails->departmentname):''}}" readonly>
-                                            </div>
-                                        </div>
-                                        @elseif($checklist->division_id!=null)                                
-                                        <div class="form-group" style="display:inline-block;width:49%;">
-                                            <label class="col-sm-12 col-form-label"style="font-size:13px;"  for="division">Division</label>
-                                            <div class="col-sm-12">
-                                               <input type="text" class="form-control"style="font-size: 13px;" id="division" name="division" value="{{$checklist->divisiondetails?ucfirst($checklist->divisiondetails->name):''}}" readonly>
-                                            </div>
-                                        </div>
-                                        @elseif($checklist->area_id!=null)                                
-                                        <div class="form-group" style="display:inline-block;width:49%;">
-                                            <label class="col-sm-12 col-form-label"style="font-size:13px;"  for="area">Subdivision</label>
-                                            <div class="col-sm-12">
-                                               <input type="text" class="form-control"style="font-size: 13px;" id="area" name="area" value="{{$checklist->areadetails?ucfirst($checklist->areadetails->name):''}}" readonly>
-                                            </div>
-                                        </div>
-                                        @endif
-
-                                        <div class="form-group" style="display:inline-block;width:49%;">
-                                            <label class="col-sm-12 col-form-label"style="font-size:13px;"  for="checklist">Checklist Name</label>
-                                            <div class="col-sm-12">
-                                               <input type="text" class="form-control"style="font-size: 13px;" id="checklist" name="checklist" value="{{ucfirst($checklist->checklist_name)}}" readonly>
-                                            </div>
-                                        </div>
-                                        <div class="form-group" style="display:inline-block;width:49%;">
-                                            <label for="title" class="col-sm-12 col-form-label" style="font-size:12px;">Titles<span style="color:red">*</span></label>
-                                            <div class="col-sm-12" style="padding-left:24px;">
-                                            @if(count($titles)>0)
-                                                <select class="form-control" name="title" id="title" style="font-size: 13px;" required="true">
-                                                <option value="">Choose Title</option>
-                                                    @foreach($titles as $title)
-                                                    <option value="{{$title->id}}">{{ucfirst($title->title)}}</option>
-                                                    @endforeach
-                                                </select>
-                                            @endif
-                                            </div>
-                                        </div>
-
-
-                                        <div class="form-group">
-                                            <label class="col-sm-12 col-form-label"style="font-size:13px;"  for="points">Points <span style="color:red">*</span></label>
-                                            <div class="col-sm-9">                                            
-                                               <!-- <textarea class="form-control"style="font-size:13px;" id="point" name="point"  required></textarea> -->
-                                               <table class="table  table-borderless" id="dynamicTable" style="width:150%;">                     
-                                                    <tr>
-                                                        <td width="65%">
-                                                           <textarea class="form-control"style="font-size:13px;" id="point" name="doc[0][point]" placeholder="Enter Points"  required></textarea>                      
-                                                        </td>
-
-                                                        <td>
-                                                        <button type="button" name="add_points" id="add_points" class="btn btn-sm btn-light " data-toggle="tooltip" title="Add Points">
-                                                            <i class="fa fa-fw fa-plus"></i>
-                                                            </button>
-                                                        </td>
-                                                   </tr>
-                                                 
-                                                </table>
-                                            </div>
-                                        </div>
-
-                                        <div class="form-group" style="display:inline-block;width:49%;">
-                                            <label class="col-sm-12  col-form-label"style="font-size:13px;"  for="purpose">Purpose</label>
-                                            <div class="col-sm-12" style="padding-left:24px;">
-                                                <textarea class="form-control"style="font-size:13px;" id="purpose" name="purpose" placeholder="Enter Purpose" ></textarea>
-                                            </div>
-                                        </div>
-
-                                        <div class="form-group" style="display:inline-block;width:49%;">
-                                            <label class="col-sm-12  col-form-label"style="font-size:13px;"  for="purpose">Items to be Verified</label>
-                                            <div class="col-sm-12">
-                                                <textarea class="form-control"style="font-size:13px;" id="items_verified" name="items_verified" placeholder="Enter Items to be verfied" ></textarea>
-                                            </div>
-                                        </div>
-                                           
-                                      
-
-                                    </div>
-                                </div>
-
-                               
-                                <input type="hidden" name="checklistid" value="{{$checklist->id}}"/>
-
-                                <div style="text-align:center;">
-                                    <button type="submit" class="btn btn-primary"onclick="return ddldd()"style="font-size:13px;margin-left:54%;">Submit</button>                        
-                                </div>
-                                       
-                                    </form>
-                                   </div>
-                            </div>
-                        </div>
-<script>
-      var i = 0;
-    $("#add_points").click(function(){
-        ++i;
-            $("#dynamicTable").append('<tr><td><textarea class="form-control"style="font-size:13px;" placeholder="Enter Points" id="point" name="doc['+i+'][point]"></textarea> </td><td><button type="button" name="add_points" id="add_points" class="btn btn-sm btn-light" data-toggle="tooltip" title="Remove Points"><i class="fa fa-fw remove-tr fa-times"></i></button></td></tr>');
-    });
-        $(document).on('click', '.remove-tr', function(){
-    $(this).parents('tr').remove();
-    });
-
-    
-</script>
-
-
-                   
-            <div class="modal fade" id="one-modal-apps" tabindex="-1" role="dialog" aria-labelledby="one-modal-apps" aria-hidden="true">
-                <div class="modal-dialog modal-sm" role="document">
-                    <div class="modal-content">
-                        <div class="block block-rounded block-themed block-transparent mb-0">
-                            <div class="block-header bg-primary-dark">
-                                <h3 class="block-title">Options</h3>
-                                <div class="block-options">
-                                    <button type="button" class="btn-block-option" data-dismiss="modal" aria-label="Close">
-                                        <i class="si si-close"></i>
-                                    </button>
-                                </div>
-                            </div>
-                            <div class="block-content block-content-full">
-                                <div class="row gutters-tiny">
-                                   
-                                 <div class="col-6">
-                                    <a class="block block-rounded block-link-shadow bg-body" href="/user/auditschedule">
-                                        <div class="block-content text-center">
-                                            <i class="far fa-list-alt fa-2x text-primary"></i>
-                                            <p class="font-w600 font-size-sm mt-2 mb-3">
-                                                Audit Schedule
-                                            </p>
-                                        </div>
-                                    </a>
-                                 </div>
-
-                                 <div class="col-6">
-                                    <a class="block block-rounded block-link-shadow bg-body mb-0" href="/user/internalaudit/auditorslist">
-                                        <div class="block-content text-center">
-                                            <i class="fas fa-address-card fa-2x text-primary"></i>
-                                            <p class="font-w600 font-size-sm mt-2 mb-3">
-                                                <br> Auditors List
-                                            </p>
-                                        </div>
-                                     </a>
-                                  </div>
-                                                                      
-                                  <div class="col-6">
-                                    <a class="block block-rounded block-link-shadow bg-body mb-0" href="/user/internalaudit/auditlog">
-                                        <div class="block-content text-center">
-                                            <i class="fas fa-calendar-check fa-2x text-primary"></i>
-                                            <p class="font-w600 font-size-sm mt-2 mb-3">
-                                                <br>Audit Log
-                                            </p>
-                                        </div>
-                                    </a>
-                                 </div>
-                                 <div class="col-6">
-                                    <a class="block block-rounded block-link-shadow bg-body mb-2" href="/user/internalaudit/closedaudits">
-                                        <div class="block-content text-center">
-                                            <i class="fas fa-check-circle fa-2x text-primary"></i>
-                                            <p class="font-w600 font-size-sm mt-2 mb-3">
-                                                Closed Audits
-                                            </p>
-                                        </div>
-                                    </a>
-                                  </div>
-                                    <div class="col-6">
-                                        <a class="block block-rounded block-link-shadow bg-body mb-0" href='/user/internalaudit/analysis'>
-                                            <div class="block-content text-center">
-                                                <i class="fas fa-chart-bar fa-2x text-primary"></i>
-                                                <p class="font-w600 font-size-sm mt-2 mb-3">
-                                                    Analysis
-                                                </p>
-                                            </div>
-                                        </a>                        
-                                    </div> 
-
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-          
-            
+@section('content')
+<div class="content risk-module-page audit-workspace risk-form-page">
+@include('user.audit.shared.header',['auditTitle'=>'Add checklist questions','auditSubtitle'=>$checklist->checklist_name,'auditTab'=>'checklists','auditForm'=>true,'auditBackUrl'=>route('audit.checklist.detail',$checklist->id),'auditBackLabel'=>'Back to checklist'])
+@include('user.audit.shared.errors')
+<form class="risk-module-form" data-audit-content-ready="true" data-checklist-questions-form method="post" action="{{ route('insertchecklistpoint') }}">
+@csrf<input type="hidden" name="checklistid" value="{{ $checklist->id }}">
+<section class="audit-form-section">
+<div class="rf-section-heading"><span class="rf-step-number">01</span><div><h2>Choose a section</h2><p>A section groups related questions, for example “Preventive maintenance”.</p></div></div>
+<div class="audit-field"><label for="title">Section <span class="text-danger">*</span></label>
+<select class="form-control" name="title" id="title" required data-native-select><option value="">Choose a section</option>@foreach($titles as $title)<option value="{{ $title->id }}" @if((string)old('title',request('section'))===(string)$title->id)selected @endif>{{ $title->title }}</option>@endforeach</select>
+@error('title')<p class="text-danger" role="alert">{{ $message }}</p>@enderror
+<p class="audit-help">All questions below will be added to this section.</p><a href="{{ route('audit.checklist.action',[$checklist->id,'add_section']) }}">Add a new section</a></div>
+</section>
+<section class="audit-form-section">
+<div class="rf-section-heading"><span class="rf-step-number">02</span><div><h2>Write the questions</h2><p>Enter one question per row. Auditors will answer these when performing the audit.</p></div></div>
+<div data-checklist-question-rows>
+@foreach(old('doc',[['point'=>'']]) as $key=>$document)
+<div class="audit-field" data-checklist-question-row style="margin-bottom:14px"><label for="question-{{ $key }}">Question <span data-question-number>{{ $loop->iteration }}</span> <span class="text-danger">*</span></label><textarea class="form-control" id="question-{{ $key }}" name="doc[{{ $key }}][point]" rows="3" maxlength="65435" required placeholder="e.g. Is preventive maintenance completed according to the approved schedule?">{{ $document['point']??'' }}</textarea>@error('doc.'.$key.'.point')<p class="text-danger" role="alert">{{ $message }}</p>@enderror<button type="button" class="btn audit-secondary" data-remove-question style="margin-top:6px" @if($loop->count===1)hidden @endif>Remove question</button></div>
+@endforeach
+</div>
+<button type="button" class="btn audit-secondary" data-add-question>Add another question</button>
+</section>
+<section class="audit-form-section">
+<div class="rf-section-heading"><span class="rf-step-number">03</span><div><h2>Give the auditor guidance</h2><p>Optional guidance applies to every question added in this form. You can edit each question separately afterwards.</p></div></div>
+<div class="audit-field"><label for="purpose">Why this is checked <span class="audit-muted">Optional</span></label><textarea class="form-control" id="purpose" name="purpose" rows="3" maxlength="65435" placeholder="e.g. Confirm equipment is maintained to prevent unplanned breakdowns.">{{ old('purpose') }}</textarea></div>
+<div class="audit-field"><label for="items_verified">Evidence the auditor should verify <span class="audit-muted">Optional</span></label><textarea class="form-control" id="items_verified" name="items_verified" rows="3" maxlength="65435" placeholder="e.g. Maintenance schedule, completed work orders and inspection records.">{{ old('items_verified') }}</textarea><p class="audit-help">Describe the records or observations to check. Actual audit results and evidence are entered later in the audit checklist.</p></div>
+</section>
+<div class="risk-form-actions audit-form-actions"><a class="btn audit-secondary" href="{{ route('audit.checklist.detail',$checklist->id) }}">Cancel</a><button type="submit" class="btn audit-primary">Add questions</button></div>
+</form></div>
+<script defer src="{{ asset('js/audit-checklist-questions.js') }}?v={{ sha1_file(public_path('js/audit-checklist-questions.js')) }}"></script>
 @endsection

@@ -1,0 +1,17 @@
+/* Shared, compact message treatment for Risk and Objectives. */
+html body .module-notice{--notice-ink:#355a91;--notice-line:#d4e1f4;--notice-bg:#f1f6ff;display:grid;grid-template-columns:24px minmax(0,1fr) 32px;align-items:start;gap:10px;padding:13px 14px!important;margin:12px 0 16px;border:1px solid var(--notice-line)!important;border-radius:9px!important;background:var(--notice-bg)!important;color:var(--notice-ink)!important;font-size:13px!important;line-height:1.6;box-shadow:none!important}
+html body .module-notice[hidden]{display:none!important}
+.module-notice[data-notice-tone=success]{--notice-ink:#21634b;--notice-line:#c9e7d8;--notice-bg:#eff9f3}
+.module-notice[data-notice-tone=warning]{--notice-ink:#80551c;--notice-line:#efdcb7;--notice-bg:#fff8eb}
+.module-notice[data-notice-tone=error]{--notice-ink:#a3334a;--notice-line:#efd0d8;--notice-bg:#fff2f5}
+.module-notice-content{min-width:0;overflow-wrap:anywhere;align-self:center}.module-notice-content>:last-child{margin-bottom:0}.module-notice-content ul{padding-left:20px;margin:4px 0}.module-notice-content strong{color:inherit}.module-notice-icon{display:grid;place-items:center;width:22px;height:22px;margin-top:4px;border-radius:50%;border:1px solid currentColor;font-size:13px;font-weight:700}
+html body .module-notice-close{display:grid;place-items:center;width:32px;height:32px;min-height:32px!important;margin:-2px 0 0;padding:0!important;border:0!important;border-radius:6px;background:transparent!important;color:inherit!important;font:24px/1 sans-serif;cursor:pointer;opacity:.8}
+html body .module-notice-close:hover{background:rgba(80,90,130,.09)!important;opacity:1}.module-notice-close:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+[data-risk-theme=dark] .module-notice{--notice-ink:#bed2f2;--notice-line:#384d68;--notice-bg:#23334c}
+[data-risk-theme=dark] .module-notice[data-notice-tone=success]{--notice-ink:#afe1c7;--notice-line:#35574a;--notice-bg:#243d34}
+[data-risk-theme=dark] .module-notice[data-notice-tone=warning]{--notice-ink:#ecd19c;--notice-line:#655339;--notice-bg:#3e3527}
+[data-risk-theme=dark] .module-notice[data-notice-tone=error]{--notice-ink:#f2b7c4;--notice-line:#69404b;--notice-bg:#472e39}
+@media(max-width:575px){html body .module-notice{grid-template-columns:20px minmax(0,1fr) 32px;gap:8px;padding:11px 10px!important}.module-notice-icon{width:19px;height:19px;font-size:11px}}
+@media print{.module-notice-close{display:none!important}}
+/* Preserve legacy AJAX notices that intentionally start hidden. */
+html body .module-notice[style*="display:none"],html body .module-notice[style*="display: none"]{display:none!important}

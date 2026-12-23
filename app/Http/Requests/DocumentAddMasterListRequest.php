@@ -25,10 +25,16 @@ class DocumentAddMasterListRequest extends FormRequest
     public function rules()
     {
         return [
-            // 'riskname' => 'required|max:100',
-            // 'riskdec' => 'required|max:300',
-            // 'riskdri' => 'required|max:300',
-            // 'date' =>'before:tomorrow'
+            'department'=>'required|integer|exists:departments,id',
+            'type'=>'required|integer|exists:doctypes,id',
+            'docu'=>'required|array|min:1|max:100',
+            'docu.*.docname'=>'required|string|max:255',
+            'docu.*.docnumber'=>'required|string|max:255',
+            'docu.*.level'=>'required|integer|min:0',
+            'docu.*.revnumber'=>'required|integer|min:0',
+            'docu.*.revdate'=>'required|date',
+            'docu.*.effective_date' => 'nullable|date_format:Y-m-d',
+            'docu.*.issued_file' => 'nullable|file|mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,txt,png,jpg,jpeg|max:20480',
         ];
     }
      /**

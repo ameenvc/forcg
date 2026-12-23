@@ -1,4 +1,20 @@
 @extends('pages.datatables')
+@php
+ $registerRows=collect($data??[])->merge(collect($dataProject??[]));
+ $registerLookup=$registerLookup??app(\App\Services\ComplaintRegisterLookups::class)->forIds($registerRows->pluck('id')->all());
+ $registerProducts=$registerProducts??App\Product::get(['id','product'])->keyBy('id');
+ $registerVerifiedUsers=$registerVerifiedUsers??DB::table('users')->where('is_email_verified',true)->get();
+ $registerDepartmentDirectory=$registerDepartmentDirectory??DB::table('departments')->get()->keyBy('id');
+@endphp
+@php
+    $hasProductComplaints = $data->isNotEmpty();
+    $hasProjectComplaints = $dataProject->isNotEmpty();
+    $showCategories = $hasProductComplaints && request()->query('view') === 'categories';
+    $showProject = $hasProjectComplaints && (!$hasProductComplaints || optional($activeTemplate)->title === 'Project Template');
+@endphp
+@if($hasProductComplaints)
+    @section('complaint-category-navigation', 'true')
+@endif
 @section('exportadd')
 {{-- <div id="print2" class="input-group input-group-sm" style="display: none">
     <a href="" class="btn btn-sm btn-dual" style="margin-left:0px;" onclick="onClickPrint()"">
@@ -16,23 +32,24 @@
         $papersize = 'a1';
     }
 @endphp
-<div id="print" class="input-group input-group-sm">
-    <button type="button" class=" btn-sm btn-dual btn btn-default dropdown-toggle mr-0 mb-0" data-toggle="dropdown">
-        <i class="fa fa-file-export fa-1x" style="color:grey;"></i>
+<div id="print" class="dropdown" data-record-table-actions>
+    <button type="button" class="btn btn-outline-primary risk-header-button dropdown-toggle register-toolbar-trigger" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+        <i class="fa fa-download mr-1" aria-hidden="true"></i>Export <i class="fa fa-chevron-down ml-1" aria-hidden="true"></i>
     </button>
-    <ul class="dropdown-menu" role="menu" style="min-width:10px;text-align:center;">
-        <li><button title="Pdf" onclick="onClickExport('pdf')" style="width:50px;  font-size:10px;border:none;background-color:white;">Pdf</button></li>
-        <li><button title="excel" onclick="onClickExport('excel')" style="width:60px;  font-size:10px;border:none;background-color:white;">Excel</button></li>
-        <li><button title="word" onclick="onClickExport('word')" style="width:60px;  font-size:10px;border:none;background-color:white;">Word</button></li>
-    </ul>
+    <div class="dropdown-menu dropdown-menu-right">
+        @foreach(['pdf' => 'PDF document', 'excel' => 'Excel workbook', 'word' => 'Word document'] as $format => $label)
+            <button type="button" class="dropdown-item" onclick="onClickExport('{{ $format }}')">{{ $label }}</button>
+        @endforeach
+    </div>
 </div>
-
-<div class="input-group input-group-sm">
-    <a type="button" class="btn btn-sm btn-dual" style="margin-left:8px;" style="" id="addComplaint">
-        <i class="fa fa-1x fa-plus" style="color:grey;"></i>
-    </a>
-</div>
+<button type="button" class="btn btn-primary risk-header-button" id="addComplaint">
+    <i class="fa fa-plus" aria-hidden="true"></i> Add complaint
+</button>
 @endsection
+@section('record-workflow-register', 'true')
+@section('record-workflow-ai', 'true')
+@section('record-workflow-module', 'complaint')
+@section('record-workflow-title', $showCategories ? 'Complaint categories' : 'Complaint register')
 @section('content')
 <style>
     .scrollable {
@@ -336,22 +353,35 @@
 <!-- Page Content -->
 <div class="alert alert-danger" id="columnremovaldangernotremoved" style="display:none"></div>
 <div class="content" style="width:100%;">
-    <nav aria-label="breadcrumb">
-        <ol class="breadcrumb d-flex justify-content-between align-items-center">
-            <div class="d-flex breadcrumb-slash">
-                <li class="breadcrumb-item font-w700">Register</li>
-                <li class="breadcrumb-item">Customer Complaint</li>
-            </div>
+    <!-- Dynamic Table Full -->
+    <div class="block block-rounded">
+        <div class="block-content block-content-full">
+            <div class="record-register-tabbar complaint-register-controls">
+                <ul class="record-register-tools list-unstyled" data-record-table-tools>
+                    @if($hasProductComplaints && $hasProjectComplaints && !$showCategories)
+                        <li>
+                            <label class="sr-only" for="complaint-register-type">Complaint type</label>
+                            <select id="complaint-register-type" class="form-control form-control-sm" aria-controls="tab-1 tab-2">
+                                <option value="#tab-1" @if(!$showProject) selected @endif>Product ({{ $data->count() }})</option>
+                                <option value="#tab-2" @if($showProject) selected @endif>Project ({{ $dataProject->count() }})</option>
+                            </select>
+                            <div class="nav" hidden>
+                                <a href="#tab-1" class="{{ !$showProject ? 'active' : '' }}" data-toggle="tab">Product</a>
+                                <a href="#tab-2" class="{{ $showProject ? 'active' : '' }}" data-toggle="tab">Project</a>
+                            </div>
+                        </li>
+                    @endif
+                    @if(request()->hasAny(['analysis_scope', 'from', 'to', 'department']))
+                        <li><a class="btn btn-outline-primary risk-header-button" href="{{ route('user.compliancemgmt') }}">Clear filters</a></li>
+                    @endif
             @if ($data->count() > 0)
-                <li class="breadcrumb-item" id="configuretable" style="display: {{ $activeTemplate->title == 'Product Template' ? 'block' : 'none' }}">
-                    <a href="#" class="btn btn-sm btn-alt-secondary btn-configure-table" data-toggle="dropdown" data-placement="top">
-                        <span data-toggle="tooltip" title="Click here to configure column">
-                        <i class="fa fa-sliders-h text-center" style="font-size:17px;cursor:pointer"></i>
-                        </span>
+                <li class="dropdown" id="configuretable" style="display: {{ !$showCategories && !$showProject ? 'block' : 'none' }}">
+                    <a href="#" class="btn btn-outline-primary risk-header-button btn-configure-table register-toolbar-trigger" data-toggle="dropdown" data-placement="top">
+                        Columns <i class="fa fa-chevron-down ml-1" aria-hidden="true"></i>
                     </a>
-                    <div class="dropdown-menu font-size-sm scrollable2" aria-labelledby="dropdown-dropleft-outline-dark" id="dropdownMenu">
+                    <div class="dropdown-menu dropdown-menu-right font-size-sm record-register-menu" aria-labelledby="dropdown-dropleft-outline-dark" id="dropdownMenu">
                         @foreach($table_columns_non_active as $value)
-                            <a href="{{ route('complaint.register.table.column.activation',['id'=>$value->id])}}" class="dropdown-item text-dark" style="font-size:11px;"
+                            <a data-column-activate href="{{ route('complaint.register.table.column.activation',['id'=>$value->id])}}" class="dropdown-item text-dark" style="font-size:11px;"
                                 id="table_column_value"><i class="si si-plus" style="font-size:10px;"></i>&nbsp;
                                 @switch($value->column_name)
                                     @case('customer')
@@ -395,15 +425,13 @@
                 </li>
             @endif
             @if ($dataProject->count() > 0)
-                <li class="breadcrumb-item" id="configuretableProject" style="display: {{ $activeTemplate->title == 'Project Template' ? 'block' : 'none' }}">
-                    <a href="#" class="btn btn-sm btn-alt-secondary btn-configure-table" data-toggle="dropdown" data-placement="top">
-                        <span data-toggle="tooltip" title="Click here to configure column">
-                        <i class="fa fa-sliders-h text-center" style="font-size:17px;cursor:pointer"></i>
-                        </span>
+                <li class="dropdown" id="configuretableProject" style="display: {{ !$showCategories && $showProject ? 'block' : 'none' }}">
+                    <a href="#" class="btn btn-outline-primary risk-header-button btn-configure-table register-toolbar-trigger" data-toggle="dropdown" data-placement="top">
+                        Columns <i class="fa fa-chevron-down ml-1" aria-hidden="true"></i>
                     </a>
-                    <div class="dropdown-menu font-size-sm scrollable2" aria-labelledby="dropdown-dropleft-outline-dark" id="dropdownMenu">
+                    <div class="dropdown-menu dropdown-menu-right font-size-sm record-register-menu" aria-labelledby="dropdown-dropleft-outline-dark" id="dropdownMenu">
                         @foreach($project_table_columns_non_active as $value)
-                            <a href="{{ route('complaint.register.table.column.activation',['id'=>$value->id])}}" class="dropdown-item text-dark" style="font-size:11px;"
+                            <a data-column-activate href="{{ route('complaint.register.table.column.activation',['id'=>$value->id])}}" class="dropdown-item text-dark" style="font-size:11px;"
                                 id="table_column_value"><i class="si si-plus" style="font-size:10px;"></i>&nbsp;
                                 @switch($value->column_name)
                                     @case('customer')
@@ -451,38 +479,16 @@
                     </div>
                 </li>
             @endif
-        </ol>
-    </nav>
-    <!-- Dynamic Table Full -->
-    <div class="block block-rounded">
-        <div class="block-content block-content-full">
-            <ul class="nav nav-tabs nav-tabs-alt" role="tablist">
-                @if ($data->count() > 0)
-                    <li class="nav-item">
-                        <a class="nav-link {{ $activeTemplate->title == 'Product Template' ? 'active' : '' }}" href="#tab-1" data-toggle="tab" onclick="toggleTab('#tab-1')">Register{{ $dataProject->count() > 0 ? '(Product)' : ''}}</a>
-                    </li>
-                @endif
-                @if ($dataProject->count() > 0)
-                    <li class="nav-item">
-                        <a class="nav-link {{ $activeTemplate->title == 'Project Template' ? 'active' : '' }}" href="#tab-2" data-toggle="tab" onclick="toggleTab('#tab-2')">Register{{ $data->count() > 0 ? '(Project)' : ''}}</a>
-                    </li>
-                @endif
-                @if ($data->count() > 0)
-                    <li class="nav-item">
-                        <a class="nav-link" href="#tab-3" data-toggle="tab" onclick="toggleTab('#tab-3')">Complaint Category</a>
-                    </li>
-                @endif
-            </ul>
-            <div id="content" class="tab-content mt-4">
-                <div class="tab-pane {{ $activeTemplate->title == 'Product Template' ? 'active' : '' }} table-responsive scrollable" id="tab-1" role="tabpanel">
+                </ul>
+            </div>
+            <div id="content" class="tab-content record-register-tabs">
+                <div class="tab-pane {{ !$showCategories && !$showProject ? 'active' : '' }} table-responsive scrollable" id="tab-1" role="tabpanel">
                     <!-- DataTables init on table by adding .js-dataTable-full class, functionality is initialized in js/pages/be_tables_datatables.min.js which was auto compiled from _es6/pages/be_tables_datatables.js -->
-                    <table class="table table-bordered table-striped table-vcenter js-dataTable-full" id="tabledata">
+                    <table class="table table-bordered table-striped table-vcenter js-dataTable-full record-register-table" id="tabledata">
                         <thead >
                             <tr style="position: sticky; top: 0;z-index:5;">
                                 <td class="text-center px-1" data-orderable="false" style="background-color:#fff;"></td>
-                                <td class="text-center titleheading  px-1" style="background-color:#fff;font-size:10px;font-weight:bold !important;cursor:pointer;" draggable="false" data-orderable="false">
-                                    S.No
-                                </td>
+                                <td class="text-center titleheading  px-1" style="background-color:#fff;font-size:10px;font-weight:bold !important;cursor:pointer;" draggable="false" data-orderable="false" data-record-serial data-searchable="false">S.No</td>
                                 <td class="text-center titleheading  titleheading2 px-1" draggable="false" style="background-color:#fff;font-size:10px;font-weight:bold !important;cursor:pointer;" data-orderable="false">
                                     Complaint ID
                                 </td>
@@ -558,7 +564,7 @@
                                 $rr=$value->id;
                                 $date = $value->tardate;
                                 $today = Date("Y-m-d");
-                                $product = DB::table('products')->whereIn('id',explode(',',$value->product))->pluck('product')->toArray();
+                                $product = $registerProducts->only(explode(',',$value->product))->pluck('product')->toArray();
                                 $customer = $customersData[$value->customer] ?? $value->customer;
                                 $depname = $departmentsData[$value->dept] ?? '--';
                                 $res = $responsibilitiesData[$value->responsibility]??"--";
@@ -570,13 +576,13 @@
                                 $leadername =$usersData[$value->team_lead_id]??'--';
                                 $reviewedbyname = $usersData[$value->reviewed_by]??'--';
                                 $closedbyname = $usersData[$value->closed_by]??'--';
-                                $fieldRules = json_decode($value->complaint_template_section_field_rules, true);
+                                $fieldRules = \App\Helpers\Complaint\ComplaintFormConfigurationHelper::savedFields($value->complaint_template_section_field_rules);
                             ?>
                             <tr data-id="{{$value->id}}">
                                 <td><input class="text-center " style="font-size:10px;" type="checkbox" id="{{ $value->id}}" name="id[]"></td>
                                 <td class="text-center px-1" style="font-size:10px;">{{ $no = $no + 1 }}</td>
-                                <td class="text-center px-1" style="font-size:10px;">
-                                    {{$value->trackno}}
+                                <td data-search="{{ $value->trackno }} {{ $value->legacy_reference ?? '' }}" class="text-center px-1" style="font-size:10px;">
+                                    @include('shared.record-reference', ['reference' => $value->trackno, 'legacyReference' => $value->legacy_reference ?? null, 'referenceUrl' => route('complaint.detail', $value->id)])
                                 </td>
                                 <td class="text-center font-w600 px-1" style="font-size:10px;word-wrap: break-word;">
                                     <a href="{{ route('complaint.detail', $value->id) }}"  data-toggle="tooltip" title="Click to view details" data-position="top">{{$value->title}}</a>
@@ -659,14 +665,10 @@
                                             @break
                                         @case('due date')
                                             <td class="text-center px-1" style="font-size:10px;">
-                                                @if ($value->tardate)
-                                                    @if ($value->tardate <= date('Y-m-d'))
-                                                        <span class="status status-red" data-toggle="tooltip" title='Due' style="font-size:10px;">{{date('d-m-Y', strtotime($value->tardate))}}</span>
-                                                    @else
-                                                        <span class="status status-success" style="font-size:10px;">{{date('d-m-Y', strtotime($value->tardate))}}</span>
-                                                    @endif
+                                                @if($value->tardate)
+                                                    <time class="record-date" datetime="{{ date('Y-m-d', strtotime($value->tardate)) }}">{{ date('d-m-Y', strtotime($value->tardate)) }}</time>
                                                 @else
-                                                    <span>--</span>
+                                                    —
                                                 @endif
                                             </td>
                                             @break
@@ -934,7 +936,7 @@
                                     <span class="status status-gray">{{$value->status}}</span>
                                     <span style="display: none;">{{ 'e_'.$value->status . "_f" }}</span>
                                     @elseif($value->status=='Actions Proposed')
-                                    <span class="badge badge bg-flat" style="color:white">{{$value->status}}</span>
+                                    <span class="status status-blue">{{$value->status}}</span>
                                     <span style="display: none;">{{ 'e_'.$value->status . "_f" }}</span>
                                     @elseif($value->status=='Action Reviewed, OK')
                                     <span class="status status-success">Action Approved</span>
@@ -960,20 +962,16 @@
                                     @endif
                                 </td>
                                 <td class="text-center px-1" style="font-size:10px;">
-                                    <div class="progress mb-1" style="height: 5px;">
-                                        <div class="progress-bar bg-success" role="progressbar" style="width: {{$value->average_percent}}%;" aria-valuenow="{{$value->average_percent}}" aria-valuemin="0" aria-valuemax="100"></div>
-                                    </div>
-                                    <p class="fs-xs fw-semibold mb-0">{{$value->average_percent}}%</p>
+                                    @include('shared.module-progress', ['percent' => $value->average_percent ?? 0, 'label' => 'Action progress'])
                                 </td>
-                                <div class="dropdown font-size-sm">
                                     <td>
                                         <div class="btn-group m-auto d-flex justify-content-center">
-                                            <a href="#" class="btn btn-sm btn-alt-primary" data-toggle="dropdown" data-placement="top" title="Actions" id="drop{{$value->id}}">
+                                            <a href="#" class="btn btn-sm btn-alt-primary register-action-menu" data-toggle="dropdown" data-display="static" data-placement="top" title="Actions" aria-label="Actions" id="drop{{$value->id}}">
                                                 <i class="fa fa-fw fa-ellipsis-v" style="font-size:10px;cursor:pointer"></i>
                                             </a>
                                             @php
-                                                $auth_id = App\User::where('email',Auth::User()->email)->value('id');
-                                                $team_members_list = App\ComplaintInvestigator::where('complaint_id',$value->id)->pluck('user_id')->toArray();
+                                                $auth_id = (app(\App\Services\RequestPermissions::class)->userFor(Auth::user())->id ?? null);
+                                                $team_members_list = $registerLookup['investigators']->get($value->id,collect())->pluck('user_id')->toArray();
                                             @endphp
                                             <div class="dropdown-menu font-size-sm" aria-labelledby="dropdown-dropleft-outline-dark" id="dropdownMenu{{ $value->id }}">
                                                 @foreach($email as $rep)
@@ -981,18 +979,9 @@
                                                         @if($value->status!='Under Review' && $value->status!='Rejected')
                                                         <a href="#" class="dropdown-item" style="font-size:10px;" onclick="theAlert({{ $value->id }})">Add attachment</a>
                                                         @endif
-                                                        @if($value->status=='Under Review')
-                                                            <a href="{{url('/user/complaint/review?val='.$rr)}}" class="dropdown-item" style="font-size:10px;">Entry Review</a>
-                                                        @elseif($value->status=='Actions Proposed' || $value->status=="Actions Proposed- Review Awaiting")
-                                                            <a href="{{url('/user/complaint/reviewaction?val='.$rr)}}" class="dropdown-item" style="font-size:10px;">Review Action</a>
-                                                        @elseif($value->status=='Actions Completed')
-                                                            <a href="{{url('/user/complaint/closure?val='.$rr)}}" class="dropdown-item" style="font-size:10px;">Closure Review</a>
-                                                        @endif
                                                     @endif
                                                 @endforeach
-                                                @if((Auth::user()->employeeid == $value->addedby)&&($value->status=='Rejected'))
-                                                    <a href="{{url('/user/complaint/resubmit?val='.$rr)}}" class="dropdown-item" style="font-size:10px;">Resubmit</a>
-                                                @endif
+                                                @include('user.record-workflow.action-links', ['workflowActions' => app(\App\Services\RegisterWorkflowActions::class)->complaint($value, Auth::user(), collect($email)->contains(Auth::user()->email), $registerLookup['rootActions']->get($value->id, collect())->contains('responsibility', $auth_id) && $auth_id !== null), 'workflowActionClass' => 'dropdown-item'])
                                                 @if($value->status=="Approved" || $value->status=="RC Updated- Correction Awaiting" || $value->status=="Actions Proposed- Review Awaiting" || $value->status=="Correction Proposed- RC Awaiting" || $value->status=="Action Reviewed, Not OK" || $value->status=="Action Reviewed, OK" || $value->status=="Need More Action")
                                                     <button class="dropdown-item {{ $auth_id == $value->team_lead_id || in_array($auth_id,$team_members_list) ? '' : 'disabled-link'}}" style="font-size:10px;" data-toggle="modal" data-target="#investigationModal{{ $value->id }}" {{ $value->status == 'Actions Completed' ? 'disabled disabled-link' : ''}} onclick="showInvestigationModal('{{ $value->id }}')">Add Investigation Report</button>
                                                 @endif
@@ -1000,7 +989,7 @@
                                                 <button class="dropdown-item btn-change-resp" data-route="{{$value->id}}" style="font-size:10px;">Change Responsibility</button>
                                                 @endif
                                             </div>
-                                            <a href="#" data-route="{{$value->id}}" class="btn btn-sm btn-alt-primary btn-view-detail" data-id="{{ $value->id }}" data-toggle="tooltip" data-placement="top" title="View">
+                                            <a aria-label="Quick view" href="{{ route('complaint.detail', $value->id) }}" data-route="{{$value->id}}" class="btn btn-sm btn-alt-primary btn-view-detail register-view-button" data-id="{{ $value->id }}" data-toggle="tooltip" data-placement="top" title="Quick view">
                                                 <i class="far fa-eye text-center " style="font-size:10px;cursor:pointer"></i>
                                             </a>
                                         </div>
@@ -1130,10 +1119,10 @@
                                                                         </tr>
                                                                     </thead>
                                                                     @php
-                                                                    $records = DB::table('complaint_root_cause_corrective_action_details')->where('complaint_id',$value->id)->get();
+                                                                    $records = $registerLookup['rootActions']->get($value->id,collect());
                                                                     $num = 0;
-                                                                    $users = DB::table('users')->where('is_email_verified',true)->get();
-                                                                    $departments = DB::table('departments')->where('is_active',true)->get();
+                                                                    $users = $registerVerifiedUsers;
+                                                                    $departments = $registerDepartmentDirectory->where('is_active',true)->values();
                                                                     @endphp
                                                                     <tbody id="dynamictable{{$value->id}}">
                                                                         @if(count($records)<=0)
@@ -1150,7 +1139,7 @@
                                                                                         @endforeach
                                                                                         @endif
                                                                                     </select>
-                                                                                    <select class="form-control js-select2 responsibility{{$value->id}}" name="responsibility{{$value->id}}[]" id="responsibility{{ $num }}" style="font-size:13px;width:100%;" required="true" placeholder="Choose Responsibility">
+                                                                                    <select data-people-select class="form-control js-select2 responsibility{{$value->id}}" name="responsibility{{$value->id}}[]" id="responsibility{{ $num }}" style="font-size:13px;width:100%;" required="true" placeholder="Choose Responsibility">
                                                                                         <option value="0" selected="" disabled style="font-size:13px;">Choose Responsibility</option>
                                                                                         @if(count($users)> 0 )
                                                                                         @foreach($users as $item)
@@ -1160,7 +1149,7 @@
                                                                                     </select>
                                                                                 </td>
                                                                                 <td class="td-class">
-                                                                                    <input type="date" class="js-datepicker form-control" style="font-size:12px;" id="target_date{{ $num}}" name="target_date{{$value->id}}[]" data-week-start="1" data-autoclose="true" data-today-highlight="true" placeholder="dd/mm/yy" data-date-format="dd/mm/yy">
+                                                                                    <input type="date" class="form-control" style="font-size:12px;" id="target_date{{ $num}}" name="target_date{{$value->id}}[]" data-week-start="1" data-autoclose="true" data-today-highlight="true" placeholder="dd/mm/yy" data-date-format="dd/mm/yy">
                                                                                 </td>
                                                                                 <td class="td-class">
                                                                                     <button type="button" name="add" class="btn btn-sm btn-light" data-toggle="tooltip" title="Add" onclick="addRaw('{{ $value->id }}')">
@@ -1190,9 +1179,7 @@
                                                                                         <!-- Include inactive department if already selected -->
                                                                                             @if (isset($rec->department))
                                                                                                 @php
-                                                                                                    $inactiveDept = App\Departments::where('id', $rec->department)
-                                                                                                        ->where('is_active', false)
-                                                                                                        ->first();
+                                                                                                    $inactiveDept = (($candidate = $registerDepartmentDirectory->get($rec->department)) && $candidate->is_active !== null && !$candidate->is_active ? $candidate : null);
                                                                                                 @endphp
                                                                                                 @if ($inactiveDept)
                                                                                                     <option value="{{ $inactiveDept->id }}" style="font-size:13px;" selected>
@@ -1201,7 +1188,7 @@
                                                                                                 @endif
                                                                                             @endif
                                                                                     </select>
-                                                                                    <select class="form-control js-select2 responsibility{{$value->id}}" name="responsibility{{$value->id}}[]" id="responsibility{{ $num }}" style="font-size:13px;width:100%;" required="true" placeholder="Choose Responsibility">
+                                                                                    <select data-people-select class="form-control js-select2 responsibility{{$value->id}}" name="responsibility{{$value->id}}[]" id="responsibility{{ $num }}" style="font-size:13px;width:100%;" required="true" placeholder="Choose Responsibility">
                                                                                         <option value="0" selected="" disabled style="font-size:13px;">Choose Responsibility</option>
                                                                                         @if(count($users)> 0 )
                                                                                         @foreach($users as $item)
@@ -1211,7 +1198,7 @@
                                                                                     </select>
                                                                                 </td>
                                                                                 <td class="td-class">
-                                                                                    <input type="date" class="js-datepicker form-control" style="font-size:13px;" id="target_date{{ $num}}" name="target_date{{$value->id}}[]" data-week-start="1" data-autoclose="true" data-today-highlight="true" placeholder="dd/mm/yy" data-date-format="dd/mm/yy" value="{{ $rec->target_date}}">
+                                                                                    <input type="date" class="form-control" style="font-size:13px;" id="target_date{{ $num}}" name="target_date{{$value->id}}[]" data-week-start="1" data-autoclose="true" data-today-highlight="true" placeholder="dd/mm/yy" data-date-format="dd/mm/yy" value="{{ $rec->target_date}}">
                                                                                 </td>
                                                                                 @if($num === 1)
                                                                                 <td class="td-class">
@@ -1257,7 +1244,7 @@
                                                                                     </div>
 
                                                                                     <div class="col-sm-12 mt-1 px-0">
-                                                                                        <select class="js-select2 form-select res_select" id="responsibility${count}" name="responsibility${record_id}[]" style="font-size: 13px;width:100%;">
+                                                                                        <select data-people-select class="js-select2 form-select res_select" id="responsibility${count}" name="responsibility${record_id}[]" style="font-size: 13px;width:100%;">
                                                                                             <option value="" selected>Choose Responsibility</option>
                                                                                             @if(count($user)> 0 )
                                                                                             @foreach($user as $use)
@@ -1312,13 +1299,13 @@
 
                                                             </div>
                                                             <div class="form-group d-inline-block" style="width:49%;">
-                                                                <label class="col-sm-12 col-form-label" for="action_file" style="font-size:13px;">Attach issues related files(avoid '#' and '&' in file names)</label>
+                                                                <label class="col-sm-12 col-form-label" for="action_file" style="font-size:13px;">Attach issues related files</label>
                                                                 <div class="col-sm-12">
                                                                     <input type="file" class="form-control" id="issue_file{{ $value->id }}" style="font-size: 13px;" name="issue_file[]" multiple>
                                                                 </div>
                                                             </div>
                                                             <div class="form-group d-inline-block" style="width:49%;">
-                                                                <label class="col-sm-12 col-form-label" for="action_file" style="font-size:13px;">Attach action related files(avoid '#' and '&' in file names)</label>
+                                                                <label class="col-sm-12 col-form-label" for="action_file" style="font-size:13px;">Attach action related files</label>
                                                                 <div class="col-sm-12">
                                                                     <input type="file" class="form-control" id="action_file{{ $value->id }}" style="font-size: 13px;" name="action_file[]" multiple>
                                                                 </div>
@@ -1327,9 +1314,9 @@
                                                                 <label class="col-sm-12 col-form-label" style="font-size:13px;">Attached Files</label>
                                                                 <div class="col-sm-12">
                                                                     @php
-                                                                        $issuedocs = App\ComplaintIssueFile::where('complaint_id',$value->id)->where('is_deleted',false)->get();
-                                                                        $actiondocs = App\ComplaintActionFile::where('complaint_id',$value->id)->where('is_deleted',false)->get();
-                                                                        $files = DB::table('complaintfiles')->where('id',$value->id)->pluck('files')->toArray();
+                                                                        $issuedocs = $registerLookup['issueFiles']->get($value->id,collect());
+                                                                        $actiondocs = $registerLookup['actionFiles']->get($value->id,collect());
+                                                                        $files = $registerLookup['legacyFiles']->get($value->id,collect())->pluck('files')->toArray();
                                                                     @endphp
                                                                     @if(count($files)>0)
                                                                     <a data-toggle="modal"  data-target="#viewModal101{{$value->id}}"  data-id="{{ $value->id }}" class="btn btn-secondary text-white btn-small col-sm-12" style="font-size:11px;width: 180px;"><strong>View Complaint Files</strong></a>
@@ -1356,7 +1343,7 @@
                                                                                                     <td style="font-size:10px; ;">{{ $o=$o+1}}</td>
                                                                                                     <td style="font-size:13px;width:70%;">{{ $f}}</td>
                                                                                                     <td style="width:100%;">
-                                                                                                        <a style="font-size:11px;width: 80px;" class="btn btn-success" href="{{asset('storage/complaint/'.$f)}}" download="{{$f}}">Download</a>
+                                                                                                        <a style="font-size:11px;width: 80px;" class="btn btn-success" href="{{asset('storage/complaint/' . rawurlencode($f))}}" download="{{$f}}">Download</a>
                                                                                                     </td>
                                                                                                 </tr>
                                                                                                 @endforeach
@@ -1396,7 +1383,7 @@
                                                                                             <tr>
                                                                                                 <td style="font-size:10px;">{{$sno=$sno+1}}</td>
                                                                                                 <td style="font-size:13px;width: 100%;">{{ $value1->issue_file}}</td>
-                                                                                                <td><a style="font-size:11px;width: 80px;" class="btn btn-success" href="{{asset("storage/complaint/".$value1->issue_file)}}" download="{{$value1->issue_file}}">Download</a></td>
+                                                                                                <td><a style="font-size:11px;width: 80px;" class="btn btn-success" href="{{asset("storage/complaint/" . rawurlencode($value1->issue_file))}}" download="{{$value1->issue_file}}">Download</a></td>
                                                                                             </tr>
                                                                                             @endforeach
                                                                                             @else
@@ -1436,7 +1423,7 @@
                                                                                             <tr>
                                                                                                 <td style="font-size:10px; ;">{{$sno=$sno+1}}</td>
                                                                                                 <td style="font-size:13px;width: 100%;">{{ $value1->action_file}}</td>
-                                                                                                <td><a style="font-size:11px;width: 80px;" class="btn btn-success" href="{{asset("storage/complaint/".$value1->action_file)}}" download="{{$value1->action_file}}">Download</a></td>
+                                                                                                <td><a style="font-size:11px;width: 80px;" class="btn btn-success" href="{{asset("storage/complaint/" . rawurlencode($value1->action_file))}}" download="{{$value1->action_file}}">Download</a></td>
                                                                                             </tr>
                                                                                             @endforeach
                                                                                             @else
@@ -1467,21 +1454,18 @@
                                         @endif
                                         {{-- End Investigation Modal --}}
                                     </td>
-                                </div>
                             </tr>
                             @endforeach
                         </tbody>
                     </table>
                 </div>
-                <div class="tab-pane {{ $activeTemplate->title == 'Project Template' ? 'active' : '' }} table-responsive-2 scrollable" id="tab-2" role="tabpanel">
+                <div class="tab-pane {{ !$showCategories && $showProject ? 'active' : '' }} table-responsive-2 scrollable" id="tab-2" role="tabpanel">
                     <!-- DataTables init on table by adding .js-dataTable-full class, functionality is initialized in js/pages/be_tables_datatables.min.js which was auto compiled from _es6/pages/be_tables_datatables.js -->
-                    <table class="table table-bordered table-striped table-vcenter js-dataTable-full" id="tabledata2">
+                    <table class="table table-bordered table-striped table-vcenter js-dataTable-full record-register-table" id="tabledata2">
                         <thead >
                             <tr style="position: sticky; top: 0;z-index:5;">
                                 <td class="text-center px-1" data-orderable="false" style="background-color:#fff;"></td>
-                                <td class="text-center titleheading  px-1" style="background-color:#fff;font-size:10px;font-weight:bold !important;cursor:pointer;" draggable="false" data-orderable="false">
-                                    S.No
-                                </td>
+                                <td class="text-center titleheading  px-1" style="background-color:#fff;font-size:10px;font-weight:bold !important;cursor:pointer;" draggable="false" data-orderable="false" data-record-serial data-searchable="false">S.No</td>
                                 <td class="text-center titleheading  titleheading2 px-1" draggable="false" style="background-color:#fff;font-size:10px;font-weight:bold !important;cursor:pointer;" data-orderable="false">
                                     Complaint ID
                                 </td>
@@ -1563,7 +1547,7 @@
                                 $rr=$value->id;
                                 $date = $value->tardate;
                                 $today = Date("Y-m-d");
-                                $product = DB::table('products')->whereIn('id',explode(',',$value->product))->pluck('product')->toArray();
+                                $product = $registerProducts->only(explode(',',$value->product))->pluck('product')->toArray();
                                 $customer = $customersData[$value->customer] ?? $value->customer;
                                 $depname = $departmentsData[$value->dept] ?? '--';
                                 $res = $responsibilitiesData[$value->responsibility]??"--";
@@ -1576,14 +1560,14 @@
                                 $leadername =$usersData[$value->team_lead_id]??'--';
                                 $reviewedbyname = $usersData[$value->reviewed_by]??'--';
                                 $closedbyname = $usersData[$value->closed_by]??'--';
-                                $fieldRules = json_decode($value->complaint_template_section_field_rules, true);
+                                $fieldRules = \App\Helpers\Complaint\ComplaintFormConfigurationHelper::savedFields($value->complaint_template_section_field_rules);
 
                             ?>
                             <tr data-id="{{$value->id}}">
                                 <td><input class="text-center " style="font-size:10px;" type="checkbox" id="{{ $value->id}}" name="id[]"></td>
                                 <td class="text-center px-1" style="font-size:10px;">{{ $no = $no + 1 }}</td>
-                                <td class="text-center px-1" style="font-size:10px;">
-                                    {{$value->trackno}}
+                                <td data-search="{{ $value->trackno }} {{ $value->legacy_reference ?? '' }}" class="text-center px-1" style="font-size:10px;">
+                                    @include('shared.record-reference', ['reference' => $value->trackno, 'legacyReference' => $value->legacy_reference ?? null, 'referenceUrl' => route('complaint.detail', $value->id)])
                                 </td>
                                 <td class="text-center font-w600 px-1" style="font-size:10px;word-wrap: break-word;">
                                     <a href="{{ route('complaint.detail', $value->id) }}"  data-toggle="tooltip" title="Click to view details" data-position="top">{{$value->title}}</a>
@@ -1639,14 +1623,10 @@
                                             @break
                                         @case('due date')
                                             <td class="text-center px-1" style="font-size:10px;">
-                                                @if ($value->tardate)
-                                                    @if ($value->tardate <= date('Y-m-d'))
-                                                        <span class="status status-red" data-toggle="tooltip" title='Due' style="font-size:10px;">{{date('d-m-Y', strtotime($value->tardate))}}</span>
-                                                    @else
-                                                        <span class="status status-success" style="font-size:10px;">{{date('d-m-Y', strtotime($value->tardate))}}</span>
-                                                    @endif
+                                                @if($value->tardate)
+                                                    <time class="record-date" datetime="{{ date('Y-m-d', strtotime($value->tardate)) }}">{{ date('d-m-Y', strtotime($value->tardate)) }}</time>
                                                 @else
-                                                    <span>--</span>
+                                                    —
                                                 @endif
                                             </td>
                                             @break
@@ -1969,7 +1949,7 @@
                                     <span class="status status-gray">{{$value->status}}</span>
                                     <span style="display: none;">{{ 'e_'.$value->status . "_f" }}</span>
                                     @elseif($value->status=='Actions Proposed')
-                                    <span class="badge badge bg-flat" style="color:white">{{$value->status}}</span>
+                                    <span class="status status-blue">{{$value->status}}</span>
                                     <span style="display: none;">{{ 'e_'.$value->status . "_f" }}</span>
                                     @elseif($value->status=='Action Reviewed, OK')
                                     <span class="status status-success">Action Approved</span>
@@ -1995,20 +1975,16 @@
                                     @endif
                                 </td>
                                 <td class="text-center px-1" style="font-size:10px;">
-                                    <div class="progress mb-1" style="height: 5px;">
-                                        <div class="progress-bar bg-success" role="progressbar" style="width: {{$value->average_percent}}%;" aria-valuenow="{{$value->average_percent}}" aria-valuemin="0" aria-valuemax="100"></div>
-                                    </div>
-                                    <p class="fs-xs fw-semibold mb-0">{{$value->average_percent}}%</p>
+                                    @include('shared.module-progress', ['percent' => $value->average_percent ?? 0, 'label' => 'Action progress'])
                                 </td>
-                                <div class="dropdown font-size-sm">
                                     <td>
                                         <div class="btn-group m-auto d-flex justify-content-center">
-                                            <a href="#" class="btn btn-sm btn-alt-primary" data-toggle="dropdown" data-placement="top" title="Actions" id="drop{{$value->id}}">
+                                            <a href="#" class="btn btn-sm btn-alt-primary register-action-menu" data-toggle="dropdown" data-display="static" data-placement="top" title="Actions" aria-label="Actions" id="drop{{$value->id}}">
                                                 <i class="fa fa-fw fa-ellipsis-v" style="font-size:10px;cursor:pointer"></i>
                                             </a>
                                             @php
-                                                $auth_id = App\User::where('email',Auth::User()->email)->value('id');
-                                                $team_members_list = App\ComplaintInvestigator::where('complaint_id',$value->id)->pluck('user_id')->toArray();
+                                                $auth_id = (app(\App\Services\RequestPermissions::class)->userFor(Auth::user())->id ?? null);
+                                                $team_members_list = $registerLookup['investigators']->get($value->id,collect())->pluck('user_id')->toArray();
                                             @endphp
                                             <div class="dropdown-menu font-size-sm" aria-labelledby="dropdown-dropleft-outline-dark" id="dropdownMenu{{ $value->id }}">
                                                 @foreach($email as $rep)
@@ -2016,18 +1992,9 @@
                                                         @if($value->status!='Under Review' && $value->status!='Rejected')
                                                         <a href="#" class="dropdown-item" style="font-size:10px;" onclick="theAlert({{ $value->id }})">Add attachment</a>
                                                         @endif
-                                                        @if($value->status=='Under Review')
-                                                            <a href="{{url('/user/complaint/review?val='.$rr)}}" class="dropdown-item" style="font-size:10px;">Entry Review</a>
-                                                        @elseif($value->status=='Actions Proposed' || $value->status=="Actions Proposed- Review Awaiting")
-                                                            <a href="{{url('/user/complaint/reviewaction?val='.$rr)}}" class="dropdown-item" style="font-size:10px;">Review Action</a>
-                                                        @elseif($value->status=='Actions Completed')
-                                                            <a href="{{url('/user/complaint/closure?val='.$rr)}}" class="dropdown-item" style="font-size:10px;">Closure Review</a>
-                                                        @endif
                                                     @endif
                                                 @endforeach
-                                                @if((Auth::user()->employeeid == $value->addedby)&&($value->status=='Rejected'))
-                                                    <a href="{{url('/user/complaint/resubmit?val='.$rr)}}" class="dropdown-item" style="font-size:10px;">Resubmit</a>
-                                                @endif
+                                                @include('user.record-workflow.action-links', ['workflowActions' => app(\App\Services\RegisterWorkflowActions::class)->complaint($value, Auth::user(), collect($email)->contains(Auth::user()->email), $registerLookup['rootActions']->get($value->id, collect())->contains('responsibility', $auth_id) && $auth_id !== null), 'workflowActionClass' => 'dropdown-item'])
                                                 @if($value->status=="Approved" || $value->status=="RC Updated- Correction Awaiting" || $value->status=="Actions Proposed- Review Awaiting" || $value->status=="Correction Proposed- RC Awaiting" || $value->status=="Action Reviewed, Not OK" || $value->status=="Action Reviewed, OK" || $value->status=="Need More Action")
                                                     <button class="dropdown-item {{ $auth_id == $value->team_lead_id || in_array($auth_id,$team_members_list) ? '' : 'disabled-link'}}" style="font-size:10px;" data-toggle="modal" data-target="#investigationModal{{ $value->id }}" {{ $value->status == 'Actions Completed' ? 'disabled disabled-link' : ''}} onclick="showInvestigationModal('{{ $value->id }}')">Add Investigation Report</button>
                                                 @endif
@@ -2035,7 +2002,7 @@
                                                 <button class="dropdown-item btn-change-resp" data-route="{{$value->id}}" style="font-size:10px;">Change Responsibility</button>
                                                 @endif
                                             </div>
-                                            <a href="#" data-route="{{$value->id}}" class="btn btn-sm btn-alt-primary btn-view-detail" data-id="{{ $value->id }}" data-toggle="tooltip" data-placement="top" title="View">
+                                            <a aria-label="Quick view" href="{{ route('complaint.detail', $value->id) }}" data-route="{{$value->id}}" class="btn btn-sm btn-alt-primary btn-view-detail register-view-button" data-id="{{ $value->id }}" data-toggle="tooltip" data-placement="top" title="Quick view">
                                                 <i class="far fa-eye text-center " style="font-size:10px;cursor:pointer"></i>
                                             </a>
                                         </div>
@@ -2165,10 +2132,10 @@
                                                                         </tr>
                                                                     </thead>
                                                                     @php
-                                                                    $records = DB::table('complaint_root_cause_corrective_action_details')->where('complaint_id',$value->id)->get();
+                                                                    $records = $registerLookup['rootActions']->get($value->id,collect());
                                                                     $num = 0;
-                                                                    $users = DB::table('users')->where('is_email_verified',true)->get();
-                                                                    $departments = DB::table('departments')->where('is_active',true)->get();
+                                                                    $users = $registerVerifiedUsers;
+                                                                    $departments = $registerDepartmentDirectory->where('is_active',true)->values();
                                                                     @endphp
                                                                     <tbody id="dynamictable{{$value->id}}">
                                                                         @if(count($records)<=0)
@@ -2185,7 +2152,7 @@
                                                                                         @endforeach
                                                                                         @endif
                                                                                     </select>
-                                                                                    <select class="form-control js-select2 responsibility{{$value->id}}" name="responsibility{{$value->id}}[]" id="responsibility{{ $num }}" style="font-size:13px;width:100%;" required="true" placeholder="Choose Responsibility">
+                                                                                    <select data-people-select class="form-control js-select2 responsibility{{$value->id}}" name="responsibility{{$value->id}}[]" id="responsibility{{ $num }}" style="font-size:13px;width:100%;" required="true" placeholder="Choose Responsibility">
                                                                                         <option value="0" selected="" disabled style="font-size:13px;">Choose Responsibility</option>
                                                                                         @if(count($users)> 0 )
                                                                                         @foreach($users as $item)
@@ -2195,7 +2162,7 @@
                                                                                     </select>
                                                                                 </td>
                                                                                 <td class="td-class">
-                                                                                    <input type="date" class="js-datepicker form-control" style="font-size:12px;" id="target_date{{ $num}}" name="target_date{{$value->id}}[]" data-week-start="1" data-autoclose="true" data-today-highlight="true" placeholder="dd/mm/yy" data-date-format="dd/mm/yy">
+                                                                                    <input type="date" class="form-control" style="font-size:12px;" id="target_date{{ $num}}" name="target_date{{$value->id}}[]" data-week-start="1" data-autoclose="true" data-today-highlight="true" placeholder="dd/mm/yy" data-date-format="dd/mm/yy">
                                                                                 </td>
                                                                                 <td class="td-class">
                                                                                     <button type="button" name="add" class="btn btn-sm btn-light" data-toggle="tooltip" title="Add" onclick="addRaw('{{ $value->id }}')">
@@ -2225,9 +2192,7 @@
                                                                                         <!-- Include inactive department if already selected -->
                                                                                             @if (isset($rec->department))
                                                                                                 @php
-                                                                                                    $inactiveDept = App\Departments::where('id', $rec->department)
-                                                                                                        ->where('is_active', false)
-                                                                                                        ->first();
+                                                                                                    $inactiveDept = (($candidate = $registerDepartmentDirectory->get($rec->department)) && $candidate->is_active !== null && !$candidate->is_active ? $candidate : null);
                                                                                                 @endphp
                                                                                                 @if ($inactiveDept)
                                                                                                     <option value="{{ $inactiveDept->id }}" style="font-size:13px;" selected>
@@ -2236,7 +2201,7 @@
                                                                                                 @endif
                                                                                             @endif
                                                                                     </select>
-                                                                                    <select class="form-control js-select2 responsibility{{$value->id}}" name="responsibility{{$value->id}}[]" id="responsibility{{ $num }}" style="font-size:13px;width:100%;" required="true" placeholder="Choose Responsibility">
+                                                                                    <select data-people-select class="form-control js-select2 responsibility{{$value->id}}" name="responsibility{{$value->id}}[]" id="responsibility{{ $num }}" style="font-size:13px;width:100%;" required="true" placeholder="Choose Responsibility">
                                                                                         <option value="0" selected="" disabled style="font-size:13px;">Choose Responsibility</option>
                                                                                         @if(count($users)> 0 )
                                                                                         @foreach($users as $item)
@@ -2246,7 +2211,7 @@
                                                                                     </select>
                                                                                 </td>
                                                                                 <td class="td-class">
-                                                                                    <input type="date" class="js-datepicker form-control" style="font-size:13px;" id="target_date{{ $num}}" name="target_date{{$value->id}}[]" data-week-start="1" data-autoclose="true" data-today-highlight="true" placeholder="dd/mm/yy" data-date-format="dd/mm/yy" value="{{ $rec->target_date}}">
+                                                                                    <input type="date" class="form-control" style="font-size:13px;" id="target_date{{ $num}}" name="target_date{{$value->id}}[]" data-week-start="1" data-autoclose="true" data-today-highlight="true" placeholder="dd/mm/yy" data-date-format="dd/mm/yy" value="{{ $rec->target_date}}">
                                                                                 </td>
                                                                                 @if($num === 1)
                                                                                 <td class="td-class">
@@ -2292,7 +2257,7 @@
                                                                                     </div>
 
                                                                                     <div class="col-sm-12 mt-1 px-0">
-                                                                                        <select class="js-select2 form-select res_select" id="responsibility${count}" name="responsibility${record_id}[]" style="font-size: 13px;width:100%;">
+                                                                                        <select data-people-select class="js-select2 form-select res_select" id="responsibility${count}" name="responsibility${record_id}[]" style="font-size: 13px;width:100%;">
                                                                                             <option value="" selected>Choose Responsibility</option>
                                                                                             @if(count($user)> 0 )
                                                                                             @foreach($user as $use)
@@ -2347,13 +2312,13 @@
 
                                                             </div>
                                                             <div class="form-group d-inline-block" style="width:49%;">
-                                                                <label class="col-sm-12 col-form-label" for="action_file" style="font-size:13px;">Attach issues related files(avoid '#' and '&' in file names)</label>
+                                                                <label class="col-sm-12 col-form-label" for="action_file" style="font-size:13px;">Attach issues related files</label>
                                                                 <div class="col-sm-12">
                                                                     <input type="file" class="form-control" id="issue_file{{ $value->id }}" style="font-size: 13px;" name="issue_file[]" multiple>
                                                                 </div>
                                                             </div>
                                                             <div class="form-group d-inline-block" style="width:49%;">
-                                                                <label class="col-sm-12 col-form-label" for="action_file" style="font-size:13px;">Attach action related files(avoid '#' and '&' in file names)</label>
+                                                                <label class="col-sm-12 col-form-label" for="action_file" style="font-size:13px;">Attach action related files</label>
                                                                 <div class="col-sm-12">
                                                                     <input type="file" class="form-control" id="action_file{{ $value->id }}" style="font-size: 13px;" name="action_file[]" multiple>
                                                                 </div>
@@ -2362,9 +2327,9 @@
                                                                 <label class="col-sm-12 col-form-label" style="font-size:13px;">Attached Files</label>
                                                                 <div class="col-sm-12">
                                                                     @php
-                                                                        $issuedocs = App\ComplaintIssueFile::where('complaint_id',$value->id)->where('is_deleted',false)->get();
-                                                                        $actiondocs = App\ComplaintActionFile::where('complaint_id',$value->id)->where('is_deleted',false)->get();
-                                                                        $files = DB::table('complaintfiles')->where('id',$value->id)->pluck('files')->toArray();
+                                                                        $issuedocs = $registerLookup['issueFiles']->get($value->id,collect());
+                                                                        $actiondocs = $registerLookup['actionFiles']->get($value->id,collect());
+                                                                        $files = $registerLookup['legacyFiles']->get($value->id,collect())->pluck('files')->toArray();
                                                                     @endphp
                                                                     @if(count($files)>0)
                                                                     <a data-toggle="modal"  data-target="#viewModal101{{$value->id}}"  data-id="{{ $value->id }}" class="btn btn-secondary text-white btn-small col-sm-12" style="font-size:11px;width: 180px;"><strong>View Complaint Files</strong></a>
@@ -2391,7 +2356,7 @@
                                                                                                     <td style="font-size:10px; ;">{{ $o=$o+1}}</td>
                                                                                                     <td style="font-size:13px;width:70%;">{{ $f}}</td>
                                                                                                     <td style="width:100%;">
-                                                                                                        <a style="font-size:11px;width: 80px;" class="btn btn-success" href="{{asset('storage/complaint/'.$f)}}" download="{{$f}}">Download</a>
+                                                                                                        <a style="font-size:11px;width: 80px;" class="btn btn-success" href="{{asset('storage/complaint/' . rawurlencode($f))}}" download="{{$f}}">Download</a>
                                                                                                     </td>
                                                                                                 </tr>
                                                                                                 @endforeach
@@ -2431,7 +2396,7 @@
                                                                                             <tr>
                                                                                                 <td style="font-size:10px;">{{$sno=$sno+1}}</td>
                                                                                                 <td style="font-size:13px;width: 100%;">{{ $value1->issue_file}}</td>
-                                                                                                <td><a style="font-size:11px;width: 80px;" class="btn btn-success" href="{{asset("storage/complaint/".$value1->issue_file)}}" download="{{$value1->issue_file}}">Download</a></td>
+                                                                                                <td><a style="font-size:11px;width: 80px;" class="btn btn-success" href="{{asset("storage/complaint/" . rawurlencode($value1->issue_file))}}" download="{{$value1->issue_file}}">Download</a></td>
                                                                                             </tr>
                                                                                             @endforeach
                                                                                             @else
@@ -2471,7 +2436,7 @@
                                                                                             <tr>
                                                                                                 <td style="font-size:10px; ;">{{$sno=$sno+1}}</td>
                                                                                                 <td style="font-size:13px;width: 100%;">{{ $value1->action_file}}</td>
-                                                                                                <td><a style="font-size:11px;width: 80px;" class="btn btn-success" href="{{asset("storage/complaint/".$value1->action_file)}}" download="{{$value1->action_file}}">Download</a></td>
+                                                                                                <td><a style="font-size:11px;width: 80px;" class="btn btn-success" href="{{asset("storage/complaint/" . rawurlencode($value1->action_file))}}" download="{{$value1->action_file}}">Download</a></td>
                                                                                             </tr>
                                                                                             @endforeach
                                                                                             @else
@@ -2502,13 +2467,12 @@
                                         @endif
                                         {{-- End Investigation Modal --}}
                                     </td>
-                                </div>
                             </tr>
                             @endforeach
                         </tbody>
                     </table>
                 </div>
-                <div class="tab-pane table-responsive scrollable table-responsive-3" id="tab-3" role="tabpanel">
+                <div class="tab-pane {{ $showCategories ? 'active' : '' }} table-responsive scrollable table-responsive-3" id="tab-3" role="tabpanel">
                     {!!$complaintCategoriesTable!!}
                 </div>
             </div>
@@ -2576,30 +2540,12 @@
     });
 
     //---------ends remove datatable column  ----//
-    function toggleTab(tabName) {
-        if(tabName==='#tab-1'){
-            $('#configuretable').css('display', 'block');
-            $('#configuretableProject').css('display', 'none');
-            $('#print').css('display', 'block')
-            // $('#print2').css('display', 'block')
-            // $('#tabselected').val('a1');
-            // $('#tvalue1').val('tvalue1');
-        }else if(tabName==='#tab-2'){
-            $('#configuretable').css('display', 'none');
-            $('#configuretableProject').css('display', 'block');
-            $('#print').css('display', 'block')
-            // $('#print2').css('display', 'block')
-            // $('#tabselected').val('a1');
-            // $('#tvalue1').val('tvalue1');
-        }else if(tabName==='#tab-3'){
-            $('#configuretable').css('display', 'none');
-            $('#configuretableProject').css('display', 'none');
-            $('#print').css('display', 'block')
-            // $('#print2').css('display', 'none')
-            // $('#tabselected').val('a5');
-            // $('#tvalue1').val('tvalue5');
-        }
-    }
+    $('#complaint-register-type').on('change', function () {
+        const product = this.value === '#tab-1';
+        $('#configuretable').toggle(product);
+        $('#configuretableProject').toggle(!product);
+        $(this).siblings('.nav').find('a').eq(product ? 0 : 1).tab('show');
+    });
 </script>
 <script>
     $(document).ready(function () {
@@ -2626,6 +2572,7 @@
                     $(columnHeaderId).html(dropdownHTML);
                     if (isDateFilter) {
                         const dateFilterElement = $('.' + placeholder.replace(/ /g, '-'));
+                        dateFilterElement.on('click', event => event.stopPropagation());
                         dateFilterElement.find('.filter-header').click(function() {
                             $(this).next('.filter-content').slideToggle();
                         });
@@ -2698,9 +2645,7 @@
                                 }
                             })
                             const searchKeyWord = searchDataList.join('|');
-                            console.log(searchKeyWord);
                             table.column(columnIndex).search(searchKeyWord,true,false).draw()
-                            $(this).closest('.filter-content').slideToggle();
                         });
                     }else{
                         $(`#${dropdownId}`).on('change', function () {
@@ -2838,17 +2783,19 @@
                     const modalEle = $(`#viewModal${data.id}`);
                     modalEle.modal('show');
                 } else {
-                    alert('Data is not found');
+                    document.dispatchEvent(new CustomEvent('record-workflow-error', {detail: 'This record could not be found.'}));
                 }
             },
             error: function () {
-                alert('Handle error');
+                document.dispatchEvent(new CustomEvent('record-workflow-error', {detail: 'The preview could not be opened. Try again or open the full record.'}));
             }
         });
     }
 </script>
 <script>
-    $('body').on('click', '.btn-view-detail', function () {
+    $('body').on('click', '.btn-view-detail', function (event) {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
         const id = $(this).attr('data-route');
         viewDetailsModal(id);
     });
@@ -3790,7 +3737,7 @@
 
     }
     function getChangeRespValues(id) {
-        return Array.from(document.querySelectorAll(id))
+        return Array.from(document.querySelectorAll("#responsibilityModal " + id))
             .map(inp => inp.value.trim())
             .filter(value => value !== "");
     }
@@ -4081,63 +4028,7 @@
     let CSRF_TOKEN = $('meta[name="csrf-token"]').attr('content');
 
     function theAlert(id) {
-        let url = '{{ route("complaint.saveActionAttachment", ":id") }}';
-        url = url.replace(':id', id);
-        Swal.fire({
-            title: 'Select files'
-            , html: `<label>Action Files: </label>&nbsp;<input type="file"  class="swal2-file" style="font-size:17px;" accept="image/*,.pdf,.doc,.docs,.xlsx,.xls,.csv" multiple>
-                    <label>Issue Files: </label>&nbsp;<input type="file"  class="swal2-file" style="font-size:17px;" accept="image/*,.pdf,.doc,.docs,.xlsx,.xls,.csv" multiple>`
-            , showCancelButton: true
-            , confirmButtonText: 'Upload'
-            , onBeforeOpen: () => {
-                $(".swal2-file").change(function() {
-                    var reader = new FileReader();
-                    reader.readAsDataURL(this.files);
-                });
-            }
-        }).then((file) => {
-            var actionFiles = $('.swal2-file')[0].files;
-            var issueFiles = $('.swal2-file')[1].files;
-            if (actionFiles.length || issueFiles.length) {
-                var formData = new FormData();
-                $.each(actionFiles, function(i, x) {
-                    formData.append('fileToUpload[]', x);
-                });
-                $.each(issueFiles, function(i, x) {
-                    formData.append('fileToUpload1[]', x);
-                });
-                $.ajax({
-                    headers: {
-                        'X-CSRF-TOKEN': CSRF_TOKEN
-                    }
-                    , method: 'post'
-                    , url: url
-                    , data: formData
-                    , processData: false
-                    , contentType: false
-                    , success: function(resp) {
-                        Swal.fire({
-                            title: 'Uploaded'
-                            , text: 'Your files have been uploaded'
-                            , icon: 'success'
-                        })
-                    }
-                    , error: function() {
-                        Swal.fire({
-                            title: 'Oops'
-                            , text: 'Something went wrong!'
-                            , icon: 'error'
-                        })
-                    }
-                })
-            }else{
-                Swal.fire({
-                    title: 'Oops'
-                    , text: 'No files selected.'
-                    , icon: 'warning'
-                })
-            }
-        })
+        return window.openRecordAttachmentUpload('{{ route("complaint.saveActionAttachment", ":id") }}'.replace(':id', id));
     }
 
 </script>
@@ -4171,30 +4062,16 @@
     });
 
     $("#edit").click(function() {
-        var dataArr = new Array();
-        var group = new Array();
-        var d;
-        var all;
-        if ($('input:checkbox:checked').length > 0) {
-            $('input:checkbox:checked').each(function() {
-                dataArr.push($(this).attr('id'));
-                all = "" + dataArr;
-                group.push(all); // push all checkbox values into an array
-            });
-            $.ajax({
-                type: 'get'
-                , url: "{{route('editreqcomplaint')}}" + "?val=" + (all)
-                , success: function(response) {
-                    window.location.href = "{{route('editreqcomplaint')}}" + "?val=" + (all);
-                }
-                , error: function(response) {
-                    console.log(response);
-                }
-            });
-
-        } else {
-            alert('No Record Selected');
+        const ids = [...new Set($('input[name="id[]"]:checked').map(function () {
+            return this.id;
+        }).get())];
+        if (!ids.length) {
+            alert('Select at least one complaint.');
+            return;
         }
+        const destination = new URL(@json(route('editreqcomplaint')), window.location.href);
+        destination.searchParams.set('val', ids.join(','));
+        window.location.assign(destination.href);
     });
 </script>
 <!-- END Footer -->

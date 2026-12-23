@@ -24,7 +24,6 @@ use App\Models\Opportunityapprover;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Validator;
 use App\EmailNotification;
 use App\EmailNotificationsUserDetails;
@@ -54,6 +53,10 @@ class OpportunityController extends Controller
     public function __construct()
     {
         $this->middleware(['auth:web,admin', 'mfa']);
+        $this->middleware(\App\Http\Middleware\RecordChangeHistory::class.':opportunity,posted')
+            ->only(['updateopportunity', 'updatereview', 'closure']);
+        $this->middleware(\App\Http\Middleware\RecordChangeHistory::class.':opportunity,id')
+            ->only(['submittresp', 'disapproving', 'resubmitopportunity', 'submitopport', 'close']);
     }
 
     /**
@@ -64,8 +67,8 @@ class OpportunityController extends Controller
 
     public function addopportunity()
     {
-        $opportunityapprovers = Opportunityapprover::with('user')->whereHas('user')->orderBy('name', 'asc')->get();;
-        $closurereviewers = Closurereviewer::with('user')->whereHas('user')->orderBy('name', 'asc')->get();;
+        $opportunityapprovers = $this->intakeAssignees(new Opportunityapprover());
+        $closurereviewers = $this->intakeAssignees(new Closurereviewer());
         $departments = Departments::where('is_active', true)->get();
         $hods = DB::table('departments')->pluck('hod');
         $hml = DB::table('hml')->get();
@@ -80,6 +83,12 @@ class OpportunityController extends Controller
             ->with('users', $users)
             ->with('opptypes', $opptypes)
             ->withHods($hods);
+    }
+
+    private function intakeAssignees(\Illuminate\Database\Eloquent\Model $assignment)
+    {
+        $emails = $assignment->newQuery()->selectRaw('LOWER(TRIM(email))')->toBase();
+        return User::whereIn(DB::raw('LOWER(TRIM(users.email))'), $emails)->orderBy('name')->get();
     }
 
     public function InsertOpportunity(Request $req)
@@ -100,24 +109,7 @@ class OpportunityController extends Controller
                 ->withInput()->with('model', $models);
         } else {
             $department = $req->input('responsible_department');
-            //-------------------------------Id generation part start-----------------------------------------
-            // Retrieve all records for today's date
-            $today = date('Y-m-d');
-            $todayLatestOpportunity = Opportunity::whereRaw(
-                "DATE(STR_TO_DATE(createdat, '%d-%m-%Y %h:%i:%s %p')) = ?",
-                [$today]
-            )->orderByDesc('createdat')->first();
-            if ($todayLatestOpportunity) {
-                $lastFormatValue = intval(substr($todayLatestOpportunity->dep_id, -4));
-                $formatValue = str_pad($lastFormatValue + 1, 4, '0', STR_PAD_LEFT);
-            } else {
-                $formatValue = "0001";
-            }
-            do {
-                $dep_id = 'OPP-' . date('Ymd') . '-' . $formatValue;
-                $formatValue = str_pad(intval($formatValue) + 1, 4, '0', STR_PAD_LEFT);
-            } while (Opportunity::where('dep_id', $dep_id)->exists());
-            //------------------------------------Id generation part end ------------------------------------------
+            $dep_id = app(\App\Services\PermanentModuleReferences::class)->next('opportunity')[1];
             $cer = 'NULL';
             if ($req->hasFile('opp_file')) {
                 $file_array = $req->file('opp_file');
@@ -190,6 +182,7 @@ class OpportunityController extends Controller
             );
 
             $newlyCreatedOpportunity = Opportunity::create($data);
+            app(ModuleDraftController::class)->clearAssessmentDraft($req, 'opportunity', 'new');
 
             $opparea = Departments::where('id', $department)->firstOrFail();
             $opparea = $opparea->departmentname;
@@ -213,18 +206,16 @@ class OpportunityController extends Controller
         }
     }
 
-    public function register(string $type = null)
+    public function myWork()
+    {
+        return $this->register(null, true);
+    }
+
+    public function register(?string $type = null, bool $myWork = false)
     {
         $today = date('Y-m-d');
         //below is superadmin related codes
-        $opportunity = DB::table('modpageload')->where('id', 1)->get();
-        if (sizeof($opportunity) == 0) {
-            DB::table('modpageload')->insert(['id' => 1, 'correctiveaction' => 0, 'riskmanagement' => 0, 'objectives' => 0, 'opportunity' => 1, 'compliance' => 0, 'enviaspects' => 0, 'auditmanagement' => 0, 'ohsrisk' => 0, 'documentmanagement' => 0]);
-        } else {
-            $opportunity = DB::table('modpageload')->where('id', 1)->First();
-            $opportunity->opportunity = $opportunity->opportunity + 1;
-            DB::table('modpageload')->update(['opportunity' => $opportunity->opportunity]);
-        }
+        app(\App\Services\PageLoadCounter::class)->record('opportunity');
         //end of superadmin codes
 
         $email = Auth::user()->email;
@@ -238,19 +229,26 @@ class OpportunityController extends Controller
         $opportunityapprovers = Opportunityapprover::get();
         // dd($closurervrs);
         if ($type == null) {
-            $data = Opportunity::with('opportunityapprover', 'closurereviewer')->whereIn('status', ['Review Pending', 'Approved', 'Disapproved', 'Completed'])
-                ->whereIn('impact', ['High', 'Low', 'Moderate'])
-                ->orderby('id', 'desc')
-                ->get();
+            $query = Opportunity::with('opportunityapprover', 'closurereviewer', 'dept', 'byresponsibility')
+                ->whereIn('status', ['Review Pending', 'Approved', 'Disapproved', 'Completed'])
+                ->whereIn('impact', ['High', 'Low', 'Moderate']);
+            if ($myWork) {
+                $query->assignedWork($email, Auth::id());
+            }
+            $workload = request()->validate(['workload' => 'nullable|in:open,due_today,overdue,due_soon,management_decision'])['workload'] ?? null;
+            if ($workload) {
+                $query->workload($workload, today(config('app.timezone')));
+            }
+            $data = $query->orderByDesc('id')->get();
         } else {
             if($type == 'all'){
-                $data = Opportunity::with('opportunityapprover', 'closurereviewer')->where('status', '!=','Review Pending')
+                $data = Opportunity::with('opportunityapprover', 'closurereviewer', 'dept', 'byresponsibility')->where('status', '!=','Review Pending')
                 ->whereIn('impact', ['High', 'Low', 'Moderate'])
                 ->orderby('id', 'desc')
                 ->get();
             }
             else{
-                $data = Opportunity::with('opportunityapprover', 'closurereviewer')->where('status', '!=','Review Pending')
+                $data = Opportunity::with('opportunityapprover', 'closurereviewer', 'dept', 'byresponsibility')->where('status', '!=','Review Pending')
                 ->where('impact', $type)
                 ->orderby('id', 'desc')
                 ->get();
@@ -323,7 +321,7 @@ class OpportunityController extends Controller
     //edit responsibility
     public function editresp($id)
     {
-        $data = Opportunity::where('id', $id)->First();
+        $data = Opportunity::findOrFail($id);
         $opportunityapprovers = Opportunityapprover::with('user')->whereHas('user')->orderBy('name', 'asc')->get();;
         $closurereviewers = Closurereviewer::with('user')->whereHas('user')->orderBy('name', 'asc')->get();;
         $type = OpportunityType::whereIn('id',explode(',',$data->type))->pluck('name')->toArray();
@@ -344,17 +342,32 @@ class OpportunityController extends Controller
 
     public function submittresp(Request $req)
     {
+        $validator = Validator::make($req->all(), [
+            'responsible_person' => 'required',
+            'opportunityapprover_id' => 'required',
+            'closurereviewer_id' => 'required'
+        ]);
+        if ($validator->fails()) {
+            $models = DB::table('modenadisable')->First();
+            return back()
+                ->withErrors($validator)
+                ->withInput()->with('model', $models);
+        }
+
         $id = $req->input('id');
         $responsible_person_email = $req->input('responsible_person');
         $department = $req->input('department');
         $division = $req->input('division');
         $area = $req->input('area');
+
         DB::table('opportunity')->where('id', $id)->update([
             'department' => $department,
             'responsibility' => $responsible_person_email,
             'division_id' => $division ?? 0,
             'area_id' => $area ?? 0,
             'updatedat' => Carbon::now()->format('Y-m-d H:i:s'),
+            'opportunityapprover_id' => $req->opportunityapprover_id,
+            'closurereviewer_id' => $req->closurereviewer_id
         ]);
 
         $departmentname = DB::table('departments')->where('id', $department)->value('departmentname');
@@ -377,7 +390,7 @@ class OpportunityController extends Controller
                 $respon = getNonDeletedUsersEmail($responsible_person_email);
                 if(count($respon)>0){
                     try {
-                        Mail::to($respon)->send(new OpportunityResponsibilityChanged($emaildata));
+                        \App\Services\ModuleMailer::sendAfterSave($respon, new OpportunityResponsibilityChanged($emaildata), 'opportunity');
                     } catch (\Exception $e) {
                         Log::error('Error sending OpportunityResponsibilityChanged email to responsible person: ' . $e->getMessage());
                     }
@@ -390,7 +403,7 @@ class OpportunityController extends Controller
                     $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                     if (count($userdatas) > 0) {
                         try {
-                            Mail::to($userdatas)->send(new OpportunityResponsibilityChanged($emaildata));
+                            \App\Services\ModuleMailer::sendAfterSave($userdatas, new OpportunityResponsibilityChanged($emaildata), 'opportunity');
                         } catch (\Exception $e) {
                             Log::error('Error sending OpportunityResponsibilityChanged email to user added by admin in admin panel: ' . $e->getMessage());
                         }
@@ -410,6 +423,10 @@ class OpportunityController extends Controller
         //end of superadmin code
         Session::flash('msg', "Responsibility edited successfully");
         $models = DB::table('modenadisable')->First();
+        if ($req->boolean('_dialog')) {
+            return view('shared.forms.task-saved', ['message' => 'Responsibility updated.']);
+        }
+
         return redirect()->back()->with('model', $models);
     }
 
@@ -539,7 +556,7 @@ class OpportunityController extends Controller
                 $postemail = User::where('employeeid', $opdept->postedby)->value('email');
                 if ($postemail) {
                     try {
-                        Mail::to($postemail)->send(new OpportunityApprove($emaildata));
+                        \App\Services\ModuleMailer::sendAfterSave($postemail, new OpportunityApprove($emaildata), 'opportunity');
                     } catch (\Exception $e) {
                         Log::error('Error sending OpportunityApprove email to posted person: ' . $e->getMessage());
                     }
@@ -549,7 +566,7 @@ class OpportunityController extends Controller
                 $respon = getNonDeletedUsersEmail($respon);
                 if(count($respon)>0){
                     try {
-                        Mail::to($respon)->send(new OpportunityApprove($emaildata));
+                        \App\Services\ModuleMailer::sendAfterSave($respon, new OpportunityApprove($emaildata), 'opportunity');
                     } catch (\Exception $e) {
                         Log::error('Error sending OpportunityApprove email to responsible person: ' . $e->getMessage());
                     }
@@ -561,7 +578,7 @@ class OpportunityController extends Controller
                     $noti = getNonDeletedUsersEmail($noti);
                     if (count($noti)>0) {
                         try {
-                            Mail::to($noti)->send(new OpportunityApprove($emaildata));
+                            \App\Services\ModuleMailer::sendAfterSave($noti, new OpportunityApprove($emaildata), 'opportunity');
                         } catch (\Exception $e) {
                             Log::error('Error sending OpportunityApprove email to additional person: ' . $e->getMessage());
                         }
@@ -574,7 +591,7 @@ class OpportunityController extends Controller
                     $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                     if (count($userdatas) > 0) {
                         try {
-                            Mail::to($userdatas)->send(new OpportunityApprove($emaildata));
+                            \App\Services\ModuleMailer::sendAfterSave($userdatas, new OpportunityApprove($emaildata), 'opportunity');
                         } catch (\Exception $e) {
                             Log::error('Error sending OpportunityApprove email to user added by admin in admin panel: ' . $e->getMessage());
                         }
@@ -646,7 +663,7 @@ class OpportunityController extends Controller
             $postemail = User::where('employeeid', $opdept->postedby)->value('email');
             if ($postemail) {
                 try {
-                    Mail::to($postemail)->send(new OpportunityDisapprove($emaildata));
+                    \App\Services\ModuleMailer::sendAfterSave($postemail, new OpportunityDisapprove($emaildata), 'opportunity');
                 } catch (\Exception $e) {
                     Log::error('Error sending OpportunityDisapprove email to posted person: ' . $e->getMessage());
                 }
@@ -655,7 +672,7 @@ class OpportunityController extends Controller
             $respon = getNonDeletedUsersEmail($opdept->responsibility);
             if(count($respon)>0){
                 try {
-                    Mail::to($respon)->send(new OpportunityDisapprove($emaildata));
+                    \App\Services\ModuleMailer::sendAfterSave($respon, new OpportunityDisapprove($emaildata), 'opportunity');
                 } catch (\Exception $e) {
                     Log::error('Error sending OpportunityDisapprove email to responsible person: ' . $e->getMessage());
                 }
@@ -667,7 +684,7 @@ class OpportunityController extends Controller
                 $noti = getNonDeletedUsersEmail($noti);
                 if (count($noti)>0) {
                     try {
-                        Mail::to($noti)->send(new OpportunityDisapprove($emaildata));
+                        \App\Services\ModuleMailer::sendAfterSave($noti, new OpportunityDisapprove($emaildata), 'opportunity');
                     } catch (\Exception $e) {
                         Log::error('Error sending OpportunityDisapprove email to additional person: ' . $e->getMessage());
                     }
@@ -680,7 +697,7 @@ class OpportunityController extends Controller
                 $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                 if (count($userdatas) > 0) {
                     try {
-                        Mail::to($userdatas)->send(new OpportunityDisapprove($emaildata));
+                        \App\Services\ModuleMailer::sendAfterSave($userdatas, new OpportunityDisapprove($emaildata), 'opportunity');
                     } catch (\Exception $e) {
                         Log::error('Error sending OpportunityDisapprove email to user added by admin in admin panel: ' . $e->getMessage());
                     }
@@ -690,6 +707,13 @@ class OpportunityController extends Controller
             Session::flash('err', 'Mail Sending Blocked for Opportunity Disapproved.');
         }
         $models = DB::table('modenadisable')->First();
+        if ($req->boolean('_dialog')) {
+            return view('shared.forms.task-saved', [
+                'message' => 'Opportunity declined.',
+                'destination' => url('/user/opportunity'),
+            ]);
+        }
+
         return redirect('/user/opportunity')->with('model', $models);
     }
     public function resubmit(int $id)
@@ -813,7 +837,7 @@ class OpportunityController extends Controller
     {
 
         $departments = DB::table('departments')->get();
-        $data1 = opportunity::with('opportunityapprover', 'closurereviewer')->where('status', '=', 'Closed')->orderby('id', 'DESC')->get();
+        $data1 = Opportunity::with('dept')->where('status', '=', 'Closed')->orderby('id', 'DESC')->get();
         $models = DB::table('modenadisable')->First();
         return view('user.opportunity.accomplished')->with('data1', $data1)->with('model', $models)->with('departments', $departments);
     }
@@ -1217,7 +1241,7 @@ class OpportunityController extends Controller
             $riskreviewer = getNonDeletedUsersEmail($riskreviewer);
             if (count($riskreviewer)>0) {
                 try {
-                    Mail::to($riskreviewer)->send(new OpportunityClose($emaildata));
+                    \App\Services\ModuleMailer::sendAfterSave($riskreviewer, new OpportunityClose($emaildata), 'opportunity');
                 } catch (\Exception $e) {
                     Log::error('Error sending OpportunityClose email to posted person: ' . $e->getMessage());
                 }
@@ -1226,7 +1250,7 @@ class OpportunityController extends Controller
             $respon = getNonDeletedUsersEmail($opdept->responsibility);
             if(count($respon)>0){
                 try {
-                    Mail::to($respon)->send(new OpportunityClose($emaildata));
+                    \App\Services\ModuleMailer::sendAfterSave($respon, new OpportunityClose($emaildata), 'opportunity');
                 } catch (\Exception $e) {
                     Log::error('Error sending OpportunityClose email to responsible person: ' . $e->getMessage());
                 }
@@ -1239,7 +1263,7 @@ class OpportunityController extends Controller
                 $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                 if (count($userdatas) > 0) {
                     try {
-                        Mail::to($userdatas)->send(new OpportunityClose($emaildata));
+                        \App\Services\ModuleMailer::sendAfterSave($userdatas, new OpportunityClose($emaildata), 'opportunity');
                     } catch (\Exception $e) {
                         Log::error('Error sending OpportunityClose email to user added by admin in admin panel: ' . $e->getMessage());
                     }
@@ -1550,7 +1574,7 @@ class OpportunityController extends Controller
         $chart3->title("Opportunity Summary(Moderate)-Department Wise");
         $chart3->labels($process);
         $chart3->dataset('Moderate', 'bar', $moderatep)->backgroundcolor('#FFD700');
-        $chart2->height(400);
+        $chart3->height(400);
 
         $chart4 = new OpportunityAnalysis;
         $chart4->title("Opportunity Summary(Low)-Department Wise");
@@ -1581,6 +1605,8 @@ class OpportunityController extends Controller
             'chart2' => $chart2,
             'chart1' => $chart1,
             'chart6' => $chart6,
+            'closedByDepartment' => array_filter(array_combine($process, $closep)),
+            'overdueByDepartment' => array_filter(array_combine($process, $duep)),
             'Hkey' => $Hkey[0],
             'Mkey' => $Mkey[0],
             'Lkey' => $Lkey[0],
@@ -1711,8 +1737,8 @@ class OpportunityController extends Controller
         $headerHtml = view('user.pdf_header', compact('commanData'))->render();
         $mpdf->SetHTMLHeader($headerHtml);
         $mpdf->SetFooter('{PAGENO} of {nbpg}');
-        if($commanData['clientDetails'] && $commanData['clientDetails']->client_logo){
-            $mpdf->SetWatermarkImage(public_path('storage/clientlogos/'.$commanData['clientDetails']->client_logo), 0.1);
+        if(app(\App\Services\ExportBranding::class)->resolve($commanData['clientDetails'])['path']){
+            $mpdf->SetWatermarkImage(app(\App\Services\ExportBranding::class)->resolve($commanData['clientDetails'])['path'], 0.1);
         }
         $mpdf->showWatermarkImage = true;
         $mpdf->WriteHTML($html);
@@ -1723,7 +1749,7 @@ class OpportunityController extends Controller
         return Excel::download(
             new OpportunityExport(
                 $commanData,
-                public_path('storage/clientlogos/'.$commanData['clientDetails']->client_logo)
+                app(\App\Services\ExportBranding::class)->resolve($commanData['clientDetails'])['path']
             ),
             'Opportunity Datas savedBy_'.Auth::user()->name.'.xlsx'
         );

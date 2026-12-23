@@ -1,28 +1,10 @@
 @extends('layouts.multiselect')
 @section('content')
+@include('shared.forms.assets')
+@include('shared.forms.field-feedback')
 
-    <!-- Hero -->
-    <div class="bg-body-light">
-        <div class="content content-full">
-            <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center" style="height:0px;">
-                <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
-                    <ol class="breadcrumb breadcrumb-alt">
-                        <li class="breadcrumb-item">Waste Management</li>
-                        <li class="breadcrumb-item" aria-current="page">
-                            <a class="link-fx" href="">Transfer Request Edit</a>
-                        </li>
-                        <li class="breadcrumb-item" aria-current="page">
-                            <a class="link-fx" href="/user/waste/transferschedule/{{{$waste->year}}}">Back</a>
-                        </li>
-                    </ol>
-                </nav>
-            </div>
-        </div>
-    </div>
-    <!-- END Hero -->
-
-    <!-- Page Content -->
-    <div class="content">
+<div class="content cgbod-form risk-module-page module-form-workspace module-workflow-page">
+    @include('user.waste._workspace-header', ['wasteTitle' => 'Edit transfer request for department approval', 'wasteSection' => 'transfers', 'wasteBack' => (!empty($waste->year ?? $year) ? url('/user/waste/transferschedule/'.($waste->year ?? $year)) : url('/user/waste/transferrequest')), 'wasteBackLabel' => 'Back to request list'])
 
 
         <!-- Horizontal -->
@@ -60,7 +42,7 @@
                             <div class="form-group" style="display:inline-block;width:49%;">
                                 <label class="col-sm-12 col-form-label" for="date" style="font-size:13px;">Date Of Request</label>
                                 <div class="col-sm-12">
-                                    <input type="date" style="font-size:13px;width:350px;" class="js-datepicker form-control" id="date" name="date"  value="{{$waste->date}}" readonly>
+                                    <input type="date" style="font-size:13px;width:350px;" class="form-control" id="date" name="date"  value="{{$waste->date}}" readonly>
                                 </div>
                             </div>
 

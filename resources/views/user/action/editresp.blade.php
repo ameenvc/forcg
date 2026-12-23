@@ -1,14 +1,17 @@
 @extends('layouts.multiselect')
 @section('content')
-<!doctype html>
-<html lang="en">
+<div class="content risk-module-page audit-workspace risk-form-page" data-audit-legacy="editresp">
+@include('user.audit.shared.legacy',['auditLegacyView'=>'user.action.editresp'])
+<div class="audit-legacy-content">
 
-    <body>
+
+
+
 
                 <!-- Hero -->
                 <div class="bg-body-light">
                     <div class="content content-full">
-                        <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center" style="height:0px;">
+                        <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center">
 
                             <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
                                 <ol class="breadcrumb breadcrumb-alt">
@@ -36,7 +39,7 @@
                             <div class="row">
                                 <div class="col-lg-10">
                                     <!-- Form Horizontal - Default Style -->
-                                    <form class="mb-5" enctype="multipart/form-data" action="{{url('/user/actionsystem/submitresp')}}" method="post" files="true" >
+                                    <form data-draft-module="audit" class="risk-module-form mb-5" enctype="multipart/form-data" action="{{url('/user/actionsystem/submitresp')}}" method="post" files="true" >
                                         {{csrf_field()}}
 
                                             @if(count($data)>0)
@@ -52,58 +55,58 @@
                                                 </div>
                                                   @endif
 
-                                                  <div class="form-group" style="display:inline-block;width:49%;">
-                                                    <label for="department" class="col-sm-12 col-form-label" style="font-size:13px;">Department</label>
+                                                  <div class="form-group">
+                                                    <label for="department" class="col-sm-12 col-form-label">Department</label>
                                                     <div class="col-sm-12">
-                                                        <select class="form-control" name = "department" id="department" style="font-size:13px;" required="true" placeholder="Choose a Department">
-                                                            <option value="1" style="font-size:13px;"> {{$dept }}</option></br>
+                                                        <select class="form-control" name = "department" id="department" required="true" placeholder="Choose a Department">
+                                                            <option value="1"> {{$dept }}</option></br>
                                                             @if(count($departments)>0)
                                                                 @foreach($departments as $dep)
                                                                 @if($dat->department != $dep->departmentname)
-                                                                    <option value=" {{$dep->id}}" style="font-size:13px;"> {{$dep->departmentname}}</option></br>
+                                                                    <option value=" {{$dep->id}}"> {{$dep->departmentname}}</option></br>
                                                                     @endif
                                                                      @endforeach
                                                             @endif
                                                         </select> </div>
                                                 </div>
 
-                                                    <div class="form-group" style="display:inline-block;width:49%;">
-                                                        <label for="type" class="col-sm-12 col-form-label" style="font-size:13px;">Type</label>
+                                                    <div class="form-group">
+                                                        <label for="type" class="col-sm-12 col-form-label">Type</label>
                                                         @php
                                                             $type = App\Type::where('order', $dat->type)->first();
                                                             $type_name  = $type ? $type->name : '';
                                                         @endphp
                                                         <div class="col-sm-12">
-                                                            <input type="text" class="form-control" id="type" name="type" style="font-size:13px;" value="{{$type_name}}" readonly="" >
+                                                            <input type="text" class="form-control" id="type" name="type" value="{{$type_name}}" readonly="" >
                                                         </div>
                                                     </div>
-                                                    <div class="form-group" style="display:inline-block;width:49%;">
-                                                        <label for="title" class="col-sm-12 col-form-label" style="font-size:13px;">Title</label>
+                                                    <div class="form-group">
+                                                        <label for="title" class="col-sm-12 col-form-label">Title</label>
                                                         <div class="col-sm-12">
-                                                            <input type="text" class="form-control" id="title" style="font-size:13px;" name="title" value="{{$dat->title}}" readonly>
+                                                            <input type="text" class="form-control" id="title" name="title" value="{{$dat->title}}" readonly>
                                                         </div>
                                                     </div>
-                                                    <div class="form-group" style="display:inline-block;width:49%;">
-                                                        <label for="date" class="col-sm-12 col-form-label" style="font-size:13px;">Due&nbsp;Date</label>
+                                                    <div class="form-group">
+                                                        <label for="date" class="col-sm-12 col-form-label">Due&nbsp;Date</label>
                                                         <div class="col-sm-12">
-                                                            <input type="date" class="js-datepicker form-control"  style="font-size:13px;" id="date" name="duedate" data-week-start="1" data-autoclose="true" data-today-highlight="true" data-date-format="dd/mm/yy" placeholder="dd/mm/yy" value="{{$dat->duedate}}" readonly>
+                                                            <input type="date" class="form-control" id="date" name="duedate" data-week-start="1" data-autoclose="true" data-today-highlight="true" data-date-format="dd/mm/yy" placeholder="dd/mm/yy" value="{{$dat->duedate}}" readonly>
                                                         </div>
                                                     </div>
-                                                    <div class="form-group" style="display:inline-block;width:49%;">
+                                                    <div class="form-group">
                                                         <div class="col-sm-12">
-                                                            <label for="impl_status" style="font-size:13px;">Implementation Status</label>
-                                                            <input  type="text" class="form-control" id="impl_status" style="font-size:13px;" name="impl_status" value="{{$dat->impl_status}}" readonly="">
+                                                            <label for="impl_status">Implementation Status</label>
+                                                            <input  type="text" class="form-control" id="impl_status" name="impl_status" value="{{$dat->impl_status}}" readonly="">
                                                         </div>
                                                     </div>
-                                                    <div class="form-group" style="display:inline-block;width:49%;">
+                                                    <div class="form-group">
                                                     <div class="col-sm-12">
-                                                        <label for="impl_status" style="font-size:13px;">Responsibility</label>
-                                                        <select class="js-select2 form-select w-100" name="resp" required="true" style="font-size:13px;">
-                                                            <option value="0" style="font-size:13px;" selected disabled>Choose responsibility</option></br>
+                                                        <label for="impl_status">Responsibility</label>
+                                                        <select data-people-select class="js-select2 form-select w-100" name="resp" required="true">
+                                                            <option value="0" selected disabled>Choose responsibility</option></br>
                                                             @if(count($user)>0)
                                                                 @foreach($user as $u)
                                                                     {{-- @if($dat->responsibility != $u->email) --}}
-                                                                    <option value="{{$u->email}}" style="font-size:13px;" {{ $dat->responsibility === $u->email ? 'selected' : '' }}>{{$u->name}}</option></br>
+                                                                    <option value="{{$u->email}}" {{ $dat->responsibility === $u->email ? 'selected' : '' }}>{{$u->name}}</option></br>
                                                                     {{-- @endif --}}
                                                                 @endforeach
                                                             @endif
@@ -113,7 +116,7 @@
 
                                                 <div class="form-group row">
                                                 <div class="col-sm-8 ml-auto">
-                                                    <button type="submit" class="btn btn-primary" style="font-size:13px;margin-left:63%;"  onclick="return confirm('Do you want to proceed ? ')">Submit</button>
+                                                    <button type="submit" class="btn btn-primary"  onclick="return confirm('Do you want to proceed ? ')">Submit</button>
                                                 </div>
                                             </div>
                                             @endforeach
@@ -146,7 +149,7 @@
                         <!-- <div class="col-6">
 
                                         <a class="block block-rounded block-link-shadow bg-body" href="/user/actionsystem/addissue">
-                                            <div class="block-content text-center" style="height:130px">
+                                            <div class="block-content text-center">
                                                 <i class="fas fa-plus-circle fa-2x text-primary"></i>
                                                 <p class="font-w600 font-size-sm mt-2 mb-3">
                                                 Add Issue
@@ -158,7 +161,7 @@
                                     <div class="col-6">
                                         <!-- Products -->
                                         <a class="block block-rounded block-link-shadow bg-body" href="/user/auditmgmt">
-                                            <div class="block-content text-center" style="height:130px">
+                                            <div class="block-content text-center">
                                                 <i class="far fa-list-alt fa-2x text-primary"></i>
                                                 <p class="font-w600 font-size-sm mt-2 mb-3">
                                                     Register
@@ -170,7 +173,7 @@
                                     <div class="col-6">
                                         <!-- Sales -->
                                         <a class="block block-rounded block-link-shadow bg-body mb-0" href="/user/actionsystem/folders">
-                                            <div class="block-content text-center" style="height:130px">
+                                            <div class="block-content text-center">
                                             <i class="fas fa-check-square fa-2x text-primary"></i>
                                                 <p class="font-w600 font-size-sm mt-2 mb-3">
                                                    Closed Issues
@@ -182,7 +185,7 @@
                                     <div class="col-6">
                                         <!-- Sales -->
                                         <a class="block block-rounded block-link-shadow bg-body mb-0" href="/user/actionsystem/openissue">
-                                            <div class="block-content text-center" style="height:130px">
+                                            <div class="block-content text-center">
                                             <i class="fas fa-clone fa-2x text-primary"></i>
                                                 <p class="font-w600 font-size-sm mt-2 mb-3">
                                                     My Open NCRs
@@ -194,7 +197,7 @@
                                     <div class="col-6">
                                         <!-- Sales -->
                                         <a class="block block-rounded block-link-shadow bg-body mb-2" href="/user/actionsystem/analysis">
-                                            <div class="block-content text-center" style="height:130px">
+                                            <div class="block-content text-center">
                                             <i class="fas fa-clone fa-2x text-primary"></i>
                                                 <p class="font-w600 font-size-sm mt-2 mb-3">
                                                     Analysis
@@ -208,7 +211,7 @@
                                     <div class="col-6">
                                         <!-- Sales -->
                                         <a class="block block-rounded block-link-shadow bg-body mb-0" href='/user/internalaudit/analysis'>
-                                            <div class="block-content text-center" style="height:130px">
+                                            <div class="block-content text-center">
                                                 <i class="fas fa-chart-bar fa-2x text-primary"></i>
                                                 <p class="font-w600 font-size-sm mt-2 mb-3">
                                                    Audit Schedule Analysis
@@ -229,10 +232,12 @@
 
     </div>            <!-- END Apps Modal -->
 
-    </body>
 
 
 
 
-</html>
+
+
+</div>
+</div>
 @endsection

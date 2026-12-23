@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
-    <title>Setilas - CGBOD</title>
-    <meta name="description" content="Setilas - CGBOD">
+    <title>Customer complaint details</title>
+    <meta name="description" content="Setilas - cgbod">
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
 <style>
     @font-face {
@@ -636,7 +636,7 @@
             <tr>
                 <!-- Logo -->
                 <td style="width:25%; text-align:left;">
-                    @if($clientDetails->client_logo)
+                    @if(!empty($clientDetails->client_logo))
                         @php
                             $logoPath = public_path("storage/clientlogos/" . $clientDetails->client_logo);
                             $logoBase64 = null;
@@ -691,7 +691,7 @@
                         $resp_user_image = DB::table('users')->where('email',$complaint->responsibility)->value('profile_picture');
                         $posted_user_image = DB::table('users')->where('employeeid',$complaint->addedby)->value('profile_picture');
                         $activeComplaintTemplateId = $complaint->complaint_template_id;
-                        $complaintTemplateSectionFields = json_decode($complaint->complaint_template_section_field_rules, true);
+                        $complaintTemplateSectionFields = \App\Helpers\Complaint\ComplaintFormConfigurationHelper::savedFields($complaint->complaint_template_section_field_rules);
                     @endphp
                     @if($resp_user_image && File::exists(public_path('/storage/profile/'.$resp_user_image)))
                         <img class="img-avatar48 mx-5 my-5" src="{{ public_path('/storage/profile/'.$resp_user_image) }}">
@@ -727,7 +727,7 @@
                     array_push($overviewFields, $field);
                     if (isset($complaint->sale_order_no) && $complaint->sale_order_no) {
                         $field = [
-                            'title' => $activeComplaintTemplateId == 1 ?  $complaintTemplateSectionFields['saleorder']['field_display_label'] : 'Sale Order Number',
+                            'title' => $activeComplaintTemplateId == 1 ?  ($complaintTemplateSectionFields['saleorder']['field_display_label'] ?? 'Sales order') : 'Sale Order Number',
                             'value' => $complaint->sale_order_no,
                             'image_path' => 'images/icons/saleordernumbermintgreen.png'
                         ];
@@ -735,7 +735,7 @@
                     }
                     if (isset($complaint->delivery_no) && $complaint->delivery_no) {
                         $field = [
-                            'title' => $activeComplaintTemplateId == 1 ?  $complaintTemplateSectionFields['deliveryno']['field_display_label'] : 'Delivery Number',
+                            'title' => $activeComplaintTemplateId == 1 ?  ($complaintTemplateSectionFields['deliveryno']['field_display_label'] ?? 'Delivery number') : 'Delivery Number',
                             'value' => $complaint->delivery_no,
                             'image_path' => 'images/icons/deliveryno.png'
                         ];
@@ -743,7 +743,7 @@
                     }
                     if (isset($complaint->delivery_date) && $complaint->delivery_date) {
                         $field = [
-                            'title' => $activeComplaintTemplateId == 1 ?  $complaintTemplateSectionFields['deliverydate']['field_display_label'] : 'Delivery Date',
+                            'title' => $activeComplaintTemplateId == 1 ?  ($complaintTemplateSectionFields['deliverydate']['field_display_label'] ?? 'Delivery date') : 'Delivery Date',
                             'value' => $complaint->delivery_date,
                             'image_path' => 'images/icons/deliverydate2.png'
                         ];
@@ -751,7 +751,7 @@
                     }
                     if (isset($complaint->job_order_no) && $complaint->job_order_no) {
                         $field = [
-                            'title' => $complaintTemplateSectionFields['job_order_no']['field_display_label'],
+                            'title' => ($complaintTemplateSectionFields['job_order_no']['field_display_label'] ?? 'Job order number'),
                             'value' => $complaint->job_order_no,
                             'image_path' => 'images/icons/jobordernumber.png'
                         ];
@@ -759,7 +759,7 @@
                     }
                     if (isset($complaint->product_serial_no) && $complaint->product_serial_no) {
                         $field = [
-                            'title' => $complaintTemplateSectionFields['product_serial_no']['field_display_label'],
+                            'title' => ($complaintTemplateSectionFields['product_serial_no']['field_display_label'] ?? 'Product serial number'),
                             'value' => $complaint->product_serial_no,
                             'image_path' => 'images/icons/productserialnumber.png'
                         ];
@@ -767,7 +767,7 @@
                     }
                     if (isset($complaint->project_name) && $complaint->project_name) {
                         $field = [
-                            'title' => $complaintTemplateSectionFields['project_name']['field_display_label'],
+                            'title' => ($complaintTemplateSectionFields['project_name']['field_display_label'] ?? 'Project name'),
                             'value' => $complaint->project_name,
                             'image_path' => 'images/icons/projectname2.png'
                         ];
@@ -1024,12 +1024,12 @@
                                     </td>
                             </tr>
                         </table>
-                        @if ($activeComplaintTemplateId == 2 && $complaintTemplateSectionFields['job_history']['enable_field'])
+                        @if ($activeComplaintTemplateId == 2 && ($complaintTemplateSectionFields['job_history']['enable_field'] ?? false))
                             <div>
                                 <div style="background: #F6F7F9; border-radius: 10px 10px 10px 10px;">
                                     <div style="margin-left: 5px; margin-right: 5px; padding-bottom: 20px">
                                         <div style="padding-top: 20px; margin-bottom: 10px;">
-                                            <p style="font-weight: 500;">{{$complaintTemplateSectionFields['job_history']['field_display_label']}}</p>
+                                            <p style="font-weight: 500;">{{($complaintTemplateSectionFields['job_history']['field_display_label'] ?? 'Job history')}}</p>
                                             <div style="background: white;">
                                                 <div class="d-block" style="padding: 5px; width: 95%; margin-right: 10px; border-radius: 10px 10px 10px 10px; vertical-align: top">
                                                     <div class="m-0 rich-text break-text" style="font-weight: 300; text-align: justify; padding: 5px;">{!! $complaint->job_history??"--" !!}</div>
@@ -1211,38 +1211,38 @@
                                 <table class="product-table">
                                     <thead>
                                         <tr>
-                                            @if ($complaintTemplateSectionFields['idno']['enable_field'])
-                                                <th style="width: 3%;">{{$complaintTemplateSectionFields['idno']['field_display_label']}}</th>
+                                            @if (($complaintTemplateSectionFields['idno']['enable_field'] ?? false))
+                                                <th style="width: 3%;">{{($complaintTemplateSectionFields['idno']['field_display_label'] ?? 'ID number')}}</th>
                                             @endif
-                                            @if ($complaintTemplateSectionFields['itemcode']['enable_field'])
-                                                <th style="min-width: 5%;">{{$complaintTemplateSectionFields['itemcode']['field_display_label']}}</th>
+                                            @if (($complaintTemplateSectionFields['itemcode']['enable_field'] ?? false))
+                                                <th style="min-width: 5%;">{{($complaintTemplateSectionFields['itemcode']['field_display_label'] ?? 'Item code')}}</th>
                                             @endif
-                                            @if ($complaintTemplateSectionFields['productdesc']['enable_field'])
-                                                <th style="min-width: 25%;">{{$complaintTemplateSectionFields['productdesc']['field_display_label']}}</th>
+                                            @if (($complaintTemplateSectionFields['productdesc']['enable_field'] ?? false))
+                                                <th style="min-width: 25%;">{{($complaintTemplateSectionFields['productdesc']['field_display_label'] ?? 'Product description')}}</th>
                                             @endif
-                                            @if ($complaintTemplateSectionFields['sizeofitem']['enable_field'])
-                                                <th style="min-width: 5%;">{{$complaintTemplateSectionFields['sizeofitem']['field_display_label']}}</th>
+                                            @if (($complaintTemplateSectionFields['sizeofitem']['enable_field'] ?? false))
+                                                <th style="min-width: 5%;">{{($complaintTemplateSectionFields['sizeofitem']['field_display_label'] ?? 'Item size')}}</th>
                                             @endif
-                                            @if ($complaintTemplateSectionFields['unit']['enable_field'])
-                                                <th style="min-width: 5%;">{{$complaintTemplateSectionFields['unit']['field_display_label']}}</th>
+                                            @if (($complaintTemplateSectionFields['unit']['enable_field'] ?? false))
+                                                <th style="min-width: 5%;">{{($complaintTemplateSectionFields['unit']['field_display_label'] ?? 'Unit')}}</th>
                                             @endif
-                                            @if ($complaintTemplateSectionFields['totalquant']['enable_field'])
-                                                <th style="min-width: 9%;">{{$complaintTemplateSectionFields['totalquant']['field_display_label']}}</th>
+                                            @if (($complaintTemplateSectionFields['totalquant']['enable_field'] ?? false))
+                                                <th style="min-width: 9%;">{{($complaintTemplateSectionFields['totalquant']['field_display_label'] ?? 'Total quantity')}}</th>
                                             @endif
-                                            @if ($complaintTemplateSectionFields['affectquant']['enable_field'])
-                                                <th style="min-width: 9%;">{{$complaintTemplateSectionFields['affectquant']['field_display_label']}}</th>
+                                            @if (($complaintTemplateSectionFields['affectquant']['enable_field'] ?? false))
+                                                <th style="min-width: 9%;">{{($complaintTemplateSectionFields['affectquant']['field_display_label'] ?? 'Affectquant')}}</th>
                                             @endif
-                                            @if ($complaintTemplateSectionFields['costimpact']['enable_field'])
-                                                <th style="min-width: 9%;">{{$complaintTemplateSectionFields['costimpact']['field_display_label']}}</th>
+                                            @if (($complaintTemplateSectionFields['costimpact']['enable_field'] ?? false))
+                                                <th style="min-width: 9%;">{{($complaintTemplateSectionFields['costimpact']['field_display_label'] ?? 'Costimpact')}}</th>
                                             @endif
-                                            @if ($complaintTemplateSectionFields['complaintcategory']['enable_field'])
-                                                <th style="min-width: 9%;">{{$complaintTemplateSectionFields['complaintcategory']['field_display_label']}}</th>
+                                            @if (($complaintTemplateSectionFields['complaintcategory']['enable_field'] ?? false))
+                                                <th style="min-width: 9%;">{{($complaintTemplateSectionFields['complaintcategory']['field_display_label'] ?? 'Complaintcategory')}}</th>
                                             @endif
-                                            @if ($complaintTemplateSectionFields['salereturnreq']['enable_field'])
-                                                <th style="min-width: 8%;">{{$complaintTemplateSectionFields['salereturnreq']['field_display_label']}}</th>
+                                            @if (($complaintTemplateSectionFields['salereturnreq']['enable_field'] ?? false))
+                                                <th style="min-width: 8%;">{{($complaintTemplateSectionFields['salereturnreq']['field_display_label'] ?? 'Salereturnreq')}}</th>
                                             @endif
-                                            @if ($complaintTemplateSectionFields['reworkreq']['enable_field'])
-                                                <th style="min-width: 8%;">{{$complaintTemplateSectionFields['reworkreq']['field_display_label']}}</th>
+                                            @if (($complaintTemplateSectionFields['reworkreq']['enable_field'] ?? false))
+                                                <th style="min-width: 8%;">{{($complaintTemplateSectionFields['reworkreq']['field_display_label'] ?? 'Reworkreq')}}</th>
                                             @endif
                                         </tr>
                                     </thead>
@@ -1251,20 +1251,20 @@
                                         for($i=0;$i<count($records2);$i++){
                                         ?>
                                         <tr>
-                                            @if ($complaintTemplateSectionFields['idno']['enable_field'])
+                                            @if (($complaintTemplateSectionFields['idno']['enable_field'] ?? false))
                                                 <td>
                                                     {{$records2[$i]->idno??"-"}}
                                                 </td>
                                             @endif
-                                            @if ($complaintTemplateSectionFields['itemcode']['enable_field'])
+                                            @if (($complaintTemplateSectionFields['itemcode']['enable_field'] ?? false))
                                                 <td>
                                                     {{$records2[$i]->item_code??"-"}}
                                                 </td>
                                             @endif
-                                            @if ($complaintTemplateSectionFields['productdesc']['enable_field'])
+                                            @if (($complaintTemplateSectionFields['productdesc']['enable_field'] ?? false))
                                                 <td><p class="break-text-table" style="text-align: justify">{!!$records2[$i]->product_description ? nl2br($records2[$i]->product_description):"-"!!}</p></td>
                                             @endif
-                                            @if ($complaintTemplateSectionFields['sizeofitem']['enable_field'])
+                                            @if (($complaintTemplateSectionFields['sizeofitem']['enable_field'] ?? false))
                                                 <td>
                                                     {{$records2[$i]->size_of_item??"-"}}
                                                 </td>
@@ -1272,39 +1272,39 @@
                                             @php
                                                 $oldunitforoldrecords = App\ComplaintUnit::where('is_deleted',false)->where('id',$records2[$i]->unit)->first();
                                             @endphp
-                                            @if ($complaintTemplateSectionFields['unit']['enable_field'])
+                                            @if (($complaintTemplateSectionFields['unit']['enable_field'] ?? false))
                                                 <td>
                                                     {{$oldunitforoldrecords ? $oldunitforoldrecords->name : $records2[$i]->unit}}
                                                 </td>
                                             @endif
-                                            @if ($complaintTemplateSectionFields['totalquant']['enable_field'])
+                                            @if (($complaintTemplateSectionFields['totalquant']['enable_field'] ?? false))
                                                 <td>
                                                     {{$records2[$i]->total_delivery_quantity??"-"}}
                                                 </td>
                                             @endif
-                                            @if ($complaintTemplateSectionFields['affectquant']['enable_field'])
+                                            @if (($complaintTemplateSectionFields['affectquant']['enable_field'] ?? false))
                                                 <td>
                                                     {{$records2[$i]->affected_quantity??"-"}}
                                                 </td>
                                             @endif
-                                            @if ($complaintTemplateSectionFields['costimpact']['enable_field'])
+                                            @if (($complaintTemplateSectionFields['costimpact']['enable_field'] ?? false))
                                                 <td>
                                                     {{$records2[$i]->cost_impact??"-"}}
                                                 </td>
                                             @endif
                                             @php $catname = DB::table('complaint_categories')->whereIn('id',explode(',',$records2[$i]->complaint_category))->pluck('category_name')->toArray() @endphp
-                                            @if ($complaintTemplateSectionFields['complaintcategory']['enable_field'])
+                                            @if (($complaintTemplateSectionFields['complaintcategory']['enable_field'] ?? false))
                                                 <td>
                                                     {{implode(',',$catname)}}
                                                 </td>
                                             @endif
-                                            @if ($complaintTemplateSectionFields['salereturnreq']['enable_field'])
+                                            @if (($complaintTemplateSectionFields['salereturnreq']['enable_field'] ?? false))
                                                 <td>
                                                     {{$records2[$i]->sale_return_request??"-"}}
 
                                                 </td>
                                             @endif
-                                            @if ($complaintTemplateSectionFields['reworkreq']['enable_field'])
+                                            @if (($complaintTemplateSectionFields['reworkreq']['enable_field'] ?? false))
                                                 <td>
                                                     {{$records2[$i]->rework_request??"-"}}
                                                 </td>
@@ -1678,7 +1678,7 @@
                             @endif
                             <span style="display: inline-block; vertical-align: middle; color: grey; font-weight: 500">
                                 <span style="font-size: 16px;">{{ $reviewedBy ? $reviewedBy->name : 'Pending Approval' }}</span>
-                                <br><span style="font-size: 12px">on {{ $complaint->reviewedat ? date('d/m/Y', strtotime($complaint->reviewedat)) : 'DD-MM-YYYY' }}</span>
+                                <br><span style="font-size: 12px">on {{ \App\Helpers\SafetyDisplay::auditTimestamp($complaint->reviewedat) }}</span>
                             </span>
                         </span>
                     </div>

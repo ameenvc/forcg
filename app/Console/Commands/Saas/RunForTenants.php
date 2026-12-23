@@ -32,7 +32,11 @@ class RunForTenants extends Command
             }
             try {
                 $context->activate($tenant);
-                if ($this->call($this->argument('task')) !== 0) { $status = 1; }
+                $task = $this->argument('task');
+                $exit = $task === 'vendor:procurement:drafts'
+                    ? $this->call('vendor:procurement', ['--drafts' => true])
+                    : $this->call($task);
+                if ($exit !== 0) { $status = 1; }
             } catch (\Throwable $e) {
                 $this->error($tenant->slug . ': ' . $e->getMessage());
                 $status = 1;

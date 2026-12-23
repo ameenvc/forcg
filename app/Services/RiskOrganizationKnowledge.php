@@ -66,7 +66,7 @@ class RiskOrganizationKnowledge
     public function complete(array $context, array $result)
     {
         $organization = $context['organization'] ?? null;
-        $result['organization_context'] = ['used' => (bool) ($organization && $result['mode'] === 'openai'),
+        $result['organization_context'] = ['used' => (bool) ($organization && in_array($result['mode'], ['local', 'openai'], true)),
             'name' => $organization['profile']['company_name'] ?? null,
             'profile_revision' => $organization['profile_revision'] ?? null,
             'source_reference' => $organization['source_reference'] ?? null,

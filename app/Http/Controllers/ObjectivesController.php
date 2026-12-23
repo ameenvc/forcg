@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Area;
 use App\Departments;
 use App\Division;
+use App\DivisionArea;
 use App\Http\Controllers\Controller;
 use App\Helpers\Objective\ObjectiveExportHelper;
 // use Validator;
@@ -30,7 +31,6 @@ use Auth;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\Session;
 use DateTime;
@@ -39,6 +39,18 @@ use Illuminate\Support\Facades\Log;
 
 class ObjectivesController extends Controller
 {
+    private function parseDateRange($fromInput, $toInput): array
+    {
+        $fromDate = strlen((string)$fromInput) === 7
+            ? DateTime::createFromFormat('Y-m', (string)$fromInput)->format('Y-m-01')
+            : Carbon::parse($fromInput)->format('Y-m-d');
+
+        $toDate = strlen((string)$toInput) === 7
+            ? DateTime::createFromFormat('Y-m', (string)$toInput)->format('Y-m-t')
+            : Carbon::parse($toInput)->format('Y-m-d');
+
+        return [$fromDate, $toDate];
+    }
     /**
      * Create a new controller instance.
      *
@@ -48,6 +60,7 @@ class ObjectivesController extends Controller
     public function __construct()
     {
         $this->middleware(['auth:web,admin', 'mfa']);
+
     }
 
     /**
@@ -80,7 +93,7 @@ class ObjectivesController extends Controller
             );
             foreach ($data as $dat) {
                 if ($frstatus == 'NULL' && $frequency == 'Yearly' && $ldate >= $date4) {
-                    Mail::to($notification)->send(new Objectivenotification($data));
+                    \App\Services\ModuleMailer::send($notification,new Objectivenotification($data),'objectives');
 
                     echo "<script>alert('Notification Sent')</script>";
                     $frstatus = 'sent';
@@ -88,7 +101,7 @@ class ObjectivesController extends Controller
                         ->update(array('frstatus' => $frstatus));
                 }
                 if ($frstatus == 'NULL' && $frequency == 'Half yearly' && $ldate >= $date2 && $ldate <= $date4) {
-                    Mail::to($notification)->send(new Objectivenotification($data));
+                    \App\Services\ModuleMailer::send($notification,new Objectivenotification($data),'objectives');
 
                     echo "<script>alert('Notification Sent')</script>";
                     $frstatus = 'sent';
@@ -96,7 +109,7 @@ class ObjectivesController extends Controller
                         ->update(array('frstatus' => $frstatus));
                 }
                 if ($frstatus == 'sent' && $frequency == 'Half yearly' && $ldate >= $date4) {
-                    Mail::to($notification)->send(new Objectivenotification($data));
+                    \App\Services\ModuleMailer::send($notification,new Objectivenotification($data),'objectives');
 
                     echo "<script>alert('Notification Sent')</script>";
                     $frstatus = 'sent1';
@@ -104,7 +117,7 @@ class ObjectivesController extends Controller
                         ->update(array('frstatus' => $frstatus));
                 }
                 if ($frstatus == 'NULL' && $frequency == 'Quarterly' && $ldate >= $date1 && $ldate <= $date2) {
-                    Mail::to($notification)->send(new Objectivenotification($data));
+                    \App\Services\ModuleMailer::send($notification,new Objectivenotification($data),'objectives');
 
                     echo "<script>alert('Notification Sent')</script>";
                     $frstatus = 'sent';
@@ -112,7 +125,7 @@ class ObjectivesController extends Controller
                         ->update(array('frstatus' => $frstatus));
                 }
                 if ($frstatus == 'sent' && $frequency == 'Quarterly' && $ldate >= $date2 && $ldate <= $date3) {
-                    Mail::to($notification)->send(new Objectivenotification($data));
+                    \App\Services\ModuleMailer::send($notification,new Objectivenotification($data),'objectives');
 
                     echo "<script>alert('Notification Sent')</script>";
                     $frstatus = 'sent1';
@@ -120,7 +133,7 @@ class ObjectivesController extends Controller
                         ->update(array('frstatus' => $frstatus));
                 }
                 if ($frstatus == 'sent1' && $frequency == 'Quarterly' && $ldate >= $date3 && $ldate <= $date4) {
-                    Mail::to($notification)->send(new Objectivenotification($data));
+                    \App\Services\ModuleMailer::send($notification,new Objectivenotification($data),'objectives');
 
                     echo "<script>alert('Notification Sent')</script>";
                     $frstatus = 'sent2';
@@ -128,7 +141,7 @@ class ObjectivesController extends Controller
                         ->update(array('frstatus' => $frstatus));
                 }
                 if ($frstatus == 'sent2' && $frequency == 'Quarterly' && $ldate >= $date4) {
-                    Mail::to($notification)->send(new Objectivenotification($data));
+                    \App\Services\ModuleMailer::send($notification,new Objectivenotification($data),'objectives');
 
                     echo "<script>alert('Notification Sent')</script>";
                     $frstatus = 'sent3';
@@ -144,54 +157,40 @@ class ObjectivesController extends Controller
 
     public function addobjectives()
     {
-        $departments = Departments::all();
+        request()->validate(['department'=>'nullable|integer|min:1']);
+        $departments = Departments::active()->get();
         $users = User::where('is_email_verified', true)->where('approved',true)->orderBy('name')->get();
         $objective_reviewers = UserGate::where('key', 'objective-reviewer')->pluck('users_id')->unique()->toArray();
         $objective_approvers = UserGate::where('key', 'objective-approver')->pluck('users_id')->unique()->toArray();
         $objective_types = ObjectiveType::where('is_deleted', false)->get();
         $models = DB::table('modenadisable')->First();
 
+        abort_unless($models && (int)($models->objectives??0)===1,403);
+        $objectiveTemplates=Objective::orderByDesc('Oid')->limit(200)->get(['Oid','objective_id','objectives']);
         return view('user.objectives.addobjectives')->with([
             'departments' => $departments,
             'objective_types' => $objective_types,
             'users' => $users,
             'model' => $models,
             'objective_reviewers' => $objective_reviewers,
-            'objective_approvers' => $objective_approvers
+            'objective_approvers' => $objective_approvers,
+            'objectiveTemplates' => $objectiveTemplates
         ]);
     }
 
-    //get departments to dispaly folders departmentwise
-    public function departmentsfolder(string $type = null){
-        $departments = DB::table('departments')->get();
-        $objectiveCounts = Objective::select('department', DB::raw('COUNT(*) as total'))
-            ->whereIn('status', ['Review Pending', 'Reviewed', 'Rejected', 'Approved', 'Resubmit'])
-            ->groupBy('department')
-            ->pluck('total', 'department');
-
-        $latestReports = Objective::select('department', DB::raw('MAX(report_update_date) as latest'))
-            ->groupBy('department')
-            ->pluck('latest', 'department');
-
-        $departments = $departments->map(function ($dep) use ($objectiveCounts, $latestReports) {
-
-            $dep->numberOfObjectives = $objectiveCounts[$dep->id] ?? 0;
-
-            $latest = $latestReports[$dep->id] ?? null;
-            $dep->update_date = $latest ? date('M d, Y', strtotime($latest)) : 'no report';
-
-            return $dep;
-        });
-        $models = DB::table('modenadisable')->first();
-
-        return view('user.objectives.folder')->with([
-            'model' => $models,
-            'departments' => $departments,
-            'type' => $type,
+    // Keep legacy module entry links working through the single objective register.
+    public function departmentsfolder(Request $request,?string $type = null)
+    {
+        $filters=$request->validate([
+            'department'=>'nullable|integer|min:1','division'=>'nullable|integer|min:1','area'=>'nullable|integer|min:1',
+            'owner'=>'nullable|integer|min:1','year'=>'nullable|integer|between:1900,9998',
+            'period'=>'nullable|in:current,upcoming,historical,unclassified,all','series'=>'nullable|string|max:80',
+            'metric'=>'nullable|in:met,below,unreported,criteria,approved,pending,changes,attention,pending-review,pending-approval,needs-changes,resubmitted,closed',
         ]);
+        return redirect()->route('objectives.portfolio',$filters);
     }
 
-    public function departmentssubfolder($dept, string $type = null)
+    public function departmentssubfolder($dept, ?string $type = null)
     {
         session(['objdept' => $dept]);
         $dep = Departments::where('departmentname', $dept)->first();
@@ -220,7 +219,7 @@ class ObjectivesController extends Controller
         return view('user.objectives.subfolder')->with('model', $models)->with('years', $integeryears)->with('type', $type);
     }
 
-    public function departmentsDivsionSubfolder($dept, string $type = null)
+    public function departmentsDivsionSubfolder($dept, ?string $type = null)
     {
         session(['objdept' => $dept]);
 
@@ -248,7 +247,7 @@ class ObjectivesController extends Controller
         ]);
     }
 
-    public function departmentsSubDivisionSubfolder(int $id, $dept, int $division, string $type = null)
+    public function departmentsSubDivisionSubfolder(int $id, $dept, int $division, ?string $type = null)
     {
         session(['objdept' => $dept]);
         //$dep = Departments::where('departmentname', $dept)->first();
@@ -260,7 +259,7 @@ class ObjectivesController extends Controller
     }
 
     //edit issues
-    public function editobj(string $type = null)
+    public function editobj(?string $type = null)
     {
         $objective_reviewers = UserGate::where('key', 'objective-reviewer')->pluck('user_id')->unique()->toArray();
         $objective_approvers = UserGate::where('key', 'objective-approver')->pluck('user_id')->unique()->toArray();
@@ -289,7 +288,7 @@ class ObjectivesController extends Controller
             ->withType($type)
             ->with('model', $models);
     }
-    public function editrequest_obj(Request $req, string $type = null)
+    public function editrequest_obj(Request $req, ?string $type = null)
     {
         $validator = Validator::make($req->all(), [
             'target' => 'required|array',
@@ -310,6 +309,18 @@ class ObjectivesController extends Controller
             foreach ($sno as $d) {
                 if ($n < $m) {
                     $data2[] = Objective::where('Oid', $d)->first();
+                }
+            }
+
+            // Validate every selected definition before writing any of the batch.
+            foreach ($sno as $position => $recordId) {
+                $record = Objective::where('Oid', $recordId)->firstOrFail();
+                abort_unless(app(\App\Services\ModuleWorkflowAccess::class)->objective($record, 'edit'), 403);
+                $extended = in_array($record->target_nature, ['range', 'milestone', 'yes_no'], true);
+                $reported = DB::table('objreport')->where('Oid', $recordId)->whereNotNull('achieved')->whereRaw("TRIM(CAST(achieved AS CHAR)) <> ''")->exists();
+                if (($extended && (float)$req->target[$position] !== (float)$record->otarget)
+                    || (($extended || $reported) && (string)$req->unit[$position] !== (string)$record->unit)) {
+                    throw \Illuminate\Validation\ValidationException::withMessages(['target.'.$position => 'Keep the approved measurement definition. Open the full form or use Repeat for a new cycle.']);
                 }
             }
 
@@ -341,9 +352,17 @@ class ObjectivesController extends Controller
 
     public function Insertobjectives(Request $req)
     {
+        $strategyLink = app(\App\Services\StrategicObjectives::class)->linkData($req);
+        app(\App\Services\ObjectiveMeasurement::class)->prepare($req,true);
+        app(\App\Services\ModuleInputValidation::class)->objective($req->all());
+        $cycleService=app(\App\Services\ObjectiveCycleService::class);
+        $cycleService->validateCreation($req,null);
+
         $validator = Validator::make($req->all(), [
+                'fromdate' => 'required|date',
+                'todate'   => 'required|date|after_or_equal:fromdate',
                 'otarget' => 'required|numeric',
-                'nature' => 'nullable|in:0,increase,decrease',
+                'nature' => 'nullable|in:0,increase,decrease,maintain,range,milestone,yes_no',
                 'otherunit' => 'nullable|string|max:75',
                 'baseline' => 'nullable|string|max:150',
                 'reviewers' => 'required|array',
@@ -353,11 +372,13 @@ class ObjectivesController extends Controller
                 'document.*' => 'nullable|file|mimes:jpeg,png,jpg,xlsx,xls,pdf,docx,doc',
             ],
             [
+                'fromdate.required' => 'You have not choosen objective period start month',
+                'todate.required' => 'You have not choosen objective period end month',
+                'todate.after_or_equal' => "Object period end date should be greater than or equal to start month",
                 'otherunit.max' => 'The unit may not be greater than 75 characters.',
                 'document.*.mimes' => 'Only JPEG, PNG, JPG, XLSX, XLS, PDF, DOC and DOCX files are allowed.',
             ]
         );
-
         if ($validator->fails()) {
 
             $models = DB::table('modenadisable')->First();
@@ -375,21 +396,14 @@ class ObjectivesController extends Controller
             $baseline = $req->input('baseline');
             $target = $req->input('otarget');
             $nature = $req->input('nature');
-            if ($req->input('unit') == 3) {
-                $unit = "No sign";
-            } else if ($req->input('unit') == 2) {
-                $unit = "%";
-            } else {
-                $unit = ($req->input('otherunit'));
-            }
+            $unit=app(\App\Services\ObjectiveUnit::class)->fromRequest($req);
 
             $span = $req->input('span');
             $methodology = $req->input('methodology');
             $tardate = $req->input('tardate');
             $resources = $req->input('resources');
             $responsibility = implode(',', $req->input('responsibility'));
-            $fromdate = $req->input('fromdate');
-            $todate = $req->input('todate');
+            [$fromdate, $todate] = $this->parseDateRange($req->input('fromdate'), $req->input('todate'));
             $frequency = $req->input('frequency');
             $reviewers = implode(',',$req->input('reviewers'));
             $approver = $req->input('approver');
@@ -403,32 +417,8 @@ class ObjectivesController extends Controller
             $date3 = date('Y-09-30');
 
             $reviewed_at = date('d-m-Y h:i:s A', time());
-            $exist = DB::table('objectives')->where('department', $department)->first();
-            if ($exist) {
-                $objective = DB::table('objectives')->where('department', $department)->orderBy('Oid', 'desc')->first();
-                $ynew = $objective->created_at;
-                //$ystr = (substr($ynew, 8, 2));
-                $ystr = Carbon::createFromFormat('Y-m-d H:i:s', $ynew)->format('y');
-                $y = Date("Y");
-                $year = substr($y, -2);
-                if ($year == $ystr) {
-                    $c = DB::table('objectives')->where('department', $department)->pluck('count');
-
-                    foreach ($c as $count) {
-                        $count = $count + 1;
-                    }
-                } else {
-                    $count = "1";
-                }
-            } else {
-                $count = "1";
-            }
             $ID = User::where('email',Auth::user()->email)->value('id');
-            $code = DB::table('departments')->where('id',$department)->value('code');
-            $cat = strtoupper(substr($code, 0, 3));
-            $y = Date("Y");
-            $year = substr($y, -2);
-            $objective_id = $cat.$count.'/'.$year;
+            [$count,$objective_id]=app(\App\Services\ModuleReferences::class)->objective($department,$req->input('cycle_tracking')==='annual'?(int)$req->input('objective_cycle_year'):null);
             $files = null;
             if ($req->hasFile('document')) {
                 $fileArray = [];
@@ -460,7 +450,7 @@ class ObjectivesController extends Controller
                 'parents_id' => $req->input('id'), 'division_id' => $division_id, 'area_id' => $area_id, 'target_nature' => $nature ? $nature : null,
                 'objective_id'=>$objective_id, 'reviewers' => $reviewers, 'approver' => $approver, 'files' => $files,
             ];
-            DB::table('objectives')->insert($data);
+            $savedObjectiveId=$cycleService->insertRecord($data + $strategyLink,$req,null);
 
             //inserting values to activity table superadmin codes
             $activity = "New Objective is inserted with name as" . $objectives . ", description as " . $description . " and with department as " . $department;
@@ -482,24 +472,35 @@ class ObjectivesController extends Controller
                     'targetdate' => date('d-m-Y',strtotime($tardate)),
                     'objectives' => $objectives,
                     'objective_id'=>$objective_id,
+                    'objective_record_id'=>$savedObjectiveId,
                     'description' => $description,
                     'item' => $mails->item,
                     'email_content' => $mails->email_content,
                 ];
-                //Sending Mail To Responsible Reviewers
-                $reviewers = explode(',',$reviewers);
-                $rev = User::whereIn('id',$reviewers)->pluck('email')->toArray();
-                if(count($rev)>0){
-                    Mail::to($rev)->send(new ObjectiveReviewRequest($emaildata));
-                }
-                $userdatas1 = EmailNotificationsUserDetails::where('notification_id',$mails->id)->get();
-                if(count($userdatas1) > 0)
-                {
-                    $adminaddedusers = $userdatas1->pluck('user_id')->toArray();
-                    $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
-                    if(count($userdatas)>0){
-                        Mail::to($userdatas)->send(new ObjectiveReviewRequest($emaildata));
+                try {
+                    //Sending Mail To Responsible Reviewers
+                    $reviewers = explode(',',$reviewers);
+                    $rev = User::whereIn('id',$reviewers)->pluck('email')->toArray();
+                    if(count($rev)>0){
+                        \App\Services\ModuleMailer::sendAfterSave($rev, new ObjectiveReviewRequest($emaildata), 'objectives');
                     }
+                    $userdatas1 = EmailNotificationsUserDetails::where('notification_id',$mails->id)->get();
+                    if(count($userdatas1) > 0)
+                    {
+                        $adminaddedusers = $userdatas1->pluck('user_id')->toArray();
+                        $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
+                        if(count($userdatas)>0){
+                            \App\Services\ModuleMailer::sendAfterSave($userdatas, new ObjectiveReviewRequest($emaildata), 'objectives');
+                        }
+                    }
+                } catch (\Symfony\Component\Mailer\Exception\TransportExceptionInterface $exception) {
+                    // The objective is already saved. Do not retry partially delivered mail.
+                    Log::warning('Objective creation notification transport failed.', [
+                        'objective_id' => $objective_id,
+                    'objective_record_id'=>$savedObjectiveId,
+                        'transport_code' => $exception->getCode(),
+                    ]);
+                    Session::flash('objective_mail_warning', 'Your objective was saved, but notification emails could not be delivered. Contact your administrator to check email sending. Do not submit the objective again.');
                 }
             }else{
                 Session::flash('errmsg', 'Mail Sending Blocked for Objective Review Request');
@@ -512,26 +513,36 @@ class ObjectivesController extends Controller
     }
 
     //repeat achieved objectives
-    public function repeat(string $type = null)
+    public function repeat(?string $type = null)
     {
         if (isset($_GET['val'])) {
             $oid = $_GET['val'];
             $data = Objective::where('Oid', $oid)->get();
-            $mn = DB::table('departments')->get();
+            $mn = DB::table('departments')->where('is_active', 1)->get();
             $users = User::where('is_email_verified',true)->where('approved',true)->get();
             $objective_reviewers = UserGate::where('key', 'objective-reviewer')->pluck('users_id')->unique()->toArray();
             $objective_approvers = UserGate::where('key', 'objective-approver')->pluck('users_id')->unique()->toArray();
             $objective_types = ObjectiveType::where('is_deleted', false)->get();
+            $divisions = Division::where('department_id', $data[0]->department)->get();
+            $areas = Area::where('division_id', $data[0]->division_id)->get();
             $models = DB::table('modenadisable')->First();
-            return view('user/objectives/repeatobjective',compact('objective_reviewers','objective_approvers'))->withData($data)->with('users', $users)->with('mn', $mn)->with('id', $oid)->with('model', $models)->with('type', $type)->with('objective_types', $objective_types);
+            return view('user/objectives/repeatobjective',compact('objective_reviewers','objective_approvers', 'divisions', 'areas'))->withData($data)->with('users', $users)->with('mn', $mn)->with('id', $oid)->with('model', $models)->with('type', $type)->with('objective_types', $objective_types);
         }
     }
     //repeat objective
     public function repeatobjectives(Request $req)
     {
+        $strategyLink = app(\App\Services\StrategicObjectives::class)->linkData($req);
+        app(\App\Services\ObjectiveMeasurement::class)->prepare($req,true);
+        app(\App\Services\ModuleInputValidation::class)->objective($req->all());
+        $cycleService=app(\App\Services\ObjectiveCycleService::class);
+        $cycleService->validateCreation($req,(int)$req->input('id'));
+
         $validator = Validator::make($req->all(), [
+                'fromdate' => 'required|date',
+                'todate'   => 'required|date|after_or_equal:fromdate',
                 'otarget' => 'required|numeric',
-                'nature' => 'nullable|in:0,increase,decrease',
+                'nature' => 'nullable|in:0,increase,decrease,maintain,range,milestone,yes_no',
                 'otherunit' => 'nullable|string|max:75',
                 'baseline' => 'nullable|string|max:150',
                 'reviewers' => 'required|array',
@@ -541,6 +552,9 @@ class ObjectivesController extends Controller
                 'document.*' => 'nullable|file|mimes:jpeg,png,jpg,xlsx,xls,pdf,docx,doc',
             ],
             [
+                'fromdate.required' => 'You have not choosen objective period start month',
+                'todate.required' => 'You have not choosen objective period end month',
+                'todate.after_or_equal' => "Object period end date should be greater than or equal to start month",
                 'otherunit.max' => 'The unit may not be greater than 75 characters.',
                 'document.*.mimes' => 'Only JPEG, PNG, JPG, XLSX, XLS, PDF, DOC and DOCX files are allowed.',
             ]
@@ -564,21 +578,16 @@ class ObjectivesController extends Controller
             $target = $req->input('otarget');
             $nature = $req->input('nature');
             $objective_type = $req->input('objective_type');
-            if ($req->input('unit') == 3) {
-                $unit = "No sign";
-            } else if ($req->input('unit') == 2) {
-                $unit = "%";
-            } else {
-                $unit = ($req->input('otherunit'));
-            }
+            $unit=app(\App\Services\ObjectiveUnit::class)->fromRequest($req);
 
             $span = $req->input('span');
             $methodology = $req->input('methodology');
             $tardate = $req->input('tardate');
             $resources = $req->input('resources');
             $responsibility = implode(',', $req->input('responsibility'));
-            $fromdate = $req->input('fromdate');
-            $todate = $req->input('todate');
+            [$fromdate, $todate] = $this->parseDateRange($req->input('fromdate'), $req->input('todate'));
+            // $fromdate = $req->input('fromdate');
+            // $todate = $req->input('todate');
             $frequency = $req->input('frequency');
             $reviewers = implode(',',$req->input('reviewers'));
             $approver = $req->input('approver');
@@ -592,32 +601,8 @@ class ObjectivesController extends Controller
             $date3 = date('Y-09-30');
 
             $reviewed_at = date('d-m-Y h:i:s A', time());
-            $exist = DB::table('objectives')->where('department', $department)->first();
-            if ($exist) {
-                $objective = DB::table('objectives')->where('department', $department)->orderBy('Oid', 'desc')->first();
-                $ynew = $objective->created_at;
-                //$ystr = (substr($ynew, 8, 2));
-                $ystr = Carbon::createFromFormat('Y-m-d H:i:s', $ynew)->format('y');
-                $y = Date("Y");
-                $year = substr($y, -2);
-                if ($year == $ystr) {
-                    $c = DB::table('objectives')->where('department', $department)->pluck('count');
-
-                    foreach ($c as $count) {
-                        $count = $count + 1;
-                    }
-                } else {
-                    $count = "1";
-                }
-            } else {
-                $count = "1";
-            }
             $ID = User::where('email',Auth::user()->email)->value('id');
-            $code = DB::table('departments')->where('id',$department)->value('code');
-            $cat = strtoupper(substr($code, 0, 3));
-            $y = Date("Y");
-            $year = substr($y, -2);
-            $objective_id = $cat.$count.'/'.$year;
+            [$count,$objective_id]=app(\App\Services\ModuleReferences::class)->objective($department,$req->input('cycle_tracking')==='annual'?(int)$req->input('objective_cycle_year'):null,(int)$req->input('id'));
             $existingObjective = DB::table('objectives')->where('Oid',$req->input('id'))->first();
             $removedFilenames = json_decode($req['removedFilenames']);
             $removedFilenames = is_array($removedFilenames) ? $removedFilenames : [];
@@ -659,7 +644,7 @@ class ObjectivesController extends Controller
                 'parents_id' => $req->input('id'), 'division_id' => $division_id, 'area_id' => $area_id, 'target_nature' => $nature ? $nature : null,
                 'objective_id'=>$objective_id, 'reviewers' => $reviewers, 'approver' => $approver, 'files' => $filesUpload,
             ];
-            DB::table('objectives')->insert($data);
+            $savedObjectiveId=$cycleService->insertRecord($data + $strategyLink,$req,(int)$req->input('id'));
 
             //inserting values to activity table superadmin codes
             $activity = "New Objective is inserted with name as" . $objectives . ", description as " . $description . " and with department as " . $department;
@@ -681,24 +666,35 @@ class ObjectivesController extends Controller
                     'targetdate' => date('d-m-Y',strtotime($tardate)),
                     'objectives' => $objectives,
                     'objective_id'=>$objective_id,
+                    'objective_record_id'=>$savedObjectiveId,
                     'description' => $description,
                     'item' => $mails->item,
                     'email_content' => $mails->email_content,
                 ];
-                //Sending Mail To Responsible Reviewers
-                $reviewers = explode(',',$reviewers);
-                $rev = User::whereIn('id',$reviewers)->pluck('email')->toArray();
-                if(count($rev)>0){
-                    Mail::to($rev)->send(new ObjectiveReviewRequest($emaildata));
-                }
-                $userdatas1 = EmailNotificationsUserDetails::where('notification_id',$mails->id)->get();
-                if(count($userdatas1) > 0)
-                {
-                    $adminaddedusers = $userdatas1->pluck('user_id')->toArray();
-                    $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
-                    if(count($userdatas)>0){
-                        Mail::to($userdatas)->send(new ObjectiveReviewRequest($emaildata));
+                try {
+                    //Sending Mail To Responsible Reviewers
+                    $reviewers = explode(',',$reviewers);
+                    $rev = User::whereIn('id',$reviewers)->pluck('email')->toArray();
+                    if(count($rev)>0){
+                        \App\Services\ModuleMailer::sendAfterSave($rev, new ObjectiveReviewRequest($emaildata), 'objectives');
                     }
+                    $userdatas1 = EmailNotificationsUserDetails::where('notification_id',$mails->id)->get();
+                    if(count($userdatas1) > 0)
+                    {
+                        $adminaddedusers = $userdatas1->pluck('user_id')->toArray();
+                        $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
+                        if(count($userdatas)>0){
+                            \App\Services\ModuleMailer::sendAfterSave($userdatas, new ObjectiveReviewRequest($emaildata), 'objectives');
+                        }
+                    }
+                } catch (\Symfony\Component\Mailer\Exception\TransportExceptionInterface $exception) {
+                    // The objective is already saved. Do not retry partially delivered mail.
+                    Log::warning('Objective creation notification transport failed.', [
+                        'objective_id' => $objective_id,
+                    'objective_record_id'=>$savedObjectiveId,
+                        'transport_code' => $exception->getCode(),
+                    ]);
+                    Session::flash('objective_mail_warning', 'Your objective was saved, but notification emails could not be delivered. Contact your administrator to check email sending. Do not submit the objective again.');
                 }
             }else{
                 Session::flash('errmsg', 'Mail Sending Blocked for Objective Review Request');
@@ -710,7 +706,7 @@ class ObjectivesController extends Controller
         }
     }
     //edit objectives by added user
-    public function editobjective(string $type = null)
+    public function editobjective(?string $type = null)
     {
         if (isset($_GET['val'])) {
             $oid = $_GET['val'];
@@ -725,10 +721,15 @@ class ObjectivesController extends Controller
         }
     }
     //update objectives
-    public function updateobjective(Request $req, string $type = null)
+    public function updateobjective(Request $req, ?string $type = null)
     {
+        app(\App\Services\ObjectiveMeasurement::class)->prepare($req);
+        app(\App\Services\ModuleInputValidation::class)->objective($req->all());
         $validator = Validator::make($req->all(), [
+            'fromdate' => 'required|date',
+            'todate'   => 'required|date|after_or_equal:fromdate',
             'otarget' => 'required|numeric',
+            'nature' => 'nullable|in:0,increase,decrease,maintain,range,milestone,yes_no',
             'baseline' => 'nullable|string|max:150',
             'reviewers' => 'required|array',
             'reviewers.*' => 'required|string',
@@ -736,6 +737,9 @@ class ObjectivesController extends Controller
             'document' => 'nullable|array',
             'document.*' => 'nullable|file|mimes:jpeg,png,jpg,xlsx,xls,pdf,docx,doc',
         ],[
+            'fromdate.required' => 'You have not choosen objective period start month',
+            'todate.required' => 'You have not choosen objective period end month',
+            'todate.after_or_equal' => "Object period end date should be greater than or equal to start month",
             'reviewers.required' => 'The reviewer filed is required',
             'reviewers.*.required' => 'The reviewer filed is required',
             'document.*.mimes' => 'Only JPEG, PNG, JPG, XLSX, XLS, PDF, DOC and DOCX files are allowed.',
@@ -751,21 +755,17 @@ class ObjectivesController extends Controller
             $objective_type = $req->input('objective_type');
             $oid = DB::select('select * from objectives where Oid = :id', ['id' => $id]);
             $existingObjective = DB::table('objectives')->where('Oid',$id)->first();
+            $strategyLink = app(\App\Services\StrategicObjectives::class)->linkData($req);
+            abort_unless($existingObjective, 404);
+            abort_unless(app(\App\Services\ModuleWorkflowAccess::class)->objective($existingObjective, 'edit'), 403);
             $objname = $req->input('objectives');
             $desc = $req->input('description');
-            $fromdate = $req->input('fromdate');
-            $todate = $req->input('todate');
+            [$fromdate, $todate] = $this->parseDateRange($req->input('fromdate'), $req->input('todate'));
+            // $fromdate = $req->input('fromdate');
+            // $todate = $req->input('todate');
             $baseline = $req->input('baseline');
             $target = $req->input('otarget');
-            if ($req->input('unit') == 3) {
-                $unit = "No sign";
-            } else if ($req->input('unit') == 2) {
-                $unit = "%";
-            } else if ($req->input('unit') == 4) {
-                $unit = ($req->input('otherunit'));
-            } else {
-                $unit = $req->input('unit');
-            }
+            $unit=app(\App\Services\ObjectiveUnit::class)->fromRequest($req);
 
             $span = $req->input('span');
             $tardate = $req->input('tardate');
@@ -809,7 +809,7 @@ class ObjectivesController extends Controller
                 if ($o1id == $id or $oid == null) {
                     DB::table('objectives')->where('Oid',$id)->update([
                         'objectives' => $objname, 'span' => $span, 'tardate' => $tardate, 'methodology' => $methodology,
-                        'resources' => $resources, 'responsibility' => $responsibility, 'fromdate' => $fromdate,
+                        'resources' => $resources, 'target_nature' => $req->nature, 'responsibility' => $responsibility, 'fromdate' => $fromdate,
                         'todate' => $todate, 'frequency' => $frequency, 'otarget' => $target, 'unit' => $unit,
                         'objective_type_id' => json_encode($objective_type ? (array) $objective_type : []),
                         'description' => $desc, 'oid' => $id,
@@ -817,7 +817,7 @@ class ObjectivesController extends Controller
                         'approver' => $approver,
                         'reviewers' => $reviewers,
                         'files' => $filesUpload,
-                    ]);
+                    ] + $strategyLink);
                     //inserting values to activity table superadmin codes
                     $activity = " Objective is edited with name as" . $objname . ", description as " . $desc;
                     $date = Carbon::now()->toDateTimeString();
@@ -836,52 +836,18 @@ class ObjectivesController extends Controller
         }
     }
 
-    public function regobjectives($dept, string $type = null, int $division = 0, int $subdivision = 0)
+    public function regobjectives($dept, ?string $type = null, int $division = 0, int $subdivision = 0)
     {
-        session(['objdept' => $dept]);
-        $dep = Departments::where('departmentname', $dept)->first();
-        //below is superadmin codes
-        $objectives = DB::table('modpageload')->where('id', 1)->get();
-        if (sizeof($objectives) == 0) {
-            DB::table('modpageload')->insert(['id' => 1, 'correctiveaction' => 0, 'riskmanagement' => 0, 'objectives' => 1, 'opportunity' => 0, 'compliance' => 0, 'enviaspects' => 0, 'auditmanagement' => 0, 'ohsrisk' => 0, 'documentmanagement' => 0]);
-        } else {
-            $objectives = DB::table('modpageload')->where('id', 1)->First();
-            $objectives->objectives = $objectives->objectives + 1;
-            DB::table('modpageload')->update(['objectives' => $objectives->objectives]);
-        }
-        //end of superadmin codes
-        $cat = strtoupper(substr($dep->code, 0, 3));
-        $data = Objective::where('department', $dep->id)
-            ->with([
-                'responsiblePersonName', 'responsiblePersonEmail','creator'
-            ])->where(function ($query) use ($division) {
-                if ($division) {
-                    return $query->where('division_id', $division);
-                }
-            })->where(function ($query) use ($subdivision) {
-                if ($subdivision) {
-                    return $query->where('area_id', $subdivision);
-                }
-            })->whereIn('status', ['Review Pending', 'Reviewed', 'Rejected', 'Approved', 'Resubmit'])->orderBy('Oid', 'desc')->get();
-        $objectiveTypeNames = $data->where('objective_type_id', '!=', 0)->pluck('objectiveType.name');
-        $allTypeNames = implode(',', array_unique($objectiveTypeNames ? $objectiveTypeNames->toArray() : []));
-        $years = Objective::where('department', $dep->id)
-            ->selectRaw('YEAR(tardate) as year')
-            ->pluck('year')
-            ->unique()
-            ->sort()
-            ->implode(',');
-
-        $obj_ids = $data->pluck('Oid')->toArray();
-        $obj_ids = implode(',', $obj_ids);
-        $division_name = Division::where('id', $division)->value('name');
-        $subdivision_name = Area::where('id', $subdivision)->value('name');
-
-        $model = DB::table('modenadisable')->first();
-        $users = User::where('is_email_verified',true)->get();
-        return view('user.objectives.listofobjectives', compact(
-            'data', 'allTypeNames', 'model','users','years','cat','division_name','subdivision_name','type','obj_ids'
-        ));
+        $department = Departments::where('departmentname', $dept)->firstOrFail();
+        $filters = request()->validate([
+            'period'=>'nullable|in:current,upcoming,historical,unclassified,all',
+            'owner'=>'nullable|integer|min:1','year'=>'nullable|integer|between:1900,9998','series'=>'nullable|string|max:80',
+            'metric'=>'nullable|in:met,below,unreported,criteria,approved,pending,changes,attention,pending-review,pending-approval,needs-changes,resubmitted,closed',
+        ]);
+        $filters['department'] = $department->id;
+        if ($division) $filters['division'] = $division;
+        if ($subdivision) $filters['area'] = $subdivision;
+        return redirect()->route('objectives.portfolio', $filters);
     }
 
     public function objectivesreport()
@@ -903,7 +869,7 @@ class ObjectivesController extends Controller
         //get the data yearwise
         if (count($data) > 0) {
             foreach ($data as $d1) {
-                if (substr($d1->tardate, 0, 4) === Session::get('year')) {
+                if (!Session::get('year') || substr($d1->tardate, 0, 4) === (string)Session::get('year')) {
                     $data4[] = $d1;
                 }
             }
@@ -915,12 +881,14 @@ class ObjectivesController extends Controller
         return view('user/objectives/objreport')->with('data4', $data4)->withDepartments($departments)->with('model', $models);
     }
 
-    public function add(string $type = null)
+    public function add(?string $type = null)
     {
         if (isset($_GET['val'])) {
             $Oid = $_GET['val'];
 
-            $data1 = Objective::where('Oid', $Oid)->get();
+            $record = Objective::where('Oid', $Oid)->firstOrFail();
+            abort_unless(app(\App\Services\ModuleWorkflowAccess::class)->objective($record, 'report'), 403);
+            $data1 = collect([$record]);
             $data = Objective::join('objreport', 'objreport.Oid', '=', 'objectives.Oid')
                 ->select(
                     'objectives.Oid',
@@ -955,9 +923,47 @@ class ObjectivesController extends Controller
         }
     }
 
-    public function updatereport(Request $req, string $type = null)
+    public function updatereport(Request $req, ?string $type = null)
     {
+        return DB::transaction(fn () => $this->saveReport($req));
+    }
+
+    private function saveReport(Request $req)
+    {
+        $id = $req->validate(['posted' => 'required|integer|min:1'])['posted'];
+        $record = Objective::where('Oid', $id)->lockForUpdate()->firstOrFail();
+        abort_unless(app(\App\Services\ModuleWorkflowAccess::class)->objective($record, 'report'), 403);
+        // Reporting cannot silently change the approved definition.
+        $req->merge(['frequency'=>$record->frequency,'otarget'=>$record->otarget,'baseline'=>$record->baseline]);
+        $periodFields=['Yearly'=>['db_year',null],'Quarterly'=>['db_quarter','quarter_year_db'],'Half yearly'=>['db_half_year','half_year_db'],'Monthly'=>['db_month','month_year_db']];
+        abort_unless(isset($periodFields[$record->frequency]),422,'The objective needs a reporting frequency.');
+        $fields=$periodFields[$record->frequency];$req->validate([$fields[0]=>'required|array|min:1|max:240','state'=>'required|array|min:1|max:240','state.*'=>'required|string|max:75']);
+        $periods = $req->input($fields[0]);
+        $count = count($periods);
+        if($fields[1])$req->validate([$fields[1]=>'required|array|min:1|max:240',$fields[1].'.*'=>'required|integer|between:1900,9998']);
+        foreach(['target','achieved','state',$fields[1]] as $field)if($field&&( !is_array($req->input($field))||array_keys($req->input($field))!==array_keys($periods)))throw \Illuminate\Validation\ValidationException::withMessages([$field=>'Each reporting period needs a matching target and actual field.']);
+        $allowedMonths = ['Monthly' => range(1, 12), 'Quarterly' => [1, 4, 7, 10], 'Half yearly' => [1, 7], 'Yearly' => [12]];
+        $seen=[];$scheduled=app(\App\Services\ObjectiveSchedule::class)->present($record,collect());
+        foreach($periods as $index=>$period){
+            if(!is_scalar($period)||strlen((string)$period)>100)throw \Illuminate\Validation\ValidationException::withMessages([$fields[0]=>'Choose a valid reporting period.']);
+            $year=$fields[1]?$req->input($fields[1])[$index]:$period;
+            if(!ctype_digit((string)$year)||strlen((string)$year)!==4||(int)$year<1900||(int)$year>9998)throw \Illuminate\Validation\ValidationException::withMessages([$fields[0]=>'Choose a valid reporting year.']);
+            $key=substr(app(\App\Services\ObjectiveReportingPeriod::class)->key((object)['year'=>$year,'quarter'=>$period,'frequency'=>$record->frequency]),0,7);
+            if (!in_array((int) substr($key, -2), $allowedMonths[$record->frequency], true)) throw \Illuminate\Validation\ValidationException::withMessages([$fields[0] => 'Choose a valid reporting period.']);
+            if(isset($seen[$key]))throw \Illuminate\Validation\ValidationException::withMessages([$fields[0]=>'Each reporting period may appear only once.']);$seen[$key]=true;
+            $expected=$record->frequency==='Yearly'?$year.'-annual':$key;
+            if($scheduled['available']&&!$scheduled['periods']->contains('key',$expected))throw \Illuminate\Validation\ValidationException::withMessages([$fields[0]=>'Choose a reporting period inside the objective work dates.']);
+        }
+        $finite=function($attribute,$value,$fail){if($value!==null&&$value!==''&&(!is_numeric($value)||!is_finite((float)$value)))$fail('Enter a finite numeric value.');};
+        $req->validate(['target.*'=>['nullable',$finite],'achieved.*'=>['nullable',$finite],'oachieved'=>['nullable',$finite]]);
+        $measurement=app(\App\Services\ObjectiveMeasurement::class);$measurement->validateResults($record,$req->input('achieved',[]));if($req->has('oachieved'))$measurement->validateResults($record,[$req->input('oachieved')]);
+        if(in_array($record->target_nature,['range','milestone','yes_no']))$req->merge(['target'=>array_fill(0,$count,$record->otarget)]);
+
         $validator = Validator::make($req->all(), [
+            'target' => 'required|array|min:1',
+            'target.*' => 'nullable|numeric',
+            'achieved' => 'required|array',
+            'achieved.*' => 'nullable|numeric',
             'otarget' => 'nullable|numeric',
             'oachieved' => 'nullable|numeric',
         ]);
@@ -972,31 +978,16 @@ class ObjectivesController extends Controller
 
             $Oid = $req->input('posted');
             $now = $req->input('tardate');
-            $state = $req->input('state');
-            $target = $req->input('target');
-            $achieved = $req->input('achieved');
+            $state = array_values($req->input('state'));
+            $target = array_values($req->input('target'));
+            $achieved = array_values($req->input('achieved'));
             $frequency = $req->input('frequency');
             $otarget = $req->input('otarget');
             $oachieved = $req->input('oachieved');
             $baseline =  $req->input('baseline');
 
-            if($req->input('db_year')!=null){
-                $quarter = array_unique($req->input('db_year'));
-                $db_main_year = $quarter;
-            }
-            else if($req->input('db_quarter')!=null){
-                $quarter = array_unique($req->input('db_quarter'));
-                $db_main_year = $req->input('quarter_year_db');
-            }
-            else if($req->input('db_half_year')!=null){
-                $quarter = array_unique($req->input('db_half_year'));
-                $db_main_year = $req->input('half_year_db');
-            }
-            else if($req->input('db_month')!=null){
-                $quarter = array_unique($req->input('db_month'));
-                $db_main_year = $req->input('month_year_db');
-            }
-
+            $quarter = array_values($req->input($fields[0]));
+            $db_main_year = $fields[1] ? array_values($req->input($fields[1])) : $quarter;
 
             $val1 = DB::table('objectives')->where('Oid', $Oid)->value('trend_val1');
             $val2 = DB::table('objectives')->where('Oid', $Oid)->value('trend_val2');
@@ -1060,34 +1051,10 @@ class ObjectivesController extends Controller
 
             $CAR = $req->input('CAR');
 
-            $ldate = date('Y-m-d');
-            $date1 = date('Y-04-01');
-            $date2 = date('Y-06-31');
-            $date3 = date('Y-09-30');
-            $date4 = date('Y-12-01');
-
-            $data = DB::table('objectives')
-                ->join('objreport', 'objreport.Oid', '=', 'objectives.Oid')
-                ->select(
-                    'objectives.Oid',
-                    'objectives.created_at',
-                    'objreport.target',
-                    'objreport.achieved',
-                    'objectives.frequency',
-                    'objectives.CAR',
-                    'objectives.trend_val1',
-                    'objectives.trend_val2',
-                    'objectives.trend_val3',
-                    'objectives.trend_val4',
-                    'objectives.trend_val5'
-                )
-                ->paginate(100);
-
-            if ($otarget != null && $oachieved != null) {
+            if ($req->has('oachieved')) {
                 DB::table('objectives')->where('Oid', $Oid)
                     ->update([
-                        'otarget' => $otarget,
-                        'oachieved' => $oachieved,
+                        'oachieved' => $oachieved===''?null:$oachieved,
                         'report_update_date' => now(),
                     ]);
             }
@@ -1112,22 +1079,20 @@ class ObjectivesController extends Controller
             //end of superadmin code
             $data1 = DB::table('objreport')->where('Oid', $Oid)->get();
 
+            $submittedPeriods=[];
             for($i = 0; $i < count($target); $i++) {
 
                 $total_quarter = isset($quarter[$i]) ? $quarter[$i] : $quarter;
                 $total_db_main_year = isset($db_main_year[$i]) ? $db_main_year[$i] : $db_main_year;
 
-                $exist_data = DB::table('objreport')
-                                                 ->where('Oid', $Oid)
-                                                 ->where('state',$state[$i])
-                                                 ->where('frequency',$frequency)
-                                                 ->where('quarter',$total_quarter)
-                                                 ->get();
-
+                $periodKey=substr(app(\App\Services\ObjectiveReportingPeriod::class)->key((object)['year'=>$total_db_main_year,'quarter'=>$total_quarter,'frequency'=>$frequency]),0,7);
+                if(isset($submittedPeriods[$periodKey]))throw \Illuminate\Validation\ValidationException::withMessages(['target'=>'Each reporting period may appear only once.']);
+                $submittedPeriods[$periodKey]=true;
+                $exist_data=$data1->filter(function($row)use($periodKey,$frequency){return $row->frequency===$frequency&&substr(app(\App\Services\ObjectiveReportingPeriod::class)->key($row),0,7)===$periodKey;})->sortByDesc('slno');
                     $insert_datas = array(
                                         'Oid' => $Oid,
                                         'target' => $target[$i],
-                                        'achieved' => $req->achieved[$i],
+                                        'achieved' => $achieved[$i],
                                         'state' => $state[$i],
                                         'frequency' => $frequency,
                                         'quarter' =>  $total_quarter,
@@ -1138,16 +1103,15 @@ class ObjectivesController extends Controller
 
                     $update_datas = array(
                                       'target' => $target[$i],
-                                      'achieved' => $req->achieved[$i],
+                                      'achieved' => $achieved[$i],
                                       'updated_at'=>Carbon::now()->format('Y-m-d H:i:s'),
                                      );
 
+                if($measurement->ready()){ $snapshot=json_encode($measurement->snapshot($record));$insert_datas['measurement_snapshot']=$snapshot;$update_datas['measurement_snapshot']=$snapshot;}
                 if(count($exist_data) > 0){
                     DB::table('objreport')
                                         ->where('Oid', $Oid)
-                                        ->where('state',$state[$i])
-                                        ->where('frequency',$frequency)
-                                        ->where('quarter',$total_quarter)
+                                        ->where('slno',$exist_data->first()->slno)
                                         ->update($update_datas);
                 }
                 else{
@@ -1155,28 +1119,23 @@ class ObjectivesController extends Controller
                 }
             }
 
-            $departments = DB::table('departments')->pluck('departmentname');
-            $models = DB::table('modenadisable')->First();
-            return redirect('/user/objectives/viewreport/'.$Oid);
+            return redirect('/user/objectives/viewreport/'.$Oid)->with('msg', 'Objective results saved.');
         }
     }
     public function deletequarters($id)
     {
-        $data_exists = Objreport::where('Oid',$id)->get();
-        if(count($data_exists)>0){
-            Objreport::where('Oid',$id)->delete();
-            Session::flash('msg','Quarter Details Deleted Successfully');
-            return redirect()->back();
-        }
-        else{
-            Session::flash('errmsg','Quarter Details Deletion process Failed');
-            return redirect()->back();
-        }
-
+        $removed = DB::transaction(function () use ($id) {
+            $record = Objective::where('Oid', $id)->lockForUpdate()->firstOrFail();
+            abort_unless(app(\App\Services\ModuleWorkflowAccess::class)->objective($record, 'edit'), 403);
+            return Objreport::where('Oid', $id)->delete();
+        });
+        return back()->with($removed ? 'msg' : 'errmsg', $removed ? 'Period results deleted.' : 'There are no period results to delete.');
     }
-    public function changeresponsibleperson($id,string $type = null)
+
+    public function changeresponsibleperson($id,?string $type = null)
     {
         $datas = Objective::where('Oid', $id)->firstOrFail();
+        abort_unless(app(\App\Services\ModuleWorkflowAccess::class)->objective($datas, 'responsibility'), 403);
         $models = DB::table('modenadisable')->First();
         $users = User::where('is_email_verified', true)
                        ->where('approved',true)->get();
@@ -1187,87 +1146,55 @@ class ObjectivesController extends Controller
                                          ->with('datas',$datas);
 
     }
-    public function updateresponsibleperson(Request $request,string $type = null)
+    public function updateresponsibleperson(Request $request,?string $type = null)
     {
-        $data = Objective::where('Oid',$request->objective_id)->first();
-        if($data){
-            $responsibility = implode(',', $request->input('responsibility'));
-            Objective::where('Oid',$request->objective_id)->update(['responsibility'=>$responsibility]);
-            $departments = DB::table('departments')->pluck('departmentname');
-            Session::flash('msg','Responsible Person changed successfully');
-            return redirect()->back();
-        }
-        else{
-            Session::flash('errmsg','Change Responsible Person process Failed');
-            return redirect()->back();
-        }
+        $data = $request->validate([
+            'objective_id' => 'required|integer|min:1', 'responsibility' => 'required|array|min:1|max:100',
+            'responsibility.*' => 'required|email|distinct|max:190',
+        ]);
+        DB::transaction(function () use ($data) {
+            $record = Objective::where('Oid', $data['objective_id'])->lockForUpdate()->firstOrFail();
+            abort_unless(app(\App\Services\ModuleWorkflowAccess::class)->objective($record, 'responsibility'), 403);
+            $emails = $data['responsibility'];
+            if (User::whereIn('email', $emails)->where('is_email_verified', true)->where('approved', true)->count() !== count($emails)) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['responsibility' => 'Choose active, verified users.']);
+            }
+            DB::table('objectives')->where('Oid', $record->Oid)->update(['responsibility' => implode(',', $emails)]);
+        });
+        return redirect()->route('objectives.portfolio', ['period' => 'all'])->with('msg', 'Responsible persons updated.');
     }
-    public function reject(string $type = null)
+
+    public function reject(?string $type = null)
     {
         if (isset($_GET['val'])) {
             $id = $_GET['val'];
-            $md = DB::table('managements')->pluck('email');
-            $mr = DB::table('representatives')->pluck('email');
-            $models = DB::table('modenadisable')->First();
-            return view('user.objectives.reject')->withId($id)->withmd($md)->withmr($mr)->with('model', $models)->with('type', $type);
+            $record = Objective::where('Oid', $id)->firstOrFail();
+            abort_unless(app(\App\Services\ModuleWorkflowAccess::class)->objective($record, 'reject'), 403);
+            $decisionField = $record->status === 'Reviewed' ? 'higherproposal' : 'proposal';
+            $models = DB::table('modenadisable')->first();
+            return view('user.objectives.reject', ['id' => $id, 'decisionField' => $decisionField, 'model' => $models, 'type' => $type]);
         }
     }
-    public function rejecting(Request $req, string $type = null)
+    public function rejecting(Request $req, ?string $type = null)
     {
-        $higherproposal = $req->input('higherproposal');
-        $proposal = $req->input('proposal');
-        $id = $req->input('id');
-        $md = DB::table('managements')->pluck('email');
-        $now = Carbon::now()->format('Y-m-d H:i:s');
-        foreach ($md as $mds) {
-            if (Auth::user()->email == $mds) {
-                $data = array(
-                    'status' => 'Resubmit',
-                    'higherproposal' => $higherproposal,
-                );
-                DB::table('objectives')
-                    ->where('Oid', $id)
-                    ->update($data);
-                //inserting values to activity table
-                $activity = "Objective is Rejected and Updated status as Resubmit where Objectives id is " . $id;
-                $date = Carbon::now()->toDateTimeString();
-                $date = Carbon::parse($date);
-                $datas = array('name' => Auth::user()->name, 'email' => Auth::user()->email, 'date' => $date->format('Y-m-d'), 'time' => $date->format('H:i:s'), 'activity' => $activity, 'type' => 'user', 'created_at' => $now, 'updated_at' => $now);
-                ViewActivity::insert($datas);
-                //end of superadmin code
-            }
-        }
-        $mr = DB::table('representatives')->pluck('email');
-        foreach ($mr as $mrs) {
-            if (Auth::user()->email == $mrs) {
-                $data1 = array(
-                    'status' => 'Resubmit',
-                    'proposal' => $proposal,
-                );
-                DB::table('objectives')
-                    ->where('Oid', $id)
-                    ->update($data1);
-
-                //inserting values to activity table
-                $activity = "Objective is Rejected and Updated status as Resubmit where Objectives id is " . $id;
-                $date = Carbon::now()->toDateTimeString();
-                $date = Carbon::parse($date);
-                $datas = array('name' => Auth::user()->name, 'email' => Auth::user()->email, 'date' => $date->format('Y-m-d'), 'time' => $date->format('H:i:s'), 'activity' => $activity, 'type' => 'user', 'created_at' => $now, 'updated_at' => $now);
-                ViewActivity::insert($datas);
-                //end of superadmin
-            }
-        }
-        $departments = DB::table('departments')->pluck('departmentname');
-        $models = DB::table('modenadisable')->First();
-        return redirect('/user/objectives/folders/' . $type)->with('model', $models)->with('departments', $departments);
+        $input = $req->validate(['id' => 'required|integer|min:1',
+            'proposal' => 'nullable|string|max:4000', 'higherproposal' => 'nullable|string|max:4000']);
+        $record = Objective::where('Oid', $input['id'])->firstOrFail();
+        abort_unless(app(\App\Services\ModuleWorkflowAccess::class)->objective($record, 'reject'), 403);
+        $action = $record->status === 'Reviewed' ? 'approve' : 'review';
+        $field = $action === 'approve' ? 'higherproposal' : 'proposal';
+        $feedback = $req->validate([$field => 'required|string|max:4000']);
+        app(\App\Services\ObjectiveDecision::class)->save((int) $record->Oid, $action, false, $feedback);
+        return redirect()->route('objectives.portfolio')->with('msg', 'Changes requested. The objective can now be resubmitted.');
     }
 
-    public function resubmit(string $type = null)
+    public function resubmit(?string $type = null)
     {
         if (isset($_GET['val'])) {
             $Oid = $_GET['val'];
             $departments = Departments::all();
-            $data = Objective::where('Oid', $Oid)->first();
+            $data = Objective::where('Oid', $Oid)->firstOrFail();
+            abort_unless(app(\App\Services\ModuleWorkflowAccess::class)->objective($data, 'resubmit'), 403);
             $resname = DB::table('users')->where('email', $data->responsibility)->value('name');
             $users = User::where('is_email_verified',true)->where('approved',true)->get();
             $objective_reviewers = UserGate::where('key', 'objective-reviewer')->pluck('users_id')->unique()->toArray();
@@ -1291,16 +1218,28 @@ class ObjectivesController extends Controller
         }
     }
 
-    public function resubmitobjectives(Request $req, string $type = null)
+    public function resubmitobjectives(Request $req, ?string $type = null)
     {
+        $id = $req->validate(['Oid' => 'required|integer|min:1'])['Oid'];
+        $existingObjective = Objective::where('Oid', $id)->firstOrFail();
+        abort_unless(app(\App\Services\ModuleWorkflowAccess::class)->objective($existingObjective, 'resubmit'), 403);
+        $measurement = app(\App\Services\ObjectiveMeasurement::class);
+        $measurement->prepare($req);
+        $req->validate(['nature'=>'required|in:increase,decrease,maintain,range,milestone,yes_no']);
         $validator = Validator::make($req->all(), [
+            'fromdate' => 'required|date',
+            'todate'   => 'required|date|after_or_equal:fromdate',
             'target' => 'required|numeric',
+            'frequency' => 'sometimes|required|in:Monthly,Quarterly,Half yearly,Yearly',
             'reviewers' => 'required|array',
             'reviewers.*' => 'required|string',
             'approver' => 'required|string',
             'document' => 'nullable|array',
             'document.*' => 'nullable|file|mimes:jpeg,png,jpg,xlsx,xls,pdf,docx,doc',
         ],[
+            'fromdate.required' => 'You have not choosen objective period start month',
+            'todate.required' => 'You have not choosen objective period end month',
+            'todate.after_or_equal' => "Object period end date should be greater than or equal to start month",
             'reviewers.required' => 'The reviewers field is required',
             'reviewers.*.required' => 'The reviewers filed is required',
             'document.*.mimes' => 'Only JPEG, PNG, JPG, XLSX, XLS, PDF, DOC and DOCX files are allowed.',
@@ -1312,30 +1251,25 @@ class ObjectivesController extends Controller
                 ->withErrors($validator)
                 ->withInput()->with('model', $models);
         } else {
-            $id = $req->input('Oid');
-            $existingObjective = DB::table('objectives')->where('Oid',$id)->first();
+            $strategyLink = app(\App\Services\StrategicObjectives::class)->linkData($req);
+            $assigned = $this->objectiveAssignees($req->input('reviewers'), 'reviewer');
+            $approvers = $this->objectiveAssignees([$req->input('approver')], 'approver');
             $objectives = $req->input('objname');
             $objective_type = $req->input('objective_type');
             $target = $req->input('target');
-            if ($req->input('unit') == "No sign") {
-                $unit = "No sign";
-            } else if ($req->input('unit') == "%") {
-                $unit = "%";
-            } else {
-                $unit = $req->input('otherunit');
-            }
+            $unit=app(\App\Services\ObjectiveUnit::class)->fromRequest($req);
 
             $span = $req->input('span');
             $methodology = $req->input('methodology');
             $tardate = $req->input('tardate');
             $resources = $req->input('resources');
             $responsibility = implode(',', $req->input('responsibility'));
-            $fromdate = $req->input('fromdate');
-            $todate = $req->input('todate');
+            // $fromdate = $req->input('fromdate');
+            // $todate = $req->input('todate');
+            [$fromdate, $todate] = $this->parseDateRange($req->input('fromdate'), $req->input('todate'));
             $desc = $req->input('description');
-            $ID = User::where('email',Auth::user()->email)->value('id');
-            $reviewers = implode(',',$req->input('reviewers'));
-            $approver = $req->input('approver');
+            $reviewers = implode(',', $assigned);
+            $approver = $approvers[0];
             $removedFilenames = json_decode($req['removedFilenames']);
             $removedFilenames = is_array($removedFilenames) ? $removedFilenames : [];
             if ($req->hasFile('document')) {
@@ -1370,11 +1304,18 @@ class ObjectivesController extends Controller
             $data = [
                 'objective_type_id' => json_encode($objective_type ? (array) $objective_type : []),
                 'objectives' => $objectives, 'description' => $desc,
-                'otarget' => $target, 'unit' => $unit, 'span' => $span, 'methodology' => $methodology, 'fromdate' => $fromdate, 'todate' => $todate,
-                'tardate' => $tardate, 'resources' => $resources, 'responsibility' => $responsibility, 'new_postedby' => $ID, 'status' => 'Review Pending',
-                'reviewers' => $reviewers, 'approver' => $approver, 'reviewed_by' => null, 'new_reviewedby' => null,'reviewed_at' => null, 'files' => $filesUpload,
+                'otarget' => $target, 'unit' => $unit, 'span' => $span, 'target_nature' => $req->nature, 'methodology' => $methodology, 'fromdate' => $fromdate, 'todate' => $todate,
+                'tardate' => $tardate, 'frequency' => $req->input('frequency', $existingObjective->frequency), 'resources' => $resources, 'responsibility' => $responsibility, 'status' => 'Review Pending',
+                'reviewers' => $reviewers, 'approver' => $approver, 'reviewed_by' => null, 'new_reviewedby' => null,'reviewed_at' => null, 'approved_by' => null, 'new_approvedby' => null, 'approved_at' => null,
+                'baseline' => $req->input('baseline'), 'files' => $filesUpload,
             ];
-            DB::table('objectives')->where('Oid', '=', $id)->update($data);
+            if ($measurement->ready()) $data['measurement_config'] = json_encode($measurement->requestConfig($req));
+            DB::transaction(function () use ($id, $data, $strategyLink) {
+                $record = Objective::where('Oid', $id)->lockForUpdate()->firstOrFail();
+                abort_unless(app(\App\Services\ModuleWorkflowAccess::class)->objective($record, 'resubmit'), 409,
+                    'The objective has already moved to another stage.');
+                DB::table('objectives')->where('Oid', $id)->update($data + $strategyLink);
+            });
 
             //inserting values to activity table superadmin code
             $activity = "Objective is Resubmitted where Objectives id is " . $id;
@@ -1384,46 +1325,51 @@ class ObjectivesController extends Controller
             $datas = array('name' => Auth::user()->name, 'email' => Auth::user()->email, 'date' => $date->format('Y-m-d'), 'time' => $date->format('H:i:s'), 'activity' => $activity, 'type' => 'user', 'created_at' => $now, 'updated_at' => $now);
             ViewActivity::insert($datas);
             //end of superadmin code
-            Session::flash('msg', "Objectives sent for approval successfully");
-            $departments = DB::table('departments')->pluck('departmentname');
-            $models = DB::table('modenadisable')->first();
-
-            return redirect('user/objectives/folders/' . $type)->with('model', $models)->with('departments', $departments);
+            return redirect()->route('objectives.portfolio')->with('msg', 'Objective resubmitted for review.');
         }
     }
 
-    public function adds(string $type = null)
+    public function adds(Request $request, ?string $type = null)
     {
-        if (isset($_GET['val'])) {
-            $Oid = $_GET['val'];
-            $departments = Departments::all();
-            $dep = DB::table('departments')->pluck('hod');
-            $data = Objective::where('Oid', $Oid)->get();
-            foreach ($data as $d) {
-                $res = $d->responsibility;
-            }
-            $resname = DB::table('users')->where('email', $res)->value('name');
-            $user = User::where('is_email_verified',true)->get();
-            $objective_types = ObjectiveType::where('is_deleted', false)->get();
-            $models = DB::table('modenadisable')->First();
-            return view('user/objectives/review', compact('data'))
-                ->with('model', $models)
-                ->withUser($user)
-                ->withDepartments($departments)
-                ->withResname($resname)
-                ->with('objective_types', $objective_types)
-                ->with('Oid', $Oid)
-                ->with('type', $type);
+        $id = filter_var($request->query('val'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $objective = $id ? Objective::with(['dep', 'division', 'area'])->where('Oid', $id)->first() : null;
+        if (!$objective) {
+            return redirect()->route('objectives.portfolio')->with('msg', 'The objective is no longer available for review.');
         }
+
+        $access = app(\App\Services\ModuleWorkflowAccess::class);
+        abort_unless($access->objective($objective, 'review'), 403);
+        $delegatableReviewers = $access->objectiveReviewOnBehalf()
+            ? app(\App\Services\ObjectiveDecision::class)->delegatableReviewers($objective) : collect();
+        return view('user.objectives.review', [
+            'data' => collect([$objective]),
+            'requireDelegation' => !$access->objectiveDirectReview($objective),
+            'solePendingReviewer' => !$access->objectiveDirectReview($objective) && $delegatableReviewers->count() === 1
+                ? app(\App\Services\ObjectiveDecision::class)->solePendingReviewer($objective) : null,
+            'delegatableReviewers' => $delegatableReviewers,
+            'model' => DB::table('modenadisable')->first(),
+            'user' => User::where('is_email_verified', true)->get(),
+            'objective_types' => ObjectiveType::where('is_deleted', false)->get(),
+            'type' => $type,
+        ]);
     }
-    public function updateobjectives(Request $req, string $type = null)
+
+    public function updateobjectives(Request $req, ?string $type = null)
     {
         $validator = Validator::make($req->all(), [
+            'posted' => 'required|integer|min:1',
+            'question' => 'required|in:1,2',
+            'proposal' => 'required_if:question,1|nullable|string',
+            'review_on_behalf_of' => 'nullable|integer|min:1',
             'target' => 'required|numeric',
-            'nature' => 'nullable|in:0,increase,decrease',
+            'tardate' => 'nullable|date',
+            'responsibility' => 'required|array|min:1',
+            'responsibility.*' => 'required|string',
             'baseline' => 'nullable|string|max:150',
-            'document' => 'nullable|array',
-            'document.*' => 'nullable|file|mimes:jpeg,png,jpg,xlsx,xls,pdf,docx,doc',
+            'document' => 'nullable|array|max:5',
+            'document.*' => 'nullable|file|mimes:jpeg,png,jpg,xlsx,xls,pdf,docx,doc|max:5120',
+        ], [
+            'proposal.required_if' => 'Describe the suggested changes before returning the objective.',
         ]);
         if ($validator->fails()) {
             $models = DB::table('modenadisable')->First();
@@ -1433,17 +1379,33 @@ class ObjectivesController extends Controller
                 ->withInput()->with('model', $models);
         } else {
             $Oid = $req->input('posted');
+            $objective = Objective::where('Oid', $Oid)->first();
+            if (!$objective) {
+                return redirect()->route('objectives.portfolio')->with('msg', 'The objective is no longer available for review.');
+            }
+            abort_unless(app(\App\Services\ModuleWorkflowAccess::class)->objective($objective, 'review'), 403);
+            $delegate = $req->filled('review_on_behalf_of') ? (int) $req->input('review_on_behalf_of') : null;
+            $access = app(\App\Services\ModuleWorkflowAccess::class);
+            if ($delegate !== null) {
+                abort_unless($access->objectiveReviewOnBehalf(), 403, 'You cannot review on behalf of another reviewer.');
+            } elseif (!$access->objectiveDirectReview($objective)) {
+                $reviewer = app(\App\Services\ObjectiveDecision::class)->solePendingReviewer($objective);
+                if (!$reviewer) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'review_on_behalf_of' => 'Choose which pending review this decision completes.',
+                    ]);
+                }
+                $delegate = (int) $reviewer->id;
+            }
             $objective_type = $req->input('objective_type');
-            $nature = $req->input('nature');
-            $now = $req->input('tardate');
+            $nature = $objective->target_nature;
+            $now = $req->filled('tardate') ? Carbon::parse($req->input('tardate'))->toDateString() : null;
             $now1 = Carbon::now()->format('Y-m-d H:i:s');
-            $d = $req->input('department');
-            $d = Departments::where('departmentname', $d)->first();
-            $d = $d->id;
+            $d = $objective->department;
             $name = $req->input('objectives');
             $des = $req->input('description');
             $baseline = $req->input('baseline');
-            $tar = $req->input('target');
+            $tar = in_array($nature, ['range', 'milestone', 'yes_no'], true) ? $objective->otarget : $req->input('target');
 
             $files = '';
             if ($req->hasFile('document')) {
@@ -1468,18 +1430,8 @@ class ObjectivesController extends Controller
                 $files = implode(',',$fileArray);
             }
 
-            $hod = DB::table('departments')->pluck('hod');
-            $todate = DB::table('objectives')->where('Oid', '=', $Oid)->value('todate');
-            $fromdate = DB::table('objectives')->where('Oid', '=', $Oid)->value('fromdate');
-            $objdept = DB::table('objectives')->where('Oid', '=', $Oid)->value('department');
-            $hodmail = DB::table('departments')->where('id', '=', $objdept)->value('hod');
-            if ($req->input('unit') == "No sign") {
-                $unit = "No sign";
-            } else if ($req->input('unit') == "%") {
-                $unit = "%";
-            } else {
-                $unit = $req->input('otherunit');
-            }
+            $hodmail = DB::table('departments')->where('id', '=', $d)->value('hod');
+            $unit = in_array($nature, ['range', 'milestone', 'yes_no'], true) ? $objective->unit : app(\App\Services\ObjectiveUnit::class)->fromRequest($req);
 
             $span = $req->input('span');
             $meth = $req->input('methodology');
@@ -1488,58 +1440,25 @@ class ObjectivesController extends Controller
             $remarks = $req->input('remarks');
             $p = $req->input('proposal');
             $reviewed = $req->input('question');
-            $reviewed_at = date('d-m-Y h:i:s A', time());
-            $rev_id = User::where('email',Auth::user()->email)->value('id'); //reviewed persons id
             $frequency = $req->input('frequency');
-            $ldate = date('Y-m-d');
-            $reviewersArray = DB::table('objectives')->where('Oid', $Oid)->first();
-            $reviewedAt = explode(',',$reviewersArray->reviewed_at);
-            if($reviewedAt[0]==null){
-                $reviewedAt[0] = $reviewed_at;
-            }else{
-                $reviewedAt[] = $reviewed_at;
-            }
-            // dd($reviewedAt);
-            $reviewedAt = implode(',',$reviewedAt);
 
-            // fetching current objective
-            $objective = Objective::where('Oid', $Oid)->first();
             //fetching prevoiusly attached files as string
             $previousAttachedDocuments = $objective->files;
             //concatenating previously attached file and new file
-            $files = $previousAttachedDocuments ? $previousAttachedDocuments.', '.$files : $files;
+            $files = implode(', ', array_filter([$previousAttachedDocuments, $files]));
 
             if ($reviewed == 2) {
-                $reviewersArray = explode(',',$reviewersArray->new_reviewedby);
-                if ($reviewersArray[0] == null) {
-                    $reviewersArray[0] = $rev_id;
-                } else {
-                    $reviewersArray[] = $rev_id;
-                }
-                $reviewers = DB::table('objectives')->where('Oid', $Oid)->first();
-
-                $reviewers = explode(',',$reviewers->reviewers);
-                $difference = array_diff($reviewers,$reviewersArray);
-                if (empty($difference)) {
-                    $status = 'Reviewed';
-                } else {
-                    $status = 'Review Pending';
-                }
-                $revId = implode(',',$reviewersArray);
                 $data = [
                     'objective_type_id' => json_encode($objective_type ? (array) $objective_type : []),
                     'tardate' => $now,'department' => $d, 'objectives' => $name,
                     'description' => $des, 'otarget' => $tar, 'unit' => $unit, 'frequency' => $frequency,
                     'baseline' => $baseline,'span' => $span, 'methodology' => $meth,
-                    'status' => $status, 'remarks' => $remarks, 'resources' => $r, 'responsibility' => $res,
-                    'reviewed_at' => $reviewedAt,'new_reviewedby' => $revId,'target_nature' => $nature ? $nature : null,
+                    'remarks' => $remarks, 'resources' => $r, 'responsibility' => $res,
                     'proposal'=>$p, 'files' => $files,
                 ];
-                DB::table('objectives')
-                    ->where('Oid', $Oid)
-                    ->update($data);
+                $status = app(\App\Services\ObjectiveDecision::class)->save((int) $Oid, 'review', true, $data, $delegate);
                 //inserting values to activity table superadmin
-                $activity = "Objective is Reviewed and Updated status as Reviewed where Objective Id" . $Oid;
+                $activity = "Objective review recorded for $Oid. Status: $status.";
                 $date = Carbon::now()->toDateTimeString();
                 $date = Carbon::parse($date);
                 $datas = array('name' => Auth::user()->name, 'email' => Auth::user()->email, 'date' => $date->format('Y-m-d'), 'time' => $date->format('H:i:s'), 'activity' => $activity, 'type' => 'user', 'created_at' => $now1, 'updated_at' => $now1);
@@ -1554,6 +1473,7 @@ class ObjectivesController extends Controller
                             'description' => $des,
                             'targetdate' => date('d-m-Y',strtotime($now)),
                             'objective_id' => $req->input('objid'),
+                            'objective_record_id'=>$Oid,
                             'item' => $mails->item,
                             'email_content' => $mails->email_content,
                             'status' => $status,
@@ -1561,9 +1481,9 @@ class ObjectivesController extends Controller
 
                         //sending mail when Objective reviewed successfully
 
-                        $approver =  User::where('id',$req->input('approver'))->value('email');
+                        $approver = User::where('id', $objective->approver)->orWhere('email', $objective->approver)->value('email');
                         if($approver!=''){
-                            Mail::to($approver)->send(new ObjectiveAwaitingApproval($emaildata));
+                            \App\Services\ModuleMailer::send($approver,new ObjectiveAwaitingApproval($emaildata),'objectives');
                         }
                         $userdatas1 = EmailNotificationsUserDetails::where('notification_id',$mails->id)->get();
                         if(count($userdatas1) > 0)
@@ -1571,12 +1491,9 @@ class ObjectivesController extends Controller
                             $adminaddedusers = $userdatas1->pluck('user_id')->toArray();
                             $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                             if(count($userdatas)>0){
-                                Mail::to($userdatas)->send(new ObjectiveAwaitingApproval($emaildata));
+                                \App\Services\ModuleMailer::send($userdatas,new ObjectiveAwaitingApproval($emaildata),'objectives');
                             }
                         }
-                    }else{
-                        Session::flash('errmsg', 'Mail Sending Blocked for Objective Awaiting Approval');
-                        return redirect()->route('user.objectives.folders');
                     }
                 }
                 // //end of superadmin
@@ -1591,13 +1508,14 @@ class ObjectivesController extends Controller
                         'description' => $des,
                         'targetdate' => date('d-m-Y',strtotime($now)),
                         'objective_id' => $req->input('objid'),
+                            'objective_record_id'=>$Oid,
                         'item' => $mails->item,
                         'email_content' => $mails->email_content,
                         'status' => $status,
                     );
                     //sending mail when Objective reviewed
                     if($hodmail!=''){
-                        Mail::to($hodmail)->send(new ObjectiveReviewed($emaildata));
+                        \App\Services\ModuleMailer::send($hodmail,new ObjectiveReviewed($emaildata),'objectives');
                     }
                     $userdatas1 = EmailNotificationsUserDetails::where('notification_id',$mails->id)->get();
                     if(count($userdatas1) > 0)
@@ -1605,17 +1523,13 @@ class ObjectivesController extends Controller
                         $adminaddedusers = $userdatas1->pluck('user_id')->toArray();
                         $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                         if(count($userdatas)>0){
-                            Mail::to($userdatas)->send(new ObjectiveReviewed($emaildata));
+                            \App\Services\ModuleMailer::send($userdatas,new ObjectiveReviewed($emaildata),'objectives');
                         }
                     }
-                }else{
-                    Session::flash('errmsg', 'Mail Sending Blocked for Objective Reviewed');
-                    return redirect()->route('user.objectives.folders');
                 }
-                $departments = DB::table('departments')->pluck('departmentname');
-                $models = DB::table('modenadisable')->First();
-                Session::flash('msg', "Objective Reviewed Successfully");
-                return redirect('/user/objectives/folders/' . $type)->with('model', $models)->with('departments', $departments);
+                return redirect()->route('objectives.portfolio')->with('msg', $status === 'Review Pending'
+                    ? 'Review recorded. Waiting for the remaining assigned reviewers.'
+                    : 'Review complete. The objective is awaiting approval.');
             } else {
                 $status = 'Rejected';
             }
@@ -1623,19 +1537,17 @@ class ObjectivesController extends Controller
             $data = [
                 'objective_type_id' => json_encode($objective_type ? (array) $objective_type : []),
                 'tardate' => $now,'department' => $d, 'objectives' => $name, 'description' => $des, 'otarget' => $tar, 'unit' => $unit, 'frequency' => $frequency,
-                'span' => $span, 'methodology' => $meth, 'proposal' => $p, 'status' => $status, 'resources' => $r, 'responsibility' => $res, 'reviewed_at' => $reviewedAt,
-                'target_nature' => $nature ? $nature : null, 'files' => $files
+                'span' => $span, 'methodology' => $meth, 'proposal' => $p, 'status' => $status, 'resources' => $r, 'responsibility' => $res,
+                'files' => $files,
+                'baseline' => $baseline, 'remarks' => $remarks,
             ];
-            DB::table('objectives')
-                ->where('Oid', $Oid)
-                ->update($data);
+            $status = app(\App\Services\ObjectiveDecision::class)->save((int) $Oid, 'review', false, $data, $delegate);
             //inserting values to activity table superadmin
             $activity = "Objective is Rejected and Updated status as Rejected where Objectives Id is " . $Oid;
             $date = Carbon::now()->toDateTimeString();
             $date = Carbon::parse($date);
             $datas = array('name' => Auth::user()->name, 'email' => Auth::user()->email, 'date' => $date->format('Y-m-d'), 'time' => $date->format('H:i:s'), 'activity' => $activity, 'type' => 'user', 'created_at' => $now1, 'updated_at' => $now1);
             Viewactivity::insert($datas);
-            Session::flash('msg', "Notification send After Objective Review");
             //end of superadmin
             $mails = EmailNotification::where('module','objectives')
                     ->where('item','Objective Reviewed')
@@ -1648,13 +1560,14 @@ class ObjectivesController extends Controller
                     'description' => $des,
                     'targetdate' => date('d-m-Y',strtotime($now)),
                     'objective_id' => $req->input('objid'),
+                            'objective_record_id'=>$Oid,
                     'item' => $mails->item,
                     'email_content' => $mails->email_content,
                     'status' => $status,
                 );
                 //sending mail when Objective reviewed
                 if($hodmail!=''){
-                    Mail::to($hodmail)->send(new ObjectiveReviewed($emaildata));
+                    \App\Services\ModuleMailer::send($hodmail,new ObjectiveReviewed($emaildata),'objectives');
                 }
                 $userdatas1 = EmailNotificationsUserDetails::where('notification_id',$mails->id)->get();
                 if(count($userdatas1) > 0)
@@ -1662,29 +1575,24 @@ class ObjectivesController extends Controller
                     $adminaddedusers = $userdatas1->pluck('user_id')->toArray();
                     $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                     if(count($userdatas)>0){
-                        Mail::to($userdatas)->send(new ObjectiveReviewed($emaildata));
+                        \App\Services\ModuleMailer::send($userdatas,new ObjectiveReviewed($emaildata),'objectives');
                     }
                 }
-            }else{
-                Session::flash('errmsg', 'Mail Sending Blocked for Objective Reviewed');
-                return redirect()->route('user.objectives.folders');
             }
 
-            $departments = DB::table('departments')->pluck('departmentname');
-            $models = DB::table('modenadisable')->First();
-            return redirect('/user/objectives/folders/' . $type)->with('model', $models)->with('departments', $departments);
+            return redirect()->route('objectives.portfolio')->with('msg', 'Changes requested. The objective can now be revised and resubmitted.');
         }
     }
 
-    public function addsapprove(string $type = null)
+    public function addsapprove(?string $type = null)
     {
         if (isset($_GET['val'])) {
             $Oid = $_GET['val'];
+            $objective = Objective::where('Oid', $Oid)->firstOrFail();
+            abort_unless(app(\App\Services\ModuleWorkflowAccess::class)->objective($objective, 'approve'), 403);
             $departments = Departments::all();
-            $data = Objective::where('Oid', $Oid)->get();
-            foreach ($data as $d) {
-                $res = $d->responsibility;
-            }
+            $data = collect([$objective]);
+            $res = $objective->responsibility;
             $resname = DB::table('users')->where('email', $res)->value('name');
             $user = User::all();
             $objective_types = ObjectiveType::where('is_deleted', false)->get();
@@ -1701,14 +1609,21 @@ class ObjectivesController extends Controller
         }
     }
 
-    public function updateapprove(Request $req, string $type = null)
+    public function updateapprove(Request $req, ?string $type = null)
     {
         $validator = Validator::make($req->all(), [
             'target' => 'required|numeric',
-            'nature' => 'nullable|in:0,increase,decrease',
+            'tardate' => 'nullable|date',
+            'posted' => 'required|integer|min:1',
+            'question' => 'required|in:1,2',
+            'higherproposal' => 'required_if:question,1|nullable|string',
+            'responsibility' => 'required|array|min:1',
+            'responsibility.*' => 'required|string',
             'baseline' => 'nullable|string|max:150',
             'document' => 'nullable|array',
             'document.*' => 'nullable|file|mimes:jpeg,png,jpg,xlsx,xls,pdf,docx,doc',
+        ], [
+            'higherproposal.required_if' => 'Describe the suggested changes before returning the objective.',
         ]);
         if ($validator->fails()) {
             $models = DB::table('modenadisable')->First();
@@ -1719,15 +1634,18 @@ class ObjectivesController extends Controller
         } else {
             $Oid = $req->input('posted');
             $objective_type = $req->input('objective_type');
-            $now = $req->input('tardate');
-            $d = $req->input('department');
-            $nature = $req->input('nature');
-            $d = Departments::where('departmentname', $d)->first();
-            $d = $d->id;
+            $now = $req->filled('tardate') ? Carbon::parse($req->input('tardate'))->toDateString() : null;
+            $objective = Objective::where('Oid', $Oid)->first();
+            if (!$objective) {
+                return redirect()->route('objectives.portfolio')->with('msg', 'The objective is no longer available for approval.');
+            }
+            abort_unless(app(\App\Services\ModuleWorkflowAccess::class)->objective($objective, 'approve'), 403);
+            $nature = $objective->target_nature;
+            $d = $objective->department;
             $name = $req->input('objectives');
             $des = $req->input('description');
             $baseline = $req->input('baseline');
-            $tar = $req->input('target');
+            $tar = in_array($nature, ['range', 'milestone', 'yes_no'], true) ? $objective->otarget : $req->input('target');
             $responsibility = implode(',', $req->input('responsibility'));
 
             $files = '';
@@ -1753,29 +1671,19 @@ class ObjectivesController extends Controller
                 $files = implode(',',$fileArray);
             }
 
-            // fetching current objective
-            $objective = Objective::where('Oid', $Oid)->first();
-
             //fetching prevoiusly attached files as string
             $previousAttachedDocuments = $objective->files;
 
             //concatenating previously attached file and new file
-            $files = $previousAttachedDocuments ? $previousAttachedDocuments.', '.$files : $files;
+            $files = implode(', ', array_filter([$previousAttachedDocuments, $files]));
 
             // $todate = DB::table('objectives')->where('Oid', '=', $Oid)->value('todate');
             // $fromdate = DB::table('objectives')->where('Oid', '=', $Oid)->value('fromdate');
             // $hod = DB::table('departments')->pluck('hod');
-            $objdept = DB::table('objectives')->where('Oid', '=', $Oid)->value('department');
-            $hodmail = DB::table('departments')->where('id', '=', $objdept)->value('hod');
+            $hodmail = DB::table('departments')->where('id', '=', $d)->value('hod');
             $mr = DB::table('representatives')->pluck('email')->toArray();
 
-            if ($req->input('unit') == "No sign") {
-                $unit = "No sign";
-            } else if ($req->input('unit') == "%") {
-                $unit = "%";
-            } else {
-                $unit = $req->input('otherunit');
-            }
+            $unit = in_array($nature, ['range', 'milestone', 'yes_no'], true) ? $objective->unit : app(\App\Services\ObjectiveUnit::class)->fromRequest($req);
 
             $span = $req->input('span');
             $meth = $req->input('methodology');
@@ -1785,8 +1693,6 @@ class ObjectivesController extends Controller
             $remarks = $req->input('higherremarks');
             $p = $req->input('higherproposal');
             $reviewed = $req->input('question');
-            $reviewed_at = date('d-m-Y h:i:s A', time());
-            $appr_id = User::where('email',Auth::user()->email)->value('id'); //reviewed persons id
 
             $frequency = $req->input('frequency');
 
@@ -1801,13 +1707,11 @@ class ObjectivesController extends Controller
                 $data = [
                     'objective_type_id' => json_encode($objective_type ? (array) $objective_type : []),
                     'tardate' => $now, 'responsibility' => $responsibility, 'department' => $d, 'objectives' => $name, 'description' => $des, 'otarget' => $tar, 'unit' => $unit, 'frequency' => $frequency,
-                    'baseline' => $baseline,'span' => $span, 'methodology' => $meth, 'status' => $status, 'higherremarks' => $remarks, 'resources' => $r, 'responsibility' => $res, 'approved_at' => $reviewed_at,
-                    'new_approvedby' => $appr_id,'target_nature' => $nature ? $nature : null,'higherproposal'=>$p, 'files' => $files,
+                    'baseline' => $baseline,'span' => $span, 'methodology' => $meth, 'status' => $status, 'higherremarks' => $remarks, 'resources' => $r, 'responsibility' => $res,
+                    'higherproposal'=>$p, 'files' => $files,
                 ];
 
-                DB::table('objectives')
-                    ->where('Oid', $Oid)
-                    ->update($data);
+                $status = app(\App\Services\ObjectiveDecision::class)->save((int) $Oid, 'approve', true, $data);
                 //inserting values to activity table superadmin code
                 $activity = "Objective is Reviewed and Updated status as Approved where Objective Id" . $Oid;
                 $date = Carbon::now()->toDateTimeString();
@@ -1816,42 +1720,6 @@ class ObjectivesController extends Controller
                 $datas = array('name' => Auth::user()->name, 'email' => Auth::user()->email, 'date' => $date->format('Y-m-d'), 'time' => $date->format('H:i:s'), 'activity' => $activity, 'type' => 'user', 'created_at' => $now1, 'updated_at' => $now1);
                 ViewActivity::insert($datas);
                 //end of superadmin code
-                $models = DB::table('modenadisable')->First();
-                $departments = DB::table('departments')->pluck('departmentname');
-                if ($frequency == "Quarterly" /*&& $fromdate < $date1*/) {
-                    $data2 = array('Oid' => $Oid, 'target' => null, 'achieved' => null, 'state' => null, 'frequency' => $frequency, 'state' => "First Quarter");
-                    DB::table('objreport')->insert($data2);
-                }
-
-                // if ($frequency == "Quarterly" && $todate > $date1 && $fromdate < $date2) {
-                //     $data3 = array('Oid' => $Oid, 'target' => null, 'achieved' => null, 'state' => null, 'frequency' => $frequency, 'state' => "Second Quarter");
-                //     DB::table('objreport')->insert($data3);
-                // }
-
-                // if ($frequency == "Quarterly" && $todate > $date2 && $fromdate < $date3) {
-                //     $data4 = array('Oid' => $Oid, 'target' => null, 'achieved' => null, 'state' => null, 'frequency' => $frequency, 'state' => "Third Quarter");
-                //     DB::table('objreport')->insert($data4);
-                // }
-
-                // if ($frequency == "Quarterly" && $todate > $date3) {
-                //     $data5 = array('Oid' => $Oid, 'target' => null, 'achieved' => null, 'state' => null, 'frequency' => $frequency, 'state' => "Fourth Quarter");
-                //     DB::table('objreport')->insert($data5);
-                // }
-
-                if ($frequency == "Half yearly" /*&& $fromdate < $date2*/) {
-                    $data6 = array('Oid' => $Oid, 'target' => null, 'achieved' => null, 'state' => null, 'frequency' => $frequency, 'state' => "First Half");
-                    DB::table('objreport')->insert($data6);
-                }
-
-                // if ($frequency == "Half yearly" && $todate > $date2) {
-                //     $data7 = array('Oid' => $Oid, 'target' => null, 'achieved' => null, 'state' => null, 'frequency' => $frequency, 'state' => "Second Half");
-                //     DB::table('objreport')->insert($data7);
-                // }
-
-                if ($frequency == "Yearly") {
-                    $data8 = array('Oid' => $Oid + 1, 'target' => null, 'achieved' => null, 'state' => null, 'frequency' => $frequency, 'state' => "Yearly");
-                    DB::table('objreport')->insert($data8);
-                }
                 $mails = EmailNotification::where('module','objectives')
                     ->where('item','Objective Approved')
                     ->where('is_blocked',false)
@@ -1863,16 +1731,17 @@ class ObjectivesController extends Controller
                         'description' => $des,
                         'targetdate' => date('d-m-Y',strtotime($now)),
                         'objective_id' => $req->input('objid'),
+                            'objective_record_id'=>$Oid,
                         'item' => $mails->item,
                         'email_content' => $mails->email_content,
                         'status' => $status,
                     );
                     //sending mail when Objective approve successfully
                     if($hodmail!=''){
-                        Mail::to($hodmail)->send(new ObjectiveApprove($emaildata));
+                        \App\Services\ModuleMailer::send($hodmail,new ObjectiveApprove($emaildata),'objectives');
                     }
                     if(count($mr)>0){
-                        Mail::to($mr)->send(new ObjectiveApprove($emaildata));
+                        \App\Services\ModuleMailer::send($mr,new ObjectiveApprove($emaildata),'objectives');
                     }
                     $userdatas1 = EmailNotificationsUserDetails::where('notification_id',$mails->id)->get();
                     if(count($userdatas1) > 0)
@@ -1880,28 +1749,22 @@ class ObjectivesController extends Controller
                         $adminaddedusers = $userdatas1->pluck('user_id')->toArray();
                         $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                         if(count($userdatas)>0){
-                            Mail::to($userdatas)->send(new ObjectiveApprove($emaildata));
+                            \App\Services\ModuleMailer::send($userdatas,new ObjectiveApprove($emaildata),'objectives');
                         }
                     }
-                }else{
-                    Session::flash('errmsg', 'Mail Sending Blocked for Objective Approved');
-                    return redirect()->route('user.objectives.folders');
                 }
-                return redirect('/user/objectives/folders/' . $type)->with('model', $models)->with('departments', $departments);
+                return redirect()->route('objectives.portfolio')->with('msg', 'Objective approved. Results can now be recorded.');
             } else {
                 $status = 'Rejected';
             }
-            $appr_id = User::where('email',Auth::user()->email)->value('id');
             $data = [
                 'objective_type_id' => json_encode($objective_type ? (array) $objective_type : []),
                 'tardate' => $now, 'responsibility' => $responsibility, 'department' => $d, 'objectives' => $name, 'description' => $des, 'otarget' => $tar, 'unit' => $unit, 'frequency' => $frequency,
-                'baseline' => $baseline,'span' => $span, 'methodology' => $meth, 'higherproposal' => $p, 'status' => $status, 'resources' => $r, 'responsibility' => $res, 'approved_at' => $reviewed_at,
-                'target_nature' => $nature ? $nature : null,'higherremarks' => $remarks,'new_approvedby' => $appr_id, 'files' => $files
+                'baseline' => $baseline,'span' => $span, 'methodology' => $meth, 'higherproposal' => $p, 'status' => $status, 'resources' => $r, 'responsibility' => $res,
+                'higherremarks' => $remarks, 'files' => $files
             ];
 
-            DB::table('objectives')
-                ->where('Oid', $Oid)
-                ->update($data);
+            $status = app(\App\Services\ObjectiveDecision::class)->save((int) $Oid, 'approve', false, $data);
             $mails = EmailNotification::where('module','objectives')
                     ->where('item','Objective Approved')
                     ->where('is_blocked',false)
@@ -1913,16 +1776,17 @@ class ObjectivesController extends Controller
                     'description' => $des,
                     'targetdate' => date('d-m-Y',strtotime($now)),
                     'objective_id' => $req->input('objid'),
+                            'objective_record_id'=>$Oid,
                     'item' => $mails->item,
                     'email_content' => $mails->email_content,
                     'status' => $status,
                 );
                 //sending mail when Objective approve successfully
                 if($hodmail!=''){
-                    Mail::to($hodmail)->send(new ObjectiveApprove($emaildata));
+                    \App\Services\ModuleMailer::send($hodmail,new ObjectiveApprove($emaildata),'objectives');
                 }
                 if(count($mr)>0){
-                    Mail::to($mr)->send(new ObjectiveApprove($emaildata));
+                    \App\Services\ModuleMailer::send($mr,new ObjectiveApprove($emaildata),'objectives');
                 }
                 $userdatas1 = EmailNotificationsUserDetails::where('notification_id',$mails->id)->get();
                 if(count($userdatas1) > 0)
@@ -1930,14 +1794,10 @@ class ObjectivesController extends Controller
                     $adminaddedusers = $userdatas1->pluck('user_id')->toArray();
                     $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                     if(count($userdatas)>0){
-                        Mail::to($userdatas)->send(new ObjectiveApprove($emaildata));
+                        \App\Services\ModuleMailer::send($userdatas,new ObjectiveApprove($emaildata),'objectives');
                     }
                 }
-            }else{
-                Session::flash('errmsg', 'Mail Sending Blocked for Objective Approved');
-                return redirect()->route('user.objectives.folders');
             }
-            Session::flash('msg', "Notification send After Objective Approving Procedure");
             //inserting values to activity table superadmin
             $activity = "Objective is Rejected and Updated status as Rejected where Objective Id" . $Oid;
             $date = Carbon::now()->toDateTimeString();
@@ -1946,577 +1806,21 @@ class ObjectivesController extends Controller
             $datas = array('name' => Auth::user()->name, 'email' => Auth::user()->email, 'date' => $date->format('Y-m-d'), 'time' => $date->format('H:i:s'), 'activity' => $activity, 'type' => 'user', 'created_at' => $now1, 'updated_at' => $now1);
             ViewActivity::insert($datas);
             //end of superadmin code
-            $models = DB::table('modenadisable')->First();
-            $departments = DB::table('departments')->pluck('departmentname');
-            return redirect('/user/objectives/folders/' . $type)->with('model', $models)->with('departments', $departments);
+            return redirect()->route('objectives.portfolio')->with('msg', 'Changes requested. The objective can now be revised and resubmitted.');
         }
     }
 
     public function viewreport(Request $request,$id)
     {
-            $year = [];
-            $otargetWithYear = [];
-            $oachievedWithYear = [];
-            $arr = [];
-            $arr1 = [];
-            //$Oid = $_GET['val'];
-            $Oid = $id;
-            $data = DB::table('objectives')
-                ->where('Oid', $Oid)
-                ->get();
-            $objective = DB::table('objectives')
-                ->where('Oid', $Oid)
-                ->first();
-            $record_date = explode('-',$objective->fromdate);
-            $monthly_start_year = $record_date[0];
-            $description = DB::table('objectives')
-                ->where('Oid', $Oid)
-                ->value('description');
-            foreach ($data as $dat) {
-                $freq = $dat->frequency;
-                $Oid = $dat->Oid;
-            }
-            $quarters = [
-                "First Quarter" => 0,
-                "Second Quarter" => 1,
-                "Third Quarter" => 2,
-                "Fourth Quarter" => 3,
-            ];
-            if($objective->frequency==='Monthly'){
-                $targetp =  DB::table('objreport')
-                                ->select(DB::raw('target as number, state,quarter,year,frequency'))
-                                ->where('Oid', $Oid)
-                                ->whereNotNull('year')
-                                ->where('year',Date('Y'))
-                                ->get();
-
-                $achievedp = DB::table('objreport')
-                                ->select(DB::raw('achieved as number, state ,quarter,year,frequency'))
-                                ->where('Oid', $Oid)
-                                ->whereNotNull('year')
-                                ->where('year',Date('Y'))
-                                ->get();
-
-            }
-            else if($objective->frequency==='Quarterly'){
-                $targetp =  DB::table('objreport')
-                                        ->select(DB::raw('target as number, state,quarter,year,frequency'))
-                                        ->where('Oid', $Oid)
-                                        ->whereNotNull('year')
-                                        ->where('year',Date('Y'))
-                                        ->get();
-
-                $achievedp = DB::table('objreport')
-                                        ->select(DB::raw('achieved as number, state ,quarter,year,frequency'))
-                                        ->where('Oid', $Oid)
-                                        ->whereNotNull('year')
-                                        ->where('year',Date('Y'))
-                                        ->get();
-            }
-            else{
-                $targetp =  DB::table('objreport')
-                                ->select(DB::raw('target as number, state,quarter,year,frequency'))
-                                ->where('Oid', $Oid)
-                                ->whereNotNull('year')
-                                ->get();
-
-                $achievedp = DB::table('objreport')
-                                ->select(DB::raw('achieved as number, state ,quarter,year,frequency'))
-                                ->where('Oid', $Oid)
-                                ->whereNotNull('year')
-                                ->get();
-            }
-
-            $title2 = array('Over All Performance');
-            $otargetp = DB::select("select otarget AS number,todate
-             FROM  objectives
-             where Oid=$Oid or parents_id=$Oid
-            ");
-            $oachievedp = DB::select("select oachieved AS number,todate
-             FROM  objectives
-             where Oid=$Oid or parents_id=$Oid
-            ");
-            $states = [];
-            foreach ($targetp as $key) {
-                if($key->frequency==='Quarterly'){
-                      $db_quarter = preg_replace('/\s+/', '', $key->quarter);
-                      if($db_quarter==$key->year.'/'.'Jan-Mar'){
-                        $states[] = 'Q1 '.$key->year;
-                      }
-                      else if($db_quarter==$key->year.'/'.'Apr-Jun'){
-                        $states[] = 'Q2 '.$key->year;
-                      }
-                      else if($db_quarter==$key->year.'/'.'Jul-Sep'){
-                        $states[] = 'Q3 '.$key->year;
-                      }
-                      else if($db_quarter==$key->year.'/'.'Oct-Dec'){
-                        $states[] = 'Q4 '.$key->year;
-                      }
-                   }
-                else{
-                      $states[] = $key->quarter;
-                   }
-            }
-
-            if ($freq == "Quarterly") {
-                $names = $states;
-                $title = "Quarterwise";
-            } elseif ($freq == "Half yearly") {
-                //$names = array('First half', 'Second half');
-                $names = $states;
-                $title = "Half yearly";
-            } elseif($freq == "Yearly") {
-                //$names = array("Yearly");
-                $names = $states;
-                $title = "Yearly";
-            }
-            else{
-                $names = $states;
-                $title = "Monthly";
-            }
-
-            $target = [];
-
-            foreach ($targetp as $key1) {
-                $target[] = $key1->number != null ? $key1->number : 0;
-            }
-
-            $achieved = [];
-
-            foreach ($achievedp as $key1) {
-                $achieved[] = $key1->number != null ? $key1->number : 0;
-            }
-
-            $otarget = [];
-            foreach ($otargetp as $key1) {
-                array_push($otarget, $key1->number);
-            }
-            $y = Carbon::now()->format('Y');
-            foreach ($otargetp as $key1) {
-                $dates = explode('-', $key1->todate);
-                if ($dates[0] <= $y + 4) {
-                    $year[] = $dates[0];
-                    $otargetWithYear[$dates[0]] = $key1->number;
-                }
-            }
-
-            // Sorting
-            asort($year);
-
-            $previous = null;
-            $result = array();
-            $consecutiveArray = array();
-
-            // Slice array by consecutive sequences
-            foreach ($year as $number) {
-                if ($number == $previous + 1) {
-                    $consecutiveArray[] = $number;
-                } else {
-                    $result[] = $consecutiveArray;
-                    $consecutiveArray = array($number);
-                }
-                $previous = $number;
-            }
-            $result[] = $consecutiveArray;
-            rsort($result);
-            $year = $result[0];
-
-            foreach ($otargetWithYear as $key => $item) {
-                if (in_array($key, $result[0])) {
-                    $arr[] = $item;
-                }
-            }
-            $otarget = $arr;
-            $oachieved = [];
-            foreach ($oachievedp as $key1) {
-                array_push($oachieved, $key1->number);
-            }
-            foreach ($oachievedp as $key1) {
-                $dates = explode('-', $key1->todate);
-                if ($dates[0] <= $y + 4) {
-                    $oachievedWithYear[$dates[0]] = $key1->number;
-                }
-            }
-            foreach ($oachievedWithYear as $key => $item) {
-                if (in_array($key, $result[0])) {
-                    $arr1[] = $item;
-                }
-            }
-            $oachieved = $arr1;
-
-            if($objective->frequency==='Monthly' || $objective->frequency==='Quarterly')
-            {
-                if ($request->ajax()) {
-                    if (empty($request->selected_year)) {
-
-                        $current_year =Date('Y');
-
-                            $datareports = DB::table('objreport')
-                                                   ->select('quarter','target','achieved')
-                                                    ->where('Oid', $Oid)
-                                                    ->whereNotNull('year')
-                                                    ->where('year',$current_year)
-                                                    ->get();
-                            $report_collection = collect();
-                            if($objective->frequency==='Monthly'){
-                                    for ($i=1; $i <= 12 ; $i++) {
-                                        $month_name = DateTime::createFromFormat('d-m', '1-'.$i)->format('M');
-                                        $target_entry = "";
-                                        $achieved_entry = "";
-                                        $entry_list = collect([]);
-                                        foreach ($datareports as $datareport) {
-                                            if (str_contains($datareport->quarter, $month_name)) {
-                                                $target_entry = $datareport->target;
-                                                $achieved_entry = $datareport->achieved;
-                                                $entry_list->push($target_entry);
-                                                $entry_list->push($achieved_entry);
-                                                break;
-                                            }
-                                        }
-                                        $report_collection->put($month_name, $entry_list);
-                                    }
-
-                                    $month_achieved_all = DB::table('objreport')
-                                                                ->where('Oid', $Oid)
-                                                                ->whereNotNull('year')
-                                                                ->where('year',$current_year)
-                                                                ->pluck('achieved')
-                                                                ->toArray();
-
-                                    $total_achieved = array_sum($month_achieved_all);
-                                    $achieved_over = $total_achieved / 12;
-                                    $overall_achieved = number_format((float)$achieved_over, 2, '.', '');
-
-                                    $month_target_all = DB::table('objreport')
-                                                                            ->where('Oid', $Oid)
-                                                                            ->whereNotNull('year')
-                                                                            ->where('year',$current_year)
-                                                                            ->pluck('target')
-                                                                            ->toArray();
-
-                                    $total_target = array_sum($month_target_all);
-                                    $target_over = $total_target / 12;
-                                    $overall_target = number_format((float)$target_over, 2, '.', '');
-                                    $obj_frequency = 'Monthly';
-
-
-                            }
-                            else if($objective->frequency==='Quarterly'){
-                                   $quarter_name = [$current_year.'/Jan-Mar',$current_year.'/Apr-Jun',
-                                                  $current_year.'/Jul-Sep',$current_year.'/Oct-Dec'
-                                                ];
-
-                                    for($i=0;$i<count($quarter_name);$i++){
-                                        $target_entry = "";
-                                        $achieved_entry = "";
-                                        $entry_list = collect([]);
-                                        foreach ($datareports as $datareport) {
-                                            $db_quarter = preg_replace('/\s+/', '', $datareport->quarter);
-                                            if ($db_quarter==$quarter_name[$i]) {
-                                                $target_entry = $datareport->target;
-                                                $achieved_entry = $datareport->achieved;
-                                                $entry_list->push($target_entry);
-                                                $entry_list->push($achieved_entry);
-                                            }
-                                        }
-                                        $report_collection->put($quarter_name[$i], $entry_list);
-                                    }
-
-                                    $month_achieved_all = DB::table('objreport')
-                                                                        ->where('Oid', $Oid)
-                                                                        ->whereNotNull('year')
-                                                                        ->where('year',$current_year)
-                                                                        ->pluck('achieved')
-                                                                        ->toArray();
-
-                                    $total_achieved = array_sum($month_achieved_all);
-                                    $achieved_over = $total_achieved / 4;
-                                    $overall_achieved = number_format((float)$achieved_over, 2, '.', '');
-
-                                    $month_target_all = DB::table('objreport')
-                                                                            ->where('Oid', $Oid)
-                                                                            ->whereNotNull('year')
-                                                                            ->where('year',$current_year)
-                                                                            ->pluck('target')
-                                                                            ->toArray();
-
-                                    $total_target = array_sum($month_target_all);
-                                    $target_over = $total_target / 4;
-                                    $overall_target = number_format((float)$target_over, 2, '.', '');
-                                    $obj_frequency = 'Quarterly';
-
-
-
-                            }
-                    }
-                    else {
-                            $current_year =$request->selected_year;
-
-                                $datareports = DB::table('objreport')
-                                                       ->select('quarter','target','achieved')
-                                                        ->where('Oid', $Oid)
-                                                        ->whereNotNull('year')
-                                                        ->where('year',$current_year)
-                                                        ->get();
-                                $report_collection = collect();
-                                if($objective->frequency==='Monthly'){
-                                        for ($i=1; $i <= 12 ; $i++) {
-                                            $month_name = DateTime::createFromFormat('d-m', '1-'.$i)->format('M');
-                                            $target_entry = "";
-                                            $achieved_entry = "";
-                                            $entry_list = collect([]);
-                                            foreach ($datareports as $datareport) {
-                                                if (str_contains($datareport->quarter, $month_name)) {
-                                                    $target_entry = $datareport->target;
-                                                    $achieved_entry = $datareport->achieved;
-                                                    $entry_list->push($target_entry);
-                                                    $entry_list->push($achieved_entry);
-                                                    break;
-                                                }
-                                            }
-                                            $report_collection->put($month_name, $entry_list);
-                                        }
-
-                                        $month_achieved_all = DB::table('objreport')
-                                                                    ->where('Oid', $Oid)
-                                                                    ->whereNotNull('year')
-                                                                    ->where('year',$current_year)
-                                                                    ->pluck('achieved')
-                                                                    ->toArray();
-
-                                        $total_achieved = array_sum($month_achieved_all);
-                                        $achieved_over = $total_achieved / 12;
-                                        $overall_achieved = number_format((float)$achieved_over, 2, '.', '');
-
-                                        $month_target_all = DB::table('objreport')
-                                                                                ->where('Oid', $Oid)
-                                                                                ->whereNotNull('year')
-                                                                                ->where('year',$current_year)
-                                                                                ->pluck('target')
-                                                                                ->toArray();
-
-                                        $total_target = array_sum($month_target_all);
-                                        $target_over = $total_target / 12;
-                                        $overall_target = number_format((float)$target_over, 2, '.', '');
-                                        $obj_frequency = 'Monthly';
-
-
-                                }
-                                else if($objective->frequency==='Quarterly'){
-                                       $quarter_name = [$current_year.'/Jan-Mar',$current_year.'/Apr-Jun',
-                                                      $current_year.'/Jul-Sep',$current_year.'/Oct-Dec'
-                                                    ];
-
-                                        for($i=0;$i<count($quarter_name);$i++){
-                                            $target_entry = "";
-                                            $achieved_entry = "";
-                                            $entry_list = collect([]);
-                                            foreach ($datareports as $datareport) {
-                                                $db_quarter = preg_replace('/\s+/', '', $datareport->quarter);
-                                                if ($db_quarter==$quarter_name[$i]) {
-                                                    $target_entry = $datareport->target;
-                                                    $achieved_entry = $datareport->achieved;
-                                                    $entry_list->push($target_entry);
-                                                    $entry_list->push($achieved_entry);
-                                                }
-                                            }
-                                            $report_collection->put($quarter_name[$i], $entry_list);
-                                        }
-
-                                        $month_achieved_all = DB::table('objreport')
-                                                                            ->where('Oid', $Oid)
-                                                                            ->whereNotNull('year')
-                                                                            ->where('year',$current_year)
-                                                                            ->pluck('achieved')
-                                                                            ->toArray();
-
-                                        $total_achieved = array_sum($month_achieved_all);
-                                        $achieved_over = $total_achieved / 4;
-                                        $overall_achieved = number_format((float)$achieved_over, 2, '.', '');
-
-                                        $month_target_all = DB::table('objreport')
-                                                                                ->where('Oid', $Oid)
-                                                                                ->whereNotNull('year')
-                                                                                ->where('year',$current_year)
-                                                                                ->pluck('target')
-                                                                                ->toArray();
-
-                                        $total_target = array_sum($month_target_all);
-                                        $target_over = $total_target / 4;
-                                        $overall_target = number_format((float)$target_over, 2, '.', '');
-                                        $obj_frequency = 'Quarterly';
-
-                                }
-
-                    }
-                    return response()->json([
-                        'status' => 200,
-                        'datareports' => $datareports,
-                        'current_year' => $current_year,
-                        'overall_achieved' => $overall_achieved,
-                        'overall_target' => $overall_target,
-                        'report_collection' => $report_collection,
-                        'obj_frequency' => $obj_frequency,
-                    ]);
-                }
-                else{
-
-                        $selected_year = Date('Y');
-                        $main_records = DB::table('objreport')->select('quarter','target','achieved')
-                                                            ->where('Oid', $Oid)
-                                                            ->whereNotNull('year')
-                                                            ->where('year',$selected_year)
-                                                            ->get();
-
-
-                        if(count($main_records)>0){
-                            $current_year = Date('Y');
-
-                            $datareports = DB::table('objreport')
-                                                       ->select('quarter','target','achieved')
-                                                        ->where('Oid', $Oid)
-                                                        ->whereNotNull('year')
-                                                        ->where('year',$current_year)
-                                                        ->get();
-
-                        }
-                        else{
-                            $current_year = Date('Y') - 1;
-                            $datareports = DB::table('objreport')
-                                                       ->select('quarter','target','achieved')
-                                                        ->where('Oid', $Oid)
-                                                        ->whereNotNull('year')
-                                                        ->where('year',$current_year)
-                                                        ->get();
-                        }
-
-                        $report_collection = collect();
-
-                        if($objective->frequency==='Monthly'){
-                            for ($i=1; $i <= 12 ; $i++) {
-                                $month_name = DateTime::createFromFormat('d-m', '1-'.$i)->format('M');
-                                $target_entry = "";
-                                $achieved_entry = "";
-                                $entry_list = collect([]);
-                                foreach ($datareports as $datareport) {
-                                    if (str_contains($datareport->quarter, $month_name)) {
-                                        $target_entry = $datareport->target;
-                                        $achieved_entry = $datareport->achieved;
-                                        $entry_list->push($target_entry);
-                                        $entry_list->push($achieved_entry);
-                                        break;
-                                    }
-                                }
-                                $report_collection->put($month_name, $entry_list);
-                            }
-
-                            $month_achieved_all = DB::table('objreport')
-                                                                    ->where('Oid', $Oid)
-                                                                    ->whereNotNull('year')
-                                                                    ->where('year',$current_year)
-                                                                    ->pluck('achieved')
-                                                                    ->toArray();
-
-                            $total_achieved = array_sum($month_achieved_all);
-                            $achieved_over = $total_achieved / 12;
-                            $overall_achieved = number_format((float)$achieved_over, 2, '.', '');
-
-                            $month_target_all = DB::table('objreport')
-                                                                    ->where('Oid', $Oid)
-                                                                    ->whereNotNull('year')
-                                                                    ->where('year',$current_year)
-                                                                    ->pluck('target')
-                                                                    ->toArray();
-
-                            $total_target = array_sum($month_target_all);
-                            $target_over = $total_target / 12;
-                            $overall_target = number_format((float)$target_over, 2, '.', '');
-                       }
-                      else if($objective->frequency==='Quarterly'){
-                                $quarter_name = [$current_year.'/Jan-Mar',$current_year.'/Apr-Jun',
-                                                    $current_year.'/Jul-Sep',$current_year.'/Oct-Dec'
-                                                ];
-
-                                for($i=0;$i<count($quarter_name);$i++){
-                                    $target_entry = "";
-                                    $achieved_entry = "";
-                                    $entry_list = collect([]);
-                                    foreach ($datareports as $datareport) {
-                                        $db_quarter = preg_replace('/\s+/', '', $datareport->quarter);
-                                        if ($db_quarter==$quarter_name[$i]) {
-                                            $target_entry = $datareport->target;
-                                            $achieved_entry = $datareport->achieved;
-                                            $entry_list->push($target_entry);
-                                            $entry_list->push($achieved_entry);
-                                        }
-                                    }
-                                    $report_collection->put($quarter_name[$i], $entry_list);
-                                }
-
-                                $month_achieved_all = DB::table('objreport')
-                                                                    ->where('Oid', $Oid)
-                                                                    ->whereNotNull('year')
-                                                                    ->where('year',$current_year)
-                                                                    ->pluck('achieved')
-                                                                    ->toArray();
-
-                                $total_achieved = array_sum($month_achieved_all);
-                                $achieved_over = $total_achieved / 4;
-                                $overall_achieved = number_format((float)$achieved_over, 2, '.', '');
-
-                                $month_target_all = DB::table('objreport')
-                                                                        ->where('Oid', $Oid)
-                                                                        ->whereNotNull('year')
-                                                                        ->where('year',$current_year)
-                                                                        ->pluck('target')
-                                                                        ->toArray();
-
-                                $total_target = array_sum($month_target_all);
-                                $target_over = $total_target / 4;
-                                $overall_target = number_format((float)$target_over, 2, '.', '');
-                        }
-
-                    $year_datas = DB::table('objreport')->whereNotNull('year')
-                                                        ->distinct()
-                                                        ->pluck('year')
-                                                        ->toArray();
-
-            }
+        $model=DB::table('modenadisable')->first();
+        abort_unless($model && (int)($model->objectives??0)===1,403);
+        $filters=$request->validate(['year'=>'nullable|integer|between:1900,9998','preview'=>'nullable|in:1']);
+        $objective=Objective::where('Oid',$id)->firstOrFail();
+        $performance=app(\App\Services\ObjectivePerformanceService::class)->forRecord($objective,isset($filters['year'])?(int)$filters['year']:null);
+        if($request->input('preview')==='1'){
+            return response()->json(['success'=>true,'id'=>$objective->Oid,'view'=>view('user.objectives.shared.performance-modal',compact('objective','performance'))->render()]);
         }
-        else{
-            $datareports = NULL;
-            $current_year = NULL;
-            $overall_achieved = NULL;
-            $overall_target = NULL;
-            $year_datas =NULL;
-            $report_collection = NULL;
-        }
-
-
-            $type = NULL;
-            $models = DB::table('modenadisable')->First();
-             return view('user.objectives.viewreport')
-                ->with('names', json_encode($names, JSON_NUMERIC_CHECK))
-                ->with('title', json_encode($title, JSON_NUMERIC_CHECK))
-                ->with('target', json_encode($target, JSON_NUMERIC_CHECK))
-                ->with('achieved', json_encode($achieved, JSON_NUMERIC_CHECK))
-                ->with('otarget', json_encode($otarget, JSON_NUMERIC_CHECK))
-                ->with('oachieved', json_encode($oachieved, JSON_NUMERIC_CHECK))
-                ->with('model', $models)->with('description', $description)
-                ->with('year', json_encode($year, JSON_NUMERIC_CHECK))
-                ->with('data', $data)
-                ->with('datareports', $datareports)
-                ->with('otarget', json_encode($otarget, JSON_NUMERIC_CHECK))
-                ->with('objective', $objective)
-                ->with('monthly_start_year',$monthly_start_year)
-                ->with('type', $type)
-                ->with('current_year', $current_year)
-                ->with('overall_achieved', $overall_achieved)
-                ->with('overall_target',$overall_target)
-                ->with('report_collection', $report_collection)
-                ->with('year_datas',$year_datas)
-                ->with('oachieved', json_encode($oachieved, JSON_NUMERIC_CHECK));
-
+        return view('user.objectives.viewreport',compact('model','objective','performance'));
     }
 
     public function selectmonthfreqgraph(Request $request)
@@ -2846,7 +2150,9 @@ class ObjectivesController extends Controller
 
     public function updateCAR(Request $request, $id)
     {
-        $CAR = $request->CAR;
+        $objective = Objective::where('Oid', $id)->firstOrFail();
+        abort_unless(app(\App\Services\ModuleWorkflowAccess::class)->objective($objective, 'report'), 403);
+        $CAR = $request->validate(['CAR' => 'present|nullable|string|max:255'])['CAR'];
         DB::table('objectives')->where('Oid', $id)->update(['CAR' => $CAR]);
         //inserting values to activity table superadmin
         $activity = "Objective CAR value is Updated with " . $CAR . " where Objective Id" . $id;
@@ -2916,7 +2222,7 @@ class ObjectivesController extends Controller
             ->get();
         if (count($data) > 0) {
             foreach ($data as $d1) {
-                if (substr($d1->tardate, 0, 4) === Session::get('year')) {
+                if (!Session::get('year') || substr($d1->tardate, 0, 4) === (string)Session::get('year')) {
                     $data1[] = $d1;
                 }
             }
@@ -2937,7 +2243,7 @@ class ObjectivesController extends Controller
             ->get();
         if (count($data) > 0) {
             foreach ($data as $d1) {
-                if (substr($d1->tardate, 0, 4) === Session::get('year')) {
+                if (!Session::get('year') || substr($d1->tardate, 0, 4) === (string)Session::get('year')) {
                     $data2[] = $d1;
                 }
             }
@@ -2965,7 +2271,7 @@ class ObjectivesController extends Controller
             ->get();
         if (count($data) > 0) {
             foreach ($data as $d1) {
-                if (substr($d1->tardate, 0, 4) === Session::get('year')) {
+                if (!Session::get('year') || substr($d1->tardate, 0, 4) === (string)Session::get('year')) {
                     $data3[] = $d1;
                 }
             }
@@ -3066,81 +2372,86 @@ class ObjectivesController extends Controller
         return view('user.objectives.folder', compact('data', 'data1', 'data2', 'data3', 'data4', 'departments', 'mr', 'md'))->with('model', $models)->with('departments', $departments);
     }
     //delete request
-    public function delete()
+    public function delete(Request $request)
     {
-        if (isset($_GET['val'])) {
-            $id = $_GET['val'];
-
-            // inserting data to activities table
-            $name = DB::table('objectives')->where('Oid', $id)->pluck('objectives');
-            $activity = "An objective entry is Removed with Name " . $name;
-            $date = Carbon::now()->toDateTimeString();
-            $date = Carbon::parse($date);
-            $now = Carbon::now()->format('Y-m-d H:i:s');
-            $datas = array('name' => Auth::user()->name, 'email' => Auth::user()->email, 'date' => $date->format('Y-m-d'), 'time' => $date->format('H:i:s'), 'activity' => $activity, 'type' => 'admin', 'created_at' => $now, 'updated_at' => $now);
-            ViewActivity::insert($datas);
-
-            DB::delete('delete from objectives where Oid = :eid', ['eid' => $id]);
-            DB::delete('delete from objreport where Oid = :eid', ['eid' => $id]);
-
-            $models = DB::table('modenadisable')->First();
-            $departments = DB::table('departments')->pluck('departmentname');
-            return redirect('/user/objectives/folders')->with('model', $models)->with('departments', $departments);
-        }
+        $id = $request->validate(['val' => 'required|integer|min:1'])['val'];
+        DB::transaction(function () use ($id, $request) {
+            $record = Objective::where('Oid', $id)->lockForUpdate()->firstOrFail();
+            abort_unless(app(\App\Services\ModuleWorkflowAccess::class)->objective($record, 'delete'), 403);
+            DB::table('objreport')->where('Oid', $id)->delete();
+            DB::table('objectives')->where('Oid', $id)->delete();
+            $actor = $request->user();
+            $now = now();
+            ViewActivity::insert(['activity' => 'Objective removed: '.$record->objectives, 'name' => $actor->name,
+                'email' => $actor->email, 'type' => 'user', 'date' => $now->toDateString(), 'time' => $now->toTimeString(),
+                'created_at' => $now, 'updated_at' => $now]);
+        });
+        return redirect()->route('objectives.portfolio')->with('msg', 'Objective removed.');
     }
 
     public function ajaxReview(Request $request)
     {
-        $ids = $request->input('ids');
-
-        if ($ids) {
-            foreach ($ids as $id) {
-                Objective::where('Oid', $id)->update([
-                    'status' => 'Reviewed',
-                ]);
-            }
-        }
-
-        return [
-            'data' => null,
-            'error' => null,
-        ];
+        return $this->bulkDecision($request, 'review');
     }
 
     public function ajaxApprove(Request $request)
     {
-        $ids = $request->input('ids');
-        if ($ids) {
-            foreach ($ids as $id) {
-                Objective::where('Oid', $id)->update([
-                    'status' => 'Approved',
-                ]);
-            }
-        }
-
-        return [
-            'data' => null,
-            'error' => null,
-        ];
+        return $this->bulkDecision($request, 'approve');
     }
-    public function changeApprover(Request $req){
-        $validator = Validator::make($req->all(), [
-            'approver' => 'required|string',
-        ],[
-            'approver.required' => 'The Approver field is required.',
-        ]);
-        if ($validator->fails()) {
-            return [
-                'error' => $validator->errors()->all(),
-            ];
+
+    private function bulkDecision(Request $request, string $action): array
+    {
+        $ids = $request->validate(['ids' => 'required|array|min:1|max:200', 'ids.*' => 'required|integer|min:1|distinct'])['ids'];
+        sort($ids, SORT_NUMERIC);
+        $decision = app(\App\Services\ObjectiveDecision::class);
+        $statuses = DB::transaction(function () use ($ids, $decision, $action) {
+            $statuses = [];
+            foreach ($ids as $id) $statuses[$id] = $decision->save((int) $id, $action, true);
+            return $statuses;
+        });
+        return ['data' => $statuses, 'error' => null];
+    }
+
+    private function objectiveAssignees(array $ids, string $role): array
+    {
+        $ids = array_map(fn ($id) => trim((string) $id), $ids);
+        if (!$ids || count($ids) > 100 || count(array_unique($ids)) !== count($ids)
+            || count(array_filter($ids, fn ($id) => preg_match('/^[1-9][0-9]*$/D', $id))) !== count($ids)
+            || User::whereIn('id', $ids)->where('is_email_verified', true)->where('approved', true)
+                ->whereIn('id', UserGate::where('key', 'objective-'.$role)->select('users_id'))->count() !== count($ids)) {
+            throw \Illuminate\Validation\ValidationException::withMessages([$role => 'Choose active, verified users with the objective '.$role.' role.']);
         }
-        $error = null;
-        if ($error == null) {
-            $id = $req->input('Oid');
-            $approver = $req->input('approver');
-            $obj = DB::table('objectives')->where('Oid', $id)->update(['approver' => $approver]);
-            if($obj){
-                $objective = DB::table('objectives')->where('Oid',$id)->first();
+        return $ids;
+    }
+
+    private function replaceObjectiveAssignment(int $id, string $role, string $people): array
+    {
+        return DB::transaction(function () use ($id, $role, $people) {
+            $record = Objective::where('Oid', $id)->lockForUpdate()->firstOrFail();
+            abort_unless(app(\App\Services\ModuleWorkflowAccess::class)->objective($record, 'assign'), 403);
+            $reviewers = $role === 'reviewer';
+            abort_unless(in_array($record->status, $reviewers ? ['Review Pending', 'Resubmit'] : ['Reviewed'], true), 409,
+                'This objective has already moved to another stage.');
+            $ids = $this->objectiveAssignees(explode(',', $people), $role);
+            if ((!$reviewers && count($ids) !== 1) ||
+                ($reviewers && !app(\App\Services\ObjectiveDecision::class)->pendingReviewers($record, $ids))) {
+                throw \Illuminate\Validation\ValidationException::withMessages([$role =>
+                    $reviewers ? 'Assign at least one reviewer who has not completed this review.' : 'Choose exactly one approver.']);
+            }
+            $column = $reviewers ? 'reviewers' : 'approver';
+            $assignment = implode(',', $ids);
+            $changed = (string) $record->$column !== $assignment;
+            if ($changed) DB::table('objectives')->where('Oid', $id)->update([$column => $assignment]);
+            return [$record, $assignment, $changed];
+        });
+    }
+
+    public function changeApprover(Request $req)
+    {
+        $input = $req->validate(['Oid' => 'required|integer|min:1', 'approver' => 'required|string|max:1200']);
+        [$objective, $approver, $obj] = $this->replaceObjectiveAssignment((int) $input['Oid'], 'approver', $input['approver']);
+        if ($obj) {
+
                 $mails = EmailNotification::where('module','objectives')
                         ->where('item','Objective Approver Changed')
                         ->where('is_blocked',false)
@@ -3152,6 +2463,7 @@ class ObjectivesController extends Controller
                         'description' => $objective->description,
                         'targetdate' => date('d-m-Y',strtotime($objective->tardate)),
                         'objective_id' => $objective->objective_id,
+                        'objective_record_id'=>$objective->Oid,
                         'item' => $mails->item,
                         'email_content' => $mails->email_content,
                         'status' => $objective->status,
@@ -3159,7 +2471,7 @@ class ObjectivesController extends Controller
                     //sending mail when Objective approve successfully
                     $app = User::where('id',$approver)->where('is_email_verified',true)->value('email');
                     if($app){
-                        Mail::to($app)->send(new ObjectiveApproverChanged($emaildata));
+                        \App\Services\ModuleMailer::send($app,new ObjectiveApproverChanged($emaildata),'objectives');
                     }
                     $userdatas1 = EmailNotificationsUserDetails::where('notification_id',$mails->id)->get();
                     if(count($userdatas1) > 0)
@@ -3167,41 +2479,21 @@ class ObjectivesController extends Controller
                         $adminaddedusers = $userdatas1->pluck('user_id')->toArray();
                         $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                         if(count($userdatas)>0){
-                            Mail::to($userdatas)->send(new ObjectiveApproverChanged($emaildata));
+                            \App\Services\ModuleMailer::send($userdatas,new ObjectiveApproverChanged($emaildata),'objectives');
                         }
                     }
                 }else{
                     Session::flash('errmsg', 'Mail Sending Blocked for Objective Approver Changed');
                 }
             }
-            return [
-                'error' => $error,
-            ];
-        }
-        return [
-            'error' => $error,
-        ];
+        return ['error' => null];
     }
-    public function changeReviewer(Request $req){
-        $validator = Validator::make($req->all(), [
-            'reviewer' => 'required|',
-            'reviewer.*' => 'required|string',
-        ],[
-            'reviewer.required' => 'The Reviewer field is required.',
-            'reviewer.*.required' => 'The Reviewer field is required.',
-        ]);
-        if ($validator->fails()) {
-            return [
-                'error' => $validator->errors()->all(),
-            ];
-        }
-        $error = null;
-        if ($error == null) {
-            $id = $req->input('Oid');
-            $rev = $req->input('reviewer');
-            $obj = DB::table('objectives')->where('Oid', $id)->update(['reviewers' => $rev]);
-            if($obj){
-                $objective = DB::table('objectives')->where('Oid',$id)->first();
+    public function changeReviewer(Request $req)
+    {
+        $input = $req->validate(['Oid' => 'required|integer|min:1', 'reviewer' => 'required|string|max:1200']);
+        [$objective, $rev, $obj] = $this->replaceObjectiveAssignment((int) $input['Oid'], 'reviewer', $input['reviewer']);
+        if ($obj) {
+
                 $mails = EmailNotification::where('module','objectives')
                         ->where('item','Objective Reviewer Changed')
                         ->where('is_blocked',false)
@@ -3213,6 +2505,7 @@ class ObjectivesController extends Controller
                         'description' => $objective->description,
                         'targetdate' => date('d-m-Y',strtotime($objective->tardate)),
                         'objective_id' => $objective->objective_id,
+                        'objective_record_id'=>$objective->Oid,
                         'item' => $mails->item,
                         'email_content' => $mails->email_content,
                         'status' => $objective->status,
@@ -3220,7 +2513,7 @@ class ObjectivesController extends Controller
                     //sending mail when Objective approve successfully
                     $reviewers = User::whereIn('id',explode(',',$rev))->pluck('email')->toArray();
                     if(count($reviewers)>0){
-                        Mail::to($reviewers)->send(new ObjectiveReviewerChanged($emaildata));
+                        \App\Services\ModuleMailer::send($reviewers,new ObjectiveReviewerChanged($emaildata),'objectives');
                     }
                     $userdatas1 = EmailNotificationsUserDetails::where('notification_id',$mails->id)->get();
                     if(count($userdatas1) > 0)
@@ -3228,7 +2521,7 @@ class ObjectivesController extends Controller
                         $adminaddedusers = $userdatas1->pluck('user_id')->toArray();
                         $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                         if(count($userdatas)>0){
-                            Mail::to($userdatas)->send(new ObjectiveReviewerChanged($emaildata));
+                            \App\Services\ModuleMailer::send($userdatas,new ObjectiveReviewerChanged($emaildata),'objectives');
                         }
                     }
                 }else{
@@ -3236,13 +2529,7 @@ class ObjectivesController extends Controller
                 }
             }
 
-            return [
-                'error' => $error,
-            ];
-        }
-        return [
-            'error' => $error,
-        ];
+        return ['error' => null];
     }
     public function displayobjectivegroupnameajax(Request $request)
     {
@@ -3289,18 +2576,20 @@ class ObjectivesController extends Controller
         try {
             $value = Objective::with([
                 'responsiblePersonName', 'responsiblePersonEmail',
-                'dep','division','area','approverDetails','creator','approvedBy'
+                'dep','division','area','approverDetails','creator','approvedBy','objectiveTypes'
                 ])
                 ->where('Oid', $id)->first();
             $models = DB::table('modenadisable')->first();
+            abort_unless($value, 404);
+            $recordView = app(\App\Services\ObjectiveViewData::class)->forRecord($value);
             $responseData['view'] = \view('user.objectives._viewDetailsModal', compact(
-                'value', 'models',
+                'value', 'models', 'recordView',
             ))->render();
             $responseData['id'] = $id;
             $responseData['success'] = true;
         } catch (\Exception $exception) {
             Log::error($exception);
-            $responseData['msg'] = $exception->getMessage();
+            $responseData['msg'] = 'Unable to open this objective.';
             $responseData['success'] = false;
         }
 
@@ -3311,14 +2600,20 @@ class ObjectivesController extends Controller
     {
         $model = DB::table('modenadisable')->First();
         $objective = Objective::with('objectiveTypes', 'dep','division','area','approverDetails','creator','approvedBy')->where('Oid', $id)->first();
-        return view('user.objectives.detail', compact('model', 'objective'));
+        abort_unless($objective, 404);
+        $recordView = app(\App\Services\ObjectiveViewData::class)->forRecord($objective);
+        $scheduleReports=DB::table('objreport')->where('Oid',$objective->Oid)->get();
+        $performance = app(\App\Services\ObjectivePerformanceService::class)->present($objective,$scheduleReports);
+        return view('user.objectives.detail', compact('model', 'objective', 'recordView', 'performance','scheduleReports'));
     }
 
     public function exportPdf($id)
     {
         $clientDetails = ClientDetail::first();
         $objective = Objective::with('objectiveTypes', 'dep','division','area','approverDetails','creator','approvedBy')->where('Oid', $id)->first();
-        $pdf = \PDF::loadView('user.objectives.detail_pdf',compact('objective', 'clientDetails'));
+        abort_unless($objective, 404);
+        $recordView = app(\App\Services\ObjectiveViewData::class)->forRecord($objective);
+        $pdf = \PDF::loadView('user.objectives.detail_pdf',compact('objective', 'clientDetails', 'recordView'));
         return $pdf->download('detail_' . $objective->objective_id . '.pdf');
     }
 

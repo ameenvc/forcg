@@ -1,336 +1,212 @@
 @extends('layouts.multiselect')
 @section('content')
+@component('user.managementreview.frame', ['reviewTitle' => 'Schedule management review', 'reviewIcon' => 'fa-calendar-plus', 'reviewBack' => route('management.meetings')])
+<form class="management-review-schedule" action="{{ route('insertmanagementreview') }}" method="post" id="management-review-schedule">
+    @csrf
+    @if($reviewInput)
+        <input type="hidden" name="review_source" value="{{ $reviewInput['source'] }}">
+        <div class="management-review-card">
+            <h2><i class="fa fa-list-ul" aria-hidden="true"></i>Item to add to the agenda</h2>
+            <p class="management-review-empty">{{ $reviewInput['name'] }} · {{ $reviewInput['label'] }}</p>
+        </div>
+    @endif
+    @if($errors->any() || session('msg'))
+        <div class="alert alert-danger" role="alert">
+            @if(session('msg'))<p>{{ session('msg') }}</p>@endif
+            @foreach($errors->all() as $error)<div>{{ $error }}</div>@endforeach
+        </div>
+    @endif
 
-<style>
-   .agenda_style{
-       margin:10px; 
-   }
-</style>
-    <!-- Header -->
-    <div class="bg-body-light">
-        <div class="content content-full">
-            <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center" style="height:0px;">
-                <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
-                    <ol class="breadcrumb breadcrumb-alt">
-                        <li class="breadcrumb-item">Management Review</li>
-                        <li class="breadcrumb-item" aria-current="page">
-                            <a class="link-fx" href="">Add Management Review Schedule</a>
-                        </li>
-                        <li class="breadcrumb-item" aria-current="page">
-                            <a class="link-fx" href="{{ route('management.meetings') }}">Back</a>
-                        </li>
-                    </ol>
-                </nav>
+    <section class="management-review-card">
+        <h2><i class="fa fa-calendar-alt" aria-hidden="true"></i>Meeting details</h2>
+        <div class="management-review-fields">
+            <div>
+                <label for="date">Date <span aria-hidden="true">*</span></label>
+                <input type="date" class="form-control" id="date" name="date" value="{{ old('date') }}" required>
+            </div>
+            <div>
+                <label for="time">Time (Riyadh) <span aria-hidden="true">*</span></label>
+                <input type="time" class="form-control" id="time" name="time" value="{{ old('time') }}" required>
+            </div>
+            <div>
+                <label for="location">Location <span aria-hidden="true">*</span></label>
+                <select class="form-control" name="location" id="location" required>
+                    <option value="">Select location</option>
+                    @foreach($locations as $location)
+                        <option value="{{ $location->id }}" {{ old('location') == $location->id ? 'selected' : '' }}>{{ $location->name }}</option>
+                    @endforeach
+                </select>
             </div>
         </div>
+    </section>
+
+    <section class="management-review-card">
+        <h2><i class="fa fa-list-ul" aria-hidden="true"></i>Agenda</h2>
+        <fieldset>
+            <legend class="management-review-field-label">Agenda types <span aria-hidden="true">*</span></legend>
+            <div class="management-review-agenda-types">
+                @foreach($types->unique('name') as $type)
+                    <label>
+                        <input type="checkbox" value="{{ $type->name }}" name="agenda_type[]" {{ in_array($type->name, (array) old('agenda_type', []), true) ? 'checked' : '' }}>
+                        {{ $type->name }}
+                    </label>
+                @endforeach
+            </div>
+        </fieldset>
+        <input type="hidden" name="agenda" id="selected-agenda">
+        <div class="management-review-agenda-preview">
+            <p id="agenda-status" class="management-review-empty" role="status">Select agenda types to preview the meeting agenda.</p>
+            <div id="agenda-preview"></div>
+            <button type="button" id="edit-agenda-template" class="btn btn-sm btn-outline-primary mt-2" hidden>Edit agenda template</button>
+        </div>
+    </section>
+
+    <section class="management-review-card">
+        <h2><i class="fa fa-users" aria-hidden="true"></i>Attendees</h2>
+        <div class="management-review-fields management-review-fields-attendees">
+            @foreach([
+                ['participants', 'Participants', 'Select participants'],
+                ['management_participants', 'Management participants', 'Select management participants'],
+            ] as [$field, $label, $placeholder])
+                <div>
+                    <label for="{{ $field }}">{{ $label }} <span aria-hidden="true">*</span></label>
+                    <select data-people-select class="js-select2 form-control" name="{{ $field }}[]" id="{{ $field }}" multiple required data-placeholder="{{ $placeholder }}">
+                        @foreach($users as $user)
+                            <option value="{{ $user->id }}" {{ in_array($user->id, (array) old($field, [])) ? 'selected' : '' }}>{{ $user->name }}</option>
+                        @endforeach
+                        @if($field === 'management_participants')
+                            <option value="other" {{ in_array('other', (array) old($field, []), true) ? 'selected' : '' }}>Other attendee</option>
+                        @endif
+                    </select>
+                </div>
+            @endforeach
+            <div data-external-attendee hidden>
+                <label for="management_participants_oth">Other attendee name</label>
+                <input type="text" class="form-control" id="management_participants_oth" name="management_participants_oth" value="{{ old('management_participants_oth') }}" maxlength="255">
+            </div>
+            <div data-external-attendee hidden>
+                <label for="management_participants_oth_email">Other attendee email</label>
+                <input type="email" class="form-control" id="management_participants_oth_email" name="management_participants_oth_email" value="{{ old('management_participants_oth_email') }}" maxlength="255">
+            </div>
+        </div>
+    </section>
+
+    <div class="management-review-form-actions">
+        <a class="btn btn-outline-primary" href="{{ route('management.meetings') }}">Cancel</a>
+        <button type="submit" class="btn btn-primary" id="schedule-review-submit" disabled>Schedule meeting</button>
     </div>
-    <!-- END Header -->
+</form>
 
-    <!-- Page Content -->
-    <div class="content">
-
-        <!-- Horizontal -->
-        <div class="block block-rounded">
-
-            <div class="block-content block-content-full">
-                <div class="row">
-                   <div class="col-md-12">
-                        <label class="col-sm-12 col-form-label text-right" style="font-size:13px;">All fields marked with <span class="text-danger">*</span> are mandatory</label>
-                     </div>
-
-                    <div class="col-lg-10">
-                        <!-- Form Horizontal - Default Style -->
-                        <form name="form" class="mb-5" action="{{route('insertmanagementreview')}}" method="POST">
-                            {{csrf_field()}}
-
-                            @if(count($errors) >0 )
-                            @foreach($errors->all() as $error)
-                            <div class='alert alert-warning'>
-                             <a class="close" data-dismiss="alert">×</a>
-                                {{ $error }}
-                            </div>
-                            @endforeach
-                            @endif
-
-                            @if(Session::has('msg'))
-                            <div class="alert alert-danger">
-                                <a class="close" data-dismiss="alert">×</a>
-                                {!!Session::get('msg')!!}
-                            </div>
-                            @endif
-                                                
-
-                        <div class="col-lg-10">
-
-                            <div class="form-group row">
-                                <label class="col-sm-4 col-form-label" for="date" style="font-size:13px;">Date Of Management Review<span class="text-danger">*</span></label>
-                                <div class="col-sm-8">
-                                    <input type="date" style="font-size:13px;width:350px;" class="js-datepicker form-control" id="date" name="date" data-week-start="1" data-autoclose="true" data-today-highlight="true" data-date-format="dd/mm/yy" placeholder="dd/mm/yy" value="" required>
-                                </div>
-                            </div>                         
-
-                            <div class="form-group row">
-                                <label class="col-sm-4 col-form-label" for="time" style="font-size:13px;">Time<span class="text-danger">*</span></label>
-                                <div class="col-sm-8">
-                                     <input type="time" class="form-control" name="time" required style="font-size: 13px;width:150px;" placeholder="Time">
-                                </div>
-                            </div>
-
-                            <div class="form-group row">
-                                <label class="col-sm-4 col-form-label" for="location" style="font-size:13px;">Location<span class="text-danger">*</span></label>
-                                <div class="col-sm-8">
-                                  <select class="form-control" name ="location" id="location" required  style="font-size: 13px;width:350px;">
-                                        <option value="">Select Location</option>
-                                        @foreach($locations as $location)
-                                           <option value="{{$location->id}}">{{$location->name}}</option>
-                                        @endforeach
-                                    </select>
-                                </div>
-                            </div>
-
-
-
-                            <div class="form-group row">
-                                <label class="col-sm-4 col-form-label" for="agendatype" style="font-size:13px;">Agenda Type<span class="text-danger">*</span></label>
-                                <div class="col-sm-8">
-                                   @foreach($types as $type)
-                                      <input style="margin-right:4px;margin-left:10px;"  type="checkbox" value="{{$type->name}}" id="agenda_type"   name="agenda_type[]" onclick="return displayagenda()">
-                                      <label style="font-size: 13px;">{{$type->name}}</label>                                  
-                                    @endforeach
-                                </div>
-                            </div>
-
-                            <div class="form-group row" id="points">
-                               
-                            </div>
-
-                            <div class="form-group row">
-                                <label class="col-sm-4 col-form-label" for="participants" style="font-size:13px;">Participants<span class="text-danger">*</span></label>
-                                <div class="col-sm-8">
-                                    <select class="js-select2 form-control" name = "participants[]" id="participants" required  style="font-size: 13px;width:350px;" multiple data-placeholder="Select Participants">
-                                        @foreach($users as $user)
-                                           <option value="{{$user->id}}">{{$user->name}}</option>
-                                        @endforeach
-                                    </select>
-                                </div>
-                            </div>                    
-
-                             <div class="form-group row">
-                                <label class="col-sm-4 col-form-label" for="managementparticipants" style="font-size:13px;">Participation from management<span class="text-danger">*</span></label>
-                                <div class="col-sm-8">
-                                <select class="js-select2 form-control" name="management_participants[]" id="management_participants" required style="font-size: 13px;width:350px;" multiple data-placeholder="Choose Participants from Management" onchange="displayothermanagementpartcipants()">
-                                        @foreach($users as $user)
-                                           <option value="{{$user->id}}">{{$user->name}}</option>
-                                        @endforeach
-                                        <option value="other">Others</option>
-                                    </select>
-                                </div>
-                            </div>
-
-                            <div class="form-group row" id="management_participants_other" style="display:none;">
-                              <label  class="col-sm-4 col-form-label" style="font-size: 13px;"></label>
-                                <div class="col-sm-8">
-                                   <input type="text"style="font-size: 13px;width:350px;" class="form-control" id="management_participants_oth" name="management_participants_oth" placeholder="Please specify Name">
-                                </div>
-                            </div> 
-
-                            <div class="form-group row" id="management_participants_other_email" style="display:none;">
-                              <label  class="col-sm-4 col-form-label" style="font-size: 13px;"></label>
-                                <div class="col-sm-8">
-                                   <input type="email"style="font-size: 13px;width:350px;" class="form-control" id="management_participants_oth_email" name="management_participants_oth_email" placeholder="Please specify Email">
-                                </div>
-                            </div> 
-                        
-                       
-                          <div style="margin-top:50px;margin-bottom:50px;">
-                            <button type="submit" for="submit" class="btn btn-primary" style="font-size:13px;margin-left:550px;" onclick="return validateform();">Submit</button>
-                          </div>
-                        </div> 
-                        </form>
-                        <!-- END Form Horizontal - Default Style -->
-
-                    </div>
-                </div>
+<div class="modal fade" id="modifyagendaModal" tabindex="-1" aria-labelledby="modifyagendaModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg" role="document">
+        <form class="modal-content" id="update_agenda" method="post" action="{{ route('updateagendaajax') }}">
+            @csrf
+            <div class="modal-header">
+                <h2 class="modal-title h5" id="modifyagendaModalLabel">Edit agenda template</h2>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">×</span></button>
             </div>
-        </div>
-        <!-- END Horizontal -->
-
-
-        <!-- edit agenda starts-->
-<div class="modal fade" id="modifyagendaModal" tabindex="-1" role="dialog" aria-labelledby="modifyagendaModalLabel" aria-hidden="true">
-        <div class="modal-dialog modal-lg" role="document">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="modifyagendaModalLabel">Modify Agenda</h5>
-                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                        <span aria-hidden="true">&times;</span>
-                    </button>
-                </div>
-                <form id="update_agenda" method="POST" enctype="multipart/form-data">
-                @csrf
-                <div class="modal-body">                   
-                    <div class="form-group">
-                       
-                    </div>
-                    
-                </div>         
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal" style="font-size:12px">Close</button>
-                    <button type="button" class="btn btn-primary" style="font-size:12px" onclick="updateAgendaPoints()">Update</button>
-                </div>
-            </form>
+            <div class="modal-body">
+                <p class="management-review-empty">Changes apply to the shared template.</p>
+                <p id="agenda-template-status" role="status"></p>
+                <div id="agenda-template-fields"></div>
             </div>
-        </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-primary" data-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary" disabled>Save template</button>
+            </div>
+        </form>
     </div>
+</div>
 
-<!-- edit  agenda  ends-->
-
-@include('user.managementreview.header_options')      
-
-
-<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.4.1/jquery.min.js"></script>
 <script>
-  
-  let CSRF_TOKEN = "";
-        window.onload = function() {
-            CSRF_TOKEN = $('meta[name="csrf-token"]').attr('content');
-            $(document).ready(function(){
-                $('#points').hide();       
-            });
-        }
+jQuery(function ($) {
+    const schedule = document.getElementById('management-review-schedule');
+    const agenda = document.getElementById('selected-agenda');
+    const status = document.getElementById('agenda-status');
+    const preview = $('#agenda-preview');
+    const edit = document.getElementById('edit-agenda-template');
+    const submit = document.getElementById('schedule-review-submit');
+    const template = $('#update_agenda');
+    const fields = $('#agenda-template-fields');
+    const templateStatus = $('#agenda-template-status');
+    const templateSave = template.find('[type=submit]');
+    const token = schedule.elements._token.value;
+    let lookup;
 
-    function displayagenda()
-    {
-        if ($('input:checkbox:checked').length > 0)
-        {
-            var agendatypevalues = [];
-            $("#agenda_type:checked").each(function(){
-                agendatypevalues.push($(this).val());
+    function loadAgenda() {
+        if (lookup) lookup.abort();
+        const types = Array.from(schedule.querySelectorAll('[name="agenda_type[]"]:checked'), input => input.value);
+        agenda.value = '';
+        preview.empty();
+        edit.hidden = true;
+        submit.disabled = true;
+        status.textContent = types.length ? 'Loading agenda…' : 'Select agenda types to preview the meeting agenda.';
+        if (!types.length) return;
+        lookup = $.post(@json(route('selectagenda')), {type_value: types, _token: token})
+            .done(function (result) {
+                if (!result.agenda_id) {
+                    status.textContent = 'No template matches these agenda types. Choose a different combination or ask your administrator to configure it.';
+                    return;
+                }
+                agenda.value = result.agenda_id;
+                preview.html(result.data);
+                edit.hidden = false;
+                submit.disabled = false;
+                status.textContent = '';
+            })
+            .fail(function (_, reason) {
+                if (reason !== 'abort') status.textContent = 'Could not load the agenda. Change the selection to try again.';
             });
+    }
 
-           $.ajax({
-                    data: {
-                            "type_value": agendatypevalues
-                            , _token: CSRF_TOKEN
-                        }          
-                    , url: "{{ route('selectagenda')}}"
-                    , type: "POST"
-                    , success:function(response) {
-                        if(response.status == 200)
-                           {
-                                var userhtmldatas='';
-                                userhtmldatas+='<div class="col-sm-10 text-right col-form-label" style="font-size:13px;">\
-                                                <a href="#" data-toggle="modal"  data-target="#modifyagendaModal" style="font-size:11px;" onclick="return modifyagenda(\''+response.agenda_id+'\');">Click here to Modify Agenda</a></div>\
-                                                <label class="col-sm-4 col-form-label" for="agenda" style="font-size:13px;">Agenda Required</label>\
-                                                <div class="col-sm-6 bg-gray-lighter" style="padding-top:15px;padding-bottom:7px;">\
-                                                <span style="font-size: 13px;">'+response.data+'</span>\
-                                                <input type="hidden" name="description" id="description" value="'+response.data+'"/>\
-                                                <input type="hidden" name="agenda" value="'+response.agenda_id+'"/>\
-                                                </div>';
-                                
-                                $('#points').show(); 
-                                $('#points').html(userhtmldatas); 
-                                
-                            }
-                        }
-                            
-                    });
-            }
-            else
-            {
-                $(document).ready(function() {
-                    document.getElementById('description').value = '';
-                    $('#points').hide();       
+    $(schedule).on('change', '[name="agenda_type[]"]', loadAgenda);
+    schedule.addEventListener('submit', function (event) {
+        if (!agenda.value) event.preventDefault();
+    });
+    function syncOtherAttendee() {
+        const other = ($('#management_participants').val() || []).includes('other');
+        schedule.querySelectorAll('[data-external-attendee]').forEach(function (entry) {
+            entry.hidden = !other;
+            entry.querySelector('input').disabled = !other;
+            entry.querySelector('input').required = other;
+        });
+    }
+    $('#management_participants').on('change', syncOtherAttendee);
+    syncOtherAttendee();
+    loadAgenda();
+
+    edit.addEventListener('click', function () {
+        fields.empty();
+        templateSave.prop('disabled', true);
+        templateStatus.text('Loading template…');
+        $('#modifyagendaModal').modal('show');
+        $.post(@json(route('selectagendamodifydata')), {datasid: agenda.value, _token: token})
+            .done(function (result) {
+                [['detail_type', result.detail_type], ['agenda_points_id', result.main_point_id]].forEach(function ([name, value]) {
+                    fields.append($('<input>', {type: 'hidden', name: name, value: value}));
                 });
-            }
-    }
-    
+                result.data.forEach(function (point, index) {
+                    const id = 'agenda-template-point-' + index;
+                    fields.append($('<div>', {class: 'form-group'}).append(
+                        $('<label>', {for: id, text: 'Agenda item ' + (index + 1)}),
+                        $('<input>', {id: id, class: 'form-control', name: 'points[]', value: point.points, required: true}),
+                        $('<input>', {type: 'hidden', name: 'agendaid[]', value: point.id})
+                    ));
+                });
+                templateStatus.text(result.data.length ? '' : 'This template has no agenda items.');
+                templateSave.prop('disabled', !result.data.length);
+            })
+            .fail(function () { templateStatus.text('Could not load the agenda template.'); });
+    });
 
-    function modifyagenda(pointid)
-    {  
-        var id = pointid;             
-        $.ajax({
-                        data: {
-                                "datasid": id
-                                , _token: CSRF_TOKEN
-                            }          
-                        , url: "{{ route('selectagendamodifydata')}}"
-                        , type: "POST"
-                        , success:function(response) {
-                            console.log(response.data);
-                            if(response.status == 200)
-                              {
-                                   var points = response.data;
-                                   var agendahtmldatas='';
-
-                                   agendahtmldatas+='<table class="table table-borderless" width="100%">';
-                                   
-                                for(let i=0;i<points.length;i++)
-                                 {
-                                   agendahtmldatas+='<div class="alert alert-success" id="successBtntitle" style="display:none">Agenda Updated Successfully</div>\
-                                   <tr><td><input type="text" class="form-control"  style="font-size:13px;" id="points" name="points[]"  value="'+points[i]['points']+'"></td></tr>\
-                                   <input type="hidden" name="agendaid[]"  value="'+points[i]['id']+'">\
-                                   <input type="hidden" name="detail_type"  value= "'+response.detail_type+'">\
-                                   <input type="hidden" name="agenda_points_id"  id="agenda_points_id"  value="'+response.main_point_id+'"/>';                                                       
-                                                       
-                                  
-                                 }
-                                 agendahtmldatas+='</table>';
-                                 $("#modifyagendaModal .modal-body").html(agendahtmldatas);
-                                 }
-                        }
-                    });
-        
-
-    }
-
-      function updateAgendaPoints() 
-        {
-            var formData = $('#update_agenda').serialize();
-            $.ajax({
-                url: '{{ route("updateagendaajax") }}',
-                type: 'POST',
-                data: formData,
-                success: function(response) {
-                    console.log(response);
-                    if(response.status == 200)
-                        {
-                            $('#successBtntitle').css('display', 'block');
-                            displayagenda();
-                        }                                                  
-                    }                         
-               });
-        }
-
-
-    function displayothermanagementpartcipants()
-       {
-           if(document.getElementById('management_participants').value =='other')
-            {
-                document.getElementById('management_participants_other').style.display="";
-                document.getElementById('management_participants_oth').required= true;
-                document.getElementById('management_participants_other_email').style.display="";
-                document.getElementById('management_participants_oth_email').required= true;
-            }
-           else
-           {
-                document.getElementById('management_participants_other').style.display="none";
-                document.getElementById('management_participants_oth').required= false;
-                document.getElementById('management_participants_other_email').style.display="none";
-                document.getElementById('management_participants_oth_email').required= false;
-           }
-       }
-
-    function validateform()
-    {
-        if ($('input:checkbox:checked').length > 0){
-        }
-        else{
-            alert("Please Select Agenda Type");
-            return false;
-        }
-    }
+    template.on('submit', function (event) {
+        event.preventDefault();
+        templateSave.prop('disabled', true);
+        $.post(this.action, template.serialize())
+            .done(function () { $('#modifyagendaModal').modal('hide'); loadAgenda(); })
+            .fail(function () { templateStatus.text('Could not save the template. Try again.'); templateSave.prop('disabled', false); });
+    });
+});
 </script>
-
-</html>
+@endcomponent
 @endsection

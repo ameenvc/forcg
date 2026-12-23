@@ -1,6 +1,7 @@
 @extends('pages.datatables')
 
 @section('exportadd')
+@if($datas->isNotEmpty())
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-select/1.13.1/css/bootstrap-select.css" />
 
 <div class="input-group input-group-sm">
@@ -29,47 +30,16 @@
     </ul>
 </div>
 
-<div class="input-group input-group-sm">
-    <a type="button" href="{{route('management.addmanagementreview')}}" class="btn btn-sm btn-dual" style="margin-left:8px;">
-        <i class="fa fa-1x fa-plus" style="color:grey;"></i>
-    </a>
-    <!-- <a href="#" class="button btn btn-sm btn-dual" style="margin-left:8px;" data-toggle="modal"  data-target="#addreviewModal">
-        <i class="fa fa-1x fa-plus" style="color:grey;"></i>
-    </a> -->
-</div>
+@endif
 @endsection
 @section('content')
-<!doctype html>
-<html lang="en">
-<head>  
-    <style>
-        body {
-            overflow-y: auto;
-        }
-   
-</style>
-</head>
-<body>
+@component('user.managementreview.frame', ['reviewTitle' => 'Meetings and minutes', 'reviewIcon' => 'fa-calendar-alt', 'reviewSchedule' => true])
 
-    <input type="hidden" value="a1" id="tabselected">
-    <div class="content" style="width:100%">
-        <div class="block block-rounded" style="margin-left:-1%;">
+<input type="hidden" value="a1" id="tabselected">
+    <div class="management-review-register">
+        <div class="block block-rounded mb-0">
             <div class="block-content block-content-full">
-                <div class="scrollable" style="height:450px;overflow-y:scroll;" id="content">
-                    <table class="move" width="15%" style="margin-left:670px">
-                        <tr>
-                            <th>
-                                <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
-                                    <ol class="breadcrumb breadcrumb-alt" style="margin-right:-200px;margin-bottom:-250px">
-                                        <li class="breadcrumb-item" style="margin-left:-590px;margin-top:-8px">Management Review</li>
-                                        <li class="breadcrumb-item" aria-current="page" style="margin-top:-8px">
-                                            <a class="link-fx" href="">Meetings</a>
-                                        </li>
-                                    </ol>
-                                </nav>
-                            </th>
-                        </tr>
-                    </table>
+                <div class="management-review-meetings">
                     @if(Session::has('message'))
                             <div class="alert alert-success">
                                 <a class="close" data-dismiss="alert">×</a>
@@ -77,18 +47,57 @@
                             </div>
                         @endif
 
-                    <table class="table table-bordered table-striped table-vcenter js-dataTable-full" id="tabledata">
+                    <form method="get" action="{{ route('management.meetings') }}" class="management-review-meeting-filters" id="management-meeting-filters">
+                        <label for="year_dropdown">Year
+                            <select name="year" class="form-control form-control-sm" id="year_dropdown">
+                                <option value="">All years</option>
+                                @foreach(array_filter(explode(',', $years)) as $option)
+                                    <option value="{{ $option }}" {{ (string) ($filters['year'] ?? '') === $option ? 'selected' : '' }}>{{ $option }}</option>
+                                @endforeach
+                            </select>
+                        </label>
+                        <label for="meeting-status-filter">Status
+                            <select name="status" id="meeting-status-filter" class="form-control form-control-sm">
+                                <option value="">All statuses</option>
+                                @foreach(['Scheduled', 'Completed', 'Cancelled'] as $status)
+                                    <option value="{{ $status }}" {{ ($filters['status'] ?? '') === $status ? 'selected' : '' }}>{{ $status }}</option>
+                                @endforeach
+                            </select>
+                        </label>
+                        @if($archiveReady)
+                            <label for="meeting-record-filter">Records
+                                <select name="archive" id="meeting-record-filter" class="form-control form-control-sm">
+                                    <option value="">All records</option>
+                                    <option value="active" {{ ($filters['archive'] ?? '') === 'active' ? 'selected' : '' }}>Active</option>
+                                    <option value="archived" {{ ($filters['archive'] ?? '') === 'archived' ? 'selected' : '' }}>Archived</option>
+                                </select>
+                            </label>
+                        @endif
+                        <button class="btn btn-sm btn-outline-primary" type="submit">Apply</button>
+                    </form>
+                    @if($datas->isEmpty())
+                        <section class="management-review-meetings-empty">
+                            <i class="fa fa-calendar-alt" aria-hidden="true"></i>
+                            <h2>{{ array_filter($filters) ? 'No meetings match these filters' : 'No meetings scheduled' }}</h2>
+                            @if(array_filter($filters))
+                                <a class="btn btn-outline-primary" href="{{ route('management.meetings') }}">Clear filters</a>
+                            @else
+                                <p>Schedule a management review to prepare its agenda and record minutes.</p>
+                                <a class="btn btn-primary" href="{{ route('management.addmanagementreview') }}">Schedule meeting</a>
+                            @endif
+                        </section>
+                    @else
+                    <table class="table table-vcenter risk-module-table" id="management-review-meetings-table">
                         <thead>
                             <tr>
-                                <th style="font-size:10px;text-transform:capitalize;width:2%;position:sticky;top:-1;"></th>
-                                <th class="text-center" style="font-size:10px;text-transform:capitalize;width: 5%;position:sticky;top:-1;">S.No</th>
-                                <th class="text-center" style="font-size:10px;text-transform:capitalize;width:5%;position:sticky;top:-1;">Date</th>
-                                <th class="text-center" style="font-size:10px;text-transform:capitalize;width: 5%;position:sticky;top:-1">Time</th>
-                                <!-- <th class="text-center" style="font-size:10px;text-transform:capitalize;width: 20%;position:sticky;top:-1">Agenda Required</th>-->
-                                <th class="text-center" style="font-size:10px;text-transform:capitalize;width:15%;position:sticky;top:-1">Location</th> 
-                                <th class="text-center" style="font-size:10px;text-transform:capitalize;width:20%;position:sticky;top:-1">Participation from management</th>
-                                <th class="text-center" style="font-size:10px;text-transform:capitalize;width: 10%;position:sticky;top:-1">Status</th>
-                                <th class="text-center" style="font-size:10px;text-transform:capitalize;width:5%;position:sticky;top:-1">Actions</th>
+                                <th scope="col" class="meeting-selection"><span class="sr-only">Select meeting</span></th>
+                                <th scope="col">S.No</th>
+                                <th scope="col">Date</th>
+                                <th scope="col">Time</th>
+                                <th scope="col">Location</th>
+                                <th scope="col">Management attendees</th>
+                                <th scope="col" class="meeting-status">Status</th>
+                                <th scope="col" class="meeting-actions">Actions</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -99,9 +108,9 @@
                                  $currentmeetingdate = date('Y-m-d',strtotime($data->date));
                               ?>
                             <tr>
-                                <td><input class="checkbox" type="checkbox" id="{{$data->id}}" name="id[]" ></td>
+                                <td>@if($data->status !== 'Scheduled' && !$data->archived_at)<input class="checkbox" type="checkbox" id="{{$data->id}}" name="id[]" aria-label="Select meeting to archive">@endif</td>
                                 <td class="text-center" style="font-size:10px;">{{$no=$no+1}}</td>
-                                <td class="text-center" style="font-size:10px;">{{date('d-m-Y',strtotime($data->date))}} </td>
+                                <td data-order="{{ $currentmeetingdate }}" data-search="{{ $meetingdate }} {{ $currentmeetingdate }}">{{ \Carbon\Carbon::parse($currentmeetingdate)->format('d M Y') }}</td>
                                 <td>
                                     <em class="text-mute" style="font-size:10px;">{{$data->time}}</em>
                                 </td>
@@ -116,45 +125,34 @@
                                 </td>
                                 <td>
                                     <em class="text-mute" style="font-size:10px;">
-                                     @if($data->management_participants=='other')
-                                     {{$data->management_participants_other}}
-                                     @else
-                                        <?php
-                                            $manageuserdatas = DB::table('management_review_schedules_management_participants')
-                                                                                                    ->where('schedule_id',$data->id)
-                                                                                                    ->get(); 
-                                            $manageparticipant_arr = array();                                                                                                                                               
-                                            ?>
-                                        @foreach($manageuserdatas as $manageuserdata) 
-                                            <?php
-                                                $user_name = DB::table('users')->where('id',$manageuserdata->manage_participant_id)->value('name');
-                                                array_push($manageparticipant_arr,$user_name);
-                                                $manageparticipants = implode(',',$manageparticipant_arr);
-                                            ?>
-                                        @endforeach
-                                        {{ucfirst($manageparticipants)}}
-                                    @endif
+                                     {{ $attendees->get($data->id, collect())->pluck('name')->filter()->push($data->management_participants_other)->filter()->implode(', ') ?: '—' }}
                                     </em>
                                 </td>
                                 <td class="text-center" style="font-size:13px;">
-                                   <span class="{{$data->status_class}}">{{$data->status}}</span>
+                                   @include('shared.tables.workflow-status', ['workflowStatus' => $data->status])
+                                    @if($data->archived_at)<span class="badge badge-secondary">Archived</span>@endif
                                 </td>
 
                                 <td style="font-size:10px" class="text-left">         
+                                    @if(in_array($data->status, ['Scheduled', 'Completed'], true) && (($management_auth ?? false) || ($enable_auth ?? false) || Auth::guard('admin')->check()))
+                                        <a class="btn btn-sm btn-outline-primary management-review-minutes-link" href="{{ route('management.recordminutes', $data->id) }}">
+                                            <i class="fa fa-clipboard-list mr-1" aria-hidden="true"></i>{{ $data->status === 'Scheduled' ? 'Record minutes' : 'View minutes' }}
+                                        </a>
+                                    @endif
                                    <div class="btn-group m-auto d-flex justify-content-center">
                                         <a href="#" class="btn btn-sm btn-alt-primary" data-toggle="dropdown" data-placement="top" title="Actions" id="drop{{$data->id}}">
                                             <i class="fa fa-fw fa-ellipsis-v" style="font-size:10px;cursor:pointer"></i>
                                         </a>
+                                        @php
+                                            $workflowActions = Gate::allows('management-review-meeting-controls') && in_array($data->status, ['Scheduled', 'Completed'], true)
+                                                ? [
+                                                    ['label' => 'Add action plans', 'href' => route('management.addcorrective', $data->id)],
+                                                ] : [];
+                                        @endphp
                                         @if(Gate::allows('management-review-meeting-controls'))    
                                             <div class="dropdown-menu font-size-sm" aria-labelledby="dropdown-dropleft-outline-dark" id="dropdownMenu{{ $data->id }}"> 
-                                             @if($data->status=='Scheduled' || $data->status=='Completed')
-                                                <a href="{{route('management.recordminutes',$data->id)}}" class="dropdown-item" style="font-size:10px;color:#343a40;">
-                                                    <i class="fa fa-record-vinyl" style="font-size:10px;"></i>&nbsp;&nbsp;Record Minutes
-                                                </a>
-
-                                                <a href="{{route('management.addcorrective',$data->id)}}" class="dropdown-item" style="font-size:10px;">
-                                                   <i class="fa fa-tasks" style="font-size:10px;"></i>&nbsp;&nbsp;Add Action Plans
-                                                </a>
+                                             @if(in_array($data->status, ['Scheduled', 'Completed'], true))
+                                                @include('user.record-workflow.action-links', ['workflowActionClass' => 'dropdown-item'])
                                                 @if($data->status!='Completed')
                                                 <a href="#" class="dropdown-item" style="font-size:10px;" data-toggle="modal"  data-target="#changescheduleModal" onclick="passdetails('{{$data->id}},{{$currentmeetingdate}},{{$data->time}},{{$meetingdate}}')">
                                                    <i class="fa fa-calendar-alt" style="font-size:10px;"></i>&nbsp;&nbsp;Change Schedule
@@ -167,10 +165,8 @@
                                                     </a>
                                                 @endif
                                                 @endif
-                                                @if($data->status!='Completed')
-                                                <a href="{{route('management.meetingcompleted',$data->id)}}" class="dropdown-item" style="font-size:10px;" onclick="return confirmclose()">
-                                                  <i class="far fa-2x fa-check-square" style="font-size:12px;"></i>&nbsp;&nbsp;Update as Completed                                
-                                                </a>
+                                                @if($data->status === 'Scheduled')
+                                                <a class="dropdown-item" href="{{ route('management.recordminutes', $data->id) }}#review-closeout">Meeting closeout</a>
                                                 @endif
                                              @endif
 
@@ -188,7 +184,7 @@
                                                         <h2 class="modal-title">Detailed View</h2>
                                                     </div>
                                                    
-                                                        <table class="table table-striped" style="font-size:13px;">                        
+                                                        <table class="table table-vcenter risk-module-table">
                                                             <tr>
                                                                 <th style="width:70px;">Date</th>
                                                                 <td style="text-transform:capitalize">{{ date('d-m-Y',strtotime($data->date))}}</td>
@@ -310,7 +306,7 @@
 
                                                             <tr>
                                                                 <th>Status</th>
-                                                                <td style="text-transform:capitalize;font-size:13px;"><span class="{{$data->status_class}}">{{$data->status}}</span></td>
+                                                                <td style="text-transform:capitalize;font-size:13px;">@include('shared.tables.workflow-status', ['workflowStatus' => $data->status])</td>
                                                             </tr>
 
                                                             <tr>
@@ -321,6 +317,7 @@
                                                         </table>
                                                     
                                                     <div class="modal-footer">
+                                                        @include('user.record-workflow.action-links', ['workflowActionClass' => 'btn btn-outline-primary'])
                                                         <button type="button" class="btn btn-dark" data-dismiss="modal">Close</button>
                                                     </div>
 
@@ -332,6 +329,7 @@
                             @endforeach
                         </tbody>
                    </table>
+                    @endif
 
                   
     </div>
@@ -403,7 +401,7 @@
 
                         <div class="form-group">
                             <label for="title" class="col-form-label" style="font-size:12px;">Date of Management Review<span style="color:red">*</span></label>
-                            <input type="date" style="font-size:13px;width:200px;" class="js-datepicker form-control" id="current_date" name="current_date" data-week-start="1" data-autoclose="true" data-today-highlight="true" data-date-format="dd/mm/yy" placeholder="dd/mm/yy" value="" required>
+                            <input type="date" style="font-size:13px;width:200px;" class="form-control" id="current_date" name="current_date" data-week-start="1" data-autoclose="true" data-today-highlight="true" data-date-format="dd/mm/yy" placeholder="dd/mm/yy" value="" required>
                             
                         </div>     
                         
@@ -429,7 +427,7 @@
 <!-- change schedule ends-->
    
   @section('sideitem')
-    @if(Gate::allows('management-review-meeting-delete') || Gate::allows('delete-all'))
+    @if($datas->isNotEmpty() && (Gate::allows('management-review-meeting-delete') || Gate::allows('delete-all')))
     <div class="input-group input-group-sm ml-2">
         <button type="button" class="btn btn-sm btn-dual" id="del" value=id[]>
             <i class="fas fa-1x fa-trash" style="color:red;"></i>
@@ -441,35 +439,30 @@
     <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.4.1/jquery.min.js"></script>
 
     <script>
-        $(document).ready(function() {
-            let years = "{{ $years }}".split(',');
-            let year_text = "";
-            for (var i = 0; i < years.length; i++) {
-                year_text += `<option value="${years[i]}">${years[i]}</option>`;
-            }
-
-            $("#tabledata").one("preInit.dt", function() {
-                let table = $('#tabledata').DataTable();
-                $button = $(`<select class="form-control" style="font-size: 13px;display: inline-block;width:100px;" id="year_dropdown">
-                <option value="0" selected>Year</option>` +
-                    year_text +
-                    `</select>`);
-
-           $("#tabledata_filter label").prepend($button);
-           $button.button();
-
-           $("#year_dropdown").on('change', function() {
-                //console.log($(this).val());
-                    if ($(this).val()) {
-                        table.columns(2).search($(this).val()).draw();
-                    } else {
-                        table.columns(2).search("").draw();
-                    }
-                });
-
+        $(function () {
+            const register = $('#management-review-meetings-table');
+            if (!register.length) return;
+            const table = register.DataTable({
+                dom: '<"management-review-dt-toolbar"fl><"management-review-table"t><"management-review-dt-footer"ip>',
+                pageLength: 25,
+                lengthMenu: [25, 50, 75, 100],
+                autoWidth: false,
+                order: [],
+                columnDefs: [
+                    {targets: [0, 7], orderable: false, searchable: false},
+                    {targets: 1, visible: false, searchable: false}
+                ],
+                language: {
+                    search: 'Search meetings _INPUT_',
+                    searchPlaceholder: 'Search meetings, locations or attendees…',
+                    lengthMenu: 'Rows _MENU_',
+                    zeroRecords: 'No meetings match your filters.'
+                }
             });
-
-
+            const toolbar = register.closest('.dataTables_wrapper').find('.management-review-dt-toolbar');
+            toolbar.find('.dataTables_length').before($('#management-meeting-filters'));
+            toolbar.find('input[type="search"]').attr('aria-label', 'Search meetings, locations or attendees');
+            $('.management-review-table').attr({role: 'region', 'aria-label': 'Meetings table', tabindex: '0'});
         });
     </script>
 
@@ -598,25 +591,16 @@
                 } else {
                     return false;
                 }
-            var dataArr = new Array();
-            if ($('input:checkbox:checked').length > 0) {
-                $('input:checkbox:checked').each(function() {
-                    dataArr.push($(this).attr('id'));
-                     console.log(dataArr);
-                    $.ajax({
-                        type: 'get'
-                        , url: "{{route('management.deletereviewmeeting')}}" + "?val=" + $(this).attr('id')
-                        , success: function(response) {
-                            // window.location.href = "{{url('user/management/meetings')}}";
-                            location.reload();              
-                        }
-                        
-                    });
-                });
-
-            } else {
-                alert('No Record Selected');
+            const ids = $('input:checkbox:checked').map(function () {
+                return /^\d+$/.test(this.id) ? this.id : null;
+            }).get();
+            if (!ids.length) {
+                alert('Select at least one meeting.');
+                return;
             }
+            $.post("{{ route('management.deletereviewmeeting') }}", { _token: "{{ csrf_token() }}", ids: ids })
+                .done(() => location.reload())
+                .fail(xhr => alert(xhr.responseJSON?.message || 'Unable to archive the selected meetings.'));
         });
 
 
@@ -645,20 +629,15 @@
         }
 
 
-        function autoResizeDiv(height) {
-            document.getElementById('content').style.height = (height) + 'px';
-        }
-        window.onresize = autoResizeDiv;
-        autoResizeDiv(window.innerHeight - 100);
-
-    </script>
+</script>
 
 
 @include('user.managementreview.header_options') 
     
 
 
-</body>
 
-</html>
+
+
+@endcomponent
 @endsection

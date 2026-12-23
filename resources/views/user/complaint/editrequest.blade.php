@@ -1,4 +1,6 @@
 @extends('pages.datatables')
+@section('record-workflow-module', 'complaint')
+@section('record-workflow-title', 'Complaint change requests')
 @section('content')
 <style>
     .border-3 {
@@ -56,21 +58,9 @@
     <!-- Page Content -->
 <div class="content" style="width:100%;padding-left:10px;padding-right:10px;">
         <!-- Horizontal -->
-    <div class="block block-rounded" style="box-shadow: 0px 0px 15px;background-color: #ffffff;">
-        <nav aria-label="breadcrumb" style="display: flex; justify-content: space-between; background: #f6f7f9;">
-            <ol class="breadcrumb">
-                <li class="breadcrumb-item font-w700" style="margin-left:10px;">
-                    <a href="/user/complaintmgmt" class="text-black">
-                        Customer Complaint
-                    </a>
-                </li>
-                <li class="breadcrumb-item" aria-current="page">
-                    Edit Customer
-                </li>
-            </ol>
-        </nav>
+    <div class="block block-rounded record-intake-card">
         <div class="block-content block-content-full" style="width:100%;">
-            <form class="mb-5" action="{{url('/user/complaint/editrequest')}}" method="post">
+            <form class="record-workflow-form risk-module-form mb-5" action="{{url('/user/complaint/editrequest')}}" method="post">
                 <div class="row">
                     <div class="col-lg-12 px-1">
                         {{ csrf_field() }}
@@ -94,7 +84,7 @@
                                 <thead style="position: sticky; top: -5px;z-index:5;">
                                     <tr>
                                         <th class="text-center titleheading" style="width:11%;">Customer Name <span class="text-danger">*</span></th>
-                                        <th class="text-center titleheading" style="width:10%;">Customer Code <span class="text-danger">*</span></th>
+                                        <th class="text-center titleheading" style="width:10%;">Customer Code</th>
                                         <th class="text-center titleheading" style="width:12%;">Product/Service <span class="text-danger">*</span></th>
                                         <th class="text-center titleheading" style="width:16%;">Country <span class="text-danger">*</span></th>
                                         <th class="text-center titleheading" style="width:14%;">State</th>
@@ -181,8 +171,8 @@
                         </div>
                         @endif
                         <br>
-                        <div class="text-right">
-                            <button for="submittl" type="submit" onclick=" return confirm('Do you want to proceed?')" class="btn btn-primary"style="font-size:13px">Submit</button>
+                        <div class="record-intake-actions">
+                            <button type="submit" onclick=" return confirm('Do you want to proceed?')" class="btn btn-primary">Submit</button>
                         </div>
                     </div>
                 </div>

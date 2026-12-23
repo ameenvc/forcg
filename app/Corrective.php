@@ -8,6 +8,15 @@ use DateTime;
 class Corrective extends Model
 {
     protected $table = "corrective";
+    public function canEditMocOnRecord(): bool
+    {
+        return in_array(strtolower(trim((string) $this->processstage)), [
+            'correction proposed- rc awaiting', 'actions proposed- review awaiting', 'action approved',
+            'actions completed', 'need more action', 'actions rejected', 'action rejected', 'closed',
+            'action reviewed, ok', 'action reviewed, not ok', 'accomplished', 'actions proposed',
+        ], true) || filled($this->action_reviewed_at);
+    }
+
     protected $fillable = [
         'count', 'verification_remarks',
         'issueid','is_previously_occurred',
@@ -155,6 +164,35 @@ class Corrective extends Model
     public function moc(){
         return $this->belongsTo('App\ContextCrs','moc_id','id');
     }
+    public function correctionIsOverdue(): bool
+    {
+        if (in_array(strtolower(trim((string) $this->status)), ['closed', 'closed after due', 'removed'], true)
+            || in_array($this->processstage, ['Actions Completed', 'Accomplished', 'rejected'], true)
+            || (int) $this->average_percent >= 100) return false;
+
+        $due = substr((string) $this->correction_target_date, 0, 10);
+        $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $due);
+
+        return $date && $date->format('Y-m-d') === $due && $due < today('Asia/Riyadh')->toDateString();
+    }
+
+    public function mocClosureBlocker(): ?string
+    {
+        if (!$this->moc) {
+            return $this->moc_id || strcasecmp((string) $this->is_moc_required, 'yes') === 0
+                ? 'Link the required MOC and obtain approval before closing this NCR.'
+                : null;
+        }
+
+        $status = trim((string) $this->moc->status);
+        if (in_array(strtolower($status), ['approved', 'completed', 'closed'], true)) {
+            return null;
+        }
+
+        $reference = $this->moc->crid ?: '#'.$this->moc_id;
+        return 'The linked MOC '.$reference.' is '.($status ?: 'missing its status').'. Obtain MOC approval before closing this NCR.';
+    }
+
     public function ncrFieldValueRelation(){
         return $this->hasMany(NcrFieldValue::class,'corrective_id','id');
     }

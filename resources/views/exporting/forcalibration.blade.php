@@ -98,11 +98,7 @@
                 </td>
                 <td class="text-center" style="font-size:12px;width: 50px;">
                 <span style="font-size:10px;width: 50px;">
-                    @if(is_numeric($value->Department))
-                        {{$value->departmentdetails? $value->departmentdetails->departmentname : ''}}
-                    @else
-                        {{$value->Department}}
-                    @endif
+                    {{ $value->departmentLabel() }}
                 </span></td>
                 <td class="text-center" style="font-size:12px;width: 50px;">
                     <span style="font-size:10px;width: 50px;">{{ $value->Holder }}</span>
@@ -138,10 +134,10 @@
                 <td class="text-center" style="font-size:12px;width: 50px;"><span
                             style="font-size:10px;width: 50px;">{{ $value->Frequency  }}</span></td>
                 <td class="text-center" style="font-size:12px;width: 50px;"><span
-                            style="font-size:10px;width: 50px;">{{$value->dateofcal==""?'--':date('d-m-Y',strtotime($value->dateofcal))}}</span>
+                            style="font-size:10px;width: 50px;">{{$value->dateofcal==""?'--':\App\Helpers\Calibration\CalibrationDate::display($value->dateofcal, '--')}}</span>
                 </td>
                 <td class="text-center" style="font-size:12px;width: 50px;"><span
-                            style="font-size:10px;width: 50px;">{{$value->Duedate==""?'--':date('d-m-Y',strtotime($value->Duedate))}}</span>
+                            style="font-size:10px;width: 50px;">{{$value->Duedate==""?'--':\App\Helpers\Calibration\CalibrationDate::display($value->Duedate, '--')}}</span>
                 </td>
 
                 <td class="text-center" style="font-size:12px;width: 50px;">
@@ -254,11 +250,7 @@
                 </td>
                 <td class="text-center" style="font-size:12px;width: 50px;">
                 <span style="font-size:10px;width: 50px;">
-                    @if(is_numeric($value->Department))
-                        {{$value->departmentdetails? $value->departmentdetails->departmentname : ''}}
-                    @else
-                        {{$value->Department}}
-                    @endif
+                    {{ $value->departmentLabel() }}
                 </span></td>
                 <td class="text-center" style="font-size:12px;width: 50px;">
                     <span style="font-size:10px;width: 50px;">{{ $value->Holder }}</span>
@@ -299,10 +291,10 @@
                 <td class="text-center" style="font-size:12px;width: 50px;"><span
                             style="font-size:10px;width: 50px;">{{ $value->Frequency  }}</span></td>
                 <td class="text-center" style="font-size:12px;width: 50px;"><span
-                            style="font-size:10px;width: 50px;">{{$value->dateofcal==""?'--':date('d-m-Y',strtotime($value->dateofcal))}}</span>
+                            style="font-size:10px;width: 50px;">{{$value->dateofcal==""?'--':\App\Helpers\Calibration\CalibrationDate::display($value->dateofcal, '--')}}</span>
                 </td>
                 <td class="text-center" style="font-size:12px;width: 50px;"><span
-                            style="font-size:10px;width: 50px;">{{$value->Duedate==""?'--':date('d-m-Y',strtotime($value->Duedate))}}</span>
+                            style="font-size:10px;width: 50px;">{{$value->Duedate==""?'--':\App\Helpers\Calibration\CalibrationDate::display($value->Duedate, '--')}}</span>
                 </td>
                 <td class="text-center" style="font-size:12px;width: 50px;"><span
                             style="font-size:10px;width: 50px;">
@@ -374,6 +366,7 @@
         tab_text = tab_text.replace(/<img[^>]*>/gi, ""); // remove if u want images in your table
         tab_text = tab_text.replace(/<input[^>]*>|<\/input>/gi, ""); // reomves input params
         if (type == 'excel') {
+            if(window.CGBODExportBranding){window.CGBODExportBranding.excel(tab.outerHTML);return false;}
             tab_text = "<style>.text-center{ text-align: center }</style><table border='1' style='border-collapse:collapse;' bordercolor='black'  align='center' >";
             tab = document.getElementById(exptable);// id of table
             for (j = 0; j < tab.rows.length; j++) {
@@ -390,7 +383,7 @@
             if (msie > 0 || !!navigator.userAgent.match(/Trident.*rv\:11\./))      // If Internet Explorer
             {
                 txtArea1.document.open("txt/html", "replace");
-                txtArea1.document.write(tab_text);
+                txtArea1.document.write(window.CGBODExportBranding?window.CGBODExportBranding.html(tab_text):tab_text);
                 txtArea1.document.close();
                 txtArea1.focus();
                 sa = txtArea1.document.execCommand("SaveAs", true, "Say Thanks to Sumit.xls");
@@ -409,6 +402,7 @@
                 URL.revokeObjectURL(url); // Clean up
             }
         } else if (type == 'word') {
+            if(window.CGBODExportBranding){window.CGBODExportBranding.word(tab.outerHTML);return false;}
             const orientation = document.getElementById('orientation').value;
             const currentUsername = document.getElementById('current_user_name').value
             const html = "<style>@page portrait_A4_page{size:595.3pt 841.9pt;margin:72.0pt 72.0pt 72.0pt 72.0pt;mso-header-margin:35.4pt;mso-footer-margin:35.4pt;mso-paper-source:0;} " +
@@ -422,7 +416,7 @@
             if (msie > 0 || !!navigator.userAgent.match(/Trident.*rv\:11\./))      // If Internet Explorer
             {
                 txtArea1.document.open("txt/html", "replace");
-                txtArea1.document.write(tab_text);
+                txtArea1.document.write(window.CGBODExportBranding?window.CGBODExportBranding.html(tab_text):tab_text);
                 txtArea1.document.close();
                 txtArea1.focus();
                 sa = div.innerHTML.document.execCommand("SaveAs", true, "Setilas.doc");
@@ -438,12 +432,12 @@
             }
         } else if (type == 'print') {
             var oldPage = document.body.innerHTML;
-            document.body.innerHTML = tab_text;
+            document.body.innerHTML=window.CGBODExportBranding?window.CGBODExportBranding.html(tab_text):tab_text;
             window.print();
             document.body.innerHTML = oldPage;
         } else if (type == "screenshot") {
             oldpage = document.body.innerHTML;
-            document.body.innerHTML = tab_text;
+            document.body.innerHTML=window.CGBODExportBranding?window.CGBODExportBranding.html(tab_text):tab_text;
             document.body.innerHTML = document.body.innerHTML + "<br/><button value='10' style='float:right'  class='btn btn-success' onclick='saveme()' id='save' download='file-name.png'>Save</button><span></span><button style='float:right' class='btn btn-success' onclick='back()'>Back</button><a id='blank'></a>";
         } else if (type == "pdf") {
             // tab_text="<table border='1' style='border-collapse:collapse;' bordercolor='black'  align='center' >";

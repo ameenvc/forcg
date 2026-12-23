@@ -185,20 +185,11 @@ function buildTreeHtml(tree, containerName, columnName) {
 
 // Function to update sequence numbers in the first column
 function updateSequenceNumbers(table) {
-    var info = table.page.info();
-    var startIndex = info.start;
-
-    table.rows({page: 'current'}).every(function(rowIdx, tableLoop, rowLoop) {
-        var data = this.data();
-        var node = this.node();
-
-        // Calculate continuous sequence number across pages
-        var sequenceNumber = startIndex + rowLoop + 1;
-
-        // Update the first cell (sequence number) with the calculated sequence number
-        $(node).find('td:nth-child(2)').text(sequenceNumber);
-    });
-}
+        const serial=table.columns().indexes().toArray().find(index=>/^(S\.?No|#)$/i.test((table.column(index).header().dataset.documentTitle||table.column(index).header().textContent).trim()));
+        if(serial===undefined)return;
+        const start=table.page.info().start;
+        table.rows({page:'current'}).every(function(rowIdx,tableLoop,rowLoop){const cell=table.cell(this.index(),serial).node();if(cell)cell.textContent=start+rowLoop+1;});
+    }
 
 /**
  *  Filter on header functional
@@ -228,16 +219,16 @@ function enableHeaderFilter(tableSelector, columnKey, filterData = '', columnNam
         $table.one("preInit.dt", function () {
             let $tableD = $table.DataTable();
             const $columnId = columnName.replace(/ /g, '')
-            let $optionData = filterData.split(',');
+            let $optionData = Array.isArray(filterData) ? filterData : filterData.split(',');
             let $optionText = "";
             for (let i = 0; i < $optionData.length; i++) {
                 if ($optionData[i]) {
-                    $optionText += `<option value="${$optionData[i]}">${$optionData[i]}</option>`;
+                    $optionText += new Option($optionData[i],$optionData[i]).outerHTML;
                 }
             }
             let $heading = '';
             if (isDateFilter) {
-                const dates = filterData.split(",")
+                const dates = Array.isArray(filterData) ? filterData : filterData.split(",")
                 const tree = createTree(dates);
                 $heading = buildTreeHtml(tree, columnKey, columnName);
             } else {
@@ -332,7 +323,8 @@ function enableHeaderFilter(tableSelector, columnKey, filterData = '', columnNam
                         $(this).addClass('text-primary');
                         $("#" + $columnId + "_dropdown option").css('color', 'black')
                     } else {
-                        location.reload();
+                        $tableD.columns(columnPosition).search('').draw();
+                        $(this).removeClass('text-primary');
                     }
                 });
             }

@@ -30,6 +30,6 @@ class CustomerSatisfactionNotifyUsers extends Mailable
      */
     public function build()
     {
-        return $this->markdown('emails.customer.notify');
+        return $this->subject("[CS]".$this->data['survey_type']." Survey – ".$this->data['name']." – ".$this->data['product_service']." – Response Received")->markdown('emails.customer.notify');
     }
 }

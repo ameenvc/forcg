@@ -1,17 +1,14 @@
 @extends('pages.datatables')
+@section('record-workflow-module', 'incident')
+@section('record-workflow-title', 'Incident register')
+@section('record-workflow-register', 'true')
 @section('exportadd')
 
-<div class="input-group input-group-sm">
-    <a href="" class="btn btn-sm btn-dual" style="margin-left:0px;" onclick="return fnCovertTable('print')">
 
-        <i class="fa fa-print  fa-1x" style="color:grey"></i>
-
-    </a>
-</div>
 
 <div class="input-group input-group-sm">
-    <a type="button" href="{{url('/user/report/add')}}" class="btn btn-sm btn-dual" style="margin-left:8px;" style="">
-        <i class="fa fa-1x fa-plus" style="color:grey;"></i>
+    <a type="button" href="{{url('/user/report/add')}}" class="btn btn-primary register-add risk-header-button">
+        <i class="fa fa-plus" aria-hidden="true"></i> Report incident
     </a>
 </div>
 @endsection
@@ -68,6 +65,13 @@
 
 
 
+    @if(request()->query('scope') === 'investigations-in-progress')
+        <div class="alert alert-info d-flex flex-wrap align-items-center justify-content-between">
+            <strong>Investigations in progress</strong>
+            <a href="{{ route('incidentregister') }}">Show all open incidents</a>
+        </div>
+    @endif
+
     <!-- Page Content -->
     <div class="content" style="width:100%;">
         <!-- Dynamic Table Full -->
@@ -75,58 +79,44 @@
 
             <div class="block-content block-content-full">
                 <div class="scrollable" style="overflow-y:scroll;" id="content">
-                    <table class="move" width="15%" style="margin-left:670px">
-                        <tr>
-
-                            <th>
-                                <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
-                                    <ol class="breadcrumb breadcrumb-alt" style="margin-right:-200px;margin-bottom:-250px;">
-                                        <li class="breadcrumb-item" style="margin-left:-595px;margin-top:-8px">Incident Report</li>
-                                        <li class="breadcrumb-item" aria-current="page" style="margin-top:-8px">
-                                            <a class="link-fx" href="">Incident Register</a>
-                                        </li>
-                                    </ol>
-                                </nav>
-                            </th>
-                        </tr>
-                        @if(Session::has('msg'))
+                    @if(Session::has('msg'))
                         <div class="alert alert-primary">
                             <a class="close" data-dismiss="alert">×</a>
                             {!!Session::get('msg')!!}
                         </div>
                         @endif
                         <!-- DataTables init on table by adding .js-dataTable-full class, functionality is initialized in js/pages/be_tables_datatables.min.js which was auto compiled from _es6/pages/be_tables_datatables.js -->
-                        <table class="table table-bordered table-striped table-vcenter js-dataTable-full">
+                        <table class="table table-bordered table-striped table-vcenter js-dataTable-full record-register-table incident-register-table" data-operational-register="incidents">
                             <thead>
                                 <tr>
-                                    <th class="text-center" style="width:1%; position:sticky;top:-1;z-index: 1"></th>
-                                    <th class="text-center" style="font-size:10px;text-transform:capitalize;width:1%; position:sticky;top:-1;">S.No</th>
-                                    <th class="text-center" style="font-size:10px;text-transform:capitalize; width:7%;position:sticky;top:-1;">Report No.</th>
-                                    <th style="font-size:10px;text-transform:capitalize;width:10%; position:sticky;top:-1;">Type</th>
-                                    <th class="d-none d-sm-table-cell" style="font-size:10px;text-transform:capitalize; width:10%;position:sticky;top:-1;">Department</th>
-                                    <th class="d-none d-sm-table-cell" style="font-size:10px;text-transform:capitalize;width:10%; position:sticky;top:-1;">Investigation lead</th>
-                                    <th style="font-size:10px;text-transform:capitalize; width:10%;position:sticky;top:-1;">Incident Date</th>
-                                    <th class="d-none d-sm-table-cell text-center" style="font-size:10px;text-transform:capitalize;width:10%; position:sticky;top:-1;">Status</th>
-                                    <th class="d-none d-sm-table-cell" style="font-size:10px;text-transform:capitalize;width:10%; position:sticky;top:-1;">Corrective Action Status</th>
-                                    <th class="d-none d-sm-table-cell" style="font-size:10px;text-transform:capitalize;width:4%; position:sticky;top:-1;z-index: 1">Actions</th>
+                                    <th class="text-center" style="width:1%; position:sticky;top:-1;z-index: 1" data-orderable="false" data-searchable="false"></th>
+                                    <th class="text-center" style="font-size:10px;text-transform:capitalize;width:1%; position:sticky;top:-1;" data-record-column="reference">Record ID</th>
+                                    <th class="text-center" style="font-size:10px;text-transform:capitalize; width:7%;position:sticky;top:-1;" data-visible="false" data-record-legacy-reference>Report number</th>
+                                    <th data-record-column="title">Incident title</th>
+                                    <th style="font-size:10px;text-transform:capitalize;width:10%; position:sticky;top:-1;" >Type</th>
+                                    <th class="" style="font-size:10px;text-transform:capitalize; width:10%;position:sticky;top:-1;">Department</th>
+                                    <th class="" style="font-size:10px;text-transform:capitalize;width:10%; position:sticky;top:-1;" data-record-ai-column="owner">Investigation lead</th>
+                                    <th style="font-size:10px;text-transform:capitalize; width:10%;position:sticky;top:-1;">Incident date</th>
+                                    <th class=" text-center" style="font-size:10px;text-transform:capitalize;width:10%; position:sticky;top:-1;">Status</th>
+                                    <th class="" style="font-size:10px;text-transform:capitalize;width:10%; position:sticky;top:-1;">Corrective actions</th>
+                                    <th class="" style="font-size:10px;text-transform:capitalize;width:4%; position:sticky;top:-1;z-index: 1" data-orderable="false" data-searchable="false" data-record-row-actions>Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                <?php $no=0;?>
+
                                 @foreach($incidents as $incident)
                                 @php
                                 $injuredpersons=0;
                                 $today = Date("Y-m-d");
                                 $color = null ;
-                                $docs=[];
-                                $docs=explode(',',$incident->attachmentby_reporter);
-                                $rdocs=explode(',',$incident->attachmentby_reviewer);
-                                $dir=str_replace('/', '_',$incident->report_no);
                                 @endphp
                                 <tr>
                                     <td><input class="checkbox" type="checkbox" id="{{$incident->report_no}}" name="id[]"></td>
-                                    <td class="text-center" style="font-size:10px;">{{$no=$no+1}}</td>
-                                    <td class="text-center" style="font-size:10px;">{{$incident->report_no}}</td>
+                                    <td class="text-center" style="font-size:10px;"><span class="module-record-reference">{{ sprintf('INC-%06d', $incident->id) }}</span></td>
+                                    <td class="text-center" style="font-size:10px;"><span class="module-record-reference">{{$incident->report_no}}</span></td>
+                                    <td class="module-col-title">
+                                        <a href="{{ route('operational.detail', ['module' => 'incident', 'id' => $incident->id]) }}">{{ $incident->title ?? \App\Services\IncidentTitles::fromReport($incident) }}</a>
+                                    </td>
                                     <td>
                                         <em class="text-mute" style="font-size:10px;">{{$incident->incident_type}}</em>
                                     </td>
@@ -136,62 +126,30 @@
                                         </em>
                                     </td>
                                     <td style="font-size:10px;" align="center">
-                                        @if($incident->investigator)
-                                            @if($incident->investigator->user
-                                                && $incident->investigator->user->profile_picture
-                                                && File::exists(public_path('/storage/profile/'. $incident->investigator->user->profile_picture))
-                                            )
-                                                <img src="{{ asset("storage/profile/". $incident->investigator->user->profile_picture) }}"
-                                                     class="avatar"
-                                                     title="{{ $incident->investigator->user->name}}"/>
-                                            @else
-                                                <img src="{{asset('/images/avatar10.jpg')}}" class="avatar" title="User Not found"/>
-                                            @endif
-                                        @else
-                                            --
-                                        @endif
+                                        @php
+                                            $investigationLead = optional($incident->investigator)->user;
+                                        @endphp
+                                        {{ $investigationLead ? $investigationLead->name : 'Unassigned' }}
                                     </td>
                                     <td class="" style="font-size:10px;">
-                                        <em class="text-muted">{{$incident->incidentdate}}</em>
+                                        <span class="record-date">{{ $incident->incidentdate ?: '—' }}</span>
                                     </td>
 
                                     <td style="font-size:13px;" align="center">
-                                        @if($incident->reviewed=='Under review' || $incident->reviewed=='Rejected')
-                                        <span class ="status status-blue">Incident Under Review</span>
-                                        @elseif($incident->reviewed=='Under Secondary Review')
-                                        <span class="status status-blue">Investigation Under Review</span>
-                                        @elseif($incident->reviewed=='Need Improvement')
-                                        <span class="status status-red">{{$incident->reviewed}}</span>
-                                        @elseif($incident->reviewed=='Actions Open')
-                                        <span class="status status-blue">{{$incident->reviewed}}</span>
-                                        @elseif(($incident->reviewed=='Reviewed' || $incident->reviewed=='Approved') && $incident->investigation_status=='Under Investigation')
-                                        <span class="status status-warning">Investigation Assigned</span>
-                                        @elseif(($incident->reviewed=='Reviewed' || $incident->reviewed=='Approved') && $incident->investigation_status=='Not Needed')
-                                        <span class="status status-secondary">No Investigation needed</span>
-                                        @elseif(($incident->reviewed=='Reviewed' || $incident->reviewed=='Approved') && $incident->investigation_status=='Reviewed')
-                                        <span class="status status-warning">Investigation Report Reviewed</span>
-                                        @elseif(($incident->reviewed=='Reviewed' || $incident->reviewed=='Approved') && $incident->investigation_status=='Need Improvement')
-                                        <span class="status status-red">Investigation Report Need Improvement</span>
-                                        @elseif(($incident->reviewed=='Reviewed' || $incident->reviewed=='Approved') && $incident->investigation_status=='Approved')
-                                        <span class="status status-success">Investigation Report Approved</span>
-                                        @elseif(($incident->reviewed=='Reviewed' || $incident->reviewed=='Approved') && $incident->investigation_status=='Rejected')
-                                        <span class="status status-red">Investigation Report Need Improvement</span>
-                                        @else
-                                        <span class="status status-success">{{$incident->reviewed}}</span>
-                                        @endif
+                                        @include('user.incident._quick-view-status')
 
                                     </td>
 
                                     <td style="font-size:11px" class="text-center">
-                                      {{ $incident->correctives_count ? 'Open' : 'Not Added' }}
+                                        @include('user.incident._action-register-link')
                                     </td>
                                     <?php
                                         $rand = rand(999,1);
                                         $cnt = 0;
                                     ?>
-                                <td style="font-size:10px" class="text-left">
-                                <div class="btn-group m-auto d-flex justify-content-center">
-                                        <a href="#" class="btn btn-sm btn-alt-primary" data-toggle="dropdown" data-placement="top" title="Actions" id="drop{{$incident->id}}">
+                                <td class="register-row-actions">
+                                <div class="btn-group">
+                                        <a href="#" class="btn btn-sm btn-alt-primary register-action-menu" data-toggle="dropdown" data-placement="top" title="Actions" aria-label="Actions" id="drop{{$incident->id}}">
                                             <i class="fa fa-fw fa-ellipsis-v" style="font-size:10px;cursor:pointer"></i>
                                         </a>
                                             <div class="dropdown-menu font-size-sm" aria-labelledby="dropdown-dropleft-outline-dark" id="dropdownMenu{{ $incident->id }}">
@@ -233,25 +191,10 @@
                                                 @endforeach
                                             @endif
 
-                                            @php
-                                                $teammembers = explode(',', $incident->investigator ? $incident->investigator->tmembers : '');
-                                            @endphp
-
-                                            @if(
-                                                $incident->investigator
-                                                && (Auth::user()->email== $incident->reviewer_email
-                                                    || Auth::user()->email== $incident->approver_email
-                                                    || Auth::user()->email== $incident->investigator->tleader
-                                                    || in_array(Auth::user()->email, $teammembers)
-                                                )
-                                                && $incident->correctives_count==0
-                                            )
-                                                @if(($incident->investigation_status != NULL) || ($incident->reviewed == 'Actions Open'))
-                                                    <a class='dropdown-item' href="{{url('/user/incident/addcorrective/'.$incident->id.'/'.$rand)}}"
-                                                       style="font-size:10px;">
-                                                      <i class="far fa-calendar-plus" style="font-size:10px;"></i>&nbsp;&nbsp;Add Corrective Actions
-                                                    </a>
-                                                @endif
+                                            @if($incident->canAddCorrective(Auth::user()))
+                                                <a class="dropdown-item" href="{{ route('incident.corrective.create', [$incident->id, 1]) }}">
+                                                    <i class="far fa-calendar-plus" aria-hidden="true"></i> Add corrective action
+                                                </a>
                                             @endif
                                                 <!-- below button is to allow reviewer to  change investigation team -->
                                             @if( $cnt > 0)
@@ -346,497 +289,17 @@
 
                                             </div>
 
-                                        <a href="#" class="btn btn-sm btn-alt-primary" data-id="{{ $incident->id }}"
-                                           data-toggle="modal" data-placement="top" title="View" data-target="#viewModal{{$incident->id}}">
-                                            <i class="far fa-eye text-center " style="font-size:10px;cursor:pointer" ></i>
-                                        </a>
+                                        <button type="button" class="btn register-view-button"
+                                                data-id="{{ $incident->id }}" data-toggle="modal" data-target="#viewModal{{ $incident->id }}"
+                                                aria-haspopup="dialog" aria-label="View incident {{ $incident->report_no }}" title="View incident">
+                                            <i class="far fa-eye" aria-hidden="true"></i>
+                                        </button>
                                     </div>
 
-                                        <!-- <button type="button" class="btn btn-primary" style="font-size:10px;width: 60px;" data-toggle="modal" data-id="{{ $incident->id }}" data-target="#viewModal{{$incident->id}}"><strong>View</strong> </button> -->
-                                        <div id="viewModal{{$incident->id}}" class="modal fadebd-example-modal-lg" tabindex="-1" role="dialog" aria-hidden="false">
-                                            <div class="modal-dialog modal-lg">
+                                        <div id="viewModal{{$incident->id}}" class="modal fade risk-quick-view" tabindex="-1" role="dialog" aria-hidden="true" aria-labelledby="incident-quick-title-{{ $incident->id }}">
+                                            <div class="modal-dialog modal-lg modal-dialog-scrollable">
                                                 <div class="modal-content">
-                                                    <div class="modal-header">
-                                                        <h2 class="modal-title">Detailed View</h2>
-                                                    </div>
-                                                    <table class="table table-striped" style="font-size:13px;">
-                                                        <tr>
-                                                            <th style="width:70px;">Report_No.</th>
-                                                            <td>{{$incident->report_no}}</td>
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Type</th>
-                                                            <td>{{$incident->incident_type}}</td>
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Department</th>
-                                                            <td class="text-primary">
-                                                                {{ $incident->departmentOfIncident
-                                                                    ? $incident->departmentOfIncident->departmentname
-                                                                    : $incident->department
-                                                                }}
-                                                            </td>
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Division</th>
-                                                            <td class="division-gray">{{ $incident->division ? $incident->division->name : '' }}</td>
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Subdivision</th>
-                                                            <td class="subdivision-brown">{{ $incident->subdiv ? $incident->subdiv->name : '' }}</td>
-                                                        </tr>
-
-                                                        <tr>
-                                                            <th>Area</th>
-                                                            <td>{{$incident->area}}</td>
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Incident Date</th>
-                                                            <td>{{$incident->incidentdate}}</td>
-                                                        <tr>
-                                                        <tr>
-                                                            <th>Incident Time</th>
-                                                            <td>{{$incident->time}}</td>
-                                                        </tr>
-
-                                                        <tr>
-                                                            <th>Any person Injured/ Suffured</th>
-                                                            <td>{{$incident->any_person_injured}}</td>
-                                                        </tr>
-
-                                                        @if($incident->any_person_injured=='yes')
-                                                        <tr>
-                                                            <th>Injured Person</th>
-                                                            <td>
-                                                                @if($incident->injuredperson=='other')
-                                                                {{$incident->injured_person_oth_name}}
-                                                                @else
-                                                                {{$incident->injuredperson}}
-                                                                @endif
-                                                            </td>
-                                                        </tr>
-
-                                                        <tr>
-                                                            <th>Employee ID of Injured Person</th>
-                                                            <td>
-                                                                @if($incident->injuredperson=='other')
-                                                                {{$incident->injured_person_oth_empid}}
-                                                                @else
-                                                                {{$incident->empid}}
-                                                                @endif
-                                                            </td>
-                                                        </tr>
-
-                                                        <tr>
-                                                            <th>Position of Injured Person</th>
-                                                            <td>
-                                                                @if($incident->injuredperson=='other')
-                                                                {{$incident->injured_person_oth_position}}
-                                                                @else
-                                                                {{$incident->injured_person_position}}
-                                                                @endif
-                                                            </td>
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Department of Injured Person</th>
-                                                            <td>
-                                                                @if($incident->injuredperson=='other')
-                                                                    {{ $incident->injuredPersonOthDepartment
-                                                                        ? $incident->injuredPersonOthDepartment->departmentname
-                                                                        : $incident->injured_person_oth_dept
-                                                                    }}
-                                                                @else
-                                                                    {{ $incident->injuredPersonDepartment
-                                                                        ? $incident->injuredPersonDepartment->departmentname
-                                                                        : $incident->injured_person_dept
-                                                                    }}
-                                                                @endif
-                                                            </td>
-                                                        </tr>
-                                                        @endif
-
-                                                        <tr>
-                                                            <th>Added By</th>
-                                                            <td>{{$incident->addedby }}</td>
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Added Date</th>
-                                                            <td>{{$incident->addeddate}}</td>
-                                                        </tr>
-
-                                                        <tr>
-                                                            <th>Hospital</th>
-                                                            <td>{{$incident->hospital}}</td>
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Incident Place</th>
-                                                            <td>{{$incident->incidentplace}}</td>
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Employer</th>
-                                                            <td>{{$incident->emplyoer}}</td>
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Trade or Occupation</th>
-                                                            <td>{{$incident->trade_or_occupation}}</td>
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Description</th>
-                                                            <td style="white-space:pre-wrap;word-wrap:break-word;max-width:55px;">{{$incident->incidentdesc}}</td>
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Actions Taken</th>
-                                                            <td style="white-space:pre-wrap;word-wrap:break-word;max-width:55px;">{{$incident->actions}}</td>
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Local Regulation</th>
-                                                            <td>{{$incident->local_regulation}}</td>
-                                                        </tr>
-
-                                                        <tr>
-                                                            <th>Incident Related Attachments(by reporter)</th>
-                                                            <td>
-                                                                <div class="col-sm-8">
-                                                                    <button type="button" class="btn btn-secondary btn-small" style="font-size:13px;width: 150px;" data-toggle="modal" data-id="{{ $incident->id }}" data-target="#viewModal4{{$incident->id}}"><strong>View Attachments</strong> </button>
-                                                                    <div id="viewModal4{{$incident->id}}" class="modal fadebd-example-modal-lg" tabindex="-1" role="dialog" aria-hidden="false">
-                                                                        <div class="modal-dialog modal-lg">
-                                                                            <div class="modal-content">
-                                                                                <div class="modal-header">
-                                                                                    <h3 class="modal-title">Attachments</h3>
-                                                                                </div>
-                                                                                <table class="table table-responsive table-hover table-bordered table-striped" style="font-size:100%;font-family: Arial, Helvetica, sans-serif">
-                                                                                    <div class="row justify-content-center">
-                                                                                        <thead>
-                                                                                            <tr class="table-secondary">
-                                                                                                <th>S.No</th>
-                                                                                                <th>Attachments</th>
-                                                                                                <th></th>
-                                                                                            </tr>
-                                                                                        </thead>
-                                                                                        <?php $o=0; ?>
-
-                                                                                        @if(count($docs) > 0)
-                                                                                            @foreach($docs as $value1)
-                                                                                                @if($value1!="")
-                                                                                                    <tbody>
-                                                                                                        <tr>
-                                                                                                            <td style="font-size:10px; ;">{{ $o=$o+1}}</td>
-                                                                                                            <td style="font-size:15px;width: 100%;">{{ $value1}}</td>
-                                                                                                            <td>
-                                                                                                                <a style="margin-left:70px;font-size:11px;width: 80px;"
-                                                                                                                   class="btn btn-success"
-                                                                                                                   href="{{asset("storage/IncidentFiles/".$dir."/".$value1)}}"
-                                                                                                                   download="{{$value1}}">Download</a>
-                                                                                                            </td>
-                                                                                                        </tr>
-                                                                                                    </tbody>
-                                                                                                @endif
-                                                                                            @endforeach
-                                                                                        @else
-                                                                                        <div class="row justify-content-center">
-                                                                                            <h2>No Files</h2>
-                                                                                        </div>
-                                                                                        @endif
-                                                                                    </div>
-                                                                                </table>
-                                                                            </div>
-                                                                        </div>
-                                                                    </div>
-                                                                </div>
-
-                                                            </td>
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Status</th>
-                                                            <td>
-                                                                @if($incident->reviewed=='Under review' || $incident->reviewed=='Rejected')
-                                                                <span class ="status status-blue">Incident Under Review</span>
-                                                                @elseif($incident->reviewed=='Under Secondary Review')
-                                                                <span class="status status-blue">Investigation Under Review</span>
-                                                                @elseif($incident->reviewed=='Need Improvement')
-                                                                <span class="status status-red">{{$incident->reviewed}}</span>
-                                                                @elseif($incident->reviewed=='Actions Open')
-                                                                <span class="status status-blue">{{$incident->reviewed}}</span>
-                                                                @elseif(($incident->reviewed=='Reviewed' || $incident->reviewed=='Approved') && $incident->investigation_status=='Under Investigation')
-                                                                <span class="status status-warning">Investigation Assigned</span>
-                                                                @elseif(($incident->reviewed=='Reviewed' || $incident->reviewed=='Approved') && $incident->investigation_status=='Not Needed')
-                                                                <span class="status status-secondary">No Investigation needed</span>
-                                                                @elseif(($incident->reviewed=='Reviewed' || $incident->reviewed=='Approved') && $incident->investigation_status=='Reviewed')
-                                                                <span class="status status-warning">Investigation Report Reviewed</span>
-                                                                @elseif(($incident->reviewed=='Reviewed' || $incident->reviewed=='Approved') && $incident->investigation_status=='Need Improvement')
-                                                                <span class="status status-red">Investigation Report Need Improvement</span>
-                                                                @elseif(($incident->reviewed=='Reviewed' || $incident->reviewed=='Approved') && $incident->investigation_status=='Approved')
-                                                                <span class="status status-success">Investigation Report Approved</span>
-                                                                @elseif(($incident->reviewed=='Reviewed' || $incident->reviewed=='Approved') && $incident->investigation_status=='Rejected')
-                                                                <span class="status status-red">Investigation Report Need Improvement</span>
-                                                                @else
-                                                                <span class="status status-success">{{$incident->reviewed}}</span>
-                                                                @endif
-                                                            </td>
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Improve investigation</th>
-                                                            <td class="text-danger">{{$incident->improve_investigation}}</td>
-                                                        </tr>
-                                                        @if($incident->reviewed=='Need Improvement')
-                                                        <tr>
-                                                            <th>Justification</th>
-                                                            <td class="text-danger">{{$incident->improve_justification}}</td>
-                                                        </tr>
-                                                        @endif
-                                                        @if(
-                                                            $incident->reviewed=="Approved"
-                                                            || $incident->reviewed=="Reviewed"
-                                                            || $incident->reviewed=="Under Secondary Review"
-                                                            || $incident->reviewed=='Need Improvement'
-                                                            || $incident->reviewed=='Closed'
-                                                          )
-                                                        <tr>
-                                                            <th>Reviewed Date</th>
-                                                            <td>{{$incident->reviewed_at}}</td>
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Reviewed By</th>
-                                                            <td>{{$incident->reviewed_by}}</td>
-                                                        </tr>
-                                                        @endif
-
-                                                        <tr>
-                                                            <th>Corrective Action Number</th>
-                                                            <td>
-                                                                @foreach($incident->correctives as $cor)
-                                                                    <span class="badge badge-info">{{$cor->issueid}}</span>
-                                                                @endforeach
-                                                            </td>
-                                                        </tr>
-                                                    </table>
-                                                    <!-- Display Review Report-->
-                                                    @if(
-                                                        $incident->reviewed=="Reviewed"
-                                                        || $incident->reviewed=="Approved"
-                                                        || $incident->reviewed=="Under Secondary Review"
-                                                        || $incident->reviewed=='Need Improvement'
-                                                        || $incident->reviewed=='Closed'
-                                                    )
-                                                    <div class="modal-header">
-                                                        <h2 class="modal-title">Detailed View(Review Report)</h2>
-                                                    </div>
-                                                    <table class="table table-striped" style="font-size:13px;">
-                                                        <tr>
-                                                            <th style="width:70px;">Evaluation of control measures</th>
-                                                            <td>{{$incident->eval}}</td>
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Public reaction</th>
-                                                            <td>{{$incident->pubrec}}</td>
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Probability of occurrence</th>
-                                                            <td>{{$incident->probablity}}</td>
-                                                        </tr>
-
-                                                        <tr>
-                                                            <th>Severity in terms of financial loss</th>
-                                                            <td>{{$incident->finloss}}</td>
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Effect on community</th>
-                                                            <td>{{$incident->efcom}}</td>
-                                                        <tr>
-                                                        <tr>
-                                                            <th>Severity in terms of human trauma</th>
-                                                            <td>{{$incident->humtur}}</td>
-                                                        <tr>
-                                                            <th>Potential For Loss</th>
-                                                            <td>{{$incident->potloss}}</td>
-                                                        </tr>
-
-                                                        <tr>
-                                                            <th>Severity of potential loss</th>
-                                                            <td>{{$incident->sevpotloss }}</td>
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Probability of reoccurrence</th>
-                                                            <td>{{$incident->porbocc}}</td>
-
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Potential Risk Factor</th>
-                                                            <td>{{$incident->severity}}</td>
-
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Incident Related Attachments(by reviewer)</th>
-                                                            <td>
-                                                                <div class="col-sm-8">
-                                                                    <button type="button" class="btn btn-secondary btn-small" style="font-size:13px;width: 150px;" data-toggle="modal" data-id="{{ $incident->id }}" data-target="#viewModal5{{$incident->id}}"><strong>View Attachments</strong> </button>
-                                                                    <div id="viewModal5{{$incident->id}}" class="modal fadebd-example-modal-lg" tabindex="-1" role="dialog" aria-hidden="false">
-                                                                        <div class="modal-dialog modal-lg">
-                                                                            <div class="modal-content">
-                                                                                <div class="modal-header">
-                                                                                    <h3 class="modal-title">Attachments</h3>
-                                                                                </div>
-                                                                                <table class="table table-responsive table-hover table-bordered table-striped" style="font-size:100%;font-family: Arial, Helvetica, sans-serif">
-                                                                                    <div class="row justify-content-center">
-                                                                                        <thead>
-                                                                                            <tr class="table-secondary">
-                                                                                                <th>S.No</th>
-                                                                                                <th>Attachments</th>
-                                                                                                <th></th>
-                                                                                            </tr>
-                                                                                        </thead>
-                                                                                        <?php $n=0; ?>
-
-                                                                                        @if(count($rdocs) > 0)
-                                                                                            @foreach($rdocs as $value2)
-                                                                                                @if($value2!="")
-                                                                                                    <tbody>
-                                                                                                        <tr>
-                                                                                                            <td style="font-size:10px; ;">{{ $n=$n+1}}</td>
-                                                                                                            <td style="font-size:15px;width: 100%;">{{ $value2}}</td>
-                                                                                                            <td><a style="margin-left:70px;font-size:11px;width: 80px;"
-                                                                                                                   class="btn btn-success"
-                                                                                                                   href="{{asset("storage/IncidentFiles/".$dir."/".$value2)}}"
-                                                                                                                   download="{{$value2}}">Download</a>
-                                                                                                            </td>
-                                                                                                        </tr>
-                                                                                                    </tbody>
-                                                                                                @endif
-                                                                                            @endforeach
-                                                                                        @else
-                                                                                            <div class="row justify-content-center">
-                                                                                                <h2>No Files</h2>
-                                                                                            </div>
-                                                                                        @endif
-                                                                                    </div>
-                                                                                </table>
-                                                                            </div>
-                                                                        </div>
-                                                                    </div>
-                                                                </div>
-
-                                                            </td>
-                                                        </tr>
-                                                        <tr>
-                                                            <th>further investigation needed?</th>
-                                                            <td>{{$incident->further_investigate}}</td>
-                                                        </tr>
-                                                        @if($incident->further_investigate=="yes")
-                                                            @if($incident->investigator)
-                                                                <tr>
-                                                                    <th>Team Leader</th>
-                                                                    <td>{{$incident->investigator->user ? $incident->investigator->user->name : ''}}</td>
-                                                                </tr>
-                                                                <tr>
-                                                                    <th>Team Members</th>
-                                                                    <td>{{$incident->investigator->tmembersnames}}</td>
-                                                                </tr>
-                                                                <tr>
-                                                                    <th>Target Date</th>
-                                                                    <td>{{$incident->investigator->targetdate}}</td>
-                                                                </tr>
-                                                            @endif
-                                                        @else
-                                                            <tr>
-                                                                <th>Justification to not making full investigation</th>
-                                                                <td>{{$incident->justification}}</td>
-                                                            </tr>
-                                                        @endif
-                                                    </table>
-                                                    @endif
-                                                    <!-- Display Investigation Report-->
-                                                    @if(
-                                                        $incident->investigation_status=='Investigation Completed'
-                                                        || $incident->investigation_status=="Need Improvement"
-                                                        || $incident->investigation_status=="Approved"
-                                                    )
-                                                    <div class="modal-header">
-                                                        <h2 class="modal-title">Detailed View(Investigation Report)</h2>
-                                                    </div>
-                                                    <table class="table table-striped" style="font-size:13px;">
-                                                        <tr>
-                                                            <th style="width:70px;">Was there a Risk Assessment?</th>
-                                                            <td>{{$incident->riskassessment}}</td>
-                                                        </tr>
-                                                        @if($incident->riskassessment=='yes')
-                                                        <tr>
-                                                            <th>Risk Assessment No.</th>
-                                                            <td>{{$incident->riskassess}}</td>
-                                                        </tr>
-                                                        @endif
-                                                        <tr>
-                                                            <th>Was there a Pre-Task/Tool Box Briefing?</th>
-                                                            <td>{{$incident->toolbox}}</td>
-                                                        </tr>
-                                                        @if($incident->toolbox=='yes')
-                                                        <tr>
-                                                            <th>Tool Box Date</th>
-                                                            <td>{{$incident->tooldate}}</td>
-                                                        </tr>
-                                                        @endif
-                                                        <tr>
-                                                            <th>Was the Person Trained to do the Job?</th>
-                                                            <td>{{$incident->training}}</td>
-                                                        </tr>
-                                                        @if($incident->training=='yes')
-                                                        <tr>
-                                                            <th>Training Date</th>
-                                                            <td>{{$incident->traindate}}</td>
-                                                        </tr>
-                                                        @endif
-                                                        <tr>
-                                                            <th>Was the Person Authorised to do the Works?</th>
-                                                            <td>{{$incident->autherised}}</td>
-                                                        <tr>
-                                                        <tr>
-                                                            <th>Activity carried out at time of Incident</th>
-                                                            <td style="white-space:pre-wrap;word-wrap:break-word;max-width:55px;">{{$incident->activity}}</td>
-                                                        <tr>
-                                                            <th>Description of Incident</th>
-                                                            <td style="white-space:pre-wrap;word-wrap:break-word;max-width:55px;">{{$incident->investigatordisc}}</td>
-                                                        </tr>
-
-                                                        <tr>
-                                                            <th>Parts of Body affected</th>
-                                                            <td>{{$incident->bodypart }}</td>
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Was the incident caused by an unsafe work condition?</th>
-                                                            <td>{{$incident->unsafework}}</td>
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Was the incident caused by an unsafe act?</th>
-                                                            <td>{{$incident->unsafeact}}</td>
-                                                        </tr>
-
-                                                        <tr>
-                                                            <th>Personal Protective Equipment being used</th>
-                                                            <td>{{$incident->ppkit}}</td>
-                                                        </tr>
-                                                        @php
-                                                            $otherPreventedReason = explode(',',$incident->prevent);
-                                                            if(in_array("Other", $otherPreventedReason)){
-                                                                $otherPreventedReason[] = $incident->prevent_other;
-                                                                $reason = implode(',',array_diff($otherPreventedReason,['Other']));
-                                                            }else{
-                                                                $reason = $incident->prevent;
-                                                            }
-                                                        @endphp
-                                                        <tr>
-                                                            <th>Future incident / spread prevention method</th>
-                                                            <td>{{$reason}}</td>
-                                                        </tr>
-
-                                                        <tr>
-                                                            <th>Target Date</th>
-                                                            <td>{{$incident->currective_targdate}}</td>
-                                                        </tr>
-
-                                                    </table>
-                                                    @endif
-                                                    <div class="modal-footer">
-                                                        <button type="button" class="btn btn-dark" data-dismiss="modal">Close</button>
-                                                    </div>
+                                                    @include('user.incident._incident-quick-view')
                                                     </div>
                                                 </div>
                                             </div>
@@ -847,68 +310,40 @@
             </tbody>
             </table>
             <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.4.1/jquery.min.js"></script>
-            {{----------delete request button ----------}}
             <script>
-                $("#del").click(function() {
-                    var dataArr = new Array();
-                    if ($('input:checkbox:checked').length > 0) {
-                        $('input:checkbox:checked').each(function() {
-                            dataArr.push($(this).attr('id'));
-                            // console.log(dataArr);
-                            $.ajax({
-                                type: 'get'
-                                , url: "{{route('deleteIncidentReport')}}" + "?val=" + $(this).attr('id')
-                                , success: function(response) {
-                                    window.location.href = "{{url('/user/incidents/register')}}";
-                                }
-                                , error: function(response) {
-                                    alert(errResponse);
-                                }
-                            });
-                        });
-
-                    } else {
-                        alert('No Record Selected');
+                $("#del").click(async function() {
+                    const selection = window.operationalSelectedRows('.incident-register-table');
+                    if (!selection.length) {
+                        alert('Select at least one incident report.');
+                        return;
                     }
+                    if (!confirm('Delete ' + selection.length + ' selected incident report(s)?')) return;
+                    this.disabled = true;
+                    const failures = [];
+                    for (const row of selection) {
+                        try {
+                            await $.ajax({
+                                type: 'POST',
+                                url: "{{ route('deleteIncidentReport') }}",
+                                data: {val: row.id, _token: $('meta[name="csrf-token"]').attr('content')}
+                            });
+                        } catch (error) {
+                            failures.push(row.id);
+                        }
+                    }
+                    if (failures.length) alert('Could not delete: ' + failures.join(', '));
+                    window.location.reload();
                 });
 
-            </script>
-            {{-- --------edit  button ------------}}
-            <script>
                 $("#edit").click(function() {
-                    var dataArr = new Array();
-                    var group = new Array();
-                    var d;
-                    var all;
-                    if ($('input:checkbox:checked').length > 0) {
-                        $('input:checkbox:checked').each(function() {
-                            dataArr.push($(this).attr('id'));
-                            //  console.log(dataArr);
-
-                            all = "" + dataArr;
-                            group.push(all); // push all checkbox values into an array
-                            //  console.log(group);
-
-
-                        });
-                        $.ajax({
-                            type: 'get'
-                            , url: "{{route('editincident')}}" + "?val=" + (all)
-                            , success: function(response) {
-                                // alert(response);
-
-                                window.location.href = "{{route('editincident')}}" + "?val=" + (all);
-                                // console.log(response);
-
-                            }
-                            , error: function(response) {
-                                alert(errResponse);
-                            }
-                        });
-
-                    } else {
-                        alert('No Record Selected');
+                    const ids = window.operationalSelectedRows('.incident-register-table').map(row => row.id);
+                    if (!ids.length) {
+                        alert('Select at least one incident report.');
+                        return;
                     }
+                    const url = new URL("{{ route('editincident') }}", location.href);
+                    url.searchParams.set('val', ids.join(','));
+                    location.assign(url);
                 });
 
                 function autoResizeDiv(height) {
@@ -1017,7 +452,7 @@
 {{-- @if(Auth::user()->email==$mrs) --}}
 @if(Gate::allows('edit-incident') || Gate::allows('edit-all'))
 <div class="input-group input-group-sm ml-2">
-    <button type="button" class="btn btn-sm btn-dual" style="margin-left:398px;" id="edit" value="id[]">
+    <button type="button" class="btn btn-sm btn-dual" id="edit" value="id[]">
         <i class="fa fa-1x fa-edit" style="color:grey;"></i>
     </button>
 </div>

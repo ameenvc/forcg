@@ -13,7 +13,9 @@
                         <select class="form-control js-select2" name="modulenameedit" id="modulenameedit" required="true" style="font-size: 13px;width:100%;" data-placeholder="Select a Module to begin">
                             <option value="" selected disabled>Select a Module to begin</option>
                             @foreach($modulenames as $modulename)
-                            <option value="{{$modulename}}" {{$modulename==$field->module_name?'selected':''}}>{{$modules[$modulename]}}</option>
+                                @if (isset($modules[$modulename]))
+                                    <option value="{{$modulename}}" {{$modulename==$field->module_name?'selected':''}}>{{$modules[$modulename]}}</option>
+                                @endif
                             @endforeach
                         </select>
                     </div>
@@ -49,10 +51,10 @@
                     <label class="col-sm-12 col-form-label" for="Field Placeholder" style="font-size: 13px;">Field Placeholder</label>
                     <div class="col-sm-12">
                         <input type="text" name="fieldplaceholderedit" id="fieldplaceholderedit" placeholder="Enter Placeholder" class="form-control" style="font-size: 13px;width:100%;" value="{{$field->field_placeholder}}">
-                        
+
                     </div>
                 </div>
-                
+
                 <div class="form-group col-sm-6" id="dynamicFieldContainerEdit">
                     <label class="col-sm-12 col-form-label" for="Is this field mandatory?" style="font-size: 13px;">Is this field mandatory? <span class="text-danger">*</span></label>
                     <div class="custom-control custom-switch col-sm-12" style="padding-left: 14px !important;">
@@ -93,18 +95,18 @@
                 </div>
                 @endif
             </div>
-            <div class="row" id="pageContainerEdit">   
-                {!!$view!!}  
+            <div class="row" id="pageContainerEdit">
+                {!!$view!!}
             </div>
             <div class="row">
                 <div class="form-group col-sm-4">
                     <div class="col-sm-12">
-                        <button for="reset" type="reset" class="btn btn-outline-secondary" style="font-size:13px;width:100%;">Reset Fields</button>
+                        <button for="reset" type="reset" class="btn btn-outline-secondary" style="font-size:13px;width:100%;" onclick="location.reload();">Cancel</button>
                     </div>
                 </div>
                 <div class="form-group col-sm-8">
                     <div class="col-sm-12">
-                        <button type="submit" for="submit" class="btn btn-primary" style="font-size:13px;width:100%;">Update Custom Field</button>
+                        <button type="submit" data-page-type="Edit" for="submit" class="btn btn-primary submit-button" style="font-size:13px;width:100%;">Update Custom Field</button>
                     </div>
                 </div>
             </div>
@@ -119,6 +121,7 @@
         </div>
     </div>
 </div>
+
 <script>
     $(document).ready(function () {
         // Add new option row
@@ -204,7 +207,7 @@
             } else {
                 $('#modulecalibrationdivedit').css('visibility', 'hidden');
                 $('#modulecalibrationedit').prop('required', false).val('').trigger('change');
-                fetchPageView(selectedModuleEdit, null);
+                fetchPageViewEdit(selectedModuleEdit, null);
             }
         });
 
@@ -237,6 +240,18 @@
             });
         }
         $('#customFieldEditForm').on('submit', function (e) {
+            if (!$('input[name="target_pages[]"]').is(':checked')) {
+                e.preventDefault();
+
+                alert('Please select one target page.');
+                return false;
+            }
+            if (!$('input[name="display_pages[]"]').is(':checked')) {
+                e.preventDefault();
+
+                alert('Please select one display page.');
+                return false;
+            }
             const targetCheckedEdit = $('input[name="target_pages[]"]:checked').length;
             const displayCheckedEdit = $('input[name="display_pages[]"]:checked').length;
             const dropdownOptions1 = $('.dropdown_option_edit').map(function() {
@@ -262,7 +277,7 @@
                 });
                 return false;
             }
-            
+
             Swal.fire({
                 title: 'Are you sure?',
                 text: 'Are you sure to submit the request?',

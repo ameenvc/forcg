@@ -1,27 +1,12 @@
 @extends('layouts.backend')
 @section('content')
-<!doctype html>
-<html lang="en">
-<body>
-    <!-- Hero -->
-    <div class="bg-body-light">
-        <div class="content content-full">
-            <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center" style="height:0px;">
+<div class="content safety-workspace safety-form cgbod-form">
+@include('user.safety.header', ['safetyModule' => 'nearmiss', 'safetyPage' => 'editrequest', 'safetyTitle' => 'Edit report'])
 
-                <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
-                    <ol class="breadcrumb breadcrumb-alt">
-                        <li class="breadcrumb-item">Near Miss</li>
-                        <li class="breadcrumb-item" aria-current="page">
-                            <a class="link-fx" href="">Edit</a>
-                        </li>
-                        <li class="breadcrumb-item" aria-current="page">
-                            <a class="link-fx" href="{{ route('nearmiss.index')}}">Back</a>
-                        </li>
-                    </ol>
-                </nav>
-            </div>
-        </div>
-    </div>
+
+
+    <!-- Hero -->
+
     <!-- END Hero -->
 
     <!-- Page Content -->
@@ -29,7 +14,7 @@
         <!-- Dynamic Table Full -->
         <div class="block block-rounded">
             <div class="block-content block-content-full">
-                <form class="mb-5" action="{{ route('nearmiss.editrequest_post') }}" method="post">
+                <form data-safety-workflow-form class="mb-5" action="{{ route('nearmiss.editrequest_post') }}" method="post">
                     {{ csrf_field() }}
 
                     @if(count($errors) >0 )
@@ -199,6 +184,7 @@
         </div>
         <!-- </div>-->
     </div> <!-- END Apps Modal -->
-</body>
-</html>
+
+
+</div>
 @endsection

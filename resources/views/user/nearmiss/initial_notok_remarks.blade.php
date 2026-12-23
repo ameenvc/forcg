@@ -1,4 +1,4 @@
-@extends('layouts.multiselect')
+@extends(request()->boolean('_dialog') ? 'layouts.module-dialog' : 'layouts.multiselect')
 @section('css_multiselect')
 <style>
     .breadcrumb>li+li:before {
@@ -14,26 +14,21 @@
 </style>
 @endsection
 @section('content')
+<div class="content safety-workspace safety-form cgbod-form">
+@include('user.safety.header', ['safetyModule' => 'nearmiss', 'safetyPage' => 'initial_notok_remarks', 'safetyTitle' => 'Return initial report for changes'])
+
 <!-- Page Content -->
 <div class="content">
     <!-- Your Block -->
     <div class="block block-rounded" style="box-shadow: 0px 0px 15px;background-color: #ffffff;">
-        <nav aria-label="breadcrumb" style="display: flex; justify-content: space-between; background: #f6f7f9;">
-            <ol class="breadcrumb">
-                <li class="breadcrumb-item font-w700">
-                    <a href="{{ route('nearmiss.index')}}" class="text-black">
-                    Near Miss
-                    </a>
-                </li>
-                <li class="breadcrumb-item" aria-current="page">
-                    Initial Review Remarks
-                </li>
-            </ol>
-        </nav>
+
         <div class="block-content block-content-full">
             <div class="row">
                 <div class="col-lg-12 pr-5 pl-5">
-                    <form action="{{ route('nearmiss.initial_reviewed_notok') }}" method="post">
+                    <form data-safety-workflow-form action="{{ route('nearmiss.initial_reviewed_notok') }}" method="post">
+                        @if(request()->boolean('_dialog'))
+                            <input type="hidden" name="_dialog" value="1">
+                        @endif
                         {{ csrf_field() }}
                         <input type="hidden" name="id" value="{{$id}}">
                         <div class="row">
@@ -132,4 +127,5 @@
 
 </div>
 <!-- END Apps Modal -->
+</div>
 @endsection

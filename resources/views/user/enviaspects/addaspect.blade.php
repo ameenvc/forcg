@@ -1,8 +1,16 @@
 @extends('layouts.backend')
+@section('assessment-form-page', 'true')
 @section('content')
-<!doctype html>
-<html lang="en">
-<head>
+<div class="content risk-module-page assessment-entry-workspace">
+@include('user.assessment.header', [
+    'assessmentModule' => 'Environmental Aspects',
+    'assessmentTitle' => 'Add aspect',
+    'assessmentIcon' => 'clipboard',
+])
+@include('user.assessment.hazard-picker', ['aspectPicker' => true])
+
+
+
     <style>
         .breadcrumb>li+li:before {
             display: none !important;
@@ -54,52 +62,34 @@
         }
 
     </style>
-</head>
 
 
-<body>
+
+
 
     <!-- Page Content -->
-    <div class="content">
+    <div class="assessment-entry-workspace-body">
 
 
         <!-- Horizontal -->
-        <div class="block block-rounded" style="box-shadow: 0px 0px 15px;background-color: #ffffff;">
-            <nav aria-label="breadcrumb" style="display: flex; justify-content: space-between; background: #f6f7f9;">
-                <ol class="breadcrumb">
-                    <li class="breadcrumb-item font-w700">
-                        <a href="/user/enviaspects/folder" class="text-black">
-                            Environmental Aspect
-                        </a>
-                    </li>
-                    <li class="breadcrumb-item" aria-current="page">
-                        Add Aspect
-                    </li>
-                </ol>
-            </nav>
-
-
-            <div class="block-content block-content-full">
+        <div class="block block-rounded">
+                <div class="block-content block-content-full">
                 <!-- Form Horizontal - Default Style -->
-                <form class="mb-5" action="{{url('/user/enviaspects/adddcrr')}}" method="POST" onsubmit="return validation()">
+                <form class="mb-5 risk-module-form assessment-entry-form" action="{{url('/user/enviaspects/adddcrr')}}" method="POST">
+                    @include('user.assessment.notices')
+                    @include('user.assessment.entry-steps', ['entryEnvironmental' => true])
                     {{csrf_field()}}
                     <div class="col-lg-12">
 
-                        @if(count($errors) >0 )
-                        @foreach($errors->all() as $error)
-                        <div class='alert alert-warning'>
-                            {{ $error }}
-                        </div>
-                        @endforeach
-                        @endif
-                        @if(Session::has('msg'))
-                        <div class="alert alert-primary">
-                            <a class="close" data-dismiss="alert">×</a>
-                            {!!Session::get('msg')!!}
-                        </div>
-                        @endif
 
 
+                        <div data-entry-panel="details" aria-labelledby="assessment-details-title">
+                            @include('shared.forms.section-heading', [
+                                'number' => '01',
+                                'headingId' => 'assessment-details-title',
+                                'title' => 'Activity details',
+                                'description' => 'Check the activity details before adding items to this assessment.',
+                            ])
                         @foreach($data as $dat)
 
 
@@ -164,21 +154,30 @@
 
                         <br>
 
+                        </div>
+                        <div data-entry-panel="items" aria-labelledby="assessment-items-title">
                         <div class="table-responsive">
 
-                            <table class="table table-bordered table-striped table-vcenter" id="dynamicTable">
+                            @include('shared.forms.section-heading', [
+                                    'number' => '02',
+                                    'headingId' => 'assessment-items-title',
+                                    'title' => 'Aspects and impacts',
+                                    'description' => 'Describe each aspect and its impact, then choose the five significance factors.',
+                                ])
+                                @include('user.assessment.entry-tools', ['entryEnvironmental' => true])
+                                <table class=" assessment-form-matrix table table-bordered table-striped table-vcenter" id="dynamicTable">
                                 <thead style="background-color:#FFFFFF;">
 
                                     <tr>
-                                        <th class="text-center" style="font-size:12px;padding-right:20px;padding-left:20px;text-transform:capitalize">Environmental&nbsp&nbspAspects</th>
-                                        <th class="text-center" style="font-size:12px;padding-right:20px;padding-left:20px;text-transform:capitalize">Emergency&nbsp/&nbspNon&nbspEmergency</th>
-                                        <th class="text-center" style="font-size:12px;padding-right:80px;padding-left:80px;text-transform:capitalize">Impact</th>
-                                        <th class="text-center" style="font-size:12px;padding-right:250px;padding-left:250px;text-transform:capitalize">Details</th>
-                                        {{-- <th class="text-center" style="font-size:13px;width: 200px;text-transform:capitalize">Occurrence Probability (A)</th>
-                                    <th class="text-center" style="font-size:13px;width: 200px;text-transform:capitalize">Nature of Consequence (B)</th>
-                                    <th class="text-center" style="font-size:13px;width: 200px;text-transform:capitalize">Legal/ Regulatory Requirement (C)</th>
-                                    <th class="text-center" style="font-size:13px;width: 200px;text-transform:capitalize">&nbsp&nbspQuantity&nbsp&nbsp (D)</th>
-                                    <th class="text-center" style="font-size:13px;width: 200px;text-transform:capitalize">Control&nbsp Measure&nbsp&nbsp&nbsp (E)</th> --}}
+                                        <th class="text-center" style="font-size:12px;padding-right:20px;padding-left:20px;text-transform:capitalize">{{ config('assessment_fields.labels.enviaspects') }}</th>
+                                        <th class="text-center" style="font-size:12px;padding-right:20px;padding-left:20px;text-transform:capitalize">{{ config('assessment_fields.labels.ER') }}</th>
+                                        <th class="text-center" style="font-size:12px;padding-right:80px;padding-left:80px;text-transform:capitalize">{{ config('assessment_fields.labels.potential') }}</th>
+                                        <th class="text-center" style="font-size:12px;padding-right:250px;padding-left:250px;text-transform:capitalize">{{ config('assessment_fields.labels.details') }}</th>
+                                        {{-- <th class="text-center" style="font-size:13px;width: 200px;text-transform:capitalize">{{ config('assessment_fields.labels.A') }}</th>
+                                    <th class="text-center" style="font-size:13px;width: 200px;text-transform:capitalize">{{ config('assessment_fields.labels.B') }}</th>
+                                    <th class="text-center" style="font-size:13px;width: 200px;text-transform:capitalize">{{ config('assessment_fields.labels.C') }}</th>
+                                    <th class="text-center" style="font-size:13px;width: 200px;text-transform:capitalize">{{ config('assessment_fields.labels.D') }}</th>
+                                    <th class="text-center" style="font-size:13px;width: 200px;text-transform:capitalize">{{ config('assessment_fields.labels.E') }}</th> --}}
                                         <th class="text-center" style="font-size:13px;padding-left:20px;padding-right:20px;text-transform:capitalize">Add&nbspAspect</th>
                                     </tr>
                                 </thead>
@@ -307,38 +306,19 @@
 
                         </div>
 
-                        <div class="col-sm-12" style="padding-bottom:10px;">
-                            @php
-                            $m = 0;
-                            $items_per_row = 4;
-                            @endphp
-                            <input type="hidden" id="count_val" value="0">
-                            @foreach($environmental_impact_details as $item)
-                            <button type="button" class="btn btn-sm btn-outline-primary" style="margin-right:4px;margin-left:10px;margin-bottom:10px;" onclick="return passvalue('{{$item->id}}');">{{$item->title}}</button>
 
-                            @php
-                            $m++;
-                            @endphp
 
-                            @endforeach
 
                         </div>
-
-
-
-                        <div class="form-group row">
-                            <div class="col-sm-8 ml-auto">
-                                <button type="submit" class="btn btn-primary" style="font-size: 13px;margin-left:83%" onclick="return confirm('Do you want to proceed?')">Submit</button>
-                            </div>
-                        </div>
+                        @include('user.assessment.entry-review', ['entryEnvironmental' => true])
+                        @include('user.assessment.entry-navigation', ['entryModule' => 'enviaspects', 'entryDraftKey' => 'add-'.(int) optional($data->first())->Eid])
                     </div>
                 </form>
                 <!-- END Form Horizontal - Default Style -->
             </div>
         </div>
         <!-- END Horizontal -->
-
-
+    </div>
 
         <!-- Apps Modal -->
         <!-- Opens from the modal toggle button in the header -->
@@ -394,8 +374,9 @@
         </div>
         <!-- END Apps Modal -->
 
-</body>
-<script src="http://ajax.googleapis.com/ajax/libs/jquery/1.10.1/jquery.min.js"></script>
+
+</div>
+<script src="{{ asset('js/jquery.min.js') }}"></script>
 <script>
     let select_color = '{{ $select_color }}';
     let CSRF_TOKEN = $('meta[name="csrf-token"]').attr('content');
@@ -416,7 +397,6 @@
 
     $("#add").click(function() {
         ++i;
-        $('#count_val').val(i);
         $("#dynamicTable").append(`<tr id="first_tr${i}">
             <td><input type="text" name="doc[${i}][enviaspects]" id="enviaspects${i}" style="font-size:13px" class="form-control" /></td>
             <td>
@@ -473,7 +453,6 @@
     });
 
     function remove_tr(i) {
-        $('#count_val').val(i - 1);
         $('#first_tr' + i).remove();
         $('#second_tr' + i).remove();
     }
@@ -492,15 +471,6 @@
 
 </script>
 <script>
-    function validation() {
-
-        if (document.getElementById('question').value == 'none') {
-            alert('Please select a review outcome option');
-            document.getElementById('question').focus();
-            return false;
-        }
-    }
-
     function changeAddedRowSelectedColor(self) {
         if (self.value !== '') {
             $(self).css('background-color', select_color).css('boder-color', select_color);
@@ -546,57 +516,6 @@
 
     }
 
-    function passvalue(id) {
-        let count_val = $('#count_val').val();
-        $.ajax({
-            data: {
-                "data_id": id
-                , _token: CSRF_TOKEN
-            }
-            , url: "{{ route('enviaspects.displayimpactdetailajax')}}"
-            , type: "POST"
-            , success: function(response) {
-                if (response.status == 200) {
-                    var titlelist = response.title;
-                    var titlehtmldatas = '';
-
-                    if (titlelist.length > 0) {
-                        titlehtmldatas = titlelist;
-                    } else {
-                        titlehtmldatas = null;
-                    }
-
-
-                    var impactlist = response.impact;
-                    var impacthtmldatas = '';
-
-                    if (impactlist.length > 0) {
-                        impacthtmldatas = impactlist;
-                    } else {
-                        impacthtmldatas = null;
-                    }
-
-                    var detailslist = response.details;
-                    var detailshtmldatas = '';
-                    const removespace = new RegExp(/\s{3,}/, 'ig');
-                    const detailslistdisplay = detailslist.replace(removespace, '\n');
-
-                    if (detailslist.length > 0) {
-                        detailshtmldatas = detailslistdisplay;
-                    } else {
-                        detailshtmldatas = null;
-                    }
-                    //console.log(impacthtmldatas, detailshtmldatas, titlehtmldatas);
-                    $('#potential' + count_val).val(impacthtmldatas);
-                    $('#details' + count_val).html(detailshtmldatas);
-                    $('#enviaspects' + count_val).val(titlehtmldatas);
-                }
-
-            }
-
-        });
-    }
-
 
     changeSelectedColor('#ER');
     changeSelectedColor('#A');
@@ -607,5 +526,5 @@
 
 </script>
 
-</html>
+
 @endsection

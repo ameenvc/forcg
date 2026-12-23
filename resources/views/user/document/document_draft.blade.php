@@ -1,35 +1,12 @@
 @extends('pages.datatables')
-@section('exportadd')
-<div class="input-group input-group-sm">
-    <a href="" class="btn btn-sm btn-dual" style="margin-left:0px;" onclick="return fnCovertTable('print')">
-        <i class="fa fa-print  fa-1x" style="color:grey"></i>
-    </a>
-</div>
-<div class="input-group input-group-sm">
-    <button type="button" class=" btn-sm btn-dual btn btn-default dropdown-toggle mr-0 mb-0" style="margin-left:8px; " data-toggle="dropdown">
-        <i class="fa fa-file-export fa-1x" style="color:grey;"></i>
-    </button>
-    <ul class="dropdown-menu" role="menu" style="min-width:10px;text-align:center;">
-        <li>
-            <!--change route as below-->
-            <form method="post" action="{{url('/user/convert/file/'.'tvalue1')}}" style="margin-bottom: 0px">
-                @csrf
 
-                <button title="Pdf" onclick="return fnCovertTable('pdf')" style="width:50px;  font-size:10px;border:none;background-color:white;">Pdf</button>
-                <input type="hidden" name="paper" id="paper" value="a4">
-                <input type="hidden" name="orientation" id="orientation" value="portrait">
-                <input type="hidden" name="" id="current_user_name" value="{{ Auth::user()->name }}">
-                <!--change hidden input type id as below-->
-                <input type="hidden" id="tvalue1" name="tvalue1" />
-            </form>
-        </li>
-        <li><button onclick="fnCovertTable('excel')" style="width:60px;  font-size:10px;border:none;background-color:white;">Excel</button></li>
-        <li><button onclick="fnCovertTable('word')" style="width:60px;  font-size:10px;border:none;background-color:white;">Word</button></li>
-
-    </ul>
-</div>
-@endsection
 @section('content')
+<div class="content risk-module-page document-workspace" data-document-page="document_draft">
+@include('user.document.shared.header',['documentTitle'=>'Document drafts'])
+<link rel="stylesheet" href="{{ asset('css/governance-samples.css') }}?v={{ sha1_file(public_path('css/governance-samples.css')) }}">
+<details class="sample-shelf"><summary>{{ count(app(\App\Services\GovernanceSampleLibrary::class)->catalog()) }} ready-to-use departmental sample drafts — read and enable</summary><p>Full sample procedures are available without an organization profile or subscription setup. Enable only the copies you need; unwanted copies can be moved to Trash and restored.</p><div class="sample-shelf-links">@foreach(app(\App\Services\GovernanceSampleLibrary::class)->catalog() as $sampleKey=>$sampleItem)<a class="btn document-secondary" href="{{ route('doc.sample',$sampleKey) }}">{{ $sampleItem['title'] }}</a>@endforeach</div><p><a href="{{ route('doc.standard-library') }}">Choose department copies or draft a new procedure with AI</a></p></details>
+
+
 
     <style>
         .select2-results__options,
@@ -174,11 +151,11 @@
             padding-bottom: 50px;
         }
     </style>
-    <script src="{{ asset('js/jquery.min.js') }}"></script>
 
 
-    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.4.1/jquery.min.js"></script>
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+
+
 
     <div class="main-container">
         <!-- Page Content -->
@@ -197,17 +174,7 @@
            </div>
             <!-- Topics -->
             <div class="block block-rounded">
-                <div class="block-header block-header-default">
-                    <div class="block-options" style="margin-left:-25px;">
-                        <a class="btn btn-sm btn-info" href="{{ route('doc.governancehub')}}">
-                            <i class="fa fa-x fa-angle-left mr-1"></i>&nbsp;Back
-                        </a>
 
-                    </div>
-                    <div>
-                        <a href="{{ route('doc.trashdraftlist') }}" class="btn btn-sm btn-alt-primary" title="Trash"><i class="far fa-2x fa-trash-alt" style="font-size:15px;"></i>&nbsp;Trash</a>
-                    </div>
-                </div>
                 <div class="block-content">
                     <!-- Content tab starts -->
                         <div class="block block-rounded">
@@ -262,7 +229,7 @@
                                                             <span>{{ $data->doctype ? $data->doctype->typename : ucwords(str_replace("_", " ", $data->type)) }}</span>
                                                         </td>
                                                         <td class=" d-md-table-cell text-center" style="font-size: 10px;">
-                                                            <span>{{ date('d-m-Y',strtotime($data->date)) }}</span>
+                                                            <span>{{ \App\Helpers\DocumentDate::display($data->date) }}</span>
                                                         </td>
                                                         <td class=" d-md-table-cell text-center" style="font-size: 10px;">
                                                             @if(is_numeric($data->owner))
@@ -313,7 +280,7 @@
                                                                         @php
                                                                             $email = Auth::user()->email;
                                                                             $docAccess = \App\Doccontroller::where('email', $email)->first();
-                                                                            $doc_privileged = $docAccess?true:false;
+                                                                            $doc_privileged = app(\App\Services\DocumentWorkspace::class)->canControl(Auth::user());
                                                                             $draft_content_count = App\GovernanceHubDraftContent::where('document_id',$data->id)
                                                                                                                                  ->where('is_deleted',false)
                                                                                                                                  ->get()->count();
@@ -348,7 +315,10 @@
                                                                              <i class="fa fa-1x fa-arrow-alt-circle-up text-dark"></i>&nbsp;&nbsp;Release Document</a>
                                                                        @endif
 
-                                                                       @if($data->status=='Under Draft')
+                                                                       @if($doc_privileged&&in_array($data->status,['Review Requested','Draft Reviewed'],true))
+<a href="#" class="dropdown-item" data-toggle="modal" data-target="#requestreviewapprove" onclick="getidvalue('{{ $data->id }}')">Review &amp; approval settings</a>
+@endif
+@if($data->status=='Under Draft')
                                                                         @if($data->drafted_by==Auth::user()->email || $doc_privileged)
                                                                             <a href="#" class="dropdown-item btn btn-sm" style="font-size:10px;color:black;" data-toggle="modal"  data-target="#requestreviewapprove" onclick="getidvalue('{{$data->id}}')">
                                                                                 <i class="fa fa-1x fa-user-edit" style="color: grey;"></i>&nbsp;&nbsp;Request Review and Approval
@@ -407,7 +377,7 @@
                                                                           @endif
                                                                         @endif
                                                                     </div>
-                                                                    <a href="#" class="btn btn-sm btn-alt-primary" data-id="{{$data->id}}" data-toggle="tooltip" data-placement="top" title="View" onclick="ViewBtn('{{$data->id}}')">
+                                                                    <a href="#" class="btn btn-sm btn-alt-primary" data-id="{{$data->id}}" data-toggle="tooltip" data-placement="top" title="View" data-target="#viewModal{{$data->id}}" data-document-full="{{ route('doc.record',['draft',$data->id]) }}" onclick="ViewBtn('{{$data->id}}')">
                                                                         <i class="far fa-eye text-center " style="font-size:10px;cursor:pointer"></i>
                                                                     </a>
                                                                 </div>
@@ -419,7 +389,7 @@
                                                                     });
                                                                 </script>
 
-                                                                <div id="viewModal{{$data->id}}" class="modal fadebd-example-modal-lg" tabindex="-1" role="dialog" aria-hidden="false">
+                                                                <div id="viewModal{{$data->id}}" class="modal fade" tabindex="-1" role="dialog" aria-hidden="false">
                                                                     <div class="modal-dialog modal-lg">
                                                                         <div class="modal-content">
                                                                             <div class="modal-header">
@@ -444,7 +414,7 @@
 
                                                                                 <tr>
                                                                                     <th>Date</th>
-                                                                                    <td>{{ date('d-m-Y',strtotime($data->date)) }}</td>
+                                                                                    <td>{{ \App\Helpers\DocumentDate::display($data->date) }}</td>
                                                                                 </tr>
 
                                                                                 <tr>
@@ -544,6 +514,20 @@
                                                                                 </tr>
                                                                             </table>
                                                                             <div class="modal-footer">
+                                                                                @php
+                                                                                    $workflowActions = [];
+                                                                                    $actor = Auth::user();
+                                                                                    $authorMayReview = $data->drafted_by !== $actor->email
+                                                                                        || !\Illuminate\Support\Facades\Schema::hasTable('governance_generations')
+                                                                                        || !DB::table('governance_generations')->where('draft_id', $data->id)->exists()
+                                                                                        || app(\App\Services\DocumentWorkspace::class)->authorReviewAllowed($data);
+                                                                                    if ($authorMayReview && $data->status === 'Review Requested' && in_array($actor->email, $reviwers_arr) && empty($revwr_success)) {
+                                                                                        $workflowActions[] = ['label' => 'Review draft', 'href' => route('doc.review_draft', $data->id)];
+                                                                                    } elseif ($authorMayReview && $data->status === 'Draft Reviewed' && $data->approvers === $actor->email) {
+                                                                                        $workflowActions[] = ['label' => 'Approve draft', 'href' => route('doc.approve_draft_details', $data->id)];
+                                                                                    }
+                                                                                @endphp
+                                                                                @include('user.record-workflow.action-links', ['workflowActionClass' => 'btn btn-outline-primary'])
                                                                                 <button type="button" class="btn btn-dark" data-dismiss="modal">Close</button>
                                                                             </div>
                                                                         </div>
@@ -602,7 +586,7 @@
                                                                 </span>
                                                             </td>
                                                             <td class=" d-md-table-cell text-center" style="font-size: 10px;">
-                                                                <span>{{ date('d-m-Y',strtotime($data->date)) }}</span>
+                                                                <span>{{ \App\Helpers\DocumentDate::display($data->date) }}</span>
                                                             </td>
                                                             <td class=" d-md-table-cell text-center" style="font-size: 10px;">
                                                                 @if(is_numeric($data->owner))
@@ -646,7 +630,7 @@
                                                                             @php
                                                                                 $email = Auth::user()->email;
                                                                                 $docAccess = \App\Doccontroller::where('email', $email)->first();
-                                                                                $doc_privileged = $docAccess?true:false;
+                                                                                $doc_privileged = app(\App\Services\DocumentWorkspace::class)->canControl(Auth::user());
                                                                             @endphp
                                                                            @if($doc_privileged && $data->status=='Draft Approved')
                                                                            <a href="{{ route('doc.releasechangerequestdraft', ['id' => $data->id]) }}" class="dropdown-item" style="font-size:10px;color:black;">
@@ -671,7 +655,10 @@
                                                                                 @endif
                                                                            @endif
 
-                                                                           @if($data->status=='Under Draft')
+                                                                           @if($doc_privileged&&in_array($data->status,['Review Requested','Draft Reviewed'],true))
+<a href="#" class="dropdown-item" data-toggle="modal" data-target="#requestreviewapprove" onclick="getidvalue('{{ $data->id }}')">Review &amp; approval settings</a>
+@endif
+@if($data->status=='Under Draft')
                                                                              @if($data->drafted_by==Auth::user()->email || $doc_privileged)
                                                                                 <a href="#" class="dropdown-item btn btn-sm" style="font-size:10px;color:black;" data-toggle="modal"  data-target="#requestreviewapprove" onclick="getidvalue('{{$data->id}}')">
                                                                                     <i class="fa fa-1x fa-user-edit" style="color: grey;"></i>&nbsp;&nbsp;Request Review and Approval
@@ -730,7 +717,7 @@
                                                                              @endif
                                                                             @endif
                                                                         </div>
-                                                                        <a href="#" class="btn btn-sm btn-alt-primary" data-id="{{$data->id}}" data-toggle="tooltip" data-placement="top" title="View" onclick="ViewBtn('{{$data->id}}')">
+                                                                        <a href="#" class="btn btn-sm btn-alt-primary" data-id="{{$data->id}}" data-toggle="tooltip" data-placement="top" title="View" data-target="#viewModal{{$data->id}}" data-document-full="{{ route('doc.record',['draft',$data->id]) }}" onclick="ViewBtn('{{$data->id}}')">
                                                                             <i class="far fa-eye text-center " style="font-size:10px;cursor:pointer"></i>
                                                                         </a>
                                                                     </div>
@@ -743,7 +730,7 @@
                                                                     </script>
                                                                     <input type="hidden" name="revval" id="revval" value="{{$data->reviewer}}"/>
 
-                                                                    <div id="viewModal{{$data->id}}" class="modal fadebd-example-modal-lg" tabindex="-1" role="dialog" aria-hidden="false">
+                                                                    <div id="viewModal{{$data->id}}" class="modal fade" tabindex="-1" role="dialog" aria-hidden="false">
                                                                         <div class="modal-dialog modal-lg">
                                                                             <div class="modal-content">
                                                                                 <div class="modal-header">
@@ -770,7 +757,7 @@
 
                                                                                     <tr>
                                                                                         <th>Date</th>
-                                                                                        <td>{{ date('d-m-Y',strtotime($data->date)) }}</td>
+                                                                                        <td>{{ \App\Helpers\DocumentDate::display($data->date) }}</td>
                                                                                     </tr>
 
                                                                                     <tr>
@@ -869,6 +856,20 @@
                                                                                     </tr>
                                                                                 </table>
                                                                                 <div class="modal-footer">
+                                                                                    @php
+                                                                                        $workflowActions = [];
+                                                                                        $actor = Auth::user();
+                                                                                        $authorMayReview = $data->drafted_by !== $actor->email
+                                                                                            || !\Illuminate\Support\Facades\Schema::hasTable('governance_generations')
+                                                                                            || !DB::table('governance_generations')->where('draft_id', $data->id)->exists()
+                                                                                            || app(\App\Services\DocumentWorkspace::class)->authorReviewAllowed($data);
+                                                                                        if ($authorMayReview && $data->status === 'Review Requested' && in_array($actor->email, $reviwers_arr) && empty($revwr_success)) {
+                                                                                            $workflowActions[] = ['label' => 'Review draft', 'href' => route('doc.review_draft', $data->id)];
+                                                                                        } elseif ($authorMayReview && $data->status === 'Draft Reviewed' && $data->approvers === $actor->email) {
+                                                                                            $workflowActions[] = ['label' => 'Approve draft', 'href' => route('doc.approve_draft_details', $data->id)];
+                                                                                        }
+                                                                                    @endphp
+                                                                                    @include('user.record-workflow.action-links', ['workflowActionClass' => 'btn btn-outline-primary'])
                                                                                     <button type="button" class="btn btn-dark" data-dismiss="modal">Close</button>
                                                                                 </div>
                                                                             </div>
@@ -894,71 +895,30 @@
     </div>
 
     <!-- Request Review and Approve modal starts -->
-    <div id="requestreviewapprove" class="modal fadebd-example-modal-md" tabindex="-1" role="dialog" aria-hidden="false">
-            <div class="modal-dialog modal-md">
-                <div class="modal-content">
-                    <form id="add_reviewer_approver_ajax" method="POST" enctype="multipart/form-data">
-                        {{csrf_field()}}
-                        <input type="hidden" name="draft_id" value="" id="draft_id">
-                        <div class="modal-header">
-                            <h5 class="modal-title">Request Review and Approval</h5>
-                            <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                                <span aria-hidden="true">&times;</span>
-                            </button>
-                        </div>
-                        <div class="alert alert-primary" id="revappaddedsuccess" style="display:none;font-size:12px;">
-                            The draft has been requested for review successfully.
-                        </div>
-
-                        <ul class="alert alert-danger" id="revappaddeddanger" style="font-size:12px;display:none">
-                               Internal server error, Unable to process request
-                        </ul>
-
-                        <ul class="alert alert-danger" id="revappaddeddangernotadded" style="display:none"></ul>
-
-                        <div class="form-group">
-                          <label for="reviewer" class="col-sm-12 col-form-label" style="font-size:12px;">Choose Reviewer <span style="color:red">*</span></label>
-                            <div class="col-sm-12">
-                                <select class="js-select2 form-control selectm"
-                                        data-placeholder="Choose Reviewer"
-                                        name="reviewer_value[]" id="reviewer_value"
-                                style="font-size: 12px;width:100%;" multiple required>
-
-                                </select>
-                            </div>
-                        </div>
-
-                        <div class="form-group">
-                            <label class="col-sm-12 col-form-label" for="approver" style="font-size:12px;">Choose Approver <span style="color:red">*</span></label>
-                            <div class="col-sm-12">
-                                <select class="js-select2-single form-control" name="approver_value" id="approver_value"
-                                        data-placeholder="Choose Approver"
-                                style="font-size: 12px;width:100%;" required>
-                                    <option disabled selected>Choose Approver</option>
-                                    @if(count($rev)>0)
-                                    @foreach($rev as $r)
-                                    <option value="{{$r->email}}">{{$r->name}}</option>
-                                    @endforeach
-                                    @endif
-                                </select>
-                            </div>
-                        </div>
-
-                        <div class="modal-footer">
-                            <button type="button" class="btn btn-dark" style="font-size:12px" data-dismiss="modal">Close</button>
-                            <button type="submit" class="btn btn-primary btn-submit-change-review-approval" style="font-size:12px">Submit</button>
-                        </div>
-                    </form>
-                    <div class="loading-requestreviewapprove-modal">
-                        <i class="fa fa-spinner fa-spin"></i>
-                    </div>
-                </div>
-            </div>
+    <div id="requestreviewapprove" class="modal fade document-workflow-modal" tabindex="-1" role="dialog" aria-labelledby="draft-review-title" aria-hidden="true">
+      <div class="modal-dialog modal-md"><div class="modal-content">
+       <form id="add_reviewer_approver_ajax" method="POST" enctype="multipart/form-data">
+        @csrf
+        <input type="hidden" name="draft_id" value="" id="draft_id">
+        <div class="modal-header"><div><span class="document-eyebrow">DOCUMENT WORKFLOW</span><h2 class="modal-title" id="draft-review-title">Request review and approval</h2></div><button type="button" class="close" data-dismiss="modal" aria-label="Close">×</button></div>
+        <div class="modal-body">
+         <p class="document-field-help">Choose reviewers and an approver. Changing assignments restarts review; changing the author exception alone preserves the current stage.</p>
+         <div class="alert alert-success" id="revappaddedsuccess" style="display:none">The draft has been requested for review successfully.</div>
+         <ul class="alert alert-danger" id="revappaddeddanger" style="display:none"></ul><ul class="alert alert-danger" id="revappaddeddangernotadded" style="display:none"></ul>
+         <div class="form-group"><label for="reviewer_value">Reviewers <span class="text-danger">*</span></label><select data-people-select class="js-select2 form-control selectm" data-placeholder="Choose reviewers" name="reviewer_value[]" id="reviewer_value" multiple required style="width:100%"></select><small class="document-field-help">Select one or more reviewers.</small></div>
+         <div class="form-group"><label for="approver_value">Approver <span class="text-danger">*</span></label><select data-people-select class="js-select2-single form-control" name="approver_value" id="approver_value" data-placeholder="Choose an approver" required style="width:100%"><option value="">Choose an approver</option>@foreach($rev as $r)<option value="{{ $r->email }}">{{ $r->name }}</option>@endforeach</select><small class="document-field-help">Approval follows the completed review.</small></div>
+         @if(app(\App\Services\DocumentWorkspace::class)->canControl(Auth::user()))
+         <fieldset class="document-author-policy" data-author-policy hidden disabled><input type="hidden" name="allow_author_review" value="0"><label><input type="checkbox" id="allow_author_review" name="allow_author_review" value="1"> Allow the author to review or approve this draft</label><small class="document-field-help">Controller-authorized exception for this draft only. The author must still be assigned to the role.</small><div data-author-reason hidden><label for="author_review_reason">Reason for exception <span class="text-danger">*</span></label><textarea class="form-control" rows="3" id="author_review_reason" name="author_review_reason" maxlength="2000"></textarea></div></fieldset>
+         @else<p class="document-field-help" data-author-policy-notice hidden>Independent review is required unless a document controller authorizes an exception for this draft.</p>@endif
+        </div>
+        <div class="modal-footer"><button type="button" class="btn document-secondary" data-dismiss="modal">Cancel</button><button type="submit" class="btn document-primary btn-submit-change-review-approval">Request review</button></div>
+       </form><div class="loading-requestreviewapprove-modal"><i class="fa fa-spinner fa-spin"></i></div>
+      </div></div>
     </div>
     <!-- Ends Request Review and Approve modal -->
 
     <!-- Change Reviewers modal starts -->
-    <div id="changereviewers" class="modal fadebd-example-modal-md" tabindex="-1" role="dialog" aria-hidden="false">
+    <div id="changereviewers" class="modal fade document-workflow-modal" tabindex="-1" role="dialog" aria-hidden="false">
             <div class="modal-dialog modal-md">
                 <div class="modal-content">
                     <form id="modify_reviewer_ajax" method="POST" enctype="multipart/form-data">
@@ -983,7 +943,7 @@
                         <div class="form-group">
                           <label for="reviewer" class="col-sm-12 col-form-label" style="font-size:12px;">Choose Reviewer <span style="color:red">*</span></label>
                             <div class="col-sm-12">
-                                <select class="js-select2 form-control selectm" name="reviewer_value_modify[]" id="reviewer_value_modify"
+                                <select data-people-select class="js-select2 form-control selectm" name="reviewer_value_modify[]" id="reviewer_value_modify"
                                 style="font-size: 12px;width:100%;" multiple required>
                                 </select>
                             </div>
@@ -1002,7 +962,7 @@
     </div>
     <!-- Ends Change Reviewers modal -->
     <!-- Change approvers modal starts -->
-    <div id="changeapprovers" class="modal fadebd-example-modal-md" tabindex="-1" role="dialog" aria-hidden="false">
+    <div id="changeapprovers" class="modal fade document-workflow-modal" tabindex="-1" role="dialog" aria-hidden="false">
             <div class="modal-dialog modal-md">
                 <div class="modal-content">
                     <form id="modify_approver_ajax" method="POST" enctype="multipart/form-data">
@@ -1027,7 +987,7 @@
                         <div class="form-group">
                             <label class="col-sm-12 col-form-label" for="approver" style="font-size:12px;">Choose Approver <span style="color:red">*</span></label>
                             <div class="col-sm-12">
-                                <select class="js-select2-single form-control" name="approver_value_modify" id="approver_value_modify"
+                                <select data-people-select class="js-select2-single form-control" name="approver_value_modify" id="approver_value_modify"
                                 style="font-size: 12px;width:100%;" required>
                                    <option value="">Choose Approver</option>
                                     @if(count($rev)>0)
@@ -1049,7 +1009,7 @@
     </div>
     <!-- Ends Change Reviewers modal -->
     <!-- Release Draft Document modal starts -->
-    <div id="releasenewdraft" class="modal fadebd-example-modal-md" tabindex="-1" role="dialog" aria-hidden="false">
+    <div id="releasenewdraft" class="modal fade" tabindex="-1" role="dialog" aria-hidden="false">
             <div class="modal-dialog modal-md">
                 <div class="modal-content">
                     <form id="release_draft_ajax" method="POST" enctype="multipart/form-data">
@@ -1115,6 +1075,13 @@
         // });
     </script>
     <script>
+        function applyDraftAuthorPolicy(){
+            const modal=document.getElementById('requestreviewapprove'),required=modal.dataset.independent==='true',checkbox=modal.querySelector('#allow_author_review'),fieldset=modal.querySelector('[data-author-policy]');if(fieldset){fieldset.hidden=!required;fieldset.disabled=!required;}const notice=modal.querySelector('[data-author-policy-notice]');if(notice)notice.hidden=!required;
+            const allowed=!required||(checkbox?checkbox.checked:modal.dataset.authorAllowed==='true'),author=modal.dataset.author;
+            ['reviewer_value','approver_value'].forEach(id=>{const select=document.getElementById(id);Array.from(select.options).forEach(option=>{if(option.value===author){option.disabled=!allowed;if(!allowed)option.selected=false;}});$(select).trigger('change.select2');});
+            const reason=modal.querySelector('[data-author-reason]'),input=modal.querySelector('#author_review_reason');if(reason)reason.hidden=!checkbox.checked;if(input)input.required=required&&checkbox.checked;
+        }
+        document.getElementById('allow_author_review')?.addEventListener('change',applyDraftAuthorPolicy);
         function getidvalue(id){
             $('#draft_id').val(id);
             $.ajaxSetup({
@@ -1133,6 +1100,7 @@
                     ,success: function(response) {
                         $('.loading-requestreviewapprove-modal').hide();
                         draftlist = response.drafts;
+                        const policyModal=document.getElementById('requestreviewapprove');policyModal.dataset.independent=String(!!response.independent_required);policyModal.dataset.author=draftlist.drafted_by;policyModal.dataset.authorAllowed=String(!!response.author_review_allowed);const allow=policyModal.querySelector('#allow_author_review');if(allow)allow.checked=!!response.author_review_allowed;const reason=policyModal.querySelector('#author_review_reason');if(reason)reason.value=response.author_review_reason||'';$('#approver_value').val(draftlist.approvers||'').trigger('change.select2');requestAnimationFrame(applyDraftAuthorPolicy);
                         let selectElement = $('#reviewer_value');
                         selectElement.empty();
                         $.each(response.users, function (index, option) {
@@ -1571,13 +1539,13 @@
             }
         }
     </script>
-    <script src="{{ asset('js/datatable_extension_document.js') }}"></script>
+    <script src="{{ asset('js/datatable_extension_document.js') }}?v={{ sha1_file(public_path('js/datatable_extension_document.js')) }}"></script>
     <script>
         const headerFilters = [
             {
                 tableId: '#tabledata',
                 column: 'drafted_by',
-                data: "{{ $allnewdraftedbynames }}",
+                data: @json($filterOptions['allnewdraftedbynames']),
                 label: 'Drafted by',
                 columnIndex: 2,
                 options: {
@@ -1588,7 +1556,7 @@
             {
                 tableId: '#tabledata',
                 column: 'type',
-                data: "{{ $allnewtypenames }}",
+                data: @json($filterOptions['allnewtypenames']),
                 label: 'Type',
                 columnIndex: 4,
                 options: {}
@@ -1596,7 +1564,7 @@
             {
                 tableId: '#tabledata',
                 column: 'date',
-                data: "{{ $allnewdatenames }}",
+                data: @json($filterOptions['allnewdatenames']),
                 label: 'Dated',
                 columnIndex: 5,
                 options: { is_date_filter: true }
@@ -1604,7 +1572,7 @@
             {
                 tableId: '#tabledata',
                 column: 'owner',
-                data: "{{ $allnewdeptnames }}",
+                data: @json($filterOptions['allnewdeptnames']),
                 label: 'Owner',
                 columnIndex: 6,
                 options: { filter_prefix: 'd_' }
@@ -1612,7 +1580,7 @@
             {
                 tableId: '#tabledata',
                 column: 'status',
-                data: "{{ $allnewstatusnames }}",
+                data: @json($filterOptions['allnewstatusnames']),
                 label: 'Status',
                 columnIndex: 7,
                 options: { filter_prefix: 's_' }
@@ -1635,7 +1603,7 @@
             {
                 tableId: '#tabledata1',
                 column: 'drafted_by',
-                data: "{{ $allchangedraftedbynames }}",
+                data: @json($filterOptions['allchangedraftedbynames']),
                 label: 'Drafted by',
                 columnIndex: 2,
                 options: {
@@ -1646,7 +1614,7 @@
             {
                 tableId: '#tabledata1',
                 column: 'type',
-                data: "{{ $allchangetypenames }}",
+                data: @json($filterOptions['allchangetypenames']),
                 label: 'Type',
                 columnIndex: 4,
                 options: {}
@@ -1654,7 +1622,7 @@
             {
                 tableId: '#tabledata1',
                 column: 'date1',
-                data: "{{ $allchangedatenames }}",
+                data: @json($filterOptions['allchangedatenames']),
                 label: 'Dated',
                 columnIndex: 5,
                 options: { is_date_filter: true }
@@ -1662,7 +1630,7 @@
             {
                 tableId: '#tabledata1',
                 column: 'owner',
-                data: "{{ $allchangedeptnames }}",
+                data: @json($filterOptions['allchangedeptnames']),
                 label: 'Owner',
                 columnIndex: 6,
                 options: { filter_prefix: 'd_' }
@@ -1670,7 +1638,7 @@
             {
                 tableId: '#tabledata1',
                 column: 'status',
-                data: "{{ $allchangestatusnames }}",
+                data: @json($filterOptions['allchangestatusnames']),
                 label: 'Status',
                 columnIndex: 7,
                 options: { filter_prefix: 's_' }
@@ -1700,7 +1668,8 @@
             });
         })
     </script>
-@include('exporting.forgovernancehub_draf')
+
+</div>
 @section('notification')
   @include('user.document.governance_hub_draft_notification')
 @endsection

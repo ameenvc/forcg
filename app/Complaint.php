@@ -4,7 +4,6 @@ namespace App;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Carbon\Carbon;
 use Staudenmeir\EloquentJsonRelations\HasJsonRelationships; // 1. Import trait
 
 class Complaint extends Model
@@ -59,16 +58,9 @@ class Complaint extends Model
         ->where('complaint_metas.meta_key', 'previous_complaint_reference');
     }
 
-    public static function generateComplaintId()
+    public static function generateComplaintId(): string
     {
-        $today = Carbon::now()->format('Ymd');
-        $count = self::whereDate('created_at', Carbon::today())->count();
-        do {
-            $count = $count + 1;
-            $sequence = str_pad($count, 4, '0', STR_PAD_LEFT);
-            $trackno = "CM-{$today}-{$sequence}";
-        } while (self::where('trackno', $trackno)->exists());
-        return $trackno;
+        return app(\App\Services\PermanentModuleReferences::class)->next('complaint')[1];
     }
 
     public function customerDetails()

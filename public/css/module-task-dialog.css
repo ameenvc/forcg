@@ -1,0 +1,15 @@
+.module-task-dialog:not([open]){display:none!important}
+.module-task-dialog{width:min(820px,calc(100vw - 32px));max-width:none;max-height:calc(100dvh - 32px);padding:0;border:1px solid #dce3f0;border-radius:14px;background:#fff;color:#293d61;box-shadow:0 24px 80px #15254540;overflow:hidden}
+.module-task-dialog::backdrop{background:#15254580}
+.module-task-dialog[open]{display:flex;flex-direction:column}
+.module-task-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px;background:linear-gradient(110deg,#f7faff,#faf6ff);border-bottom:1px solid #dce3f0}
+.module-task-heading h2{font:600 18px/1.4 var(--app-font,sans-serif);margin:0}.module-task-heading button{border:1px solid #dce3f0;border-radius:8px;background:transparent;color:inherit;width:32px;height:32px;font-size:22px;line-height:1;cursor:pointer}
+.module-task-dialog iframe{display:block;width:100%;height:min(660px,calc(100dvh - 150px));border:0;background:transparent}.module-task-dialog footer{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 20px;font-size:12px;border-top:1px solid #dce3f0}.module-task-dialog [role=status]{margin:0;font-size:12px}.module-task-result{margin:16px 24px}
+.module-dialog-page{background:var(--rf-panel,#fff)!important}.module-dialog-page #main-container{padding:0!important;min-height:0!important}.module-dialog-page :is(.risk-form-page,.objective-workspace,.objective-module-page){width:100%!important;max-width:none!important;margin:0!important;padding:0!important}.module-dialog-page :is(.rf-page-header,.objective-page-header,.form-section-nav,.form-dock,.form-page-dock,.risk-module-navigation){display:none!important}.module-dialog-page .risk-form-page>.block{margin:0!important;border:0!important;border-radius:0;box-shadow:none!important;background:var(--rf-panel,#fff)!important}.module-dialog-page .module-draft-bar{margin-bottom:16px}.module-dialog-page .risk-module-form{margin-bottom:0!important}.module-dialog-page .risk-form-actions{margin-bottom:0}.module-dialog-page .rf-review-date-field{max-width:none}
+[data-risk-theme=dark] .module-task-dialog{background:#19283d;color:#e0e7f5;border-color:#35445d}[data-risk-theme=dark] .module-task-heading{background:linear-gradient(110deg,#1c2c45,#2a2542);border-color:#35445d}[data-risk-theme=dark] .module-task-heading button,[data-risk-theme=dark] .module-task-dialog footer{border-color:#35445d}
+@media(max-width:575px){.module-task-dialog{width:calc(100vw - 16px);max-height:calc(100dvh - 16px);border-radius:10px}.module-task-heading{padding:12px 16px}.module-task-dialog iframe{height:calc(100dvh - 130px)}.module-task-dialog footer{padding:10px 16px}}
+
+.module-dialog-page .record-workflow > .content { padding-block: 0; }
+.module-dialog-page .record-workflow .record-intake-card { margin: 0; border: 0; border-radius: 0; }
+.module-dialog-page .record-workflow #one-modal-apps { display: none; }
+.module-dialog-page .safety-header { display: none !important; }

@@ -1,71 +1,20 @@
 @extends('admin.datatable')
 @section('content')
-<div class="content">
-    {{-- @if(Session::has('message'))
-    <div class="alert alert-primary">
-        <a class="close" data-dismiss="alert">×</a>
-        {!!Session::get('message')!!}
-    </div>
-    @endif --}}
-
-    <div class="block block-rounded">
-        <div class="block-header">
-            <h3 class="block-title">MS.01.02 Standards Table</h3>
-        </div>
-        <div class="block-content block-content-full" style="width:80%;">
-            <div class="table-responsive">
-            <!-- DataTables init on table by adding .js-dataTable-full class, functionality is initialized in js/pages/be_tables_datatables.min.js which was auto compiled from _es6/pages/be_tables_datatables.js -->
-            <table class="table table-bordered table-striped table-vcenter js-dataTable-full">
-                <thead>
-                    <tr>
-                        <th class="text-left" style="width: 1%;font-size:10px;text-transform:capitalize">SL No.</th>
-                        <th class="d-sm-table-cell text-left" style="width: 5%;font-size:10px;text-transform:capitalize">Standards</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <?php $number = 1; ?>
-                    @foreach($standards as $sc)
-
-                    {{csrf_field()}}
-
-                    <?php $id = $sc->id ?>
-                    <tr>
-
-                        <td style="font-size:10px" class="text-left">
-                            <span>{{ $number }}</span>
-                        </td>
-
-
-                        <td style="font-size:10px" class="text-left">
-                            <span>{{$sc->name}}</span>
-                        </td>
-
-                        <?php $number++; ?>
-
-                    </tr>
-                    @endforeach
-
-                </tbody>
-            </table>
-            </div>
-            <br><br>
-            <div class="row">
-                <div class="col-sm-6"></div>
-                <div class="col-sm-6 text-right">
-                    <form method="post" action="{{url('/admin/addstandard')}}" onsubmit="return validation()">
-                        {{csrf_field()}}
-                            <div class="input-group mb-3">
-                                <input type="text" class="form-control" style="font-size: 13px" id="example-text-input" placeholder="Enter standard" required name="standard">
-                                <div class="input-group-append">
-                                    <input type="submit" name="update" class="btn btn-primary" style="font-size:12px" value="Add">
-                                </div>
-                            </div>
-                    </form>
-                </div>
-            </div>
-        </div>
-        
-    </div>
+<script defer src="{{ asset('js/standard-frameworks.js') }}?v={{ sha1_file(public_path('js/standard-frameworks.js')) }}"></script>
+<link rel="stylesheet" href="{{ asset('css/document-workspace.css') }}?v={{ sha1_file(public_path('css/document-workspace.css')) }}">
+<div class="content document-workspace">
+<header class="document-header"><div>
+@include('shared.forms.module-label',['moduleName'=>'System administration'])
+<h1>Standards Register</h1><p>Manage standard editions and applicability.</p></div>
+@if($ready)<div><a class="btn btn-outline-primary" href="#standards-manual">Add manually</a></div>@endif
+</header>
+@if(session('message'))<div class="alert alert-success" role="status">{{ session('message') }}</div>@endif
+@if($errors->any())<div class="alert alert-danger" role="alert"><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
+@if(!$ready)<div class="alert alert-warning">The standards governance migration is required before configuration.</div>@endif
+@include('admin.standards.catalogue')
+@if($ready)
+<section id="standards-manual" class="block block-content"><h2>Add manually</h2><form class="document-module-form" action="{{ route('admin.standards.save') }}" method="post">@csrf
+@include('admin.standards.fields',['standard'=>null])
+</form></section>@endif
 </div>
 @endsection
-

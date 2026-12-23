@@ -1,0 +1,30 @@
+@php
+ $auditIconPaths=[
+  'lock'=>'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/>',
+  'print'=>'<path d="M6 8V2h12v6M6 18H3V8h18v10h-3M6 14h12v8H6z"/>',
+  'trash'=>'<path d="M3 6h18M9 6V2h6v4M5 6l1 16h12l1-16M10 10v8m4-8v8"/>',
+  'eye'=>'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
+  'sparkles'=>'<path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5L12 3ZM20 2v4M18 4h4"/>',
+  'book'=>'<path d="M12 5v15M12 5C8 2 4 3 2 4v15c4-2 7-1 10 1 3-2 6-3 10-1V4c-4-2-7-1-10 1Z"/>',
+  'edit'=>'<path d="m15 5 4 4M4 20l5-1L21 7a3 3 0 0 0-4-4L5 15l-1 5Z"/>',
+  'plus'=>'<path d="M12 5v14M5 12h14"/>',
+  'download'=>'<path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/>',
+  'help'=>'<circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 0 1 6 0c0 2-3 2-3 4m0 4h.01"/>',
+  'calendar'=>'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 11h18m-13 4h2m4 0h2"/>',
+  'chart'=>'<path d="M3 3v18h18M7 16v-4m5 4V7m5 9v-6"/>',
+  'users'=>'<circle cx="9" cy="7" r="4"/><path d="M2 21v-3a7 7 0 0 1 14 0v3m1-18a4 4 0 0 1 0 8m2 4c2 1 3 3 3 6"/>',
+  'clipboard'=>'<rect x="5" y="4" width="14" height="18" rx="2"/><rect x="9" y="2" width="6" height="4" rx="1"/><path d="m8 14 3 3 5-6"/>',
+  'more'=>'<circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/>',
+  'arrow-left'=>'<path d="m10 5-7 7 7 7M3 12h18"/>',
+  'arrow-right'=>'<path d="m14 5 7 7-7 7M3 12h18"/>',
+  'chevron'=>'<path d="m6 9 6 6 6-6"/>',
+  'check'=>'<path d="m4 12 5 5L20 6"/>',
+  'list'=>'<path d="M9 5h12M9 12h12M9 19h12M3 5h.01M3 12h.01M3 19h.01"/>',
+  'layers'=>'<path d="m12 2 10 6-10 6L2 8l10-6ZM2 12l10 6 10-6M2 16l10 6 10-6"/>',
+  'file'=>'<path d="M14 2H5v20h14V7l-5-5Zm0 0v5h5M8 12h8M8 16h8"/>',
+  'search'=>'<circle cx="10" cy="10" r="7"/><path d="m15 15 7 7"/>',
+  'copy'=>'<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 5V3H3v13h2"/>',
+  'external'=>'<path d="M14 3h7v7m0-7L10 14m1-10H3v17h17v-8"/>',
+];
+@endphp
+<svg class="audit-icon" data-audit-icon="{{ $auditIcon }}" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">{!! $auditIconPaths[$auditIcon]??$auditIconPaths['file'] !!}</svg>

@@ -1,0 +1,48 @@
+<?php
+
+return [
+    'iso-9001' => [
+        'title' => 'Handle a quality issue before release',
+        'topic' => 'ISO 9001 · Quality',
+        'summary' => 'Practice responding when a product or service fails a quality check.',
+        'body' => "A quality check shows that an order does not meet an agreed requirement. Keep the affected order from being released, identify what failed, and follow your procedure for documenting the issue and deciding what to do with the order.\n\nAfter a correction, verify that the requirement is met before release. If the issue recurs or has wider consequences, raise it for investigation so the team can address the cause.",
+        'minutes' => 3,
+        'question' => 'What should you do first when an order fails a release check?',
+        'choices' => ['Release the order and update the record later', 'Hold the affected order and record the failed check', 'Record the check as passed if the issue looks minor'],
+        'answer' => 1,
+        'feedback' => 'Holding the affected order prevents unintended release and gives the team a chance to decide and verify the next action.',
+    ],
+    'iso-14001' => [
+        'title' => 'Recognize an environmental impact',
+        'topic' => 'ISO 14001 · Environment',
+        'summary' => 'Learn to connect a work activity to its potential environmental impact.',
+        'body' => "An environmental aspect is something about an activity that can interact with the environment. An impact is the resulting change. For example, storing cleaning chemicals is an activity, a potential leak is an aspect, and contamination of soil or water is a possible impact.\n\nFollow the controls for your work area, such as containment and inspections. If you find a leak, follow the site response procedure and report it promptly.",
+        'minutes' => 3,
+        'question' => 'Which item is the potential environmental impact in the lesson?',
+        'choices' => ['Storing a container', 'Checking the containment tray', 'Contamination of soil or water'],
+        'answer' => 2,
+        'feedback' => 'The environmental impact is the possible change to soil or water. The leak is the event that could cause it.',
+    ],
+    'iso-45001' => [
+        'title' => 'Report a hazard before work continues',
+        'topic' => 'ISO 45001 · Occupational health and safety',
+        'summary' => 'Practice raising a hazard and choosing a control that reduces exposure.',
+        'body' => "You notice that pedestrians and forklifts use the same blind corner. Follow the site procedure for reporting the hazard and getting help before people are exposed. Ask those doing the work what happens during busy periods and at shift changes.\n\nWhere practical, separate pedestrian and vehicle routes. Signs and reminders can support the control, but they still rely on people noticing and responding every time.",
+        'minutes' => 3,
+        'question' => 'Which change best reduces the chance of a pedestrian and a forklift meeting at the blind corner?',
+        'choices' => ['Provide physically separated pedestrian and vehicle routes', 'Send a reminder email once a year', 'Wait until an incident confirms the risk'],
+        'answer' => 0,
+        'feedback' => 'Separating the routes reduces exposure at the source and relies less on people reacting at the corner.',
+    ],
+    'iso-50001' => [
+        'title' => 'Compare energy performance fairly',
+        'topic' => 'ISO 50001 · Energy',
+        'summary' => 'Learn why operating conditions matter when comparing energy use.',
+        'body' => "A factory used less electricity this month, but it also made fewer units. The lower total alone does not show that energy performance improved. Check the energy baseline and use an indicator that takes relevant conditions into account.\n\nElectricity per unit may help when the product mix and operating conditions are comparable. If weather, production volume, or product mix changes materially, use the comparison method defined for the site.",
+        'minutes' => 3,
+        'question' => 'What should you check before claiming an improvement from a lower monthly electricity total?',
+        'choices' => ['Whether the electricity bill arrived earlier', 'Whether relevant operating conditions were comparable or accounted for', 'Whether the meter is displayed in the dashboard'],
+        'answer' => 1,
+        'feedback' => 'Production and other relevant variables can change energy use even when operating efficiency stays the same.',
+    ],
+];

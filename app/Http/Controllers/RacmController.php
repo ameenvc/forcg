@@ -15,7 +15,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Session;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\View\View;
 use Illuminate\Http\Request;
 use App\Mail\RacmApprovalRequest;
@@ -270,7 +269,7 @@ class RacmController extends Controller
                             $data['reviewer'] = $user->name;
                             $data['reviewer_id'] = $user->id;
                             try {
-                                Mail::to($user->email)->send(new RacmReviewRequest($data));
+                                \App\Services\ModuleMailer::sendAfterSave($user->email, new RacmReviewRequest($data), 'racm');
                             } catch (\Throwable $th) {
                                 $this->error("Error while sending email: {$th->getMessage()}");
                             }
@@ -287,7 +286,7 @@ class RacmController extends Controller
                             try {
                                 $data['reviewer'] = $$userdata->name;
                                 $data['reviewer_id'] = $adminaddeduser;
-                                Mail::to($userdata->email)->send(new RacmReviewRequest($data));
+                                \App\Services\ModuleMailer::sendAfterSave($userdata->email, new RacmReviewRequest($data), 'racm');
                             } catch (\Throwable $th) {
                                 $this->error("Error while sending email: {$th->getMessage()}");
                             }
@@ -368,7 +367,7 @@ class RacmController extends Controller
                 ];
                 if($user->email){
                     try {
-                        Mail::to($user->email)->send(new RacmApprovalRequest($data));
+                        \App\Services\ModuleMailer::sendAfterSave($user->email, new RacmApprovalRequest($data), 'racm');
                     } catch (\Throwable $th) {
                         $this->error("Failed to send email to: {$user->email}. Error: {$th->getMessage()}");
                     }
@@ -379,7 +378,7 @@ class RacmController extends Controller
                     $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                     if (count($userdatas)>0) {
                         try {
-                            Mail::to($userdatas)->send(new RacmApprovalRequest($data));
+                            \App\Services\ModuleMailer::sendAfterSave($userdatas, new RacmApprovalRequest($data), 'racm');
                         } catch (\Throwable $th) {
                             $this->error("Failed to send email. Error: {$th->getMessage()}");
                         }

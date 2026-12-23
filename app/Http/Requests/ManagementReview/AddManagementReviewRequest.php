@@ -3,55 +3,38 @@
 namespace App\Http\Requests\ManagementReview;
 
 use Illuminate\Foundation\Http\FormRequest;
-use App\ModenaDisable;
+use Illuminate\Validation\Rule;
 
 class AddManagementReviewRequest extends FormRequest
 {
-    /**
-     * Determine if the user is authorized to make this request.
-     *
-     * @return bool
-     */
     public function authorize()
     {
         return true;
     }
 
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array
-     */
     public function rules()
     {
+        $hasOther = in_array('other', (array) $this->input('management_participants'), true);
+
         return [
-            'date' => 'required',
-            'time' => 'required',
-            'location'=>'required | exists:management_locations,id',
-            'agenda_type' => 'required',
-            'participants' => 'required | exists:users,id',
-            'management_participants' => 'required',
+            'review_source' => 'nullable|string|max:64',
+            'date' => 'required|date_format:Y-m-d',
+            'time' => 'required|date_format:H:i',
+            'location' => 'required|integer|exists:management_locations,id',
+            'agenda_type' => 'required|array|min:1',
+            'agenda_type.*' => 'required|string|distinct|exists:management_agenda_types,name',
+            'agenda' => 'required|integer|exists:management_agenda_points,id',
+            'participants' => 'required|array|min:1',
+            'participants.*' => 'required|integer|distinct|exists:users,id,approved,1',
+            'management_participants' => 'required|array|min:1',
+            'management_participants.*' => ['required', 'distinct', function ($attribute, $value, $fail) {
+                if ($value !== 'other' && (!is_scalar($value) || !ctype_digit((string) $value)
+                    || !\App\User::whereKey($value)->where('approved', 1)->exists())) {
+                    $fail('Choose an approved management participant.');
+                }
+            }],
+            'management_participants_oth' => [Rule::requiredIf($hasOther), 'nullable', 'string', 'max:255'],
+            'management_participants_oth_email' => [Rule::requiredIf($hasOther), 'nullable', 'email', 'max:255'],
         ];
-    }
-
-    public function messages()
-    {
-        return [
-                'date.required' => 'Please Enter Date',
-                'time.required' => 'Please Enter Time',
-                'location.required' => 'Please select Location',
-                'agenda_type.required' => 'Please select Agenda Type',
-                'participants.required' => 'Please select Participants',
-                'management_participants.required' => 'Please select Management Participants',
-               ];
-    }
-
-    public function withValidator($validator)
-    {
-        if ($validator->fails()) {
-            $models = ModenaDisable::First();
-            return redirect()->back()->withErrors($validator->errors())->withInput()->with('model', $models);
-        }
-
     }
 }

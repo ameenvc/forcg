@@ -6,7 +6,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
 use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Lang;
 
 
@@ -37,6 +36,7 @@ use App\EmergencyResponseDrillReportCorrective;
 use App\Categories;
 use App\Corrective;
 use App\Type;
+use App\Services\EmergencyResponseTrial;
 
 class EmergencyResponseController extends Controller
 {
@@ -49,6 +49,20 @@ class EmergencyResponseController extends Controller
      public function __construct()
      {
          $this->middleware(['auth:web,admin', 'mfa']);
+         $this->middleware(function ($request, $next) {
+             $trial = app(EmergencyResponseTrial::class);
+             $mode = $trial->mode();
+             if ($mode === 'full') {
+                 return $next($request);
+             }
+             if ($mode !== 'off' && $request->routeIs('emergency.register')) {
+                 return redirect()->route('emergency.trial');
+             }
+             abort_unless($mode === 'trial' && $trial->canUse()
+                 && $request->routeIs('emergency.addemergencyresponse', 'emergency.displayemergencysituationsajax', 'emergency.insertemergencydetails'), 403);
+
+             return $next($request);
+         });
      }
 
      /**
@@ -60,20 +74,10 @@ class EmergencyResponseController extends Controller
       public function register($msg=null)
       {
          //below is superadmin related codes
-         $emergencyresponse = DB::table('modpageload')->where('id', 1)->get();
-         if (sizeof($emergencyresponse) == 0)
-         {
-             DB::table('modpageload')->insert(['id' => 1, 'emergencyresponse' => 1]);
-         }
-         else
-         {
-             $emergencyresponse = DB::table('modpageload')->where('id', 1)->First();
-             $emergencyresponse->emergencyresponse = $emergencyresponse->emergencyresponse + 1;
-             DB::table('modpageload')->update(['emergencyresponse' => $emergencyresponse->emergencyresponse]);
-         }
+         app(\App\Services\PageLoadCounter::class)->record('emergencyresponse');
          //end of superadmin codes
 
-         $datas = EmergencyResponseDetails::latest('created_at')->get();
+         $datas = EmergencyResponseDetails::with(['departmentdetails', 'locationdetails', 'addedby'])->latest('created_at')->get();
          $models = DB::table('modenadisable')->First();
          if($msg==null){
             return view('user.emergencyresponse.register')
@@ -92,9 +96,14 @@ class EmergencyResponseController extends Controller
 /**------------Add emergency response---------------*/
     public function addemergencyresponse()
     {
+       $trial = app(EmergencyResponseTrial::class);
+       $isTrial = $trial->mode() === 'trial';
+       if ($isTrial && !$trial->remaining()) {
+           return redirect()->route('emergency.trial');
+       }
        $users = User::where('approved',1)->get();
        $models = DB::table('modenadisable')->First();
-       $departments = DB::table('departments')->get();
+       $departments = DB::table('departments')->where('is_active', 1)->get();
        $emergency = EmergencyResponseSituation::all();
        $locations = Location::all();
        $frequencies = ['Monthly','Quartely','Half-Yearly','Yearly'];
@@ -106,6 +115,7 @@ class EmergencyResponseController extends Controller
                                       ->with('emergencies',$emergency)
                                       ->with('frequencies',$frequencies)
                                       ->with('empdetails',$empdetails)
+                                      ->with('isTrial', $isTrial)
                                       ->with('model', $models);
     }
 
@@ -175,56 +185,62 @@ class EmergencyResponseController extends Controller
                       'status'=>$status
                      );
 
-        $emrespdetails =  EmergencyResponseDetails::create($data);
-
-       //inserting data into emergency_response_drill_team_details table
-        foreach($request->drill_team as $item)
-        {
-            $drillteams = new EmployeeResponseDrillTeamDetails;
-            $drillteams->emergency_response_details_id = $emrespdetails->id;
-            $drillteams->drill_team_id = $item;
-            $drillteams->save();
+        $all = $request->boolean('schedule_all');
+        $scenarios = $all ? EmergencyResponseSituation::orderBy('id')->get(['name', 'description']) : collect([
+            (object) ['name' => $request->situation_name, 'description' => $request->description],
+        ]);
+        if ($scenarios->isEmpty()) {
+            return back()->withErrors(['schedule_all' => 'No emergency scenarios are configured.'])->withInput();
         }
 
-        $models = DB::table('modenadisable')->First();
-        return redirect('user/emergencyresponse/register')
-                                                ->with('message', 'Emergency Response Created Successfully')
-                                                ->with('model', $models);
-}
+        $trial = app(EmergencyResponseTrial::class);
+        $created = $trial->create(function (bool $isTrial) use ($request, $data, $scenarios, $all, $trial) {
+            if ($isTrial && $all) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'schedule_all' => 'Select one emergency scenario at a time during the trial.',
+                ]);
+            }
+            DB::table('departments')->where('id', $request->department)->lockForUpdate()->first();
+            $created = 0;
+            foreach ($scenarios as $scenario) {
+                if ($all && EmergencyResponseDetails::where([
+                    'department_id' => $data['department_id'],
+                    'location_id' => $data['location_id'],
+                    'drill_date_next' => $data['drill_date_next'],
+                    'emergency_situation_name' => $scenario->name,
+                ])->exists()) {
+                    continue;
+                }
+                $trial->reserve($isTrial);
+                $record = EmergencyResponseDetails::create(array_replace($data, [
+                    'emergency_situation_name' => $scenario->name,
+                    'emergency_situation_desp' => $scenario->description ?? '',
+                ]));
+                foreach ($request->drill_team as $member) {
+                    $team = new EmployeeResponseDrillTeamDetails;
+                    $team->emergency_response_details_id = $record->id;
+                    $team->drill_team_id = $member;
+                    $team->save();
+                }
+                if ($isTrial) {
+                    $trial->record($record->id);
+                }
+                $created++;
+            }
+            return $created;
+        });
 
-    public static function statusdue($due_date)
-     {
-        $today=date('Y-m-d');
-        $status='Due';
-        if($due_date<$today){
-            EmergencyResponseDetails::where('duedate',$due_date)->update(['duedate'=>$due_date,'status'=>$status]);
-        }
+        $message = $all
+            ? "{$created} emergency scenarios scheduled. ".($scenarios->count() - $created).' already scheduled.'
+            : 'Emergency scenario scheduled successfully.';
+
+        return redirect()->route('emergency.register')->with('message', $message);
     }
-
-    public static function statusscheduled($due_date)
-    {
-        $today=date('Y-m-d');
-        $status='Scheduled';
-        if($due_date>$today){
-            EmergencyResponseDetails::where('duedate',$due_date)->update(['duedate'=>$due_date,'status'=>$status]);
-        }
-    }
-
-    public static function statusneardue($due_date)
-    {
-        $today=date('Y-m-d');
-        $neartoexpiry=date('Y-m-d',strtotime($due_date. ' - 30 days'));
-        if($neartoexpiry<=$today){
-            $status='Near to Due';
-            EmergencyResponseDetails::where('duedate',$due_date)->update(['duedate'=>$due_date,'status'=>$status]);
-        }
-    }
-
 
 /**------------Create drill report--------*/
     public function createdrillreport($id,$serialnum)
     {
-        $datas = EmergencyResponseDetails::where('id',$id)->first();
+        $datas = EmergencyResponseDetails::findOrFail($id);
         //$situation_name = EmergencyResponseSituation::where('id',$datas->emergency_situation_id)->value('name');
         $location_name = Location::where('id',$datas->location_id)->value('name');
         $empdetails = EmployeeDetails::all();
@@ -421,7 +437,7 @@ class EmergencyResponseController extends Controller
 
    public function viewdetailedreport($id)
    {
-      $reports = EmergencyDrillReportDetail::where('id',$id)->first();
+      $reports = EmergencyDrillReportDetail::findOrFail($id);
       $drillimages = EmergencyDrillReportImage::where('drill_report_id',$id)->get();
       $correctives = Corrective::where('emergency_drill_report_id',$id)->get();
       $models = DB::table('modenadisable')->First();
@@ -437,7 +453,7 @@ class EmergencyResponseController extends Controller
 /**------------Addcorrective - Drill report-------*/
  public function addcorrectivedrillreport($id)
   {
-     $datas = EmergencyDrillReportDetail::where('id', $id)->first();
+     $datas = EmergencyDrillReportDetail::findOrFail($id);
      $departments = DB::table('departments')->get();
      $types = Type::all();
      $users = User::all();
@@ -553,21 +569,7 @@ public function insertcorrectivedrillreport(Request $request)
             else{
                 $newdcount = 1;
             }
-            //------------------------------------Id generation part start ------------------------------------------
-            // Retrieve all records for today's date
-            $today = date('Y-m-d');
-            $todayLatestCorrective = Corrective::whereDate('created_at', $today)->orderByDesc('created_at')->first();
-            if ($todayLatestCorrective) {
-                $lastFormatValue = intval(substr($todayLatestCorrective->issueid, -4));
-                $formatValue = str_pad($lastFormatValue + 1, 4, '0', STR_PAD_LEFT);
-            } else {
-                $formatValue = "0001";
-            }
-            do {
-                $issueId = 'CA-' . date('Ymd') . '-' . $formatValue;
-                $formatValue = str_pad(intval($formatValue) + 1, 4, '0', STR_PAD_LEFT);
-            } while (Corrective::where('issueid', $issueId)->exists());
-            //------------------------------------Id generation part end ------------------------------------------
+            $issueId = app(\App\Services\PermanentModuleReferences::class)->next('corrective')[1];
             $postdate = date('d-m-Y h:i:s A', time());
             $review_date = date('Y-m-d', strtotime($postdate));
 
@@ -644,12 +646,12 @@ public function insertcorrectivedrillreport(Request $request)
                         'duedate' => date("d/m/Y", strtotime($due_date))
                     );
 
-                   Mail::to($responsibility)->send(new CorrectiveResponseNotification($data));
+                   \App\Services\ModuleMailer::sendAfterSave($responsibility, new CorrectiveResponseNotification($data), 'emergencyresponse');
 
                    $notificationemails = explode(',', $notification);
                    foreach ($notificationemails as $notificationemail) {
                        if ($notificationemail != "") {
-                           Mail::to($notificationemail)->send(new CorrectiveAddIssue($data));
+                           \App\Services\ModuleMailer::sendAfterSave($notificationemail, new CorrectiveAddIssue($data), 'emergencyresponse');
                        }
                    }
                    $check = 1;
@@ -666,7 +668,7 @@ public function insertcorrectivedrillreport(Request $request)
 
                 $allissuereviewers = DB::table('issuereviewers')->pluck('email');
                     foreach ($allissuereviewers as $allissuereviewer) {
-                       Mail::to($allissuereviewer)->send(new CorrectiveIssueAwaitingApproval($data));
+                       \App\Services\ModuleMailer::sendAfterSave($allissuereviewer, new CorrectiveIssueAwaitingApproval($data), 'emergencyresponse');
                     }
                 }
 

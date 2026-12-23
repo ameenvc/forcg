@@ -1,0 +1,1 @@
+<span class="module-stage-badge module-stage-badge--{{ $stageTone }}{{ ($stageMayWrap ?? false) ? ' module-stage-badge--wrap' : '' }}" @isset($stageTitle) title="{{ $stageTitle }}" @endisset>{{ $stageLabel }}</span>

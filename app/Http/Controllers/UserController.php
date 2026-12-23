@@ -80,13 +80,29 @@ class UserController extends Controller
     // }
     public function userdashboardindex(\App\Services\OrganizationDashboardService $service)
     {
+        if(!app(\App\Services\HomeNavigation::class)->dashboardAllowed())return redirect()->route('user.my-board');
         session(['type' => Auth::user()->type]);
-        $model = Schema::hasTable('modenadisable') ? ModenaDisable::first() : null;
+        $model = Schema::hasTable('modenadisable') ? \App\Tenancy\TenantModules::mask(ModenaDisable::first()) : null;
         $enabled = [];
         foreach ((array) ($model ? $model->getAttributes() : []) as $key => $value) if ((string) $value === '1') $enabled[] = $key;
         $dashboard = $service->snapshot($enabled);
         $company = Schema::hasTable('client_details') && Schema::hasColumn('client_details','company_name') ? DB::table('client_details')->value('company_name') : null;
-        return response()->view('user.userdashboard', compact('model','dashboard','company'))->header('Cache-Control','private, no-store');
+        $strategicObjectives = in_array('objectives', $enabled, true)
+            ? app(\App\Services\StrategicObjectives::class)->summary() : collect();
+        $championEvidence = app(\App\Services\ChampionEvidence::class);
+        $viewer = FacadesAuth::user();
+        $canSeeChampions = (int) ($model->managementreview ?? 0) === 1 && (FacadesAuth::guard('admin')->check()
+            || (\Illuminate\Support\Facades\Gate::allows('management-review-meeting-controls')
+                && (app(\App\Services\RequestPermissions::class)->allows($viewer, 'management-all-pages')
+                    || app(\App\Services\RequestPermissions::class)->allows($viewer, 'enable-all'))));
+        $champion = $championEvidence->forEmployee($model, $viewer);
+        $championWelcome = $champion && $championEvidence->claimWelcome($viewer);
+        $awardService = app(\App\Services\QuarterlyChampionAwards::class);
+        $championQuarter = $awardService->period();
+        $quarterlyAwards = $awardService->dashboardAwards($championQuarter)->groupBy('category');
+        $quarterlyTitles = $awardService::TITLES;
+        $streakLeaders = $canSeeChampions ? app(\App\Services\MyBoard\StreakLeaderboard::class)->leaders() : null;
+        return response()->view('user.organization-dashboard', compact('model','dashboard','company','strategicObjectives','championQuarter','canSeeChampions','champion','championWelcome','quarterlyAwards','quarterlyTitles','streakLeaders'))->header('Cache-Control','private, no-store');
     }
 
     public function scoring(Request $request, \App\Services\OrganizationEsgService $service)
@@ -98,6 +114,10 @@ class UserController extends Controller
         if ($request->query('export') === 'csv') {
             return response()->streamDownload(function () use ($scorecard) {
                 $out = fopen('php://output', 'w');
+                $brand=app(\App\Services\ExportBranding::class)->resolve();
+                $csvSafe=function($value){return preg_match('/^[=+@\-\t\r]/',(string)$value)?"'".$value:$value;};
+                fputcsv($out,['Company',$csvSafe($brand['name'])]);
+                fputcsv($out,['Company logo',$csvSafe($brand['url']??'')]);
                 fputcsv($out, ['Internal ESG readiness', 'Model '.$scorecard['version'], $scorecard['at'], $scorecard['status']]);
                 fputcsv($out, ['Evidence-adjusted score', $scorecard['score'], 'Coverage %', $scorecard['coverage'], 'Self-reported; not independently verified']);
                 fputcsv($out, ['Pillar', 'Indicator', 'Weight', 'Satisfactory records', 'Eligible records', 'Score /100', 'Evidence status']);
@@ -109,325 +129,15 @@ class UserController extends Controller
     }
     public function index()
     {
-        $type = Auth::user()->type;
-        session(['type' => $type]);
-        $models = \App\Tenancy\TenantModules::mask(DB::table('modenadisable')->First());
-        $activeModule = [];
-        $modules = [];
-        foreach ($models as $column => $value) {
-            if ($column != "id" && $column != "created_at" && $column != "updated_at") {
-                $modules[] = $column;
-
-                if ($value == 1) {
-                    $activeModule[] = $column;
-                }
-            }
-        }
-
-        $i = 0;
-        $user = User::where('email', FacadesAuth::user()->email)->firstOrFail();
-        $user_id = $user->id;
-
-        $enable_all = UserGate::where('users_id', $user_id)->where('key', 'enable-all')->first();
-        $objective_found = UserGate::where('users_id', $user_id)->where('key', 'objective-all-pages')->first();
-        $audit_found = UserGate::where('users_id', $user_id)->where('key', 'audit-all-pages')->first();
-        $management_found = UserGate::where('users_id', $user_id)->where('key', 'management-all-pages')->first();
-        $risk_found = UserGate::where('users_id', $user_id)->where('key', 'risk-all-pages')->first();
-        $compliance_found = UserGate::where('users_id', $user_id)->where('key', 'compliance-all-pages')->first();
-        $document_found = UserGate::where('users_id', $user_id)->where('key', 'document-all-pages')->first();
-        $opportunity_found = UserGate::where('users_id', $user_id)->where('key', 'opportunity-all-pages')->first();
-        $corrective_found = UserGate::where('users_id', $user_id)->where('key', 'corrective-all-pages')->first();
-        $ohsrisk_found = UserGate::where('users_id', $user_id)->where('key', 'hsr-all-pages')->first();
-        $envi_found = UserGate::where('users_id', $user_id)->where('key', 'envi-all-pages')->first();
-        $elearning_found = UserGate::where('users_id', $user_id)->where('key', 'elearning-all-pages')->first();
-        $complaint_found = UserGate::where('users_id', $user_id)->where('key', 'complaint-all-pages')->first();
-        $vendor_found = UserGate::where('users_id', $user_id)->where('key', 'vendor-all-pages')->first();
-        $incident_found = UserGate::where('users_id', $user_id)->where('key', 'incident-all-pages')->first();
-        $hr_found = UserGate::where('users_id', $user_id)->where('key', 'hr-all-pages')->first();
-        $maintenence_found = UserGate::where('users_id', $user_id)->where('key', 'maintenance-all-pages')->first();
-        $hse_found = UserGate::where('users_id', $user_id)->where('key', 'hse-all-pages')->first();
-        $calibration_found = UserGate::where('users_id', $user_id)->where('key', 'calibration-all-pages')->first();
-        $occhealth_found = UserGate::where('users_id', $user_id)->where('key', 'occhealth-all-pages')->first();
-        $waste_found = UserGate::where('users_id', $user_id)->where('key', 'waste-all-pages')->first();
-        $nearmiss_found = UserGate::where('users_id', $user_id)->where('key', 'nearmiss-all-pages')->first();
-        $context_found = UserGate::where('users_id', $user_id)->where('key', 'context-all-pages')->first();
-        $customer_found = UserGate::where('users_id', $user_id)->where('key', 'customer-all-pages')->first();
-        $emergency_found = UserGate::where('users_id', $user_id)->where('key', 'emergency-all-pages')->first();
-
-        foreach ($modules as $module) {
-            $isActive = in_array($module, $activeModule);
-            switch ($module) {
-                case 'auditmanagement':
-                    $module_arr[$module] = [
-                        ($audit_found || $enable_all) && $isActive ? '#4A148C3D' : '#ccc',
-                        'fact_check.png',
-                        'Audit Management',
-                        'Internal Audit Scheduling & Reporting',
-                        ($audit_found || $enable_all) && $isActive ? 'action.viewlist' : '',
-                        (!$audit_found && !$enable_all) && !$isActive ? 'disabled-color-text' : '',
-                        'governance_compliance'
-                    ];
-                    break;
-                case 'managementreview':
-                    $module_arr[$module] = [
-                        ($management_found || $enable_all) && $isActive ? '#6A1B9A3D' : '#ccc',
-                        'analytics.png', 'Management Review',
-                        'Management Review in Minutes',
-                        ($management_found || $enable_all) && $isActive ? 'management.meetings' : '',
-                        (!$management_found && !$enable_all) && !$isActive ? 'disabled-color-text' : '',
-                        'governance_compliance'
-                    ];
-                    break;
-                case 'riskmanagement':
-                    $module_arr[$module] = [
-                        ($risk_found || $enable_all) && $isActive ? '#B71C1C3D' : '#ccc',
-                        'warning.png',
-                        'Enterprise Risk',
-                        'Risk Assessment & Identification',
-                        ($risk_found || $enable_all) && $isActive ? 'risk.index' : '',
-                        (!$risk_found && !$enable_all) && !$isActive ? 'disabled-color-text' : '',
-                        'governance_compliance'
-                    ];
-                    break;
-                case 'compliance':
-                    $module_arr[$module] = [
-                        ($compliance_found || $enable_all) && $isActive ? '#0D47A13D' : '#ccc',
-                        'verified_user.png',
-                        'Compliance Management',
-                        'Identification of Legal Requirements',
-                        ($compliance_found || $enable_all) && $isActive ? 'compliance.register' : '',
-                        (!$compliance_found && !$enable_all) && !$isActive ? 'disabled-color-text' : '',
-                        'governance_compliance'
-                    ];
-                    break;
-                case 'documentmanagement':
-                    $module_arr[$module] = [
-                        ($document_found || $enable_all) && $isActive ? '#00695C3D' : '#ccc',
-                        'folder.png',
-                        'Document Management',
-                        'Governance Hub',
-                        ($document_found || $enable_all) && $isActive ? 'doc.governancehub' : '',
-                        (!$document_found && !$enable_all) && !$isActive ? 'disabled-color-text' : '',
-                        'governance_compliance'
-                    ];
-                    break;
-                case 'objectives':
-                    $module_arr[$module] = [
-                        ($objective_found || $enable_all) && $isActive ? '#1E3A8A3D' : '#ccc',
-                        'flag.png',
-                        'Objectives',
-                        'Objectives & Performance Reporting',
-                        ($objective_found || $enable_all) && $isActive ? 'user.objectives.folders' : '',
-                        (!$objective_found && !$enable_all) && !$isActive ? 'disabled-color-text' : '',
-                        'governance_compliance'];
-                    break;
-                case 'opportunity':
-                    $module_arr[$module] = [
-                        ($opportunity_found || $enable_all) && $isActive ? '#F9A8253D' : '#ccc',
-                        'trending_up_org.png',
-                        'Opportunity',
-                        'Opportunity Action Plan & Identification',
-                        ($opportunity_found || $enable_all) && $isActive ? 'opportunity.oppindex' : '',
-                        (!$opportunity_found && !$enable_all) && !$isActive ? 'disabled-color-text' : '',
-                        'governance_compliance'
-                    ];
-                    break;
-                case 'correctiveaction':
-                    $module_arr[$module] = [
-                        ($corrective_found || $enable_all) && $isActive ? '#33691E3D' : '#ccc',
-                        'settings_backup_restore.png',
-                        'NCR & Corrective Actions',
-                        'Actions, Register & Open/Closed Issues',
-                        ($corrective_found || $enable_all) && $isActive ? 'corrective.viewlist' : '',
-                        (!$corrective_found && !$enable_all) && !$isActive ? 'disabled-color-text' : '',
-                        'quality'
-                    ];
-                    break;
-                case 'ohsrisk':
-                    $module_arr[$module] = [
-                        ($ohsrisk_found || $enable_all) && $isActive ? '#D32F2F3D' : '#ccc',
-                        'health_and_safety.png',
-                        'Health & Safety Risks',
-                        'Occupational Health & Safety Risks',
-                        ($ohsrisk_found || $enable_all) && $isActive ? 'ohsrisk.folder' : '',
-                        (!$ohsrisk_found && !$enable_all) && !$isActive ? 'disabled-color-text' : '',
-                        'hse_sustainability'
-                    ];
-                    break;
-                case 'enviaspects':
-                    $module_arr[$module] = [
-                        ($envi_found || $enable_all) && $isActive ? '#1B5E203D' : '#ccc',
-                        'nest_eco_leaf.png',
-                        'Environmental Aspects',
-                        'Env. Aspect & Impact Identification',
-                        ($envi_found || $enable_all) && $isActive ? 'enviaspect.folder' : '',
-                        (!$envi_found && !$enable_all) && !$isActive ? 'disabled-color-text' : '',
-                        'hse_sustainability'
-                    ];
-                    break;
-                case 'contextmanagement':
-                    $module_arr[$module] = [
-                        ($context_found || $enable_all) && $isActive ? '#0288D13D' : '#ccc',
-                        'notes.png',
-                        'Context Management',
-                        'Context & Change Management',
-                        ($context_found || $enable_all) && $isActive ? 'user.context.index' : '',
-                        (!$context_found && !$enable_all) && !$isActive ? 'disabled-color-text' : '',
-                        'governance_compliance'
-                    ];
-                    break;
-                case 'customer_satisfaction':
-                    $module_arr[$module] = [
-                        ($customer_found || $enable_all) && $isActive ? '#2E7D323D' : '#ccc',
-                        'thumb_up.png',
-                        'Customer Satisfaction',
-                        'Customers List & Survey Analysis',
-                        ($customer_found || $enable_all) && $isActive ? 'customer.register' : '',
-                        (!$customer_found && !$enable_all) && !$isActive ? 'disabled-color-text' : '',
-                        'quality'
-                    ];
-                    break;
-                case 'elearning':
-                    $module_arr[$module] = [
-                        ($elearning_found || $enable_all) && $isActive ? '#3949AB3D' : '#ccc',
-                        'school.png',
-                        'e-Learning',
-                        'E-Learning',
-                        ($elearning_found || $enable_all) && $isActive ? 'elearning.courses' : '',
-                        (!$elearning_found && !$enable_all) && !$isActive ? 'disabled-color-text' : '',
-                        'people_culture'
-                    ];
-                    break;
-                case 'complaintmanagement':
-                    $module_arr[$module] = [
-                        ($complaint_found || $enable_all) && $isActive ? '#FF70433D' : '#ccc',
-                        'support_agent.png',
-                        'Customer Complaint',
-                        'Customer List, My Complaints, Closed',
-                        ($complaint_found || $enable_all) && $isActive ? 'user.compliancemgmt' : '',
-                        (!$complaint_found && !$enable_all) && !$isActive ? 'disabled-color-text' : '',
-                        'quality'
-                    ];
-                    break;
-                case 'vendormanagement':
-                    $module_arr[$module] = [
-                        ($vendor_found || $enable_all) && $isActive ? '#004D403D' : '#ccc',
-                        'store.png',
-                        'Vendor Management',
-                        'Vendor Register & Evaluation',
-                        ($vendor_found || $enable_all) && $isActive ? 'vendor.index' : '',
-                        (!$vendor_found && !$enable_all) && !$isActive ? 'disabled-color-text' : '',
-                        'operations'
-                    ];
-                    break;
-                case 'incidentreport':
-                    $module_arr[$module] = [
-                        ($incident_found || $enable_all) && $isActive ? '#E651003D' : '#ccc',
-                        'report.png',
-                        'Incident Reporting',
-                        'Incident Reporting & Identification',
-                        ($incident_found || $enable_all) && $isActive ? 'incidentregister' : '',
-                        (!$incident_found && !$enable_all) && !$isActive ? 'disabled-color-text' : '',
-                        'hse_sustainability'
-                    ];
-                    break;
-                case 'hr':
-                    $module_arr[$module] = [
-                        ($hr_found || $enable_all) && $isActive ? '#303F9F3D' : '#ccc',
-                        'groups.png',
-                        'Human Resource',
-                        'Job Description & Training Schedule',
-                        ($hr_found || $enable_all) && $isActive ? 'hr.register' : '',
-                        (!$hr_found && !$enable_all) && !$isActive ? 'disabled-color-text' : '',
-                        'people_culture'
-                    ];
-                    break;
-                case 'maintainance':
-                    $module_arr[$module] = [
-                        ($maintenence_found || $enable_all) && $isActive ? '#2E7D323D' : '#ccc',
-                        'build.png',
-                        'Maintenance',
-                        'Maintenance Reporting & Scheduling',
-                        ($maintenence_found || $enable_all) && $isActive ? 'maintenance.total' : '',
-                        (!$maintenence_found && !$enable_all) && !$isActive ? 'disabled-color-text' : '',
-                        'operations'
-                    ];
-                    break;
-                case 'hse':
-                    $module_arr[$module] = [
-                        ($hse_found || $enable_all) && $isActive ? '#FF8F003D' : '#ccc',
-                        'visibility_org.png',
-                        'HSE Observations',
-                        'HSE Observation & Corrective Action',
-                        ($hse_found || $enable_all) && $isActive ? 'hseobservation.index' : '',
-                        (!$hse_found && !$enable_all) && !$isActive ? 'disabled-color-text' : '',
-                        'hse_sustainability'
-                    ];
-                    break;
-                case 'emergencyresponse':
-                    $module_arr[$module] = [
-                        ($emergency_found || $enable_all) && $isActive ? '#C628283D' : '#ccc',
-                        'fire_extinguisher.png',
-                        'Emergency Response',
-                        'Emergency Reporting & Actions',
-                        ($emergency_found || $enable_all) && $isActive ? 'emergency.register' : '',
-                        (!$emergency_found && !$enable_all) && !$isActive ? 'disabled-color-text' : '',
-                        'hse_sustainability'
-                    ];
-                    break;
-                case 'calibration':
-                    $module_arr[$module] = [
-                        ($calibration_found || $enable_all) && $isActive ? '#8277173D' : '#ccc',
-                        'tune.png',
-                        'Calibration Management',
-                        'Instrument Log & Calibration Reporting',
-                        ($calibration_found || $enable_all) && $isActive ? 'calibration.index' : '',
-                        (!$calibration_found && !$enable_all) && !$isActive ? 'disabled-color-text' : '',
-                        'operations'
-                    ];
-                    break;
-                case 'occhealth':
-                    $module_arr[$module] = [
-                        ($occhealth_found || $enable_all) && $isActive ? '#D843153D' : '#ccc',
-                        'local_hospital.png',
-                        'Occupational Health',
-                        'Industrial Clinic Management',
-                        ($occhealth_found || $enable_all) && $isActive ? 'employeehealthrecords' : '',
-                        (!$occhealth_found && !$enable_all) && !$isActive ? 'disabled-color-text' : '',
-                        'hse_sustainability'
-                    ];
-                    break;
-                case 'wastemanagement':
-                    $module_arr[$module] = [
-                        ($waste_found || $enable_all) && $isActive ? '#558B2F3D' : '#ccc',
-                        'delete_sweep.png',
-                        'Waste Management',
-                        'Waste Reporting & Review Approval',
-                        ($waste_found || $enable_all) && $isActive ? 'waste.register' : '',
-                        (!$waste_found && !$enable_all) && !$isActive ? 'disabled-color-text' : '',
-                        'hse_sustainability'
-                    ];
-                    break;
-                case 'nearmiss':
-                    $module_arr[$module] = [
-                        ($nearmiss_found || $enable_all) && $isActive ? '#D32F2F3D' : '#ccc',
-                        'priority_high.png',
-                        'Near Miss',
-                        'Near Miss Reporting & Action',
-                        ($nearmiss_found || $enable_all) && $isActive ? 'nearmiss.index' : '',
-                        (!$nearmiss_found && !$enable_all) && !$isActive ? 'disabled-color-text' : '',
-                        'hse_sustainability'
-                    ];
-                    break;
-            }
-
-            $i++;
-        }
-
-        return view('user.userhome')->with([
-            'model' => $models,
-            'modules' => $module_arr,
-        ]);
+        if(Auth::user() instanceof \App\User)session(['type'=>Auth::user()->type]);
+        return redirect(app(\App\Services\HomeNavigation::class)->landing());
+    }
+    public function modules(\App\Services\HomeNavigation $navigation)
+    {
+        if(Auth::user() instanceof \App\User)session(['type'=>Auth::user()->type]);
+        $model=Schema::hasTable('modenadisable')?\App\Tenancy\TenantModules::mask(DB::table('modenadisable')->first()):null;
+        $modules=$navigation->catalog();
+        return response()->view('user.userhome',compact('model','modules'))->header('Cache-Control','private, no-store');
     }
     public function actiondashboard()
     {
@@ -535,7 +245,7 @@ class UserController extends Controller
                     DB::table('chats')->where('id', $msg->id)->update(['vistosender' => 0]);
                 } else {
                     if ($msg->img == 1) {
-                        $path = public_path('storage/chat_files/');
+                        $path = 'storage/chat_files';
                         File::delete($path . $msg->message);
                         DB::table('chats')->where('id', $msg->id)->delete();
                     } else {
@@ -547,7 +257,7 @@ class UserController extends Controller
                     DB::table('chats')->where('id', $msg->id)->update(['vistoreciever' => 0]);
                 } else {
                     if ($msg->img == 1) {
-                        $path = public_path('storage/chat_files/');
+                        $path = 'storage/chat_files';
                         File::delete($path . $msg->message);
                         DB::table('chats')->where('id', $msg->id)->delete();
                     } else {
@@ -576,6 +286,8 @@ class UserController extends Controller
         $paper = $request->get('paper');
         $orientation = $request->get('orientation');
         $tvalue = $request->get($tname);
+        $brandHeader=view('exporting.brand-header')->render();
+        $tvalue=preg_match('/<body\b[^>]*>/i',(string)$tvalue)?preg_replace_callback('/<body\b[^>]*>/i',function($match)use($brandHeader){return $match[0].$brandHeader;},$tvalue,1):$brandHeader.$tvalue;
 
         $name = 'pdfsavedby_' . Auth::user()->name . '_' . '.pdf';
 
@@ -619,7 +331,9 @@ class UserController extends Controller
         $user_id = User::where('email',Auth::user()->email)->value('id');
         $users = DB::table('users')->where('id',$user_id)->get();
         $mfa = AppConfiguration::where('meta_key', 'enable_mfa')->first();
-        return view('/user/update_profile', compact('mfa'))->with('users', $users)->with('model', $models);
+        $profilePrivileges = app(\App\Services\ProfilePrivileges::class)->forActor(Auth::user());
+        $isProfileAdmin = Auth::guard('admin')->check();
+        return view('/user/update_profile', compact('mfa', 'profilePrivileges', 'isProfileAdmin'))->with('users', $users)->with('model', $models);
     }
     /*
     public function updateProfile(Request $request)
@@ -711,6 +425,52 @@ class UserController extends Controller
             'error' => null,
         ];
     }
+    public function moduleNotifications(Request $request, \App\Services\MyBoard\MyBoardService $service)
+    {
+        $user = $request->user();
+        $data = ['available'=>$user instanceof User,'updates'=>[],'has_gaps'=>false];
+        if ($data['available']) {
+            $flags = Schema::hasTable('modenadisable') ? ModenaDisable::first() : null;
+            $enabled = array_values(array_filter(array_keys(config('my_board.modules',[])), function ($key) use ($flags) {
+                return (int) ($flags->$key ?? 0) === 1;
+            }));
+            $board = $service->snapshot($user,$enabled);
+            $data['updates'] = $board['updates'];
+            $earnedOn = $board['on_time_streak']['earned_on'];
+            if ($earnedOn) {
+                $earned = Carbon::parse($earnedOn, config('app.timezone'))->startOfDay();
+                if ($earned->gte(today(config('app.timezone'))->subDays(29))) {
+                    $data['updates'][] = [
+                        'key' => 'achievement:on-time-streak',
+                        'at' => $earned->toIso8601String(),
+                        'module_name' => 'Achievements',
+                        'title' => 'You earned the On-Time Streak badge!',
+                        'status' => 'You completed '.$board['on_time_streak']['target'].' consecutive actions on time. View your streak in My Work.',
+                        'time_label' => $earned->format('d M Y'),
+                        'url' => route('user.my-board').'#mb-streak-title',
+                    ];
+                }
+            }
+            foreach (app(\App\Services\QuarterlyChampionAwards::class)->ownAwards($user->id) as $award) {
+                $confirmed = Carbon::parse($award->confirmed_at, config('app.timezone'));
+                if ($confirmed->lt(today(config('app.timezone'))->subDays(29))) continue;
+                $title = \App\Services\QuarterlyChampionAwards::TITLES[$award->category];
+                $data['updates'][] = [
+                    'key' => 'achievement:'.$award->category.':'.$award->period,
+                    'at' => $confirmed->toIso8601String(), 'module_name' => 'Achievements',
+                    'title' => 'Congratulations! You earned '.$title,
+                    'status' => $award->period.' · View your award in My Profile.',
+                    'time_label' => $confirmed->format('d M Y'),
+                    'url' => route('user.profile').'#quarterly-award-'.$award->category.'-'.$award->period,
+                ];
+            }
+            usort($data['updates'], fn ($a, $b) => strcmp($b['at'], $a['at']));
+            $data['has_gaps'] = $board['coverage']['has_gaps'];
+        }
+
+        return response()->json($data)->header('Cache-Control','private, no-store');
+    }
+
     public function myBoard(Request $request, \App\Services\MyBoard\MyBoardService $service)
     {
         $account = FacadesAuth::user();
@@ -718,11 +478,21 @@ class UserController extends Controller
         $model = \App\Tenancy\TenantModules::mask(DB::table('modenadisable')->first() ?: (object) []);
         $settings = config('my_board') ?: require config_path('my_board.php');
         $active = array_values(array_filter(array_keys($settings['modules']), function ($key) use ($model) {
+            if (in_array($key, ['energyperformance', 'change_log'], true)) {
+                return (int) ($model->$key ?? 0) === 1;
+            }
             return !$model || !isset($model->$key) || (bool) $model->$key;
         }));
         $board = $service->snapshot($user, $active);
         if ($request->expectsJson()) return response()->json($board)->header('Cache-Control', 'private, no-store');
-        return response()->view('user.myboard', compact('model', 'user', 'board'))->header('Cache-Control', 'private, no-store');
+        $briefing = app(\App\Services\Mishal\WeeklyAuditBriefing::class)->forBoard($user, $board['tasks']);
+        $championEvidence = app(\App\Services\ChampionEvidence::class);
+        $champion = $championEvidence->forEmployee($model, $user);
+        $championWelcome = $champion && $championEvidence->claimWelcome($user);
+        $awards = app(\App\Services\QuarterlyChampionAwards::class);
+        $quarterlyAward = $champion ? null : $awards->ownAwards($user->id)->first();
+        $quarterlyTitles = $awards::TITLES;
+        return response()->view('user.myboard', compact('model', 'user', 'board', 'briefing', 'champion', 'championWelcome', 'quarterlyAward', 'quarterlyTitles'))->header('Cache-Control', 'private, no-store');
     }
     public function correctiveAction(object $user, object $data)
     {

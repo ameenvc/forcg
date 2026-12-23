@@ -1,5 +1,6 @@
 @extends('layouts.multiselect')
 @section('content')
+<div class="content risk-module-page compliance-workspace" data-compliance-page="legal">
 <style>
     .breadcrumb>li+li:before {
         display: none !important;
@@ -16,26 +17,17 @@
     }
 </style>
 <!-- Page Content -->
+@include('user.compliance.shared.header',['complianceTab'=>'legal','complianceTitle'=>'Resubmit legal requirement','complianceSubtitle'=>'Review the recorded requirement and save the appropriate outcome.','complianceForm'=>true])
 <div class="content">
     <!-- Horizontal -->
     <div class="block block-rounded">
-        <nav aria-label="breadcrumb" style="display: flex; justify-content: space-between; background: #f6f7f9;">
-            <ol class="breadcrumb">
-                <li class="breadcrumb-item font-w700">
-                    <a href="/user/compliancemgmt" class="text-black">
-                        Compliance Management
-                    </a>
-                </li>
-                <li class="breadcrumb-item" aria-current="page">
-                    Resubmit
-                </li>
-            </ol>
-        </nav>
+
         <div class="block-content block-content-full">
             <div class="row">
                 <div class="col-lg-12">
                     <!-- Form Horizontal - Default Style -->
                     <form class="mb-5" action="{{ route('user.compliance.add_resubmit') }}" method="POST" enctype="multipart/form-data">
+<h2 class="compliance-form-section-title">Review details</h2>
                         {{csrf_field()}}
                         @if(count($errors) >0 )
                         @foreach($errors->all() as $error)
@@ -44,18 +36,13 @@
                         </div>
                         @endforeach
                         @endif
-                        @if(Session::has('msg'))
-                        <div class="alert alert-primary">
-                            <a class="close" data-dismiss="alert">×</a>
-                            {!!Session::get('msg')!!}
-                        </div>
-                        @endif
+
                         <div class="row">
                             <input type="hidden" name="id" value="{{ $data->Cid }}"/>
                             <div class="form-group col-sm-6">
                                 <label class="col-sm-12 col-form-label" for="authority" style="font-size:13px;">Regulatory authority / Regulation issued by <span class="text-danger">*</span></label>
                                 <div class="col-sm-12">
-                                    <select class="form-control" id="authority" style="font-size:13px;width:100%;" required="true" name="authority">    
+                                    <select class="form-control" id="authority" style="font-size:13px;width:100%;" required="true" name="authority">
                                     </select>
                                     <input type="hidden" id="exists_reg" name="exists_reg" value=""/>
                                 </div>
@@ -102,7 +89,7 @@
                             <div class="form-group col-sm-6">
                                 <label class="col-sm-12 col-form-label" for="responsibility" style="font-size:13px;">Responsible person <span class="text-danger">*</span></label>
                                 <div class="col-sm-12">
-                                    <select class="js-select2 form-select w-100" width="100" List-style-type="none" name="responsibility" id="responsibility" required="true" style="font-size:13px;" placeholder="Choose a Department">
+                                    <select data-people-select class="js-select2 form-select w-100" width="100" List-style-type="none" name="responsibility" id="responsibility" required="true" style="font-size:13px;" placeholder="Choose a Department">
                                         @if(count($users)> 0 )
                                         @foreach($users as $value)
                                         <option value="{{$value->email}}" style="font-size:13px;" {{ $data->responsibility == $value->email ? 'selected' : ''}}> {{ $value->name }}</option><br>
@@ -145,7 +132,7 @@
                             <div class="form-group col-sm-6">
                                 <label class="col-sm-12 col-form-label" for="frequency" style="font-size:13px;">Legal Compliance Reviewer <span class="text-danger">*</span></label>
                                 <div class="col-sm-12">
-                                    <select class="form-control js-select2" name="legalCoordinator" required style="font-size:13px;" data-placeholder="Select Legal Coordinator">
+                                    <select data-people-select class="form-control js-select2" name="legalCoordinator" required style="font-size:13px;" data-placeholder="Select Legal Coordinator">
                                         <option></option>
                                         @if(count($legalCoordinators)> 0 )
                                             @foreach($legalCoordinators as $value)
@@ -231,7 +218,7 @@
 <script>
     $(document).ready(function() {
         var selectedAuthorityId = "{{ $data->authority }}";
-        var selectedAuthorityName = "{{ $data->regulatory->name ?? '' }}"; 
+        var selectedAuthorityName = "{{ $data->regulatory->name ?? '' }}";
         var pendingStatus = "{{$data->regulatory->status ?? ''}}";
         var pendingDocumentStatus = "{{$data->legalDocuments->status ?? ''}}";
         var deletedStatus = "{{$data->regulatory->deleted_at ? true : false}}";
@@ -247,11 +234,11 @@
                 dataType: 'json',
                 data: function (params) {
                     return {
-                        search: params.term 
+                        search: params.term
                     };
                 },
                 processResults: function (data) {
-                    // authoritiesNameArray = []; 
+                    // authoritiesNameArray = [];
                     var results = []
                     $.each(data.items, function (index,item) {
                         if(item.id == selectedAuthorityId){
@@ -309,7 +296,7 @@
                     $('#exists_reg').val('');
                     $('#exists_doc').val('');
                 }
-                return; 
+                return;
             }else {
                 $('#otherRegulatory').addClass('d-none');
                 $('#otherDocument').addClass('d-none');
@@ -332,7 +319,7 @@
                     // Enable dropdown
                     $('#issue').prop('disabled', false);
 
-                    let found = data.some(item => item.id == legalDocumentID); 
+                    let found = data.some(item => item.id == legalDocumentID);
                     if(found){
                         $('#issue').val(legalDocumentID).trigger('change');
                     }else{
@@ -401,7 +388,7 @@
             });
         });
         $('#other_reg').on('input',function(){
-            var reg = $(this).val();    
+            var reg = $(this).val();
             $.ajax({
                 url: `/user/compliance/check-regulatory`,
                 type: 'GET',
@@ -436,6 +423,8 @@
         });
     });
 </script>
+
+</div>
 @endsection
 @section('js_after')
 <script type="text/javascript" src="{{asset('js/compliance/add_script.js')}}"></script>

@@ -1,12 +1,12 @@
 <table class="table table-bordered table-striped table-vcenter js-dataTable-full js-table-checkable" id="custom-field-table">
     <thead >
         <tr>
-            <th class="text-center" style="width: 2%;background-color:#fff;position: sticky; top: -10px;z-index:5;" id="firstColumn" data-orderable="false">
+            {{-- <th class="text-center" style="width: 2%;background-color:#fff;position: sticky; top: -10px;z-index:5;" id="firstColumn" data-orderable="false">
                 <div class="custom-control custom-checkbox d-inline-block">
                     <input type="checkbox" class="custom-control-input" id="check-all" name="check-all">
                     <label class="custom-control-label" for="check-all"></label>
                 </div>
-            </th>
+            </th> --}}
             <th class="text-center" style="position: sticky; top: -10px;z-index:5;width: 2%;background-color:#fff;font-size:10px;font-weight:bold !important;cursor:pointer; text-transform:capitalize;" draggable="false" data-orderable="false">
                 Sl No.
             </th>
@@ -35,19 +35,19 @@
     </thead>
     <tbody>
         @foreach($custom_fields as $field)
-        @php 
+        @php
             $target_pages = json_decode($field->target_pages);
             $display_pages = json_decode($field->display_pages);
             $targets = App\ModuleBladePageDetail::whereIn('id', $target_pages)->pluck('page_name')->toArray();
             $displays = App\ModuleBladePageDetail::whereIn('id', $display_pages)->pluck('page_name')->toArray();
         @endphp
         <tr @if($field->deleted) style="color: red; text-decoration: line-through; background: #fff2f2;" @endif>
-            <td class="text-center" style="width:1%;">
+            {{-- <td class="text-center" style="width:1%;">
                 <div class="custom-control custom-checkbox d-inline-block">
                     <input type="checkbox" class="custom-control-input" id="id{{$field->id}}" name="id[]" @if($field->deleted) disabled @endif>
                     <label class="custom-control-label" for="id{{$field->id}}"></label>
                 </div>
-            </td>
+            </td> --}}
             <td class="text-center px-1" style="font-size:10px;">{{$count++}}</td>
             <td class="text-center px-1" style="font-size:10px;">
                 {{$modules[$field->module_name]}}

@@ -20,7 +20,7 @@
             <label class="register-search"><i class="fa fa-search" aria-hidden="true"></i><span class="sr-only">Search closed risks</span><input type="search" id="closed-risk-search" placeholder="Search closed risks, IDs, or owners…"></label>
             <div class="register-toolbar-actions">
                 <button type="button" class="btn register-secondary" id="closed-risk-filter-toggle" aria-controls="closed-risk-filters" aria-expanded="false"><i class="fa fa-filter mr-1" aria-hidden="true"></i>Filters</button>
-                <details class="register-menu"><summary><i class="fa fa-download mr-1" aria-hidden="true"></i>Export <i class="fa fa-chevron-down ml-1" aria-hidden="true"></i></summary><div class="register-menu-body"><small>Exports all matching closed risks.</small>
+                <details class="register-menu"><summary class="register-toolbar-trigger"><i class="fa fa-download mr-1" aria-hidden="true"></i>Export <i class="fa fa-chevron-down ml-1" aria-hidden="true"></i></summary><div class="register-menu-body"><small>Exports all matching closed risks.</small>
                 @foreach(['pdf' => 'PDF document', 'excel' => 'Excel workbook', 'word' => 'Word document'] as $format => $label)
                 <a href="{{ route('risk.exportData', ['format' => $format, 'ids' => json_encode($data2->pluck('Rid')->all())]) }}" data-closed-export="{{ route('risk.exportData', $format) }}">{{ $label }}</a>
                 @endforeach
@@ -32,18 +32,18 @@
             <label>Risk area<select data-closed-filter="5"><option value="">All areas</option>@foreach($data2->pluck('department.departmentname')->filter()->unique()->sort() as $area)<option>{{ $area }}</option>@endforeach</select></label>
             <label>Rating<select data-closed-filter="6"><option value="">All ratings</option><option>High</option><option>Moderate</option><option>Low</option></select></label>
         </div>
-        <div class="register-view-options"><span id="closed-risk-count" aria-live="polite">{{ count($data2) }} closed risks</span><button type="button" id="closed-risk-clear" hidden>Clear search &amp; filters</button><label class="register-sort">Sort by<select id="closed-risk-sort"><option value="default">Latest added first</option><option value="rating">Highest rating</option><option value="name">Risk name A–Z</option><option value="target">Target date</option></select></label><label>Rows<select id="closed-risk-length"><option>25</option><option>50</option><option>100</option></select></label></div>
+        <div class="register-view-options"><span class="sr-only" id="closed-risk-count" aria-live="polite">{{ count($data2) }} closed risks</span><button type="button" id="closed-risk-clear" hidden>Clear search &amp; filters</button><label class="register-sort module-toolbar-sort" hidden>Sort by<select id="closed-risk-sort"><option value="default">Latest added first</option><option value="rating">Highest rating</option><option value="name">Risk name A–Z</option><option value="target">Target date</option></select></label><label>Rows<select id="closed-risk-length"><option>25</option><option>50</option><option>100</option></select></label></div>
         <div id="closed-risk-feedback" role="status" aria-live="polite"></div>
         <div class="register-table-hint" aria-hidden="true"><i class="fa fa-arrows-alt-h"></i>Swipe the table to see more columns</div>
         <div class="risk-table-scroll" tabindex="0" role="region" aria-label="Closed risk register; scroll horizontally for more columns">
-        <table id="tabledata" class="risk-module-table table table-vcenter risk-register-table"><thead><tr><th>S.No</th><th>Internal ID</th><th>Risk ID</th><th>Risk name</th><th>Risk group</th><th>Risk area</th><th>Rating</th><th>Risk owner</th><th>Response</th><th>Target date</th><th>Process stage</th><th>Action status</th><th>Actions</th></tr></thead><tbody>
+        <table id="tabledata" class="risk-module-table table table-vcenter risk-register-table"><thead><tr><th data-visible="false">S.No</th><th>Internal ID</th><th>Risk ID</th><th>Risk name</th><th>Risk group</th><th>Risk area</th><th>Rating</th><th>Risk owner</th><th>Response</th><th>Target date</th><th>Process stage</th><th>Action status</th><th>Actions</th></tr></thead><tbody>
         @php $ownerMap = $users->keyBy('email'); @endphp
         @foreach($data2 as $risk)
         @php
             $owners = collect(explode(',', (string) $risk->risk_owner))->map(function ($email) use ($ownerMap) { $user = $ownerMap->get(trim($email)); return $user ? $user->name.' · '.$user->employeeid : null; })->filter()->implode(', ');
             $targetOrder = $risk->action_target ? (strtotime($risk->action_target) ?: 0) : 0;
         @endphp
-        <tr><td>{{ $loop->iteration }}</td><td>{{ $risk->Rid }}</td><td><span class="register-id-text">{{ $risk->grp_id }}</span></td>
+        <tr><td>@include('shared.record-reference',['reference'=>$loop->iteration,'referenceUrl'=>route('risk.detail',$risk->Rid)])</td><td>{{ $risk->Rid }}</td><td data-search="{{ $risk->grp_id }} {{ $risk->legacy_reference ?? '' }}">@include('shared.record-reference',['reference'=>$risk->grp_id,'referenceUrl'=>route('risk.detail',$risk->Rid),'referenceClass'=>'register-id-text'])</td>
             <td class="register-risk-name"><a href="{{ route('risk.detail', $risk->Rid) }}"><span class="register-name-text" title="{{ $risk->riskname }}">{{ $risk->riskname }}</span></a></td>
             <td data-search="{{ $risk->riskgroup }}"><span class="register-cell-text" title="{{ $risk->riskgroup }}">{{ $risk->riskgroup }}</span></td>
             <td data-search="{{ $risk->department ? $risk->department->departmentname : 'Unassigned' }}"><span class="register-cell-text" title="{{ $risk->department ? $risk->department->departmentname : 'Unassigned' }}">{{ $risk->department ? $risk->department->departmentname : 'Unassigned' }}</span></td>

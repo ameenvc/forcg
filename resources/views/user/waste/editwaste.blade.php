@@ -2,33 +2,13 @@
 @extends('layouts.backend')
 @section('content')
 
-<main id="main-container">
-    <!-- Services -->
-    <!-- Hero -->
+@include('shared.forms.assets')
+@include('shared.forms.field-feedback')
 
-    <!-- END Hero -->
-
-    <!-- Page Content -->
-    <div class="content" style="width:88%;margin-left:70px;margin-top:-75px">
-        <!-- Horizontal -->
-        <div class="block block-rounded">
-            <div class="block-header">
-                <h3 class="block-title">Edit Waste Details</h3>
-                <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb" style="margin-left:70px">
-                    <ol class="breadcrumb breadcrumb-alt">
-
-                        <li class="breadcrumb-item" aria-current="page">
-
-                        </li>
-                        <li class="breadcrumb-item" aria-current="page">
-                            <a class="link-fx" href="/user/wastemgmt">Back</a>
-                        </li>
-                    </ol>
-                </nav>
-
-
-            </div>
-            <div class="block-content block-content-full" style="width:90%;margin-left:100px">
+<div class="content cgbod-form risk-module-page module-form-workspace module-workflow-page">
+    @include('user.waste._workspace-header', ['wasteTitle' => 'Edit waste item', 'wasteSection' => 'register'])
+    <div class="block block-rounded">
+            <div class="block-content block-content-full">
                 <div class="row">
                     <div class="col-md-10">
                         <!-- Form Horizontal - Default Style -->
@@ -70,7 +50,7 @@
                                      <label class=" col-form-label" style="font-size: 13px;" for="type">Responsilbility</label>
                                    </td>
                                    <td class="col-sm-8">
-                                   <select class="form-control" name="responsibility[]" id="responsibility[]" style="font-size: 13px;" required="true">
+                                   <select data-people-select class="form-control" name="responsibility[]" id="responsibility[]" style="font-size: 13px;" required="true">
                                     <option value="">Choose Responsibility</option>
                                         @foreach($users as $user)
                                         <option value="{{$user->name}}"<?php if($val->responsibility == $user->name){ ?> selected="selected"<?php } ?>>{{$user->name}}</option>
@@ -206,7 +186,7 @@
             </div>
         </div>
         <!-- END Page Content -->
-</main>
+</div>
 <!-- END Main Container -->
 
 <script>

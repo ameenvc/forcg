@@ -1,5 +1,10 @@
 @extends('layouts.backend')
 @section('content')
+@include('user.assessment.header', [
+    'assessmentModule' => 'Health & Safety Risk',
+    'assessmentTitle' => 'Resubmit assessment',
+    'assessmentIcon' => 'clipboard',
+])
 <!doctype html>
 <html lang="en">
 
@@ -30,7 +35,7 @@
     <!-- END Hero -->
 
     <!-- Page Content -->
-    <div class="content" style="padding-top:30px;width:95%;margin-left:45px;">
+    <div class="content assessment-workflow-page">
         <!-- Horizontal -->
         <div class="block block-rounded">
             <div class="block-content block-content-full">
@@ -40,10 +45,17 @@
                         <?php $f=0; ?>
 
 
-                        <form class="mb-5" action="{{url('user/ohsrisk/resubmit')}}" method="post" style="margin-top:40px">
+                        <form class="mb-5 risk-module-form assessment-entry-form" action="{{url('user/ohsrisk/resubmit')}}" method="post">
                             {{csrf_field()}}
+                            @include('user.assessment.notices')
                             @if(count($data)> 0 )
                             @foreach($data as $dat)
+                            @if(filled($dat->proposechange))
+                                <section class="alert alert-warning">
+                                    <h2 class="h6">Changes requested</h2>
+                                    <p class="mb-0">{{ $dat->proposechange }}</p>
+                                </section>
+                            @endif
 
 
                             <div class="form-group" style="display:inline-block;width:49%;">
@@ -69,19 +81,11 @@
                             </div>
 
                             @endif
-                            <div class="form-group" style="display:inline-block;width:49%;">
-                                <label class="col-sm-12 col-form-label" style="font-size: 13px;" for="type">Type of Risk</label>
-                                <div class="col-sm-12">
-                                    <select class="form-control" id="type" name="type" style="width: 100%;font-size: 13px;" data-placeholder="Choose.">
-                                        <option value="Hazard Based Risk"> Hazard Based Risk</option><br>
-                                        <option value="Other Risk"> Other Risk</option><br>
-                                    </select>
-                                </div>
-                            </div>
+                            @include('user.assessment.risk-type-options', ['selectedRiskType' => old('type', $dat->type === 'Other Risk' ? 'Other Risk' : 'Hazard Based Risk')])
                             <div class="form-group" style="display:inline-block;width:49%;">
                                 <label class="col-sm-12 col-form-label" for="team" style="font-size: 13px;">Time</label>
                                 <div class="col-sm-12">
-                                    <input type="text" class="form-control" id="date_created" name="date_created" value="<?php echo Carbon\Carbon::now()->toDateTimeString()?>" style="font-size: 13px;">
+                                    <input type="text" class="form-control" id="date_created" readonly value="{{ $dat->created_at }}" style="font-size: 13px;">
                                 </div>
                             </div>
                             <div class="form-group" style="display:inline-block;width:49%;">
@@ -101,7 +105,7 @@
                             <div class="form-group" style="display:inline-block;width:49%;">
                                 <label class="col-sm-12 col-form-label" for="location" style="font-size: 13px;">Location</label>
                                 <div class="col-sm-12">
-                                    <input type="text" class="form-control" id="location" name="location" value="{{ $dat->loc ? $dat->loc->name : '-' }}" placeholder="Enter Location" style="font-size: 13px;">
+                                    <input type="text" class="form-control" id="location" readonly value="{{ $dat->loc ? $dat->loc->name : '-' }}" placeholder="Enter Location" style="font-size: 13px;">
                                 </div>
                             </div>
 
@@ -124,23 +128,23 @@
                             <br>
                             @if(count($data1)>0)
                             <div class="col-lg-20">
-                                <table class="table table-responsive table-bordered table-striped table-vcenter " id="dynamicTable">
+                                <table class=" assessment-form-matrix table table-responsive table-bordered table-striped table-vcenter " id="dynamicTable">
                                     <thead style="background-color:#FFFFFF">
                                         <tr>
-                                            <th rowspan='2' style="text-transform:capitalize;font-size:12px;"><label>&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbspR/NR/EM&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp</label></th>
-                                            <th rowspan='2' style="text-transform:capitalize;font-size:12px;"><label>&nbsp&nbspWhat&nbsp&nbspare&nbsp&nbsphazards?&nbsp&nbsp&nbsp&nbsp</label></th>
-                                            <th rowspan='2' style="text-transform:capitalize;font-size:12px;"><label>How&nbsp&nbspwill&nbsp&nbspit&nbsp&nbspaffect?&nbsp&nbspWhom?</label></th>
-                                            <th rowspan='2' style="text-transform:capitalize;font-size:12px;"><label>Risk&nbsp&nbspcontrol&nbsp&nbspmeasure&nbsp&nbspalready&nbsp&nbspin&nbsp&nbspuse&nbsp&nbsp</label></th>
-                                            <th colspan='2' style="text-transform:capitalize;font-size:12px;"><label>Original Risk with present controls</label></th>
-                                            <th rowspan='2' style="text-transform:capitalize;font-size:12px;"><label>Additional&nbsp&nbspControl&nbsp&nbspMeasures&nbsp&nbspNeeded&nbsp&nbsp</label></th>
-                                            <th colspan='2' style="text-transform:capitalize;font-size:12px;"><label>Residual Risk with Additional Control</label></th>
-                                            <th rowspan='2' style="text-transform:capitalize;font-size:12px;"><label>&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbspMonitoring&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp</label></th>
+                                            <th rowspan='2' style="text-transform:capitalize;font-size:12px;">{{ config('assessment_fields.labels.R_NR_EM') }}</th>
+                                            <th rowspan='2' style="text-transform:capitalize;font-size:12px;">{{ config('assessment_fields.labels.hazards') }}</th>
+                                            <th rowspan='2' style="text-transform:capitalize;font-size:12px;">{{ config('assessment_fields.labels.affect') }}</th>
+                                            <th rowspan='2' style="text-transform:capitalize;font-size:12px;">{{ config('assessment_fields.labels.control') }}</th>
+                                            <th colspan='2' style="text-transform:capitalize;font-size:12px;"><label>Current risk with existing controls</label></th>
+                                            <th rowspan='2' style="text-transform:capitalize;font-size:12px;">{{ config('assessment_fields.labels.additional') }}</th>
+                                            <th colspan='2' style="text-transform:capitalize;font-size:12px;"><label>Expected residual risk after additional controls</label></th>
+                                            <th rowspan='2' style="text-transform:capitalize;font-size:12px;">{{ config('assessment_fields.labels.monitor') }}</th>
                                         </tr>
                                         <tr>
-                                            <th style="font-size:12px;">S</th>
-                                            <th style="font-size:12px;">L</th>
-                                            <th style="font-size:12px;">S</th>
-                                            <th style="font-size:12px;">L</th>
+                                            <th style="font-size:12px;">{{ config('assessment_fields.labels.OrS') }}</th>
+                                            <th style="font-size:12px;">{{ config('assessment_fields.labels.OrL') }}</th>
+                                            <th style="font-size:12px;">{{ config('assessment_fields.labels.RS') }}</th>
+                                            <th style="font-size:12px;">{{ config('assessment_fields.labels.RL') }}</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -191,7 +195,8 @@
                                                     <option value="4">4</option>
                                                 </select>
                                             </td>
-                                            <td><input type="text" name="monitor[]" value="{{$dat1->monitor}}" class="form-control" style="font-size:13px" /></td>
+                                            <td><textarea name="monitor[]" rows="2" class="form-control" aria-label="{{ config('assessment_fields.labels.monitor') }}" aria-describedby="monitor-help-{{ $loop->index }}" placeholder="{{ config('assessment_fields.prompts.monitor') }}">{{ $dat1->monitor }}</textarea>
+                                                <small class="assessment-field-hint" id="monitor-help-{{ $loop->index }}">{{ config('assessment_fields.help.monitor') }}</small></td>
                                             <input type="hidden" name="approvedby" value="{{Auth::user()->employeeid}}">
                                             <input type="hidden" name="posted" value="{{ $dat1->ohs_id}}">
                                             <input type="hidden" name="idd[]" value="{{ $dat1->id}}">
@@ -210,8 +215,8 @@
                             </div>
                             @endif
                             <div>
-                                <button type="submit" for="submit" class="btn btn-primary" style="font-size:13px; margin-left:81%;" data-toggle="click-ripple" onclick="return confirm('Are you sure to submit the request?')">Submit</button>
-                                <button for="reset" type="reset" class="btn btn-primary" style="font-size:13px;">Reset</button>
+                                <button type="submit" for="submit" class="btn btn-primary" data-toggle="click-ripple" onclick="return confirm('Are you sure to submit the request?')">Submit</button>
+                                <button for="reset" type="reset" class="btn btn-primary">Reset</button>
                             </div>
 
                         </form>

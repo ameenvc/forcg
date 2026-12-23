@@ -15,7 +15,7 @@ class RequestEvaluationRequest extends FormRequest
      */
     public function authorize()
     {
-        return true;
+        return app(\App\Services\VendorWorkflow::class)->canRequestEvaluation();
     }
 
     /**
@@ -26,11 +26,15 @@ class RequestEvaluationRequest extends FormRequest
     public function rules()
     {
         return [
-            'vendor_ids' => 'required|array',
-            'vendor_ids.*' => 'required|exists:vendor,id',
-            'end_user_id' => 'required|exists:users,id',
-            'system_compliance_user_id' => 'required|exists:users,id',
-            'supply_chain_representative_user_id' => 'required|exists:users,id'
+            'vendor_ids' => 'required|array|max:100',
+            'mode' => 'required|in:request,reassign,restart',
+            'reason' => 'required_if:mode,reassign,restart|nullable|string|max:1000',
+            'rubric_type' => 'required_unless:mode,reassign|nullable|in:product,service',
+            'due_date' => 'required_unless:mode,reassign|nullable|date_format:Y-m-d|after_or_equal:today',
+            'vendor_ids.*' => 'required|integer|distinct|exists:vendor,id',
+            'end_user_id' => 'required_unless:mode,reassign|nullable|integer|exists:users,id,deleted_at,NULL',
+            'system_compliance_user_id' => 'required_unless:mode,reassign|nullable|integer|exists:users,id,deleted_at,NULL',
+            'supply_chain_representative_user_id' => 'required_unless:mode,reassign|nullable|integer|exists:users,id,deleted_at,NULL'
         ];
     }
 

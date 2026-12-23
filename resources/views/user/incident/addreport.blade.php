@@ -1,23 +1,8 @@
 @extends('layouts.multiselect')
+@section('record-workflow-module', 'incident')
+@section('record-workflow-title', 'Report an incident')
 
 @section('content')
-<div class="bg-body-light">
-    <div class="content content-full">
-        <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center" style="height:0px;">
-            <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
-                <ol class="breadcrumb breadcrumb-alt">
-                    <li class="breadcrumb-item">Incident Report</li>
-                    <li class="breadcrumb-item" aria-current="page">
-                        <a class="link-fx" href="">Add</a>
-                    </li>
-                    <li class="breadcrumb-item" aria-current="page">
-                        <a class="link-fx" href="/user/incidents/register">Back</a>
-                    </li>
-                </ol>
-            </nav>
-        </div>
-    </div>
-</div>
 <!-- END Hero -->
 
 <!-- Page Content -->
@@ -29,15 +14,17 @@
     </div>
     @endif
     <!-- Horizontal -->
-    <div class="block block-rounded">
-        <div class="block-content block-content-full" style="box-shadow: 0px 0px 15px;background-color: #ffffff;">
+    <div class="block block-rounded record-intake-card">
+        <div class="block-content block-content-full">
             <div class="row">
-                <div class="col-lg-10">
+                <div class="col-12">
                     <!-- Form Horizontal - Default Style -->
                     <?php $f=0; ?>
-                    <form class="mb-5" action="{{route('incidentConfirm')}}" method="POST" enctype="multipart/form-data">
+                    <form class="record-workflow-form risk-module-form record-incident-form mb-3" action="{{route('incidentConfirm')}}" method="POST" enctype="multipart/form-data">
                         @csrf
-                        <div class="col-lg-10">
+                        <div class="record-incident-sections">
+                            <section class="record-intake-group" aria-label="Report and location">
+                            @include('user.record-workflow.form-section', ['heading' => 'Report and location', 'description' => 'Confirm the reporting details and identify the area where the incident occurred.'])
                             <div class="row">
                                 <div class="form-group col-sm-6">
                                     <label class="col-sm-12 col-form-label" for="rid" style="font-size: 13px;">Report ID</label>
@@ -47,7 +34,7 @@
                                 </div>
 
                                 <div class="form-group col-sm-6">
-                                    <label class="col-sm-12 col-form-label" for="addedby" style="font-size: 13px;">Reported By</label>
+                                    <label class="col-sm-12 col-form-label" for="addedby" style="font-size: 13px;">Reported by</label>
                                     <div class="col-sm-12">
                                         <input type="text" style="font-size: 13px;" class="form-control" id="addedby" name="addedby" value="{{Auth::user()->name}}" readonly>
                                     </div>
@@ -59,7 +46,7 @@
                             ?>
                             <div class="row">
                                 <div class="form-group col-sm-6">
-                                    <label class="col-sm-12 col-form-label" for="addeddate" style="font-size: 13px;">Reporting Date</label>
+                                    <label class="col-sm-12 col-form-label" for="addeddate" style="font-size: 13px;">Reported on</label>
                                     <div class="col-sm-12">
                                         <input type="text" style="font-size: 13px;" class="form-control" id="addeddate" name="addeddate" value="{{$today->format('d/m/Y')}}" readonly>
                                     </div>
@@ -92,9 +79,9 @@
                             </div>
                             <div class="row">
                                 <div class="form-group d-none col-sm-6" id="sub_div">
-                                    <label class="col-sm-12 col-form-label" style="font-size:13px;" for="sub_div">Sub Division</label>
+                                    <label class="col-sm-12 col-form-label" style="font-size:13px;" for="sub_div">Subdivision</label>
                                     <div class="col-sm-12" id="action_number" name="action">
-                                        <select class="form-control" id="area_select" name="sub_div" required="true" style="font-size: 13px;width:100%;" placeholder="Sub Division">
+                                        <select class="form-control" id="area_select" name="sub_div" required="true" style="font-size: 13px;width:100%;" placeholder="Subdivision">
                                             <option value="0">Choose Sub Division</option></br>
                                         </select>
                                     </div>
@@ -109,8 +96,16 @@
                                 </div>
                             </div>
                             <div class="row">
+                                <div class="form-group col-sm-12">
+                                    @include('user.incident._title-field', ['incident' => null])
+                                </div>
+                            </div>
+                            </section>
+                            <section class="record-intake-group" aria-label="Incident and injury information">
+                            @include('user.record-workflow.form-section', ['heading' => 'Incident and injury information', 'description' => 'Select the incident type and record any injuries or treatment.'])
+                            <div class="row">
                                 <div class="form-group col-sm-6">
-                                    <label class="col-sm-12 col-form-label" for="priority" style="font-size: 13px;">Incident Type <span class="text-danger">*</span></label>
+                                    <label class="col-sm-12 col-form-label" for="type" style="font-size: 13px;">Incident type <span class="text-danger">*</span></label>
                                     <div class="col-sm-12">
                                         <select class="js-select2 form-control" id="type" name="type[]" multiple style="font-size: 13px;width:100%;" data-placeholder="Choose Type" required>
                                             @if(count($incidents))
@@ -122,7 +117,7 @@
                                     </div>
                                 </div>
                                 <div class="form-group col-sm-6">
-                                    <label class="col-sm-12 col-form-label" style="font-size: 13px;">Any Person Injured / Suffered <span class="text-danger">*</span></label>
+                                    <label class="col-sm-12 col-form-label" style="font-size: 13px;">Was anyone injured? <span class="text-danger">*</span></label>
                                     <div class="col-sm-12">
                                         <input style="margin-right:4px;margin-left:10px;" type="radio" value="yes" id="person_injured" name="person_injured" required onclick="display3()"><label style="font-size: 13px;">Yes</label>
                                         <input style="margin-right:4px;margin-left:10px;" type="radio" value="no" id="person_injured1" name="person_injured" onclick="display3()"><label style="font-size: 13px;">No</label>
@@ -131,9 +126,9 @@
                             </div>
                             <div class="row">
                                 <div class="form-group col-sm-6" id="checkid">
-                                    <label class="col-sm-12 col-form-label" for="person" style="font-size: 13px;">Name of the injured / suffered person<span class="text-danger">*</span></label>
+                                    <label class="col-sm-12 col-form-label" for="person" style="font-size: 13px;">Injured person’s name<span class="text-danger">*</span></label>
                                     <div class="col-sm-12">
-                                        <select class="form-control" onchange="sel(this.value,'{{$empdetails}}','{{$depnam}}')" onclick="display2()" id="injper" name="injper" style="font-size: 13px;width:100%;">
+                                        <select data-people-select class="form-control" onchange="sel(this.value,'{{$empdetails}}','{{$depnam}}')" onclick="display2()" id="injper" name="injper" style="font-size: 13px;width:100%;">
                                             <option value="">Select Injured Employee</option>
                                             @if(count($empdetails)>0)
                                             @foreach($empdetails as $emp)
@@ -196,9 +191,9 @@
                             </div>
                             <div class="row">
                                 <div class="form-group col-sm-6">
-                                    <label class="col-sm-12 col-form-label" for="riskdec" style="font-size: 13px;">Date and Time of Incident <span class="text-danger">*</span></label>
+                                    <label class="col-sm-12 col-form-label" for="riskdec" style="font-size: 13px;">Incident date and time <span class="text-danger">*</span></label>
                                     <div class="col-sm-12">
-                                        <input type="date" class="js-datepicker form-control" required id="date" name="incidentdate" data-week-start="1" data-autoclose="true" data-today-highlight="true" data-date-format="dd/mm/yy" placeholder="dd/mm/yy" style="font-size: 13px;">
+                                        <input type="date" class="form-control" required id="date" name="incidentdate" data-week-start="1" data-autoclose="true" data-today-highlight="true" data-date-format="dd/mm/yy" placeholder="dd/mm/yy" style="font-size: 13px;">
                                     </div>
                                 </div>
                             </div>
@@ -211,13 +206,13 @@
                             </div>
                             <div class="row">
                                 <div class="form-group col-sm-6">
-                                    <label class="col-sm-12 col-form-label" for="hospital" style="font-size: 13px;">Name of Hospital Injured / Suffered Person attended/ Admitted <span class="text-danger">*</span></label>
+                                    <label class="col-sm-12 col-form-label" for="hospital" style="font-size: 13px;">Hospital where the injured person was treated <span class="text-danger">*</span></label>
                                     <div class="col-sm-12">
                                         <input type="text" style="font-size: 13px;" required class="form-control" id="hospital" name="hospital" placeholder="Enter Hospital Name">
                                     </div>
                                 </div>
                                 <div class="form-group col-sm-6">
-                                    <label class="col-sm-12 col-form-label" for="employer" style="font-size: 13px;">Employer of the injured / suffered person (state if labour supply) <span class="text-danger">*</span></label>
+                                    <label class="col-sm-12 col-form-label" for="employer" style="font-size: 13px;">Injured person’s employer (include the staffing agency, if applicable) <span class="text-danger">*</span></label>
                                     <div class="col-sm-12">
                                         <input type="text" required style="font-size: 13px;" class="form-control" id="employer" name="employer" placeholder="Enter"></textarea>
                                     </div>
@@ -225,7 +220,7 @@
                             </div>
                             <div class="row">
                                 <div class="form-group col-sm-6">
-                                    <label class="col-sm-12 col-form-label" for="place" style="font-size: 13px;">Place of the Incident <span class="text-danger">*</span></label>
+                                    <label class="col-sm-12 col-form-label" for="place" style="font-size: 13px;">Incident location <span class="text-danger">*</span></label>
                                     <div class="col-sm-12">
                                         <input type="text" style="font-size: 13px;" class="form-control" id="place" name="place" required placeholder="Enter Place of Incident">
                                     </div>
@@ -233,10 +228,13 @@
                                 <div class="form-group col-sm-6">
                                     <label class="col-sm-12 col-form-label" for="trade" style="font-size: 13px;"> Trade or occupation <span class="text-danger">*</span></label>
                                     <div class="col-sm-12">
-                                        <input type="text" required style="font-size: 13px;" class="form-control" id="trade" name="trade" placeholder="Enter"></textarea>
+                                        <input type="text" required style="font-size: 13px;" class="form-control" id="trade" name="trade" placeholder="Enter trade or occupation">
                                     </div>
                                 </div>
                             </div>
+                            </section>
+                            <section class="record-intake-group" aria-label="What happened and what was done">
+                            @include('user.record-workflow.form-section', ['heading' => 'What happened and what was done', 'description' => 'Describe the event, the immediate response, and add any supporting files.'])
                             <div class="row">
                                 <div class="form-group col-sm-12">
                                     <label class="col-sm-12 col-form-label" for="desc" style="font-size: 13px;"> Description <span class="text-danger">*</span></label>
@@ -247,7 +245,7 @@
                             </div>
                             <div class="row">
                                 <div class="form-group col-sm-12">
-                                    <label class="col-sm-12 col-form-label" for="action" style="font-size: 13px;"> Action Taken <span class="text-danger">*</span></label>
+                                    <label class="col-sm-12 col-form-label" for="action" style="font-size: 13px;"> Immediate actions <span class="text-danger">*</span></label>
                                     <div class="col-sm-12">
                                         <textarea type="text" required style="font-size: 13px;" class="form-control" id="action" name="action" placeholder="What Immediate actions has been taken including medical, investigation, Prevent recurrence / spread and by whom?"></textarea>
                                     </div>
@@ -255,9 +253,9 @@
                             </div>
                             <div class="row">
                                 <div class="form-group col-sm-6">
-                                    <label class="col-sm-12 col-form-label" for="action" style="font-size: 13px;"> Attach Incident Related Files(avoid '#' and '&' in file names)</label>
+                                    <label class="col-sm-12 col-form-label" for="action" style="font-size: 13px;"> Attach incident files</label>
                                     <div class="col-sm-12">
-                                        <div class="input-group realprocode control-group lst increment" style="width:210%;">
+                                        <div class="input-group realprocode control-group lst increment">
                                             <input type="file" name="filenames[]" class="myfrm form-control">
                                             <div class="input-group-btn">
                                                 <button class="btn btn-success" type="button"> <i class="fa fa-plus fa-1x"></i></button>
@@ -265,7 +263,7 @@
                                         </div>
 
                                         <div class="clone hide">
-                                            <div class="realprocode control-group lst input-group" style="margin-top:10px;width:210%;">
+                                            <div class="realprocode control-group lst input-group" style="margin-top:10px;">
                                                 <input type="file" name="filenames[]" class="myfrm form-control">
                                                 <div class="input-group-btn">
                                                     <button class="btn btn-danger" type="button"><i class="fa fa-minus fa-1x"></i></button>
@@ -287,12 +285,15 @@
                                 });
 
                             </script>
+                            </section>
+                            <section class="record-intake-group" aria-label="Review and reporting">
+                            @include('user.record-workflow.form-section', ['heading' => 'Review and reporting', 'description' => 'Choose the reviewer and approver and enter any local reporting requirements.'])
                             <div class="row">
                                 <div class="form-group col-sm-6">
-                                    <label class="col-sm-12 col-form-label" for="incidentreviewer" style="font-size: 13px;">Incident Reviewer <span class="text-danger">*</span></label>
+                                    <label class="col-sm-12 col-form-label" for="reviewer" style="font-size: 13px;">Incident reviewer <span class="text-danger">*</span></label>
                                     <div class="col-sm-12">
-                                        <select class="form-control" id="reviewer" name="reviewer" style="font-size: 13px;width:100%;" required placeholder="Choose Reviewer">
-                                            <option value="">Choose Reviewer</option>
+                                        <select data-people-select class="form-control" id="reviewer" name="reviewer" style="font-size: 13px;width:100%;" required placeholder="Select a reviewer">
+                                            <option value="">Select a reviewer</option>
                                             @if(count($reviewers))
                                             @foreach($reviewers as $reviewer)
                                             <option value="{{$reviewer->email}}">{{$reviewer->name}}</option>
@@ -304,10 +305,10 @@
                                 </div>
 
                                 <div class="form-group col-sm-6">
-                                    <label class="col-sm-12 col-form-label" for="incidentapprover" style="font-size: 13px;">Incident Approver <span class="text-danger">*</span></label>
+                                    <label class="col-sm-12 col-form-label" for="approver" style="font-size: 13px;">Incident approver <span class="text-danger">*</span></label>
                                     <div class="col-sm-12">
-                                        <select class="form-control" id="approver" name="approver" style="font-size: 13px;width:100%;" required data-placeholder="Choose Approver">
-                                            <option value="">Choose Approver</option>
+                                        <select data-people-select class="form-control" id="approver" name="approver" style="font-size: 13px;width:100%;" required data-placeholder="Select an approver">
+                                            <option value="">Select an approver</option>
                                             @if(count($approvers))
                                             @foreach($approvers as $approver)
                                             <option value="{{$approver->email}}">{{$approver->name}}</option>
@@ -319,7 +320,7 @@
                             </div>
                             <div class="row">
                                 <div class="form-group col-sm-6">
-                                    <label class="col-sm-12 col-form-label" for="local" style="font-size: 13px;"> Reportable under Local Regulations? <span class="text-danger">*</span></label>
+                                    <label class="col-sm-12 col-form-label" for="local" style="font-size: 13px;"> Reportable under local regulations? <span class="text-danger">*</span></label>
                                     <div class="col-sm-12">
                                         <input style="margin-right:4px;margin-left:10px;" type="radio" value="yes" id="yes" onclick="display()" name="local" required><label style="font-size: 13px;">Yes</label>
                                         <input style="margin-right:4px;margin-left:10px;" type="radio" value="no" id="no" onclick="display()" name="local"><label style="font-size: 13px;">No</label>
@@ -333,15 +334,13 @@
                                     </div>
                                 </div>
                             </div>
+                            </section>
                         </div>
 
-                        <div style="row form-group">
-                            <div class="col-sm-10 text-right">
-                                <button for="reset" type="reset" class="btn btn-secondary" style="font-size:13px;">Reset</button>
-                                <button type="submit" for="submit" class="btn btn-primary" style="font-size:13px;" data-toggle="click-ripple" onclick="return confirm('Do you want to proceed ? ')">Add </button>
-                            </div>
+                        <div class="record-intake-actions">
+                            <button type="reset" class="btn btn-outline-secondary">Reset</button>
+                            <button type="submit" class="btn btn-primary" onclick="return confirm('Submit this incident report?')">Submit report</button>
                         </div>
-
                     </form>
                 </div>
             </div>

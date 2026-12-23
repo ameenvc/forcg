@@ -1,5 +1,6 @@
 @extends('layouts.multiselect')
 @section('content')
+@include('user.vendor.workspace-header', ['vendorTitle' => 'Edit selected vendors'])
 {{-- <!doctype html>
 <html lang="en"> --}}
 
@@ -34,7 +35,7 @@
             <div class="block block-rounded">
                 <div class="block-content block-content-full">
                     <div class="scrollable" style="height:450px;">
-                        <form class="mb-5" action="{{url('/user/vendor/editven')}}" method="post">
+                        <form class="vendor-form-panel" action="{{url('/user/vendor/editven')}}" method="post">
                             {{ csrf_field() }}
 
                             @if(count($errors) >0 )
@@ -76,14 +77,15 @@
                                     @foreach($data as $dat1)
                                     <tr>
                                         <td class="text-center" style="font-size: 10px;">
-                                            <input type="text" style="font-size: 10px;" style="width: 100px;" class="form-control" name="vname[]" value="{{$dat1->vendor_name}}">
+                                            <input type="hidden" name="vendors[{{ $dat1->id }}][id]" value="{{ $dat1->id }}">
+                                            <input type="text" style="font-size: 10px;" style="width: 100px;" class="form-control" name="vendors[{{ $dat1->id }}][name]" value="{{$dat1->vendor_name}}">
                                         </td>
 
                                         <td class="text-center" style="font-size: 10px;">
                                             <input type="text" style="font-size: 10px;" style="width: 100px;" class="form-control" name="group[]" readonly="" value="{{$dat1->vendor_group}}">
                                         </td>
                                         <td class="text-center" style="font-size: 10px;">
-                                            <select class="form-control js-select2" style="font-size:10px;width:100%" name="year[]" data-placeholder="Choose year">
+                                            <select class="form-control js-select2" style="font-size:10px;width:100%" name="vendors[{{ $dat1->id }}][year]" data-placeholder="Choose year">
                                                 <option selected value="0" style="font-size:13px;">Choose year</option>
                                                 <?php $y = date("Y");
                                                 for ($year= $y; $year >= config('constants.vendor.start_year'); $year--): ?>
@@ -92,7 +94,7 @@
                                             </select>
                                         </td>
                                         <td class="text-center" style="font-size: 10px;">
-                                            <select class="form-control" style="font-size:10px;width:100%" name="type[]" data-placeholder="Choose type">
+                                            <select class="form-control" style="font-size:10px;width:100%" name="vendors[{{ $dat1->id }}][type]" data-placeholder="Choose type">
                                                 <option value="non_critical" {{ $dat1->vendor_type == 'non_critical' ? 'selected' : '' }}>Non Critical</option>
                                                 <option value="semi_critical" {{ $dat1->vendor_type == 'semi_critical' ? 'selected' : '' }}>Semi Critical</option>
                                                 <option value="critical" {{ $dat1->vendor_type == 'critical' ? 'selected' : '' }}>Critical</option>
@@ -100,32 +102,25 @@
                                         </td>
 
                                         <td class="text-center" style="font-size: 10px;">
-                                            <select class="form-control" id="eval[]" style="font-size: 10px;" name="eval[]">
-                                                <option value="quarterly" {{ $dat1->eval == 'quarterly' ? 'selected' : '' }}>Quarterly</option>
-                                                <option style="font-size: 13px;" value="half_year" {{ $dat1->eval == 'half_year' ? 'selected' : '' }}>Half year</option>
-                                                <option style="font-size: 13px;" value="one_year" {{ $dat1->eval == 'one_year' ? 'selected' : '' }}>One year</option>
-                                                <option style="font-size: 13px;" value="one_half_yeaR" {{ $dat1->eval == 'one_half_year' ? 'selected' : '' }}>1.5 year</option>
-                                                <option style="font-size: 13px;" value="two_year" {{ $dat1->eval == 'two_year' ? 'selected' : '' }}>Two year</option>
-                                                <option style="font-size: 13px;" value="three_year" {{ $dat1->eval == 'three_year' ? 'selected' : '' }}>Three year</option>
-                                                <option style="font-size: 13px;" value="four_year" {{ $dat1->eval == 'four_year' ? 'selected' : '' }}>Four year</option>
-                                                <option style="font-size: 13px;" value="five_year" {{ $dat1->eval == 'five_year' ? 'selected' : '' }}>Five year</option>
+                                            <select class="form-control" id="eval[]" style="font-size: 10px;" name="vendors[{{ $dat1->id }}][frequency]">
+                                                @include('user.vendor.frequency-options', ['selectedFrequency' => old('vendors.'.$dat1->id.'.frequency', $dat1->eval)])
                                             </select>
 
                                         </td>
                                         <td class="text-center" style="font-size: 10px;">
-                                            <textarea style="font-size: 10px;" type="text" style="width: 100px;" class="form-control" id="scope[]" name="scope[]">{{$dat1->scope}}</textarea>
+                                            <textarea style="font-size: 10px;" type="text" style="width: 100px;" class="form-control" id="scope[]" name="vendors[{{ $dat1->id }}][scope]">{{$dat1->scope}}</textarea>
                                         </td>
                                         <td class="text-center" style="font-size: 10px;">
-                                            {{-- <input type="text" style="font-size: 10px;" type="text" style="width: 100px;" class="form-control" id="add[]" name="add[]" value="{{$dat1->address}}"> --}}
+                                            {{-- <input type="text" style="font-size: 10px;" type="text" style="width: 100px;" class="form-control" id="add[]" name="vendors[{{ $dat1->id }}][country]" value="{{$dat1->address}}"> --}}
 
-                                            {{-- <select class="form-control js-select2" style="font-size: 13px;" id="add[]" name="add[]" style="width: 100%;" data-placeholder="Choose a country">
+                                            {{-- <select class="form-control js-select2" style="font-size: 13px;" id="add[]" name="vendors[{{ $dat1->id }}][country]" style="width: 100%;" data-placeholder="Choose a country">
                                                 @if(count($countries)> 0 )
                                                 @foreach($countries as $value)
                                                 <option value="{{$value->id}}" {{ $value->id == $dat1->country_id ? 'selected' : '' }}>{{ $value->country_name }}</option></br>
                                             @endforeach
                                             @endif
                                             </select> --}}
-                                            <select class="form-control js-select2" style="font-size:10px;width:100%" id="add{{ $dat1->id }}" name="add[]" data-placeholder="Choose country" mulitselect>
+                                            <select class="form-control js-select2" style="font-size:10px;width:100%" id="add{{ $dat1->id }}" name="vendors[{{ $dat1->id }}][country]" data-placeholder="Choose country" mulitselect>
                                                 @if(count($countries)> 0)
                                                 @foreach($countries as $value)
                                                 <option value="{{$value->id}}" {{$value->id == $dat1->country_id ? 'selected' : '' }}>{{ $value->country_name }} </option>
@@ -135,22 +130,20 @@
 
                                         </td>
                                         <td class="text-center" style="font-size: 10px;">
-                                            <input style="font-size: 10px;" type="text" style="width: 400px;" class="form-control" id="email[]" name="email[]" value="{{$dat1->email}}">
+                                            <input style="font-size: 10px;" type="text" style="width: 400px;" class="form-control" id="email[]" name="vendors[{{ $dat1->id }}][email]" value="{{$dat1->email}}">
                                         </td>
                                         <td class="text-center" style="font-size: 10px;">
-                                            <input style="font-size: 10px;" type="text" style="width: 400px;" class="form-control" id="contact[]" name="contact[]" value="{{$dat1->contact}}">
+                                            <input style="font-size: 10px;" type="text" style="width: 400px;" class="form-control" id="contact[]" name="vendors[{{ $dat1->id }}][contact]" value="{{$dat1->contact}}">
                                         </td>
                                         <td class="text-center" style="font-size: 10px;">
-                                            <select class="js-select2 form-control" style="width:100%" name="iso{{ $dat1->id }}[]" id="iso{{ $dat1->id }}" multiple>
+                                            <select class="js-select2 form-control" style="width:100%" name="vendors[{{ $dat1->id }}][standards][]" id="iso{{ $dat1->id }}" multiple>
                                                 @foreach($standards as $s)
-                                                <option value="{{ $s->id }}">{{ $s->name }}</option>
+                                                <option value="{{ $s->id }}" {{ $dat1->standards->contains('id', $s->id) ? 'selected' : '' }}>{{ $s->name }}</option>
                                                 @endforeach
                                             </select>
 
                                         </td>
-                                        <div class="form-group">
-                                            <input style="font-size: 10px;" type="hidden" name="sno[]" value="{{ $dat1->id}}">
-                                        </div>
+
                                     </tr>
 
                                     @endforeach
@@ -164,7 +157,9 @@
 
                             <div>
 
-                                <button for="submittl" type="submit" onclick=" return confirm('Do you want to proceed?')" class="btn btn-primary" style="font-size:13px;margin-left:92%;">Submit</button>
+                                {{-- This marker follows all editable fields so PHP truncation fails validation. --}}
+                                <input type="hidden" name="batch_complete" value="1">
+                                <button for="submittl" type="submit" onclick=" return confirm('Do you want to proceed?')" class="btn btn-primary">Submit</button>
 
                             </div>
                     </div>
@@ -225,7 +220,7 @@
     <!-- END Apps Modal -->
 </body>
 
-<script src="http://ajax.googleapis.com/ajax/libs/jquery/1.10.1/jquery.min.js"></script>
+
 
 {{-- </html> --}}
 @endsection
@@ -234,18 +229,6 @@
     $(document).ready(function() {
         $('#sel_type').select2({});
     });
-    //sel_bias
-
-    let data = @json($data);
-    let standards = [];
-    for (var i = 0; i < data.length; i++) {
-        standards[i] = [];
-        for (var j = 0; j < data[i].standards.length; j++) {
-            standards[i][j] = data[i].standards[j].id;
-        }
-        $('#iso' + data[i].id).select2().val(standards[i]).trigger("change");
-    }
-
 </script>
 
 

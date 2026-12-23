@@ -1,15 +1,18 @@
 @extends('layouts.backend')
 @section('content')
-<!doctype html>
-<html lang="en">
+<div class="content risk-module-page audit-workspace risk-form-page" data-audit-legacy="editrequest">
+@include('user.audit.shared.legacy',['auditLegacyView'=>'user.action.editrequest'])
+<div class="audit-legacy-content">
 
-    <body>
+
+
+
 
 
                 <!-- Hero -->
                 <div class="bg-body-light">
                     <div class="content content-full">
-                        <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center" style="height:0px;">
+                        <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center">
 
                             <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
                                 <ol class="breadcrumb breadcrumb-alt">
@@ -28,14 +31,14 @@
                 <!-- END Hero -->
 
                 <!-- Page Content -->
-                <div class="content" style="width:100%">
+                <div class="content">
                     <!-- Dynamic Table Full -->
                     <div class="block block-rounded">
                         {{-- <div class="block-header">
                             <h3 class="block-title">Dynamic Table <small>Full</small></h3>
                         </div> --}}
                         <div class="block-content block-content-full">
-                        <form class="mb-5" action="{{url('/user/actionsystem/editrequest')}}" method="post">
+                        <form data-draft-module="audit" class="risk-module-form mb-5" action="{{url('/user/actionsystem/editrequest')}}" method="post">
                             {{ csrf_field() }}
 
                             @if(count($errors) >0 )
@@ -56,17 +59,17 @@
                                     <!-- DataTables init on table by adding .js-dataTable-full class, functionality is initialized in js/pages/be_tables_datatables.min.js which was auto compiled from _es6/pages/be_tables_datatables.js -->
                                     <table class="table table-bordered table-striped table-vcenter js-dataTable-full">
 
-                                <thead style="background-color:#FFFFFF">
+                                <thead>
                                     <tr>
-                                        <th class="text-center" style="font-size:13px;text-transform:capitalize">&nbsp&nbspDepartment&nbsp&nbsp</th>
-                                        <th class="text-center" style="text-transform:capitalize;font-size:13px;">&nbsp&nbsp&nbsp&nbsp&nbsp&nbspTitle&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp</th>
-                                        <th class="text-center" style="text-transform:capitalize;font-size:13px;">&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbspType&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp</th>
-                                        <th class="text-center" style="text-transform:capitalize;font-size:13px;">Observation</th>
-                                        <th class="text-center" style="text-transform:capitalize;font-size:13px;">Recommended Action</th>
-                                        <th class="text-center" style="text-transform:capitalize;font-size:13px;">Correction</th>
-                                        <th class="text-center" style="text-transform:capitalize;font-size:13px;">Root<br>Cause</th>
-                                        <th class="text-center" style="text-transform:capitalize;font-size:13px;">Corrective<br> Action</th>
-                                        <th class="text-center" style="font-size:13px;text-transform:capitalize">Due Date</th>
+                                        <th class="text-center">&nbsp&nbspDepartment&nbsp&nbsp</th>
+                                        <th class="text-center">&nbsp&nbsp&nbsp&nbsp&nbsp&nbspTitle&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp</th>
+                                        <th class="text-center">&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbspType&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp</th>
+                                        <th class="text-center">Observation</th>
+                                        <th class="text-center">Recommended Action</th>
+                                        <th class="text-center">Correction</th>
+                                        <th class="text-center">Root<br>Cause</th>
+                                        <th class="text-center">Corrective<br> Action</th>
+                                        <th class="text-center">Due Date</th>
 
                                     </tr>
                                 </thead>
@@ -79,13 +82,13 @@
                                      ?>
                                     <tr>
                                         <td class="text-center font-size-sm">
-                                            <input  type="text" style="font-size:13px;"  class="form-control" id="department[]" name="department[]" Readonly=""  value="{{$dept}}" >
+                                            <input  type="text"  class="form-control" id="department[]" name="department[]" Readonly=""  value="{{$dept}}" >
                                         </td>
                                         <td class="text-center ">
-                                            <input  type="text" style="font-size:13px" class="form-control" id="docnumber[]" name="docnumber[]"  readonly="" value="{{$dat1->title}}">
+                                            <input  type="text" class="form-control" id="docnumber[]" name="docnumber[]"  readonly="" value="{{$dat1->title}}">
                                         </td>
                                         <td class="text-center font-size-sm">
-                                           <select class="form-control" name = "type[]" required="true" style="font-size:13px">
+                                           <select class="form-control" name = "type[]" required="true">
                                                     {{-- <option value=" {{$dat1->type }}"> {{$dat1->type }}</option></br>  --}}
                                                     @if(count($type)>0)
                                                         @foreach($type as $typ)
@@ -97,22 +100,22 @@
                                                 </select>
                                         </td>
                                         <td class="text-center font-size-sm">
-                                            <textarea  type="text" style="font-size:13px" class="form-control" id="observation[]" name="observation[]"  > {{$dat1->observation}}</textarea>
+                                            <textarea  type="text" class="form-control" id="observation[]" name="observation[]"  > {{$dat1->observation}}</textarea>
                                         </td>
                                         <td class="text-center font-size-sm">
-                                            <textarea  type="text" style="font-size:13px" class="form-control" id="agreedaction[]" name="agreedaction[]" >  {{$dat1->agreedaction}}</textarea>
+                                            <textarea  type="text" class="form-control" id="agreedaction[]" name="agreedaction[]" >  {{$dat1->agreedaction}}</textarea>
                                         </td>
                                         <td class="text-center font-size-sm">
-                                            <textarea  type="text" style="font-size:13px" class="form-control" id="correction[]" name="correction[]" >  {{$dat1->correction}}</textarea>
+                                            <textarea  type="text" class="form-control" id="correction[]" name="correction[]" >  {{$dat1->correction}}</textarea>
                                         </td>
                                         <td class="text-center font-size-sm">
-                                            <textarea  type="text" style="font-size:13px" class="form-control" id="rootcause[]" name="rootcause[]"  >{{$dat1->rootcause}} </textarea>
+                                            <textarea  type="text" class="form-control" id="rootcause[]" name="rootcause[]"  >{{$dat1->rootcause}} </textarea>
                                         </td>
                                         <td class="text-center font-size-sm">
-                                            <textarea type="text" style="font-size:13px" class="form-control" id="correctiveaction[]" name="correctiveaction[]"  >{{$dat1->correctiveaction}} </textarea>
+                                            <textarea type="text" class="form-control" id="correctiveaction[]" name="correctiveaction[]"  >{{$dat1->correctiveaction}} </textarea>
                                         </td>
                                         <td class="text-center font-size-sm">
-                                            <input  type="date" style="font-size:13px;width:150px;"  class="form-control" id="duedate[]" name="duedate[]"   value="{{$dat1->duedate}}" >
+                                            <input  type="date"  class="form-control" id="duedate[]" name="duedate[]"   value="{{$dat1->duedate}}" >
                                         </td>
                                         <div class="form-group">
                                             <input type="hidden" name="sno[]" value="{{ $dat1->id}}">
@@ -124,7 +127,7 @@
                             </table>
                             @endif
                             <div>
-                                <button for="submittl" type="submit" onclick=" return confirm('Do you want to proceed?')" class="btn btn-primary" style="font-size:13px;margin-left:92%;">Submit</button>
+                                <button for="submittl" type="submit" onclick=" return confirm('Do you want to proceed?')" class="btn btn-primary">Submit</button>
                             </div>
 
                         </form>
@@ -157,7 +160,7 @@
                         <!-- <div class="col-6">
 
                                         <a class="block block-rounded block-link-shadow bg-body" href="/user/actionsystem/addissue">
-                                            <div class="block-content text-center" style="height:130px">
+                                            <div class="block-content text-center">
                                                 <i class="fas fa-plus-circle fa-2x text-primary"></i>
                                                 <p class="font-w600 font-size-sm mt-2 mb-3">
                                                 Add Issue
@@ -169,7 +172,7 @@
                                     <div class="col-6">
                                         <!-- Products -->
                                         <a class="block block-rounded block-link-shadow bg-body" href="/user/auditmgmt">
-                                            <div class="block-content text-center" style="height:130px">
+                                            <div class="block-content text-center">
                                                 <i class="far fa-list-alt fa-2x text-primary"></i>
                                                 <p class="font-w600 font-size-sm mt-2 mb-3">
                                                     Register
@@ -181,7 +184,7 @@
                                     <div class="col-6">
                                         <!-- Sales -->
                                         <a class="block block-rounded block-link-shadow bg-body mb-0" href="/user/actionsystem/folders">
-                                            <div class="block-content text-center" style="height:130px">
+                                            <div class="block-content text-center">
                                             <i class="fas fa-check-square fa-2x text-primary"></i>
                                                 <p class="font-w600 font-size-sm mt-2 mb-3">
                                                    Closed Issues
@@ -193,7 +196,7 @@
                                     <div class="col-6">
                                         <!-- Sales -->
                                         <a class="block block-rounded block-link-shadow bg-body mb-0" href="/user/actionsystem/openissue">
-                                            <div class="block-content text-center" style="height:130px">
+                                            <div class="block-content text-center">
                                             <i class="fas fa-clone fa-2x text-primary"></i>
                                                 <p class="font-w600 font-size-sm mt-2 mb-3">
                                                     My Open NCRs
@@ -205,7 +208,7 @@
                                     <div class="col-6">
                                         <!-- Sales -->
                                         <a class="block block-rounded block-link-shadow bg-body mb-2" href="/user/actionsystem/analysis">
-                                            <div class="block-content text-center" style="height:130px">
+                                            <div class="block-content text-center">
                                             <i class="fas fa-clone fa-2x text-primary"></i>
                                                 <p class="font-w600 font-size-sm mt-2 mb-3">
                                                     Analysis
@@ -219,7 +222,7 @@
                                     <div class="col-6">
                                         <!-- Sales -->
                                         <a class="block block-rounded block-link-shadow bg-body mb-0" href='/user/internalaudit/analysis'>
-                                            <div class="block-content text-center" style="height:130px">
+                                            <div class="block-content text-center">
                                                 <i class="fas fa-chart-bar fa-2x text-primary"></i>
                                                 <p class="font-w600 font-size-sm mt-2 mb-3">
                                                    Audit Schedule Analysis
@@ -240,6 +243,8 @@
 
     </div>            <!-- END Apps Modal -->
 
-       </body>
-</html>
+
+
+</div>
+</div>
 @endsection

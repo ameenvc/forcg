@@ -366,6 +366,14 @@
     </style>
 </head>
 <body>
+@php
+ $documentBrand=app(\App\Services\ExportBranding::class)->resolve();
+@endphp
+<div style="margin-bottom:14px;border-bottom:1px solid #dce3ef;padding-bottom:10px;">
+@if($documentBrand['logo'])<img src="{{ $documentBrand['logo'] }}" alt="Company logo" style="max-width:110px;max-height:45px;vertical-align:middle;margin-right:14px;">@endif
+<strong>{{ $documentBrand['name'] }}</strong>
+</div>
+@include('exporting.brand-header')
 <footer>
     <div class="pagenum-container text-center" style="color:red;">
         <span class="pagenum"></span>
@@ -374,63 +382,7 @@
 
 <table cellpadding="0" cellspacing="0" border="0" style="margin-bottom:10px;" width="100%">
     <tr>
-        <td width="10%">
-            @if($client_logos && $isAllowExportLogo)
-                <div class="avatar-thumb">
-                    @if($client_logos->client_logo)
-                        @php
-                            $logoPath = public_path("storage/clientlogos/" . $client_logos->client_logo);
-                            $logoBase64 = null;
-                            if (file_exists($logoPath)) {
-                                try {
-                                    $extension = strtolower(pathinfo($logoPath, PATHINFO_EXTENSION));
-                                    // PNG fix for DOMPDF
-                                    if ($extension === 'png') {
-                                        $image = imagecreatefrompng($logoPath);
-                                        if ($image) {
-                                            // Create white background
-                                            $bg = imagecreatetruecolor(imagesx($image), imagesy($image));
-                                            $white = imagecolorallocate($bg, 255, 255, 255);
-                                            imagefill($bg, 0, 0, $white);
-                                            imagecopy($bg, $image, 0, 0, 0, 0, imagesx($image), imagesy($image));
-                                            ob_start();
-                                            imagejpeg($bg, null, 90);
-                                            $imageData = ob_get_clean();
-                                            imagedestroy($image);
-                                            imagedestroy($bg);
-                                            $logoBase64 = 'data:image/jpeg;base64,' . base64_encode($imageData);
-                                        }
-                                    } else {
-                                        $imageData = file_get_contents($logoPath);
-                                        if ($imageData !== false) {
-                                            $imageInfo = getimagesize($logoPath);
-                                            $mimeType = $imageInfo['mime'] ?? 'image/jpeg';
-                                            $logoBase64 = "data:{$mimeType};base64," . base64_encode($imageData);
-                                        }
-                                    }
-                                } catch (\Exception $e) {
-                                    $logoBase64 = null;
-                                }
-                            }
-                        @endphp
 
-                        @if($logoBase64)
-                            <img id="imgPreview"
-                                src="{{ $logoBase64 }}"
-                                alt="CompanyLogo"
-                                style="max-width:200px; max-height:80px; object-fit:contain;">
-                        @else
-                            <div style="width:200px;height:80px;border:1px dashed #ccc;
-                                display:flex;align-items:center;justify-content:center;color:#999;">
-                                [Logo Not Found]
-                            </div>
-                        @endif
-                    @endif
-                </div>
-            @else
-                &nbsp;
-            @endif
-        </td>
         <td width="30%">&nbsp;</td>
         <td width="60%" style="text-align: right">
             <span><b>{{ $document->document_number }}</b></span><br>

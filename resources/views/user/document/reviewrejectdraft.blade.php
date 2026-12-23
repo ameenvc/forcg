@@ -1,5 +1,8 @@
 @extends('layouts.multiselect')
 @section('content')
+<div class="content risk-module-page document-workspace" data-document-page="reviewrejectdraft">
+@include('user.document.shared.header',['documentTitle'=>'Request draft changes'])
+
 
 <!-- Hero -->
 <div class="bg-body-light">
@@ -67,5 +70,7 @@
         </div>
     </div>
     <!-- END Horizontal -->
+</div>
+
 </div>
 @endsection

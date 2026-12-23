@@ -1,4 +1,4 @@
-@component('mail::message')
+@component('mail::message', ['workflowModule' => 'opportunity'])
 Module: Opportunity
  
 An oppoortunity is awaiting for review,<br>

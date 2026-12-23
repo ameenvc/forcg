@@ -1,31 +1,9 @@
 @extends('pages.datatables')
-@section('exportadd')
-<div class="input-group input-group-sm">
-    <a href="" class="btn btn-sm btn-dual" style="margin-left:0px;" onclick="return fnCovertTable('print')">
-        <i class="fa fa-print  fa-1x" style="color:grey"></i>
-    </a>
-</div>
-<div class="input-group input-group-sm">
-    <button type="button" class=" btn-sm btn-dual btn btn-default dropdown-toggle mr-0 mb-0" style="margin-left:8px; " data-toggle="dropdown">
-        <i class="fa fa-file-export fa-1x" style="color:grey;"></i>
-    </button>
-    <ul class="dropdown-menu" role="menu" style="min-width:10px;text-align:center;">
-        <li>
-            <!--change route as below-->
-            <form method="post" action="{{url('/user/convert/file/'.'tvalue3')}}" style="margin-bottom: 0px">
-                @csrf
-                <button onclick="return fnCovertTable('pdf')" style="width:60px;  font-size:10px;border:none;background-color:white;">Pdf</i></button>
-                <!--change hidden input type id as below-->
-                <input type="hidden" id="tvalue3" name="tvalue3" />
-            </form>
-        </li>
-        <li><button onclick="fnCovertTable('excel')" style="width:60px;  font-size:10px;border:none;background-color:white;">Excel</button></li>
-        <li><button onclick="fnCovertTable('word')" style="width:60px;  font-size:10px;border:none;background-color:white;">Word</button></li>
 
-    </ul>
-</div>
-@endsection
 @section('content')
+<div class="content risk-module-page document-workspace" data-document-page="editdocument">
+@include('user.document.shared.header',['documentTitle'=>'Edit document'])
+
 <div class="main-container">
 
     <!-- Page Content -->
@@ -113,7 +91,7 @@
                                         </div>
                                         <div class="form-group col-sm-6">
                                             <label class="col-form-label" for="owner" style="font-size: 13px;">Owner</label>
-                                            <select class="form-control" id="docowner" name="docowner" required style="font-size:13px;">
+                                            <select data-people-select class="form-control" id="docowner" name="docowner" required style="font-size:13px;">
                                                 @foreach($departments as $department)
                                                 <option value="{{ $department->id }}" style="font-size:13px;" 
                                                   {{ old('docowner', $data->owner) ==$department->id ? 'selected' : '' }}>{{ $department->departmentname }}</option>
@@ -198,11 +176,11 @@
                         </div>
                         <div class="col-6">
                             <!-- Payments -->
-                            <a class="block block-rounded block-link-shadow bg-body mb-2" href="{{ route('doc.explorer')}}">
+                            <a class="block block-rounded block-link-shadow bg-body mb-2" href="{{ route('doc.files')}}">
                                 <div class="block-content text-center">
                                     <i class="fa fa-folder-open fa-2x text-primary"></i>
                                     <p class="font-w600 font-size-sm mt-2 mb-3">
-                                        Explorer
+                                        Document files
                                     </p>
                                 </div>
                             </a>
@@ -240,7 +218,7 @@
 </div>
 <!-- END Apps Modal -->
 <!-- Modal -->
-<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
 <script>
     $(function () {
         const $docNumber = $('#docnumber');
@@ -327,4 +305,6 @@
         });
     })
 </script>
+
+</div>
 @endsection

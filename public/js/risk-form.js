@@ -32,6 +32,7 @@
         document.getElementById('impact-error').style.display = 'none';
         document.getElementById('likelihood-error').style.display = 'none';
         refreshAssessment();
+
     }, 0));
     refreshAssessment();
 }());

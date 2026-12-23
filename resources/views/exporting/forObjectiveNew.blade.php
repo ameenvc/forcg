@@ -154,7 +154,7 @@
                             @endif
                         </td>
                         <td class="text-center" style="{{ $tdInlineStyles }}">{{ $d->objectives ?? '-' }}</td>
-                        <td class="text-center" style="{{ $tdInlineStyles }}">{{ $d->otarget ?? '-' }}</td>
+                        <td class="text-center" style="{{ $tdInlineStyles }}">{{ app(\App\Services\ObjectiveMeasurement::class)->exportTarget($d) ?? '-' }}</td>
                         <td class="text-center" style="{{ $tdInlineStyles }}">{{ $d->oachieved ?? '-'}}</td>
                         <td class="text-center" style="{{ $tdInlineStyles }}">{{ $d->tardate ?? '-'}}</td>
                         @php

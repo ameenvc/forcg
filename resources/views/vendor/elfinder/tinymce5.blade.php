@@ -54,6 +54,7 @@
             }).elfinder('instance');
         });
     </script>
+    @include('shared.typography.assets')
 </head>
 <body>
 

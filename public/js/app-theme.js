@@ -21,7 +21,9 @@
             }
             function override(key, variable) { if (!saved) { saved = {}; savedStyles.set(element, saved); } if (saved[key]) return; const original = {value: element.style.getPropertyValue(key), priority: element.style.getPropertyPriority(key), applied: variable}; saved[key] = original; element.style.setProperty(key, variable, 'important'); }
             const background = element.style.backgroundColor;
-            if (neutral(background, true)) override('background-color', 'var(--app-surface)');
+            // The table theme owns header and filter backgrounds, including legacy inline fills.
+            const tableHeader = element.matches('thead, thead > tr, thead > tr > :is(th, td), thead :is(select, .filter-container, .filter-header)');
+            if (!tableHeader && neutral(background, true)) override('background-color', 'var(--app-surface)');
             if (neutral(element.style.color, false)) {
                 // Preserve dark text on deliberately coloured light status surfaces.
                 let parent = element, lightColour = false;
@@ -83,4 +85,230 @@
     window.addEventListener('load', () => setTimeout(apply, 0));
     window.addEventListener('beforeprint', () => adaptCharts(false));
     window.addEventListener('afterprint', apply);
+})();
+
+
+(() => {
+    function mount() {
+        const controls = document.querySelector('[data-record-management]');
+        if (!controls) return;
+        const bars = '[data-safety-selection], .operational-selection-bar';
+        const checkbox = 'tbody input[type="checkbox"][name="id[]"]:checked';
+        const fallback = document.createElement('div');
+        fallback.className = 'module-record-management-fallback';
+        const buttons = [...controls.querySelectorAll('button, a[href]')];
+        const panel = controls.querySelector('.module-record-management-controls');
+        buttons.forEach(button => {
+            const icon = button.querySelector('i');
+            const action = icon?.matches('.fa-trash, .fa-trash-alt') ? 'Delete' :
+                icon?.matches('.fa-edit, .fa-pencil, .fa-pencil-alt') ? 'Edit' :
+                icon?.matches('.fa-archive') ? 'Archive' : null;
+            if (!action || button.matches('[data-toggle="dropdown"]')) return;
+            button.classList.add('module-record-management-action');
+            if (action === 'Delete') button.classList.add('module-record-management-danger');
+            if (icon) icon.setAttribute('aria-hidden', 'true');
+            const label = document.createElement('span');
+            label.textContent = action;
+            button.replaceChildren(...(icon ? [icon, label] : [label]));
+            button.setAttribute('aria-label', action + ' selected records');
+            const wrapper = button.parentElement;
+            if (wrapper !== panel && wrapper.matches('.input-group') && wrapper.children.length === 1) {
+                wrapper.replaceWith(button);
+            }
+        });
+        controls.addEventListener('keydown', event => {
+            if (event.key === 'Escape' && controls.open) {
+                controls.open = false;
+                controls.querySelector('summary').focus();
+                event.stopPropagation();
+            }
+        });
+        document.addEventListener('click', event => {
+            if (controls.open && !controls.contains(event.target)) controls.open = false;
+        });
+        const selectionOnly = buttons.every(button => button.value === 'id[]');
+        const visible = element => !element.closest('[hidden], .modal') && element.getClientRects().length;
+        let scheduled = false;
+
+        function update() {
+            scheduled = false;
+            const bar = [...document.querySelectorAll(bars)].find(visible);
+            const tables = [...document.querySelectorAll('#main-container table:not([data-selection-export-only])')].filter(visible);
+            const table = tables.find(table => table.querySelector(checkbox))
+                || (!selectionOnly ? tables.find(table => table.querySelector('tbody input[type="checkbox"]')) || tables[0] : null);
+            let target = bar;
+            if (!target && table) {
+                const tableArea = table.closest('.dataTables_wrapper, .table-responsive') || table;
+                if (fallback.nextElementSibling !== tableArea) tableArea.before(fallback);
+                target = fallback;
+            }
+            if (target && controls.parentElement !== target) target.append(controls);
+            const hasSelection = !!bar || !!table?.querySelector(checkbox);
+            controls.querySelector('[data-management-label]').textContent = hasSelection ? 'Manage selected' : 'Register actions';
+            controls.hidden = !target;
+            fallback.hidden = target !== fallback;
+            if (!target) controls.open = false;
+        }
+
+        function schedule() {
+            if (scheduled) return;
+            scheduled = true;
+            requestAnimationFrame(update);
+        }
+
+        document.addEventListener('change', event => {
+            if (event.target.matches('table input[type="checkbox"]')) schedule();
+        });
+        document.addEventListener('operational-selection-change', schedule);
+        window.jQuery?.(document).on('shown.bs.tab draw.dt', schedule);
+        const main = document.getElementById('main-container');
+        if (main) {
+            new MutationObserver(records => {
+                if (records.some(record => record.target.matches(bars))) schedule();
+            }).observe(main, {subtree: true, attributes: true, attributeFilter: ['hidden']});
+        }
+        update();
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
+    else mount();
+})();
+
+document.addEventListener('click', event => {
+    document.querySelectorAll('[data-management-menu][open]').forEach(menu => {
+        if (!menu.contains(event.target)) menu.open = false;
+    });
+});
+document.addEventListener('keydown', event => {
+    const menu = event.target.closest?.('[data-management-menu][open]');
+    if (menu && event.key === 'Escape') {
+        menu.open = false;
+        menu.querySelector('summary').focus();
+    }
+});
+
+(() => {
+    const fields = panel => [...panel.querySelectorAll('[data-finding-select]')].filter(input => input.getClientRects().length);
+    function update(panel) {
+        const bar = panel.querySelector('[data-finding-selection-bar]');
+        if (!bar) return;
+        const rows = fields(panel);
+        const selected = rows.filter(input => input.checked);
+        const all = panel.querySelector('[data-finding-select-all]');
+        all.checked = rows.length > 0 && selected.length === rows.length;
+        all.indeterminate = selected.length > 0 && selected.length < rows.length;
+        all.disabled = !rows.length;
+        bar.hidden = selected.length === 0;
+        bar.querySelector('[data-finding-selection-count]').textContent = selected.length + ' selected';
+        let available = false;
+        bar.querySelectorAll('[data-finding-management-action]').forEach(link => {
+            const url = selected.length === 1 ? selected[0].dataset[link.dataset.findingManagementAction + 'Url'] : null;
+            link.hidden = !url;
+            if (url) link.href = url;
+            else link.removeAttribute('href');
+            available = available || Boolean(url);
+        });
+        bar.querySelectorAll('[data-finding-bulk]').forEach(button => {
+            button.hidden = selected.length < 2 || !selected.every(input => input.dataset[button.dataset.findingBulk + 'Url']);
+            available = available || !button.hidden;
+        });
+        bar.querySelector('[data-finding-selection-note]').hidden = available;
+        if (!selected.length) bar.querySelector('details').open = false;
+    }
+    document.addEventListener('change', event => {
+        if (!event.target.matches('[data-finding-select], [data-finding-select-all]')) return;
+        const panel = event.target.closest('[data-finding-management]');
+        if (event.target.matches('[data-finding-select-all]')) fields(panel).forEach(input => { input.checked = event.target.checked; });
+        update(panel);
+    });
+    document.addEventListener('finding-selection-refresh', event => update(event.target));
+    document.addEventListener('click', event => {
+        const bulk = event.target.closest('[data-finding-bulk]');
+        const cancel = event.target.closest('[data-finding-bulk-cancel]');
+        if (cancel) {
+            cancel.closest('dialog').close();
+            return;
+        }
+        if (bulk) {
+            const panel = bulk.closest('[data-finding-management]');
+            const dialog = panel.querySelector('[data-finding-bulk-dialog]');
+            const selected = fields(panel).filter(input => input.checked);
+            const operation = bulk.dataset.findingBulk;
+            if (!dialog || selected.length < 2 || !selected.every(input => input.dataset[operation + 'Url'])) return;
+            const form = dialog.querySelector('form');
+            form.reset();
+            form.elements.operation.value = operation;
+            const ids = form.querySelector('[data-finding-bulk-ids]');
+            ids.replaceChildren(...selected.map(field => {
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = 'ids[]';
+                input.value = field.value;
+                return input;
+            }));
+            const label = operation === 'archive' ? 'Archive' : 'Restore';
+            dialog.querySelector('h2').textContent = label + ' ' + selected.length + ' findings';
+            dialog.querySelector('[data-finding-bulk-confirm]').textContent = label;
+            bulk.closest('details').open = false;
+            dialog.showModal();
+            return;
+        }
+        const button = event.target.closest('[data-finding-selection-clear]');
+        if (!button) return;
+        const panel = button.closest('[data-finding-management]');
+        fields(panel).forEach(input => { input.checked = false; });
+        update(panel);
+    });
+})();
+
+(() => {
+    const rowFields = 'tbody input[type="checkbox"][name="id[]"], tbody input[type="checkbox"][name="C_id[]"]';
+    const rows = table => Array.from(table.querySelectorAll(rowFields)).filter(input =>
+        input.closest('table') === table && !input.disabled && input.getClientRects().length);
+    const update = table => {
+        const box = table.tHead?.querySelector('[data-standard-register-select-all]');
+        if (!box) return;
+        const list = rows(table);
+        const count = list.filter(input => input.checked).length;
+        box.checked = list.length > 0 && count === list.length;
+        box.indeterminate = count > 0 && count < list.length;
+        box.disabled = list.length === 0;
+    };
+    const scan = () => {
+        document.querySelectorAll('#main-container table').forEach(table => {
+            if (!table.tHead || table.closest('.modal') || table.matches('[data-operational-register],[data-safety-register]')) return;
+            if (table.tHead.querySelector('input[type="checkbox"]')) {
+                update(table);
+                return;
+            }
+            const index = rows(table)[0]?.closest('td')?.cellIndex;
+            const header = table.tHead.querySelector('[data-register-selection-heading]') || table.tHead.rows[0]?.cells[index];
+            if (!header || (header.textContent.trim() && !header.matches('[data-register-selection-heading]')) || header.querySelector('button,a,select')) return;
+            const box = document.createElement('input');
+            box.type = 'checkbox';
+            box.dataset.standardRegisterSelectAll = '';
+            box.setAttribute('aria-label', 'Select all records on this page');
+            box.addEventListener('click', event => event.stopPropagation());
+            header.classList.add('module-management-checkbox');
+            header.append(box);
+            update(table);
+        });
+    };
+
+    document.addEventListener('change', event => {
+        const table = event.target.closest('table');
+        if (!table) return;
+        if (event.target.matches('[data-standard-register-select-all]')) {
+            const checked = event.target.checked;
+            rows(table).forEach(input => {
+                if (input.checked === checked) return;
+                input.checked = checked;
+                input.dispatchEvent(new Event('change', {bubbles: true}));
+            });
+        }
+        update(table);
+    });
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', scan);
+    else scan();
+    window.addEventListener('load', scan);
+    window.jQuery?.(document).on('draw.dt shown.bs.tab', scan);
 })();

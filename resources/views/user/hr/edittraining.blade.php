@@ -247,7 +247,7 @@ function ddlin_out()
             <!-- END Apps Modal -->
        
     </body>
-    <script src="http://ajax.googleapis.com/ajax/libs/jquery/1.10.1/jquery.min.js"></script>
+    <script src="{{ asset('js/jquery.min.js') }}"></script>
     <script type="text/javascript">
 $(document).ready(function() {
     var t=document.getElementsByName('typee')[0].value;

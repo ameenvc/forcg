@@ -1,4 +1,4 @@
-@component('mail::message')
+@component('mail::message', ['workflowModule' => 'correctiveaction'])
 Module: NCR & Corrective Actions.
 
 <strong>{{$data['item']}}</strong>
@@ -7,7 +7,7 @@ Module: NCR & Corrective Actions.
 
 Dear Sir,
 
-{{$data['email_content']}} <b>#{{$data['issueid']}}</b> with Target Date <b>{{$data['target_date']}}</b> in ncr & corrective actions module at CGBOD.<br/>
+{{$data['email_content']}} <b>#{{$data['issueid']}}</b> with Target Date <b>{{$data['target_date']}}</b> in ncr & corrective actions module at cgbod.<br/>
 
 Thanks & Regards,<br>
 {{ config('app.name') }}

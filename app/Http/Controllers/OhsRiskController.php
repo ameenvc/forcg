@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Schema;
+use App\Services\AssessmentSubmission;
 use App\Area;
-use App\Charts\OhsRiskAnalysis;
 use App\Departments;
 use App\Division;
 use App\EmployeeDetails;
@@ -23,8 +25,6 @@ use Carbon\Carbon;
 use DB;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Validator;
 use Session;
 
 class OhsRiskController extends Controller
@@ -44,7 +44,7 @@ class OhsRiskController extends Controller
     {
         return view('user.ohsrisk.home');
     }
-    public function folder(string $type = null)
+    public function folder(?string $type = null)
     {
         session(['ohsdept' => " "]);
         switch ($type) {
@@ -64,83 +64,126 @@ class OhsRiskController extends Controller
                 $departments = DB::table('departments')->get();
                 break;
         }
-        //$departments = DB::table('departments')->get();
-        $models = DB::table('modenadisable')->first();
+        $departmentIds = $departments->pluck('id');
+        $summary = Ohs::whereIn('department', $departmentIds)->groupBy('department')
+            ->select('department')
+            ->selectRaw("COUNT(DISTINCT COALESCE(location, '')) as location_count")
+            ->selectRaw('COUNT(*) as assessment_count, MAX(last_review_date) as last_review')
+            ->selectRaw('SUM(CASE WHEN risk_status = ? THEN 1 ELSE 0 END) as pending_count', ['Review Pending'])
+            ->get()->keyBy('department');
+        $residuals = Ohs::query()->join('ohsrisk', 'ohs.id', '=', 'ohsrisk.ohs_id')
+            ->whereIn('ohs.department', $departmentIds)->groupBy('ohs.department')->select('ohs.department')
+            ->selectRaw('SUM(CASE WHEN RR >= 8 THEN 1 ELSE 0 END) as high_count')
+            ->selectRaw('SUM(CASE WHEN RR >= 4 AND RR < 8 THEN 1 ELSE 0 END) as medium_count')
+            ->selectRaw('SUM(CASE WHEN RR > 0 AND RR < 4 THEN 1 ELSE 0 END) as low_count')
+            ->get()->keyBy('department');
+        $divisionDepartments = Division::whereIn('department_id', $departmentIds)->distinct()->pluck('department_id')->flip();
 
-        foreach ($departments as $dep) {
-            $data = Ohs::where('department', $dep->id)
-                ->pluck('location')
-                ->toArray();
-            $data_count = count(array_unique($data));
-            $reported_dates = Ohs::where('department', $dep->id)->pluck('last_review_date')->toArray();
-            $update_date = count($reported_dates) ? max($reported_dates) : 0;
-            $dep->numberOfLocations = $data_count;
-            $dep->update_date = $update_date ? date('M d, Y', strtotime($update_date)) : 'no review';
+        foreach ($departments as $department) {
+            $metrics = $summary->get($department->id);
+            $reviewedAt = strtotime($metrics->last_review ?? '');
+            $department->residual_counts = $residuals->get($department->id);
+            $department->assessment_count = (int) ($metrics->assessment_count ?? 0);
+            $department->pending_count = (int) ($metrics->pending_count ?? 0);
+            $department->location_count = (int) ($metrics->location_count ?? 0);
+            $department->last_review = $reviewedAt ? date('Y-m-d', $reviewedAt) : null;
+            $department->has_divisions = $divisionDepartments->has($department->id);
+            $department->browse_path = $type && $department->has_divisions ? 'divisionsubfolder' : 'subfolder';
         }
         return view('user.ohsrisk.folder')->with([
-            'model' => $models,
+            'model' => DB::table('modenadisable')->first(),
             'departments' => $departments,
             'type' => $type,
         ]);
     }
-    public function subfolder($dept, string $type = null)
+    public function subfolder($dept, ?string $type = null)
     {
         session(['ohsdept' => $dept]);
-        $dept_id = Departments::where('departmentname', $dept)->value('id');
-        $location = Ohs::where('department', $dept_id)
-            ->pluck('location');
+        $department = Departments::where('departmentname', $dept)->firstOrFail();
+        $locations = Ohs::where('department', $department->id)->groupBy('location')
+            ->selectRaw('location, COUNT(*) as assessment_count, MAX(last_review_date) as last_review')
+            ->get()->groupBy(function ($row) {
+                return (string) $row->location;
+            })->map(function ($rows) {
+                return (object) [
+                    'location' => $rows->first()->location === '' ? null : $rows->first()->location,
+                    'assessment_count' => $rows->sum('assessment_count'),
+                    'last_review' => $rows->max('last_review'),
+                ];
+            })->values();
+        $names = Location::whereIn('id', $locations->pluck('location')->filter())->pluck('name', 'id');
+        $base = '/user/ohsrisk/list/'.rawurlencode($dept).'/';
+        $suffix = $type ? '/'.rawurlencode($type) : '';
+        $entries = $locations->map(function ($row) use ($names, $base, $suffix) {
+            return [
+                'name' => $names->get($row->location) ?? ($row->location ?? 'Unassigned location'),
+                'url' => url($base.rawurlencode($row->location ?? 'unassigned').$suffix),
+                'count' => $row->assessment_count, 'review' => $row->last_review,
+            ];
+        });
 
-        $alllocation = collect($location);
-        $uniquelocation = $alllocation->unique()->values()->all();
-        $locations = [];
-        for ($i = 0; $i < count($uniquelocation); $i++) {
-            $locations[] = $uniquelocation[$i];
-        }
-        $locations = array_unique($locations);
-        $locationsNew = [];
-        foreach ($locations as $item) {
-            $location = Location::find($item);
-            $locationsNew[$item] = [$location ? Location::where('id', $item)->value('name') : '-', Ohs::where('department', $dept_id)->where('location', $item)->count()];
-        }
-        $models = DB::table('modenadisable')->First();
+        return $this->organizationDirectory($entries, 'Locations', $dept, url('user/ohsrisk/folder'.$suffix));
+    }
 
-        return view('user.ohsrisk.subfolder')->with([
-            'model' => $models,
-            'locations' => $locations,
-            'locationsNew' => $locationsNew,
-            'dept' => $dept,
-            'type' => $type,
+    public function divisionSubFolder($dept, ?string $type = null)
+    {
+        $department = Departments::where('departmentname', $dept)->firstOrFail();
+        $divisions = Division::where('department_id', $department->id)->get();
+        $areas = Area::whereIn('division_id', $divisions->pluck('id'))->pluck('division_id')->flip();
+        $suffix = $type ? '/'.rawurlencode($type) : '';
+        $entries = $divisions->map(function ($division) use ($department, $areas, $type, $suffix, $dept) {
+            $register = route('ohsrisk.organization', [$department->id, $division->id]);
+            $hasSubdivisions = $type === 'subdivisional' && $areas->has($division->id);
+            return [
+                'name' => $division->name,
+                'url' => $hasSubdivisions
+                    ? url('user/ohsrisk/divsionsubdivisionfolder/'.$division->id.'/'.rawurlencode($dept).$suffix)
+                    : $register,
+                'register_url' => $hasSubdivisions ? $register : null,
+            ];
+        });
+        return $this->organizationDirectory($entries, 'Divisions', $dept, url('user/ohsrisk/folder'));
+    }
+
+    public function subDivisionSubFolder(int $id, $dept, ?string $type = null)
+    {
+        $department = Departments::where('departmentname', $dept)->firstOrFail();
+        $division = Division::where('department_id', $department->id)->findOrFail($id);
+        $entries = Area::where('division_id', $division->id)->get()->map(function ($area) use ($department, $division) {
+            return ['name' => $area->name, 'url' => route('ohsrisk.organization', [$department->id, $division->id, $area->id])];
+        });
+        $back = url('user/ohsrisk/divisionsubfolder/'.rawurlencode($dept).($type ? '/'.rawurlencode($type) : ''));
+        return $this->organizationDirectory($entries, 'Subdivisions', $division->name, $back);
+    }
+
+    private function organizationDirectory($entries, string $title, string $context, string $back)
+    {
+        return view('user.assessment.directory', compact('entries', 'title', 'context', 'back') + [
+            'model' => DB::table('modenadisable')->first(),
         ]);
     }
 
-    public function divisionSubFolder($dept, string $type = null)
+    public function organizationRegister(Request $request, int $department, int $division, ?int $subdivision = null)
     {
-        session(['objdept' => $dept]);
-        $dep = Departments::where('departmentname', $dept)->first();
-        $divisions = Division::where('department_id', $dep->id)->get();
-        $models = DB::table('modenadisable')->First();
-
-        return view('user.ohsrisk.getDivisionFolder')->with([
-            'model' => $models,
-            'divisions' => $divisions,
-            'type' => $type,
-        ]);
+        $departmentRecord = Departments::findOrFail($department);
+        $divisionRecord = Division::where('department_id', $department)->findOrFail($division);
+        $scope = ['department' => $department, 'division_id' => $division];
+        $context = [$departmentRecord->departmentname, $divisionRecord->name];
+        if ($subdivision !== null) {
+            $context[] = Area::where('division_id', $division)->findOrFail($subdivision)->name;
+            $scope['area_id'] = $subdivision;
+        }
+        $back = $subdivision === null
+            ? url('user/ohsrisk/divisionsubfolder/'.rawurlencode($departmentRecord->departmentname).'/divisional')
+            : url('user/ohsrisk/divsionsubdivisionfolder/'.$division.'/'.rawurlencode($departmentRecord->departmentname).'/subdivisional');
+        return app(AssessmentRegisterController::class)->show($request, false, $subdivision === null ? 'divisional' : 'subdivisional', $scope, implode(' / ', $context), $back);
     }
 
-    public function subDivisionSubFolder(int $id, $dept, string $type = null)
-    {
-        session(['objdept' => $dept]);
-        $subdivisions = Area::where('division_id', $id)->get();
-        $models = DB::table('modenadisable')->First();
-
-        return view('user.ohsrisk.getSubDivisionFolder')->with('model', $models)->with('subdivisions', $subdivisions)->with('type', $type);
-    }
-
-    public function add(Request $req, string $type = null)
+    public function add(Request $req, ?string $type = null)
     {
         $ohsinfo = DB::table('ohsinfo')->get();
         $monitor = DB::table('monitor')->get();
-        $departments = DB::table('departments')->get();
+        $departments = DB::table('departments')->where('is_active', 1)->get();
         $users = User::where('is_email_verified', 1)->where('approved', 1)->orderBy('name')->get();
         $employees = EmployeeDetails::all();
         $models = DB::table('modenadisable')->First();
@@ -170,13 +213,16 @@ class OhsRiskController extends Controller
 
     public function insert(Request $req)
     {
-        $validator = Validator::make($req->all(), [
-            'department' => 'required',
+        $illustrations = app(\App\Services\AssessmentIllustrations::class)->forRows('risk', $req->input('doc'));
+        app(\App\Services\OhsControlReview::class)->validateNewRisks($req);
+        $req->validate([
+            'department' => 'required|integer|exists:departments,id',
             'type' => 'required',
             'activity' => 'required',
-            'legal' => 'required',
+            'legal' => 'nullable|string',
             'location' => 'required',
-            'team' => 'required',
+            'team' => 'required|array|min:1',
+            'owner' => 'required|array|min:1',
             'division_select' => 'nullable|exists:divisions,id',
             'area_select' => 'nullable|exists:areas,id',
         ]);
@@ -193,7 +239,7 @@ class OhsRiskController extends Controller
         $location = ucwords($loc);
         $team = $req->input('team');
         $owner = $req->input('owner');
-        $postedby = $req->input('postedby');
+        $postedby = $req->user()->employeeid;
         $exist = Ohs::where('department', $department)->orderBy('id', 'desc')->first();
         if ($exist) {
             $c = $exist->count;
@@ -217,14 +263,13 @@ class OhsRiskController extends Controller
             'division_id' => $division,
             'area_id'     => $area
         );
-        Ohs::insert($data);
-        $ohs = Ohs::latest('id')->first();
+        $Rid = Ohs::query()->insertGetId($data);
         $currentTime = now();
         $ohsTeamData = [];
         foreach ($team as $t) {
             $ohsTeamData[] = [
                 'employee_id' => $t,
-                'ohs_id' => $ohs->id,
+                'ohs_id' => $Rid,
                 'created_at' => $currentTime,
                 'updated_at' => $currentTime,
             ];
@@ -237,7 +282,7 @@ class OhsRiskController extends Controller
         foreach ($owner as $o) {
             $ohsRiskOwnerData[] = [
                 'user_id' => $o,
-                'ohs_id' => $ohs->id,
+                'ohs_id' => $Rid,
                 'created_at' => $currentTime,
                 'updated_at' => $currentTime,
             ];
@@ -250,29 +295,13 @@ class OhsRiskController extends Controller
         $code = strtoupper(substr($code, 0, 3));
         $actnum = $code . $count;
 
-        $data = Ohs::orderBy('id', 'desc')->first();
-        $Rid = $data->id;
         $d = 0;
         $ohriskExtend = [];
         $data1 = array('actid' => $actnum);
-        Ohs::where('count', $count)
-            ->where('department', $department)
-            ->update($data1);
+        Ohs::where('id', $Rid)->update($data1);
         foreach ($req->doc as $key => $value) {
 
-            $OrS = $value['OrS'];
-            $OrL = $value['OrL'];
-            $OrR = $value['OrS'] * $value['OrL'];
-            if ($OrR > 0 && $OrR < 4) {
-                $category = "Low";
-            } elseif ($OrR > 3 && $OrR < 7) {
-                $category = "Medium";
-            } elseif ($OrR > 7 && $OrR < 17) {
-                $category = "High";
-            }
-            $RS = $value['RS'];
-            $RL = $value['RL'];
-            $RR = $value['RS'] * $value['RL'];
+            ['OrR' => $OrR, 'RR' => $RR, 'category' => $category] = $this->scoreRisk($value);
 
             if ($d <= $n) {
                 $d = $d + 1;
@@ -296,7 +325,7 @@ class OhsRiskController extends Controller
                 'created_at' => $created_at,
                 'category' => $category,
                 'riskid' => $d,
-            );
+            ) + ($illustrations[$key] ?? []);
         }
 
         if (count($ohriskExtend)) {
@@ -311,13 +340,13 @@ class OhsRiskController extends Controller
         //end of superadmin code
 
         //Sending mail to risk reviewer(hse).
-        $dat = Ohs::orderBy('id', 'desc')->first();
+        $dat = Ohs::findOrFail($Rid);
         $maildata = array(
             'actid' => $dat->actid,
         );
         $riskrev = DB::table('hses')->pluck('email');
         try {
-            Mail::to($riskrev)->send(new NewOhsRiskAdded($maildata));
+            \App\Services\ModuleMailer::sendAfterSave($riskrev, new NewOhsRiskAdded($maildata), 'ohsrisk');
         } catch (\Exception $exception) {
             Log::error($exception);
             Log::info('Send mail is not work');
@@ -325,403 +354,46 @@ class OhsRiskController extends Controller
 
         Session::flash('msg', "OHS Risk added successfully");
         $models = DB::table('modenadisable')->First();
+        app(ModuleDraftController::class)->clearAssessmentDraft($req, 'ohsrisk', 'new');
         return redirect()->back()->with('model', $models);
     }
 
-    function list($dept, $area, string $type = null) {
+    public function list($dept, $area, ?string $type = null)
+    {
         session(['area' => $area]);
-        //below is superadmin related codes
-        $ohsrisk = DB::table('modpageload')->where('id', 1)->get();
-        if (sizeof($ohsrisk) == 0) {
-            DB::table('modpageload')->insert(['id' => 1, 'correctiveaction' => 0, 'riskmanagement' => 0, 'objectives' => 0, 'opportunity' => 0, 'compliance' => 0, 'enviaspects' => 0, 'auditmanagement' => 0, 'ohsrisk' => 1, 'documentmanagement' => 0]);
-        } else {
-            $ohsrisk = DB::table('modpageload')->where('id', 1)->First();
-            $ohsrisk->ohsrisk = $ohsrisk->ohsrisk + 1;
-            DB::table('modpageload')->update(['ohsrisk' => $ohsrisk->ohsrisk]);
-        }
-        //end of superadmin codes
-        //Assessment
+        app(\App\Services\PageLoadCounter::class)->record('ohsrisk');
+        $department = Departments::where('departmentname', $dept)->firstOrFail();
+        $location = $area === 'unassigned' ? null : $area;
+        $locationName = $location === null ? 'Unassigned location'
+            : (ctype_digit((string) $location) ? (Location::find($location)->name ?? $area) : $area);
+        $back = url('user/ohsrisk/subfolder/'.rawurlencode($dept).($type ? '/'.rawurlencode($type) : ''));
 
-        $ID = Auth::user()->employeeid;
-        $mr = DB::table('representatives')->pluck('email');
-        $poss = DB::table('users')->where('employeeid', $ID)->get();
-        foreach ($poss as $dat) {
-            $e = $dat->email;
-        }
-        $e = Auth::user()->email; // added this
-
-        $dep = DB::table('departments')->where('hod', $e)->pluck('id')->toArray();
-        $dept_id = Departments::where('departmentname', $dept)->value('id');
-        $data1 = Ohs::where('department', $dept_id)
-            ->where('location', $area)
-            ->get();
-        $data1_ids =
-        Ohs::where('department', $dept_id)
-            ->where('location', $area)
-            ->pluck('id')->toArray();
-        $data1_ids = implode(',', $data1_ids);
-
-        $data2 = Ohs::select('ohs.id',
-        'ohs.count',
-        'ohs.actid',
-        'ohs.risk_status',
-        'ohs.context_id',
-        'ohs.department',
-        'ohs.division_id',
-        'ohs.area_id',
-        'ohs.type',
-        'ohs.activity',
-        'ohs.legal',
-        'ohs.location',
-        'ohs.team',
-        'ohs.proposechange',
-        'ohs.postedby',
-        'ohs.created_at',
-        'ohs.reviewed_at as reviewed',
-        'ohs.last_review_date',
-        'ohs.approvedby',
-        'ohsrisk.id',
-        'ohsrisk.ohs_id',
-        'ohsrisk.riskid',
-        'ohsrisk.department',
-        'ohsrisk.risk_status',
-        'ohsrisk.context_id',
-        'ohsrisk.active',
-        'ohsrisk.category',
-        'ohsrisk.R_NR_EM',
-        'ohsrisk.hazards',
-        'ohsrisk.affect',
-        'ohsrisk.control',
-        'ohsrisk.OrS',
-        'ohsrisk.OrL',
-        'ohsrisk.OrR',
-        'ohsrisk.additional',
-        'ohsrisk.RS',
-        'ohsrisk.RL',
-        'ohsrisk.RR',
-        'ohsrisk.monitor',
-        'ohsrisk.proc_no',
-        'ohsrisk.procedur',
-        'ohsrisk.reviewed_at',
-        'ohsrisk.approvedby',
-        'ohsrisk.time',
-        'ohsrisk.updated_at',
-        )
-            ->join('ohsrisk', 'ohs.id', '=', 'ohsrisk.ohs_id')
-            ->get();
-        $data1IdsForDataFilter = $data1->pluck('id')->toArray();
-        $data2 = $data2->whereIn('ohs_id', $data1IdsForDataFilter);
-        $hses = DB::table('hses')->pluck('email');
-        $departments = Departments::all();
-        $categories = Ohsrisk::select('category')->distinct()->get();
-        $locations = Ohs::select('location')->distinct()->get();
-
-        $users = User::where('is_email_verified', 1)->where('approved', 1)->get();
-        $models = DB::table('modenadisable')->First();
-
-        return view('user.ohsrisk.list')
-            ->with('data2', $data2)
-            ->withDepartments($departments)
-            ->withCategories($categories)
-            ->withLocations($locations)
-            ->with('dep', $dep)
-            ->with('dept', $dept)
-            ->with('hses', $hses)
-            ->with('model', $models)
-            ->with('data1', $data1)
-            ->with('ids', $data1_ids)
-            ->with('type', $type)
-            ->with('users', $users)
-            ->withMr($mr);
+        return app(AssessmentRegisterController::class)->show(request(), false, $type,
+            ['department' => $department->id, 'location' => $location], $dept.' / '.$locationName, $back, true);
     }
+
     public function list2($location)
     {
-        //below is superadmin related codes
-        $ohsrisk = DB::table('modpageload')->where('id', 1)->get();
-        if (sizeof($ohsrisk) == 0) {
-            DB::table('modpageload')->insert(['id' => 1, 'correctiveaction' => 0, 'riskmanagement' => 0, 'objectives' => 0, 'opportunity' => 0, 'compliance' => 0, 'enviaspects' => 0, 'auditmanagement' => 0, 'ohsrisk' => 1, 'documentmanagement' => 0]);
-        } else {
-            $ohsrisk = DB::table('modpageload')->where('id', 1)->First();
-            $ohsrisk->ohsrisk = $ohsrisk->ohsrisk + 1;
-            DB::table('modpageload')->update(['ohsrisk' => $ohsrisk->ohsrisk]);
-        }
-        //end of superadmin codes
-        //Assessment
+        app(\App\Services\PageLoadCounter::class)->record('ohsrisk');
+        $locationName = Location::find($location)->name ?? $location;
 
-        $ID = Auth::user()->employeeid;
-        $mr = DB::table('representatives')->pluck('email');
-        $poss = DB::table('users')->where('employeeid', $ID)->get();
-        foreach ($poss as $dat) {
-            $e = $dat->email;
-        }
-        $e = Auth::user()->email; // added this
-
-        $dep = DB::table('departments')->where('hod', $e)->get('departmentname');
-        $data1 = Ohs
-            ::where('location', $location)
-            ->get();
-        $data2 = Ohs
-            ::join('ohsrisk', 'ohs.id', '=', 'ohsrisk.ohs_id')
-            ->select(
-                'ohsrisk.ohs_id',
-                'ohsrisk.id',
-                'ohs.risk_status',
-                'ohsrisk.category',
-                'ohsrisk.R_NR_EM',
-                'ohsrisk.hazards',
-                'ohsrisk.affect',
-                'ohsrisk.control',
-                'ohs.actid',
-                'ohs.department',
-                'ohs.type',
-                'ohs.proposechange',
-                'ohs.postedby',
-                'ohs.team',
-                'ohs.location',
-                'ohs.legal',
-                'ohs.activity',
-                'ohs.approvedby',
-                'ohsrisk.monitor',
-                'ohsrisk.OrS',
-                'ohsrisk.OrL',
-                'ohsrisk.OrR',
-                'ohsrisk.additional',
-                'ohsrisk.RS',
-                'ohsrisk.RL',
-                'ohsrisk.RR',
-                'ohsrisk.proc_no',
-                'ohsrisk.procedur',
-                'ohsrisk.created_at',
-                'ohsrisk.reviewed_at',
-                'ohsrisk.riskid'
-            )
-            ->get();
-
-        $hses = DB::table('hses')->pluck('email');
-        $departments = Departments::all();
-        $categories = Ohsrisk::select('category')->distinct()->get();
-        $locations = Ohs::select('location')->distinct()->get();
-
-        $models = DB::table('modenadisable')->First();
-        return view('user.ohsrisk.list')
-            ->with('data2', $data2)
-            ->withDepartments($departments)
-            ->withCategories($categories)
-            ->withLocations($locations)
-            ->with('dep', $dep)
-            ->with('hses', $hses)
-            ->with('model', $models)
-            ->with('data1', $data1)
-            ->withMr($mr);
-    }
-    public function masterlist(string $type = null)
-    {
-        //Register
-        $ID = Auth::user()->employeeid;
-        $poss = DB::table('users')->where('employeeid', $ID)->get();
-        foreach ($poss as $dat) {
-            $e = $dat->email;
-        }
-        $hses = DB::table('hses')->pluck('email');
-        $dep = DB::table('departments')->where('hod', $e)->get('departmentname');
-        $mr = DB::table('representatives')->pluck('email');
-        $data1 = Ohs
-            ::orderBy('department')
-            ->get();
-        $data3 = Ohs
-            ::join('ohsrisk', 'ohs.id', '=', 'ohsrisk.ohs_id')
-            ->select(
-                'ohsrisk.ohs_id',
-                'ohsrisk.id',
-                'ohs.risk_status',
-                'ohsrisk.category',
-                'ohsrisk.R_NR_EM',
-                'ohsrisk.hazards',
-                'ohsrisk.affect',
-                'ohsrisk.control',
-                'ohs.actid',
-                'ohs.department',
-                'ohs.type',
-                'ohs.proposechange',
-                'ohs.postedby',
-                'ohs.team',
-                'ohs.location',
-                'ohs.legal',
-                'ohs.activity',
-                'ohs.approvedby',
-                'ohsrisk.monitor',
-                'ohsrisk.OrS',
-                'ohsrisk.OrL',
-                'ohsrisk.OrR',
-                'ohsrisk.additional',
-                'ohsrisk.RS',
-                'ohsrisk.RL',
-                'ohsrisk.RR',
-                'ohsrisk.proc_no',
-                'ohsrisk.procedur',
-                'ohsrisk.created_at',
-                'ohsrisk.reviewed_at',
-                'ohsrisk.riskid'
-            )
-            ->wherein('ohsrisk.category', ['High', 'Medium'])
-            ->get();
-        //below code is to identify the mideum and high risks from ohsrisk table which belongs to ohs table
-        $data_1 = [];
-        foreach ($data1 as $d1) {
-            foreach ($data3 as $d3) {
-                if ($d3->id == $d1->id) {
-                    $data_1[] = $d1;
-                }
-            }
-        }
-
-        $models = DB::table('modenadisable')->First();
-        return view('user.ohsrisk.masterlist')
-            ->with('dep', $dep)
-            ->with('hses', $hses)
-            ->with('data3', $data3)
-            ->with('data1', $data1)
-            ->with('data_1', $data_1)
-            ->with('model', $models)
-            ->with('type', $type)
-            ->withMr($mr);
+        return app(AssessmentRegisterController::class)->show(request(), false, null,
+            ['location' => $location], $locationName, url('user/ohsrisk/folder'), true);
     }
 
-    public function analysis()
+    public function assessmentRecord(Request $request, int $assessmentId)
     {
+        return app(AssessmentRegisterController::class)->show($request, false, null, [], null, null, false, $assessmentId);
+    }
 
-        $chart = new OhsRiskAnalysis;
-        $chart->title("Ohs Risk Summary-Department Wise");
-        $names = DB::select("select departmentname from departments order by departmentname ASC");
-        $x = [];
-        foreach ($names as $key) {
-            array_push($x, $key->departmentname);
-        }
-        $chart->labels($x);
-        $num = DB::select("select s.departmentname,COUNT(r.category)AS number
-                            FROM  ohsrisk AS r
-                            right JOIN departments AS s
-                            ON r.department= s.id
-                            and  r.category='High' and r.active='Yes'
-                            group by s.departmentname
-                            order by s.departmentname ASC
-                           ");
+    public function masterlist(?string $type = null)
+    {
+        return app(AssessmentRegisterController::class)->show(request(), false, $type);
+    }
 
-        $num1 = DB::select("select s.departmentname,COUNT(r.category)AS number
-                            FROM  ohsrisk AS r
-                            right JOIN departments AS s
-                            ON r.department= s.id
-                            and  r.category='Medium' and r.active='Yes'
-                            group by s.departmentname
-                            order by s.departmentname ASC
-                           ");
-
-        $num2 = DB::select("select s.departmentname,COUNT(r.category)AS number
-                            FROM  ohsrisk AS r
-                            right JOIN departments AS s
-                            ON r.department= s.id
-                            and  r.category='Low' and r.active='Yes'
-                            group by s.departmentname
-                            order by s.departmentname ASC
-                           ");
-        $total = DB::select("select s.departmentname,COUNT(r.category)AS number
-                            FROM  ohsrisk AS r
-                            right JOIN departments AS s
-                            ON r.department= s.id
-                            and r.active='Yes'
-                            group by s.departmentname
-                            order by s.departmentname ASC
-                           ");
-
-        $a = [];
-        foreach ($num as $key) {
-            array_push($a, $key->number);
-        }
-        $b = [];
-        foreach ($num1 as $key) {
-            array_push($b, $key->number);
-        }
-        $c = [];
-        foreach ($num2 as $key) {
-            array_push($c, $key->number);
-        }
-        $chart->dataset('High', 'bar', $a)->backgroundcolor('#f7533e')->color('#f7533e');
-        $chart->dataset('Medium', 'bar', $b)->backgroundcolor('#FFD700')->color('#FFD700');
-        $chart->dataset('Low', 'bar', $c)->backgroundcolor('#a6ff00')->color('#a6ff00');
-        $chart->dataset('Total', 'bar', $c)->backgroundcolor('#575553')->color('#575553');
-        $chart->height(400);
-
-        $processes = DB::select("select departmentname from departments order by departmentname ASC");
-        $process = [];
-        foreach ($processes as $key) {
-            array_push($process, $key->departmentname);
-        }
-
-        $phigh = DB::select("select s.departmentname,COUNT(r.category)AS number
-                            FROM  ohsrisk AS r
-                            right JOIN departments AS s
-                            ON r.department= s.id
-                            and  r.category='High' and r.active='Yes'
-                            group by s.departmentname
-                            order by s.departmentname ASC
-                           ");
-
-        $pmedium = DB::select("select s.departmentname,COUNT(r.category)AS number
-                            FROM  ohsrisk AS r
-                            right JOIN departments AS s
-                            ON r.department= s.id
-                            and  r.category='Medium' and r.active='Yes'
-                            group by s.departmentname
-                            order by s.departmentname ASC
-                           ");
-
-        $plow = DB::select("select s.departmentname,COUNT(r.category)AS number
-                            FROM  ohsrisk AS r
-                            right JOIN departments AS s
-                            ON r.department= s.id
-                            and  r.category='Low' and r.active='Yes'
-                            group by s.departmentname
-                            order by s.departmentname ASC
-                           ");
-
-        $highp = [];
-        foreach ($phigh as $key) {
-            array_push($highp, $key->number);
-        }
-        $mediump = [];
-        foreach ($pmedium as $key) {
-            array_push($mediump, $key->number);
-        }
-        $lowp = [];
-        foreach ($plow as $key) {
-            array_push($lowp, $key->number);
-        }
-
-        $chart2 = new OhsRiskAnalysis;
-        $chart2->title("Ohs Risk Summary(High)-Department Wise");
-        $chart2->labels($process);
-        $chart2->dataset('High', 'bar', $highp)->backgroundcolor('#f7533e')->color('#f7533e');
-        $chart2->height(200);
-
-        $chart3 = new OhsRiskAnalysis;
-        $chart3->title("Ohs Risk Summary(Medium)-Department Wise");
-        $chart3->labels($process);
-        $chart3->dataset('Medium', 'bar', $mediump)->backgroundcolor('#FFD700')->color('#FFD700');
-        $chart3->height(200);
-
-        $chart4 = new OhsRiskAnalysis;
-        $chart4->title("Ohs Risk Summary(Low)-Department Wise");
-        $chart4->labels($process);
-        $chart4->dataset('Low', 'bar', $lowp)->backgroundcolor('#baeb34')->color('#baeb34');
-        $chart4->height(200);
-
-        $models = DB::table('modenadisable')->First();
-        return view('user.ohsrisk.analysis')
-            ->with('chart', $chart)
-            ->with('chart2', $chart2)
-            ->with('chart3', $chart3)
-            ->with('chart4', $chart4)
-            ->with('model', $models);
+    public function analysis(Request $request)
+    {
+        return app(AssessmentRegisterController::class)->overview($request, false);
     }
 
     public function filtr(Request $req)
@@ -1308,7 +980,7 @@ class OhsRiskController extends Controller
             ->withMr($mr);
     }
 
-    public function addmore(string $type = null)
+    public function addmore(?string $type = null)
     {
         if (isset($_GET['val'])) {
             $ohsinfo = DB::table('ohsinfo')->get();
@@ -1321,6 +993,8 @@ class OhsRiskController extends Controller
 
     public function insertmore(Request $req)
     {
+        $illustrations = app(\App\Services\AssessmentIllustrations::class)->forRows('risk', $req->input('doc'));
+        app(\App\Services\OhsControlReview::class)->validateNewRisks($req);
         $m = count($req->doc);
         $department = $req->input('department');
         $department_id = Departments::where('departmentname', $department)->value('id');
@@ -1351,19 +1025,7 @@ class OhsRiskController extends Controller
         $d = Ohsrisk::where('ohs_id', $Rid)->latest('riskid')->pluck('riskid')->first();
         $n = $m + $d;
         foreach ($req->doc as $key => $value) {
-            $OrS = $value['OrS'];
-            $OrL = $value['OrL'];
-            $OrR = $value['OrS'] * $value['OrL'];
-            if ($OrR > 0 && $OrR < 4) {
-                $category = "Low";
-            } elseif ($OrR > 3 && $OrR < 7) {
-                $category = "Medium";
-            } elseif ($OrR > 7 && $OrR < 17) {
-                $category = "High";
-            }
-            $RS = $value['RS'];
-            $RL = $value['RL'];
-            $RR = $value['RS'] * $value['RL'];
+            ['OrR' => $OrR, 'RR' => $RR, 'category' => $category] = $this->scoreRisk($value);
 
             if ($d <= $n) {
                 $d = $d + 1;
@@ -1388,7 +1050,7 @@ class OhsRiskController extends Controller
                 'category' => $category,
                 'riskid' => $d,
             );
-            Ohsrisk::insert($data1);
+            Ohsrisk::insert($data1 + ($illustrations[$key] ?? []));
         }
         //inserting values to activity table
         $activity = "New Risk is Added to the existing Activity " . $activity . " where Activity Id is " . $Rid;
@@ -1399,10 +1061,11 @@ class OhsRiskController extends Controller
         //end of superadmin code
         Session::flash('msg', "Request sent for approval Successfully");
         $models = DB::table('modenadisable')->First();
+        app(ModuleDraftController::class)->clearAssessmentDraft($req, 'ohsrisk', 'add-'.(int) $Rid);
         return redirect()->back()->with('model', $models);
     }
 
-    public function action(Request $req, string $type = null)
+    public function action(Request $req, ?string $type = null)
     {
         if (isset($_GET['val'])) {
             $id = $_GET['val'];
@@ -1445,8 +1108,9 @@ class OhsRiskController extends Controller
         return redirect('/user/ohsrisk/list/' . $department_name . '/' . $location)->with('model', $models);
     }
 
-    public function adds(string $type = null)
+    public function adds(?string $type = null)
     {
+        app(\App\Services\AssessmentDecisionAccess::class)->authorize(request(), false, 'initial');
         if (isset($_GET['val'])) {
             $Rid = $_GET['val'];
 
@@ -1460,102 +1124,12 @@ class OhsRiskController extends Controller
 
     public function updateinitial(Request $req)
     {
-
-        $p = $req->input('proposal');
-        $reviewed = $req->input('question');
-        $m = count($req->R_NR_EM);
-        $approvedby = Auth::user()->employeeid;
-        $Rid = $req->input('posted');
-        $slno = $req->input('slno');
-
-        if ($reviewed == 2) {
-            $risk_status = 'Reviewed';
-            Ohs::where('id', $Rid)
-                ->update(array('risk_status' => $risk_status, 'approvedby' => $approvedby, 'last_review_date' => now()));
-            Ohsrisk::where('ohs_id', $Rid)
-                ->update(array('approvedby' => $approvedby));
-
-            $data1 = Ohs::where('id', $Rid)->get();
-            foreach ($data1 as $dat) {
-                $maildata = array(
-                    'actid' => $dat->actid,
-                    'department' => $dat->department,
-                    'type' => $dat->type,
-                );
-                //Sending reviewed mail to posted user.
-                $user = DB::table('users')->where('employeeid', $dat->postedby)->pluck('email');
-                foreach ($user as $u) {
-                    Mail::to($u)->send(new OhsRiskReviewed($maildata));
-                }
-                //Sending new request mail to HOD.
-                $hod = DB::table('departments')->where('departmentname', $dat->department)->pluck('hod');
-                foreach ($hod as $h) {
-                    Mail::to($h)->send(new OhsRiskReviewed($maildata));
-                }
-            }
-            //inserting values to activity table
-            $activity = "OHS Approved and Status is updated to Reviewed  where Activity Id is " . $Rid;
-            $date = Carbon::now()->toDateTimeString();
-            $date = Carbon::parse($date);
-            $datas = array('name' => Auth::user()->name, 'email' => Auth::user()->email, 'date' => $date->format('Y-m-d'), 'time' => $date->format('H:i:s'), 'activity' => $activity, 'type' => 'user');
-            DB::table('viewactivity')->insert($datas);
-            //end of superadmin code
-        } else {
-            $risk_status = 'Rejected';
-        }
-
-        Ohs::where('id', $Rid)
-            ->update(array('risk_status' => $risk_status, 'proposechange' => $p, 'last_review_date' => now()));
-        //inserting values to activity table
-        $activity = "OHS DisApproved and Status is updated to Rejected  where Activity Id is " . $Rid;
-        $date = Carbon::now()->toDateTimeString();
-        $date = Carbon::parse($date);
-        $datas = array('name' => Auth::user()->name, 'email' => Auth::user()->email, 'date' => $date->format('Y-m-d'), 'time' => $date->format('H:i:s'), 'activity' => $activity, 'type' => 'user');
-        DB::table('viewactivity')->insert($datas);
-        //end of superadmin code
-        $data1 = Ohsrisk::where('ohs_id', $Rid)->get();
-        $n = 0;
-        foreach ($data1 as $dat) { //dd($data1)         ;
-            foreach ($slno as $s) { //dd($dat->id)         ;
-                if ($dat->id == $s && $n < $m) {
-
-                    $RR[$n] = $req->RS[$n] * $req->RL[$n];
-                    if ($RR[$n] > 0 && $RR[$n] < 4) {
-                        $category[$n] = "Low";
-                    } elseif ($RR[$n] > 3 && $RR[$n] < 7) {
-                        $category[$n] = "Medium";
-                    } elseif ($RR[$n] > 7 && $RR[$n] < 17) {
-                        $category[$n] = "High";
-                    }
-                    Ohsrisk::where('id', $s)
-                        ->update(array(
-                            'R_NR_EM' => $req->R_NR_EM[$n],
-                            'hazards' => $req->hazards[$n],
-                            'affect' => $req->affect[$n],
-                            'control' => $req->control[$n],
-                            'OrS' => $req->OrS[$n],
-                            'OrL' => $req->OrL[$n],
-                            'OrR' => $req->OrR[$n],
-                            'additional' => $req->additional[$n],
-                            'RS' => $req->RS[$n],
-                            'RL' => $req->RL[$n],
-                            'RR' => $RR[$n],
-                            'monitor' => $req->monitor[$n],
-                            'category' => $category[$n],
-                            'risk_status' => 'Reviewed',
-                        ));
-                }
-            }
-            $n = $n + 1;
-        }
-
-        $models = DB::table('modenadisable')->First();
-
-        return redirect('/user/ohsrisk/list/' . $req->department . '/' . $req->location_hidden)->withReviewed_at('reviewed_at')->with('model', $models);
+        return $this->saveRiskDecision($req, 'initial');
     }
 
-    public function addsecondary(string $type = null)
+    public function addsecondary(?string $type = null)
     {
+        app(\App\Services\AssessmentDecisionAccess::class)->authorize(request(), false, 'periodic');
         if (isset($_GET['val'])) {
             $Rid = $_GET['val'];
             $data = Ohs::where('id', $Rid)->get();
@@ -1568,84 +1142,82 @@ class OhsRiskController extends Controller
 
     public function updatesecondary(Request $req)
     {
-        $m = count($req->R_NR_EM);
-        $approvedby = Auth::user()->employeeid;
-        $reviewed = $req->input('question');
-        $Rid = $req->input('posted');
-        $slno = $req->input('slno');
-        date_default_timezone_set('Asia/Kuwait');
-        $reviewed_at = date('d-m-Y h:i:s A', time());
-
-        if ($reviewed == 2) {
-            $risk_status = 'Reviewed';
-            Ohs::where('id', $Rid)
-                ->update(array('risk_status' => $risk_status, 'reviewed_at' => $reviewed_at));
-            //inserting values to activity table
-            $activity = "OHS done with Secondary Reviewed and Status is updated to Reviewed  where Activity Id is " . $Rid;
-            $date = Carbon::now()->toDateTimeString();
-            $date = Carbon::parse($date);
-            $datas = array('name' => Auth::user()->name, 'email' => Auth::user()->email, 'date' => $date->format('Y-m-d'), 'time' => $date->format('H:i:s'), 'activity' => $activity, 'type' => 'user');
-            DB::table('viewactivity')->insert($datas);
-            //end of superadmin code
-
-        } else {
-            $risk_status = 'Rejected';
-        }
-
-        Ohs::where('id', $Rid)
-            ->update(array('risk_status' => $risk_status, 'reviewed_at' => $reviewed_at));
-        //inserting values to activity table
-        $activity = "OHS DisApproved and Status is updated to Rejected  where Activity Id is " . $Rid;
-        $date = Carbon::now()->toDateTimeString();
-        $date = Carbon::parse($date);
-        $datas = array('name' => Auth::user()->name, 'email' => Auth::user()->email, 'date' => $date->format('Y-m-d'), 'time' => $date->format('H:i:s'), 'activity' => $activity, 'type' => 'user');
-        DB::table('viewactivity')->insert($datas);
-        //end of superadmin code
-        $data1 = Ohsrisk::where('ohs_id', $Rid)->get();
-        $n = 0;
-        foreach ($data1 as $dat) {
-            foreach ($slno as $s) {
-                if ($dat->id == $s && $n < $m) {
-                    $OrR[$n] = $req->OrS[$n] * $req->OrL[$n];
-
-                    $RR[$n] = $req->RS[$n] * $req->RL[$n];
-                    if ($RR[$n] > 0 && $RR[$n] < 4) {
-                        $category[$n] = "Low";
-                    } elseif ($RR[$n] > 3 && $RR[$n] < 7) {
-                        $category[$n] = "Medium";
-                    } elseif ($RR[$n] > 7 && $RR[$n] < 17) {
-                        $category[$n] = "High";
-                    }
-                    Ohsrisk::where('id', $s)
-                        ->update(array(
-                            'R_NR_EM' => $req->R_NR_EM[$n],
-                            'hazards' => $req->hazards[$n],
-                            'affect' => $req->affect[$n],
-                            'control' => $req->control[$n],
-                            'OrS' => $req->OrS[$n],
-                            'OrL' => $req->OrL[$n],
-                            'OrR' => $OrR[$n],
-                            'additional' => $req->additional[$n],
-                            'RS' => $req->RS[$n],
-                            'RL' => $req->RL[$n],
-                            'RR' => $RR[$n],
-                            'monitor' => $req->monitor[$n],
-                            'category' => $category[$n],
-                            'risk_status' => 'Reviewed',
-                        ));
-                }
-            }
-            $n = $n + 1;
-        }
-        $models = DB::table('modenadisable')->First();
-        return redirect()->back()->with('model', $models);
+        return $this->saveRiskDecision($req, 'periodic');
     }
 
-    public function resubmit(string $pagetype = null)
+    private function saveRiskDecision(Request $req, string $stage)
+    {
+        $input = $req->validate([
+            'question' => 'required|in:1,2', 'proposal' => 'required_if:question,1|nullable|string|max:2000',
+        ]);
+        $rows = $this->submittedRisks($req, 'slno');
+        $id = (int) $req->input('posted');
+        $status = (int) $input['question'] === 2 ? 'Reviewed' : 'Rejected';
+        $parent = DB::transaction(function () use ($req, $stage, $input, $rows, $id, $status) {
+            $parent = Ohs::where('id', $id)->lockForUpdate()->firstOrFail();
+            app(\App\Services\AssessmentDecisionAccess::class)->authorize($req, false, $stage);
+            $items = Ohsrisk::where('ohs_id', $id);
+            AssessmentSubmission::verifyItems($rows, (clone $items)->lockForUpdate()->pluck('id'), 'slno');
+
+            $approver = $stage === 'initial' && $status === 'Reviewed' ? ['approvedby' => $req->user()->employeeid] : [];
+            foreach ($rows as $itemId => $row) {
+                (clone $items)->where('id', $itemId)->update($this->scoreRisk($row) + $approver + ['risk_status' => $status]);
+            }
+            Ohs::where('id', $id)->update($approver + [
+                'risk_status' => $status, 'last_review_date' => now(),
+                'reviewed_at' => now()->format('d-m-Y h:i:s A'),
+                'proposechange' => $status === 'Rejected' ? $input['proposal'] : null,
+            ]);
+            AssessmentSubmission::event($req, 'ohs', $id, $stage, $status, $input['proposal'] ?? null);
+            AssessmentSubmission::log($req, "OHS assessment {$id} completed {$stage} with status {$status}.");
+
+            return $parent;
+        });
+        if ($stage === 'initial' && $status === 'Reviewed') {
+            $maildata = ['actid' => $parent->actid, 'department' => $parent->department, 'type' => $parent->type];
+            $emails = DB::table('users')->where('employeeid', $parent->postedby)->pluck('email')
+                ->merge(DB::table('departments')->where('id', $parent->department)->pluck('hod'))->filter()->unique();
+            foreach ($emails as $email) {
+                try {
+                    \App\Services\ModuleMailer::sendAfterSave($email, new OhsRiskReviewed($maildata), 'ohsrisk');
+                } catch (\Throwable $error) {
+                    report($error);
+                }
+            }
+        }
+
+        return redirect()->route('ohsrisk.assessment', ['assessmentId' => $id])
+            ->with('assessment_decision_saved', $status === 'Rejected' ? 'Assessment returned for changes.' : 'Review completed.');
+    }
+
+    private function submittedRisks(Request $request, string $idField): array
+    {
+        return AssessmentSubmission::items($request, $idField, [
+            'hazards' => 'required|string', 'R_NR_EM' => 'required|string', 'affect' => 'nullable|string',
+            'control' => 'nullable|string', 'additional' => 'nullable|string', 'monitor' => 'nullable|string',
+            'OrS' => 'required|integer|between:1,4', 'OrL' => 'required|integer|between:1,4',
+            'RS' => 'required|integer|between:1,4', 'RL' => 'required|integer|between:1,4',
+        ]);
+    }
+
+    private function scoreRisk(array $row): array
+    {
+        $residual = $row['RS'] * $row['RL'];
+
+        return [
+            'OrR' => $row['OrS'] * $row['OrL'], 'RR' => $residual,
+            'category' => $residual >= 8 ? 'High' : ($residual >= 4 ? 'Medium' : 'Low'),
+        ] + $row;
+    }
+
+    public function resubmit(?string $pagetype = null)
     {
         if (isset($_GET['val'])) {
             $Rid = $_GET['val'];
 
+            $record = Ohs::where('id', $Rid)->firstOrFail();
+            abort_unless($record->postedby && (string) $record->postedby === (string) Auth::user()->employeeid, 403);
+            abort_unless($record->risk_status === 'Rejected', 409);
             $data = Ohs::where('id', $Rid)->get();
             $data1 = Ohsrisk::where('ohs_id', $Rid)->get();
             $mn = DB::table('departments')->get();
@@ -1670,85 +1242,32 @@ class OhsRiskController extends Controller
 
     public function updateresubmit(Request $req)
     {
+        $rows = $this->submittedRisks($req, 'idd');
+        $fields = $req->validate([
+            'department' => 'required|integer|exists:departments,id', 'activity' => 'required|string',
+            'type' => 'required|string', 'legal' => 'nullable|string',
+            'team' => 'nullable|string',
+        ]);
+        $id = (int) $req->input('posted');
 
-        $m = count($req->R_NR_EM);
-        $department = $req->input('department');
-        $dep_name = Departments::where('id', $department)->value('departmentname');
-        $type = $req->input('type');
-        $date_created = $req->input('date_created');
-        $activity = $req->input('activity');
-        $legal = $req->input('legal');
-        $location = $req->input('location');
-        $team = $req->input('team');
-        $e = Auth::user()->email;
-        $id = $req->input('idd');
-        $Rid = $req->input('posted');
-        $status = 'Review Pending';
+        DB::transaction(function () use ($id, $rows, $fields, $req) {
+            $assessment = Ohs::where('id', $id)->lockForUpdate()->firstOrFail();
+            abort_unless($req->user()->employeeid && (string) $assessment->postedby === (string) $req->user()->employeeid, 403);
+            abort_unless($assessment->risk_status === 'Rejected', 409, 'This assessment is no longer awaiting resubmission.');
+            $items = Ohsrisk::where('ohs_id', $id);
+            AssessmentSubmission::verifyItems($rows, (clone $items)->lockForUpdate()->pluck('id'), 'idd');
 
-        date_default_timezone_set('Asia/Kuwait');
-        $reviewed_at = date('d-m-Y h:i:s A', time());
-
-        Ohs::where('id', $req->Rid)
-            ->update(array(
-                'reviewed_at' => $reviewed_at,
-                'risk_status' => $status,
-                'department' => $department,
-                'type' => $type,
-                'created_at' => $date_created,
-                'activity' => $activity,
-                'legal' => $legal,
-                'location' => $location,
-                'team' => $team,
-            ));
-        Ohsrisk::where('ohs_id', $req->Rid)
-            ->update(array(
-                'risk_status' => $status,
-                'department' => $department,
-                'active' => 'Yes',
-                'created_at' => $date_created,
-            ));
-
-        $data1 = Ohsrisk::where('ohs_id', $Rid)->get();
-        $n = 0;
-
-        foreach ($data1 as $dat) {
-            foreach ($id as $s) {
-                if ($dat->id == $s && $n < $m) {
-                    $hazards[$n] = $req->hazards[$n];
-                    $OrR[$n] = $req->OrS[$n] * $req->OrL[$n];
-
-                    $RR[$n] = $req->RS[$n] * $req->RL[$n];
-                    if ($RR[$n] > 0 && $RR[$n] < 4) {
-                        $category[$n] = "Low";
-                    } elseif ($RR[$n] > 3 && $RR[$n] < 7) {
-                        $category[$n] = "Medium";
-                    } elseif ($RR[$n] > 7 && $RR[$n] < 17) {
-                        $category[$n] = "High";
-                    }
-
-                    Ohsrisk::where('id', $s)
-                        ->update(array(
-                            'R_NR_EM' => $req->R_NR_EM[$n],
-                            'hazards' => $req->hazards[$n],
-                            'affect' => $req->affect[$n],
-                            'control' => $req->control[$n],
-                            'OrS' => $req->OrS[$n],
-                            'OrL' => $req->OrL[$n],
-                            'OrR' => $OrR[$n],
-                            'additional' => $req->additional[$n],
-                            'RS' => $req->RS[$n],
-                            'RL' => $req->RL[$n],
-                            'RR' => $RR[$n],
-                            'monitor' => $req->monitor[$n],
-                            'category' => $category[$n],
-                        ));
-                }
+            foreach ($rows as $itemId => $row) {
+                (clone $items)->where('id', $itemId)->update($this->scoreRisk($row) + [
+                    'risk_status' => 'Review Pending', 'department' => $fields['department'], 'active' => 'Yes',
+                ]);
             }
-            // }
-            $n = $n + 1;
-        }
-        $models = DB::table('modenadisable')->First();
-        return redirect('/user/ohsrisk/list/' . $dep_name . '/' . $location)->with('model', $models);
+            Ohs::where('id', $id)->update($fields + ['risk_status' => 'Review Pending']);
+            AssessmentSubmission::event($req, 'ohs', $id, 'resubmit', 'Review Pending');
+            AssessmentSubmission::log($req, "OHS assessment {$id} resubmitted for review.");
+        });
+
+        return redirect()->route('ohsrisk.register')->with('mssg', 'Assessment resubmitted for review.');
     }
 
     // public function search(Request $req)
@@ -2078,19 +1597,20 @@ class OhsRiskController extends Controller
 
     public function deleteactivity(Request $request)
     {
-        $Rid = $request->val;
-        //inserting values to activity table
-        $activity = "OHS Deleted where Activity Id is " . $Rid;
-        $date = Carbon::now()->toDateTimeString();
-        $date = Carbon::parse($date);
-        $datas = array('name' => Auth::user()->name, 'email' => Auth::user()->email, 'date' => $date->format('Y-m-d'), 'time' => $date->format('H:i:s'), 'activity' => $activity, 'type' => 'user');
-        DB::table('viewactivity')->insert($datas);
-        //end of superadmin code
-        Ohsrisk::where('ohs_id', $Rid)->delete();
-        Ohs::where('id', $Rid)->delete();
-        Session::flash('mssg', "OHS Risk Deleted Successfully");
-        $models = DB::table('modenadisable')->First();
-        return redirect()->back()->with('model', $models);
+        $input = $request->validate(['val' => 'required|integer|min:1', 'reason' => 'required|string|max:1000']);
+        $id = (int) $input['val'];
+        DB::transaction(function () use ($request, $input, $id) {
+            $record = Ohs::where('id', $id)->lockForUpdate()->firstOrFail();
+            $owner = $record->postedby && (string) $record->postedby === (string) $request->user()->employeeid;
+            $privileged = (Gate::allows('delete-health') || DB::table('hses')->where('email', $request->user()->email)->exists())
+                || Gate::allows('delete-all');
+            abort_unless($privileged || ($owner && in_array($record->risk_status, ['Review Pending', 'Rejected'], true)), 403);
+            abort_if($record->risk_status === 'Archived', 409);
+            $record->delete();
+            AssessmentSubmission::event($request, 'ohs', $id, 'archive', 'Archived', $input['reason']);
+        });
+
+        return redirect()->route('ohsrisk.register')->with('assessment_decision_saved', 'Assessment archived.');
     }
 
     public function delete()
@@ -2113,27 +1633,47 @@ class OhsRiskController extends Controller
         }
     }
 
-    public function deleteohs()
+    public function deleteohs(Request $request)
     {
-        if (isset($_GET['val'])) {
-            $id = $_GET['val'];
-            $name = Ohsrisk::where('id', $id)->pluck('riskid');
-            //insert data to activity table superadmin code
-            $activity = "A risk was Deleted where risk id is " . $name;
-            $date = Carbon::now()->toDateTimeString();
-            $date = Carbon::parse($date);
-            $datas = array('name' => Auth::user()->name, 'email' => Auth::user()->email, 'date' => $date->format('Y-m-d'), 'time' => $date->format('H:i:s'), 'activity' => $activity, 'type' => 'user');
-            DB::table('viewactivity')->insert($datas);
-            //end of superadmin codes
+        $input = $request->validate(['val' => 'required|integer|min:1']);
+        $this->deleteAssessmentItem($request, (int) $input['val']);
 
-            DB::delete('delete from ohsrisk where id = :eid', ['eid' => $id]);
-            $models = DB::table('modenadisable')->First();
-            return redirect('/user/ohsrisk/folder')->with('model', $models);
+        if ($request->boolean('return_to_record')) {
+            return redirect()->back()->with('msg', 'Item deleted.');
         }
+
+        return response()->noContent();
+    }
+
+    private function deleteAssessmentItem(Request $request, int $itemId, ?int $assessmentId = null): void
+    {
+        $item = Ohsrisk::where('id', $itemId)->firstOrFail();
+        $id = (int) $item->ohs_id;
+        abort_if($assessmentId !== null && $assessmentId !== $id, 404);
+        DB::transaction(function () use ($request, $id, $itemId) {
+            $record = Ohs::where('id', $id)->lockForUpdate()->firstOrFail();
+            $owner = $record->postedby && (string) $record->postedby === (string) $request->user()->employeeid;
+            abort_unless($owner || (Gate::allows('delete-health') || DB::table('hses')->where('email', $request->user()->email)->exists())
+                || Gate::allows('delete-all'), 403);
+            abort_unless(in_array($record->risk_status, ['Review Pending', 'Rejected'], true), 409,
+                'Archive the reviewed assessment to retain its items and history.');
+            if (Schema::hasTable('assessment_followups')) {
+                abort_if(DB::table('assessment_followups')->where('module', 'ohs')
+                    ->where('assessment_id', $id)->where('item_id', $itemId)->exists(), 409,
+                    'Archive the assessment to preserve its follow-up evidence.');
+            }
+            $items = Ohsrisk::where('ohs_id', $id);
+            abort_if((clone $items)->count() <= 1, 409, 'Archive the assessment to remove its last item.');
+            abort_unless($items->where('id', $itemId)->delete(), 404);
+            AssessmentSubmission::log($request, "Item {$itemId} deleted from ohs assessment {$id}.");
+            if (Schema::hasTable('assessment_workflow_events')) {
+                AssessmentSubmission::event($request, 'ohs', $id, 'item', 'Deleted', "Item #{$itemId}.");
+            }
+        });
     }
 
     //edit party
-    public function editreq_ohs(string $type = null)
+    public function editreq_ohs(?string $type = null)
     {
         if (isset($_GET['val'])) {
             $id = $_GET['val'];
@@ -2169,54 +1709,42 @@ class OhsRiskController extends Controller
 
     public function editrequest_ohs(Request $req)
     {
-        $m = count($req->R_NR_EM);
-        $hazards = $req->input('hazards');
-        $affect = $req->input('affect');
-        $control = $req->input('control');
-        $OrS = $req->input('OrS');
-        $OrL = $req->input('OrL');
-        $RS = $req->input('RS');
-        $RL = $req->input('RL');
-        $monitor = $req->input('monitor');
-
         $sno = $req->input('sno');
+        $additionalControls = $req->input('additional', []);
         $m = count($sno);
         $n = 0;
-        foreach ($sno as $d) {
-            if ($n < $m) {
-                $data2[] = Ohsrisk::where('id', $d)->first();
-            }
+        foreach ($sno as $id) {
+            $data2[] = Ohsrisk::findOrFail($id);
         }
 
         foreach ($data2 as $dat) {
             foreach ($sno as $s) {
                 if ($dat->id == $s && $n < $m) {
-                    $OrR[$n] = $req->OrS[$n] * $req->OrL[$n];
-
-                    $RR[$n] = $req->RS[$n] * $req->RL[$n];
-                    if ($RR[$n] > 0 && $RR[$n] < 4) {
-                        $category[$n] = "Low";
-                    } elseif ($RR[$n] > 3 && $RR[$n] < 7) {
-                        $category[$n] = "Medium";
-                    } elseif ($RR[$n] > 7 && $RR[$n] < 17) {
-                        $category[$n] = "High";
-                    }
+                    $score = $this->scoreRisk([
+                        'OrS' => $req->OrS[$n], 'OrL' => $req->OrL[$n],
+                        'RS' => $req->RS[$n], 'RL' => $req->RL[$n],
+                    ]);
                     Ohsrisk::where('id', $s)
                         ->update(array(
+                            'R_NR_EM' => $req->R_NR_EM[$n],
                             'hazards' => $req->hazards[$n],
                             'affect' => $req->affect[$n],
                             'control' => $req->control[$n],
                             'OrS' => $req->OrS[$n],
                             'OrL' => $req->OrL[$n],
-                            'OrR' => $OrR[$n],
+                            'OrR' => $score['OrR'],
                             'RS' => $req->RS[$n],
                             'RL' => $req->RL[$n],
-                            'RR' => $RR[$n],
+                            'RR' => $score['RR'],
+                            'additional' => array_key_exists($n, $additionalControls) ? $additionalControls[$n] : $dat->additional,
                             'monitor' => $req->monitor[$n],
-                            'category' => $category[$n],
+                            'category' => $score['category'],
                         ));
 
                     //insert data to activity table superadmin code
+                    if (Schema::hasTable('assessment_workflow_events')) {
+                        AssessmentSubmission::event($req, 'ohs', (int) $dat->ohs_id, 'item', 'Edited', "Item #{$s}.");
+                    }
                     $activity = "Risk is  Edited and Updated with new Details  where  ID " . $s;
                     $date = Carbon::now()->toDateTimeString();
                     $date = Carbon::parse($date);
@@ -2229,6 +1757,6 @@ class OhsRiskController extends Controller
             $n = $n + 1;
         }
         $models = DB::table('modenadisable')->First();
-        return redirect('/user/ohsrisk/list')->with('model', $models);
+        return redirect()->route('ohsrisk.register', ['items' => 1])->with('msg', 'Risks updated successfully')->with('model', $models);
     }
 }

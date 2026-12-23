@@ -438,3 +438,27 @@
 .risk-score-card[data-rating=Moderate] .risk-score-icon { color:var(--cgbod-warning); background:#f8ecd0; }
 .risk-score-card[data-rating=High] .risk-score-icon { color:var(--cgbod-danger); background:#f7dfe3; }
 .risk-ai-dialog-body > p { font-size:12px; line-height:1.7; color:var(--cgbod-muted); }
+
+/* Add Risk: classification choices and organization hierarchy have distinct roles. */
+.rf-create-risk .risk-context-classification{align-items:flex-start;row-gap:16px}
+.rf-create-risk #risk-context>.risk-context-classification>.form-group{margin-bottom:0!important}
+.rf-create-risk .risk-context-organization{margin-top:20px;padding:16px 18px;background:var(--rf-soft);border:1px solid var(--rf-line);border-radius:10px}
+.rf-create-risk .risk-context-organization h3{font-size:14px;font-weight:600;margin:0 0 4px;color:var(--rf-ink)}
+.rf-create-risk .risk-context-organization>p,.rf-create-risk .risk-field-hint{font-size:12px;line-height:1.5;color:var(--rf-muted);margin:0 0 12px;display:block}
+.rf-create-risk .risk-field-hint{margin:7px 0 0}
+.rf-create-risk .risk-context-organization .form-group{margin-bottom:0!important}
+.rf-create-risk .risk-context-organization .row{row-gap:14px}
+.rf-create-risk #risk-context .rf-selection-field{padding:0 15px!important}
+.rf-create-risk #risk-context .rf-selection-field::before{display:none}
+.rf-create-risk #risk-context .rf-selection-field>label{margin-bottom:8px}
+.rf-create-risk #risk-context select:not(.rf-choice-source),.rf-create-risk #risk-context select+.select2-container{max-width:100%}
+html body .rf-create-risk .rf-choices[data-style=tiles]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:100%}
+html body .rf-create-risk .rf-choices[data-style=tiles] button{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;align-items:start;gap:5px;min-height:42px;padding:11px 28px 11px 12px;text-align:left;border-radius:8px;outline:revert}
+html body .rf-create-risk .rf-choices[data-style=tiles] button::before{position:absolute;left:auto;right:9px;top:12px;transform:none;width:auto;font-size:12px;line-height:18px}
+.rf-create-risk .rf-choice-title{font-size:13px;font-weight:600;line-height:20px}
+.rf-create-risk .rf-choices[data-style=tiles] button small{font-size:11px;font-weight:400;line-height:1.5;color:var(--rf-muted);display:block}
+.rf-create-risk .rf-choices[data-style=tiles] button:focus-visible{outline:2px solid #6579df!important;outline-offset:2px}
+.rf-create-risk #risk-details textarea{min-height:100px}
+@media(min-width:768px){.rf-create-risk .risk-context-organization .form-group{flex:1 1 280px;max-width:100%}html body .rf-create-risk #risk-context .risk-context-organization select:not(.rf-choice-source){max-width:420px!important}}
+@media(max-width:767px){.rf-create-risk .risk-context-classification>.form-group{flex:0 0 100%;max-width:100%}.rf-create-risk .risk-context-organization{padding:14px}.rf-create-risk .risk-context-organization .form-group{flex:0 0 100%;max-width:100%}}
+@media(max-width:420px){html body .rf-create-risk .risk-context-source .rf-choices[data-style=tiles]{grid-template-columns:1fr}html body .rf-create-risk .risk-context-source .rf-choices[data-style=tiles] button{padding:9px 30px 9px 12px;gap:2px}}

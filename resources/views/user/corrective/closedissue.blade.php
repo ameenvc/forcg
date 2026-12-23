@@ -1,23 +1,23 @@
 @extends('pages.datatables')
 @section('exportadd')
 <div class="input-group input-group-sm">
-    <a href="" class="btn btn-sm btn-dual" style="margin-left:0px;" onclick="return fnCovertTable('print')">
+    <a href="" class="btn btn-outline-primary risk-header-button" onclick="return fnCovertTable('print')">
 
-        <i class="fa fa-print  fa-1x" style="color:grey"></i>
+        <i class="fa fa-print" aria-hidden="true"></i> Print
 
     </a>
 </div>
 <div class="input-group input-group-sm">
-    <button type="button" class=" btn-sm btn-dual btn btn-default dropdown-toggle mr-0 mb-0" style="margin-left:8px; " data-toggle="dropdown">
-        <i class="fa fa-file-export fa-1x" style="color:grey;"></i>
+    <button type="button" class="btn btn-outline-primary risk-header-button dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+        <i class="fa fa-download" aria-hidden="true"></i> Export
     </button>
-    <ul class="dropdown-menu" role="menu" style="min-width:10px;text-align:center;">
+    <ul class="dropdown-menu dropdown-menu-right" role="menu">
         <li>
             <!--change route as below-->
             <form method="post" action="{{url('/user/convert/file/'.'tvalue1')}}" style="margin-bottom: 0px">
                 @csrf
 
-                <button title="Pdf" onclick="return fnCovertTable('pdf')" style="width:50px;  font-size:10px;border:none;background-color:white;">Pdf</button>
+                <button title="Pdf" onclick="return fnCovertTable('pdf')" class="dropdown-item">Pdf</button>
                 <!--change hidden input type id as below-->
                 <input type="hidden" id="tvalue1" name="tvalue1" />
                 <input type="hidden" name="paper" id="paper" value="{{ count($table_columns_active) > 13 ? 'a2' : (count($table_columns_active) > 10 ? 'a3': 'a4') }}">
@@ -25,17 +25,20 @@
                 <input type="hidden" name="" id="current_user_name" value="{{ Auth::user()->name }}">
             </form>
         </li>
-        <li><button title="Excel" onclick="fnCovertTable('excel')" style="width:50px;  font-size:10px;border:none;background-color:white;">Excel</li>
-        <li><button title="Word" onclick="fnCovertTable('word')" style="width:50px;  font-size:10px;border:none;background-color:white;">Word</li>
+        <li><button title="Excel" onclick="fnCovertTable('excel')" class="dropdown-item">Excel</button></li>
+        <li><button title="Word" onclick="fnCovertTable('word')" class="dropdown-item">Word</button></li>
     </ul>
 </div>
 
 <div class="input-group input-group-sm">
-    <a type="button" href="{{url('/user/corrective/addcorrective')}}" class="btn btn-sm btn-dual" style="margin-left:8px;" style="">
-        <i class="fa fa-1x fa-plus" style="color:grey;"></i>
+    <a type="button" href="{{url('/user/corrective/addcorrective')}}" class="btn btn-primary risk-header-button">
+        <i class="fa fa-plus" aria-hidden="true"></i> Add corrective action
     </a>
 </div>
 @endsection
+@section('record-workflow-register', 'true')
+@section('record-workflow-module', 'corrective')
+@section('record-workflow-title', 'Closed corrective actions')
 @section('content')
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="stylesheet" href="https://cdn.datatables.net/responsive/2.2.3/css/responsive.bootstrap.css">
@@ -320,13 +323,11 @@
                         <td align="right">                       
                             <a href="#" class="btn btn-sm btn-alt-secondary btn-configure-table" data-toggle="dropdown" 
                                 data-placement="top">
-                                <span data-toggle="tooltip" title="Click here to configure column"></span>
-                                <!-- <i class="fa fa-plus mr-1"></i></span>  -->
-                                <i class="fa fa-sliders-h text-center" style="font-size:17px;cursor:pointer"></i>
+                                Columns <i class="fa fa-chevron-down ml-1" aria-hidden="true"></i>
                             </a>
                             <div class="dropdown-menu font-size-sm scrollable2"  aria-labelledby="dropdown-dropleft-outline-dark" id="dropdownMenu">
                                 @foreach($table_columns_non_active as $value)
-                                  <a href="{{ route('corrective.closed.table.column.activation',['id'=>$value->id]) }}" class="dropdown-item text-dark" style="font-size:14px;" 
+                                  <a data-column-activate href="{{ route('corrective.closed.table.column.activation',['id'=>$value->id]) }}" class="dropdown-item text-dark" style="font-size:14px;"
                                       id="table_column_value"><i class="si si-plus" style="font-size:11px;"></i>&nbsp;{{ucfirst($value->column_name)}}</a>
                                 @endforeach
                                 @if($table_columns_names_enabled_by_user>0)
@@ -346,11 +347,11 @@
         <div class="block block-rounded">
             <div class="block-content block-content-full">
                 <div class="table-responsive" id="content">
-                    <table class="table table-bordered table-striped table-vcenter js-dataTable-full" id="tabledata">
+                    <table class="table table-bordered table-striped table-vcenter js-dataTable-full record-register-table" id="tabledata">
                         <thead>
                             <tr style="position: sticky; top: -5px;z-index:100;">
                                <td class="text-center titleheading" style="background-color:#fff;cursor:pointer;" draggable="false"></td>
-                               <td class="text-center titleheading" draggable="false" data-orderable="false" style="cursor:pointer;background-color:#fff;">Slno</td>
+                               <td class="text-center titleheading" draggable="false" data-orderable="false" style="cursor:pointer;background-color:#fff;" data-record-serial data-searchable="false">S.No</td>
                                <td class="text-center px-1 titleheading titleheading2" draggable="false" data-orderable="false" style="background-color:#fff;cursor:pointer;">Id</td> 
                                <td class="text-center px-1 titleheading titleheading2" draggable="false" data-orderable="false" style="background-color:#fff;cursor:pointer;">Title</td>
                                 @foreach($table_columns_active as $value)
@@ -403,16 +404,12 @@
                             <tr>
                                 <td class="text-center" style="font-size:10px;"><input class="checkbox" type="checkbox" id="{{ $issue->id}}" name="id[]"></td>                                
                                 <td class="text-center" style="font-size:10px;">{{ $no=$no+1}}</td>
-                                <td  style="font-size:12px;word-wrap: break-word;" class="text-center">
+                                <td data-search="{{ $issue->issueid }} {{ $issue->legacy_reference ?? '' }}"  style="font-size:12px;word-wrap: break-word;" class="text-center">
                                     @php
                                         $target_date = $issue->correction_target_date ? $issue->correction_target_date : $today ;
 
                                     @endphp
-                                    @if(($issue->status == 'open' || $issue->status == 'NULL')&& $today > $target_date)
-                                    <span class="status status-red" data-toggle="popover" data-placement="right" data-content="Due">{{$issue->issueid}}</span>
-                                    @else
-                                    <span class="status status-success">{{$issue->issueid}}</span>
-                                    @endif
+                                    @include('shared.record-reference', ['reference' => $issue->issueid, 'legacyReference' => $issue->legacy_reference ?? null, 'referenceUrl' => route('corrective.detail', $issue->id)])
                                 </td>
                                 @php
                                 $cat = $issue->cat ? $issue->cat->categoryname : '';
@@ -450,7 +447,7 @@
                                                 @if($issue->type=='' || $issue->type=='-')
                                                 <span class="status status-blue">-</span>
                                                 @elseif($issue->typ)
-                                                <span style="font-size:10px;background-color:{{ $issue->typ->background_color }};color:{{ $issue->typ->text_color}}" class="badge-class">{{$issue->typ ? $issue->typ->name : ''}}</span>
+                                                @include('user.corrective._type-chip', ['correctiveType' => $issue->typ])
                                                 @else
                                                 <span class="status status-blue"></span>
                                                 @endif
@@ -582,27 +579,17 @@
                                         @break
                                     @endswitch
                                 @endforeach
-                                <td style="font-size:10px;" class="text-center px-1">
-                                    @if($issue->status == 'closed' && $issue->closed <= $issue->correction_target_date) 
-                                    <span class="status status-success">{{ucfirst($issue->status)}}</span>
-                                    @elseif($issue->status == 'closed' && $issue->closed > $issue->correction_target_date)
-                                    <?php $issue->status='Closed After Due' ?>
-                                    <span class="status status-warning">{{$issue->status}}</span>
-                                    @else
-                                    <span class="status status-blue">{{ucfirst($issue->status)}}</span>
-                                    @endif
+                                <td style="font-size:10px;" class="text-center px-1" data-search="{{ \App\Helpers\CorrectiveStageLabel::closureFilter($issue->status, $issue->closed, $issue->correction_target_date) }}">
+                                    @include('user.corrective._detail-stage', ['corrective' => $issue])
                                 </td>
                                 <td style="font-size:10px;" class="text-center px-1">
                                     {{-- @if($issue->processstage=="Awaiting actions") --}}
-                                    <div class="progress mb-1" style="height: 5px;">
-                                        <div class="progress-bar bg-success" role="progressbar" style="width: {{ $issue->average_percent }}%;" aria-valuenow="{{ $issue->average_percent }}" aria-valuemin="0" aria-valuemax="100"></div>
-                                    </div>
-                                    <p class="fs-xs fw-semibold mb-0">{{ $issue->average_percent }}%</p>
+                                    @include('shared.module-progress', ['percent' => $issue->average_percent ?? 0, 'label' => 'Action progress'])
 
                                 </td>
                                 <td class="font-w600 font-size-sm text-center">
                                     <div class="btn-group m-auto d-flex justify-content-center">
-                                        <a href="#" class="btn btn-sm btn-alt-primary" data-toggle="dropdown" data-placement="top" title="Actions" id="drop{{$issue->id}}">
+                                        <a href="#" class="btn btn-sm btn-alt-primary register-action-menu" data-toggle="dropdown" data-display="static" data-placement="top" title="Actions" aria-label="Actions" id="drop{{$issue->id}}">
                                             <i class="fa fa-fw fa-ellipsis-v" style="font-size:10px;cursor:pointer"></i>
                                         </a>
                                         <div class="dropdown-menu font-size-sm" aria-labelledby="dropdown-dropleft-outline-dark" id="dropdownMenu{{ $issue->id }}">
@@ -610,7 +597,7 @@
                                             <a href="{{ route('user.corrective.reopen', ['id' => $issue->id])}}" class="dropdown-item" style="font-size:10px;">Reopen</a>
                                             @endif
                                         </div>
-                                        <a href="#" class="btn btn-sm btn-alt-primary btn-view-detail viewDetails"
+                                        <a aria-label="Quick view" href="{{ route('corrective.detail', $issue->id) }}" class="btn btn-sm btn-alt-primary btn-view-detail viewDetails register-view-button"
                                            data-route="{{ $issue->id }}">
                                             <i class="far fa-eye text-center " style="font-size:10px;cursor:pointer"></i>
                                         </a>
@@ -635,7 +622,7 @@
         <div id="view-detail"></div>
     </div>
     <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.4.1/jquery.min.js"></script>
-    <script src="{{ asset('js/datatable_extension_corrective.js') }}"></script>
+    <script src="{{ versionedCache('js/datatable_extension_corrective.js') }}"></script>
     <script>
         $('body').on('click', '.view-moc-detail', function () {
             const id = $(this).attr('data-route');
@@ -717,12 +704,12 @@
                     'strict_ness':false
                 },
                 'type': {
-                    'options': "{{ $alltypenames }}",
+                    'options': @json($alltypenames),
                     'display_name': "Type",
                     'is_enable_remove': false,
                     'is_enable_filter': true,
                     'filter_postfix': '',
-                    'strict_ness':false
+                    'strict_ness':true
                 },
                 'department': {
                     'options': "{{ $alldeptnames }}",
@@ -904,13 +891,10 @@
             $("#tabledata").one("preInit.dt", function() {
                 let table = $('#tabledata').DataTable();
                 var columnIndex = table.column('#statusselectdata').index();
-                let allstatusnames = "{{ $allpstages }}".split(',');
-                let status_text = "";
-                for (var i = 0; i < allstatusnames.length; i++) {
-                    status_text += `<option value="${allstatusnames[i]}">${allstatusnames[i]}</option>`;
-                }
+                const status_text = "{{ $allpstages }}".split(',').filter(Boolean)
+                    .map(stage => new Option(stage.toLowerCase() === 'closed after due' ? 'Closed after due date' : 'Closed', stage).outerHTML).join('');
                 let $deptheading = $(`<select class="headingselect text-center" style="border:none;-webkit-appearance: none;min-width:fit-content;background-color:#fff;font-weight:600 !important;" id="status_dropdown">
-                            <option value="">Process&nbspStage&nbsp;&nbsp;&#9207;</option>` + status_text +
+                            <option value="">Closure&nbsp;status&nbsp;&nbsp;&#9207;</option>` + status_text +
                     `
                         </select>`);
                 $('#statusselectdata').html($deptheading);
@@ -926,7 +910,7 @@
                         $(this).removeClass('text-primary');
                         $('#status_dropdown').val('');
                     }
-                    firstOption.html('Process&nbspStage&nbsp;&nbsp;&#9207;');
+                    firstOption.html('Closure&nbsp;status&nbsp;&nbsp;&#9207;');
                 });
             });
         });
@@ -938,7 +922,9 @@
 
     </script>
     <script>
-        $('body').on('click', '.btn-view-detail', function () {
+        $('body').on('click', '.btn-view-detail', function (event) {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
             const id = $(this).attr('data-route');
             $.ajax({
                 url : window.location.protocol + "//" + window.location.host+`/user/corrective/corrissues/${id}/show`,
@@ -1030,6 +1016,5 @@
         </div>
     </div>
     <!-- END Apps Modal -->
-    @include('exporting.forcorrective');
 
 @endsection

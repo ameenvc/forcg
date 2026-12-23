@@ -29,6 +29,6 @@ class ContextNeedMoreAction extends Mailable
      */
     public function build()
     {
-        return $this->markdown('emails.context.needmoreaction');
+        return $this->subject('Change request needs more action')->markdown('emails.context.needmoreaction');
     }
 }

@@ -76,11 +76,12 @@
     <script src="/js/sweetalert/sweetalert2.all.min.js"></script>
 
     @include('shared.theme.assets')
+    @include('shared.typography.assets')
 </head>
 
 <body>
 
-    <div id="page-container" class="sidebar-o sidebar-mini enable-page-overlay sidebar-dark side-scroll page-header-fixed main-content-narrow">
+    <div id="page-container" class="cgbod-shell sidebar-o sidebar-mini enable-page-overlay sidebar-dark side-scroll page-header-fixed main-content-narrow">
         <!-- Side Overlay-->
 
         <nav id="sidebar" style="background-color:#191e3b;" aria-label="Main Navigation">
@@ -213,7 +214,7 @@
                         </li>
 
 
-                        <li class="nav-main-heading" style="background-color:#191e3b;">Admin Interface</li>
+<li class="nav-main-heading" style="background-color:#191e3b;">Admin Interface</li>
 
 
                         {{-- <li class="nav-main-item"> --}}
@@ -290,6 +291,7 @@
                                 <span class="nav-main-link-name" style="color:#888EA8;" onMouseOver="this.style.color='#25E5D4'" onMouseOut="this.style.color='#888EA8'">Organization</span>
                             </a>
                             <ul class="nav-main-submenu">
+                                <li class="nav-main-item"><a class="nav-main-link {{ request()->routeIs('admin.organization-profile*')?'active':'' }}" href="{{ route('admin.organization-profile') }}"><i class="nav-main-link-icon fa fa-circle" style="font-size:10px;"></i><span class="nav-main-link-name">Organization profile</span></a></li>
                                 <li class="nav-main-item">
                                     <a class="nav-main-link {{$urlPath=='/admin/viewDepartments' ? 'active' : ''}}" href="/admin/viewDepartments" onMouseOver="this.style.backgroundColor='#212643'" onMouseOut="this.style.backgroundColor='#191e3b'">
                                         <!--<i class="nav-main-link-icon si si-user"></i>-->
@@ -481,7 +483,7 @@
 
 
                         @if($model->auditmanagement==1)
-                        <li class="nav-main-item">
+                        <li data-sidebar-module="auditmanagement" class="nav-main-item">
                             <a class="nav-main-link {{strpos($urlPath,'/admin/viewCategories')!==false || strpos($urlPath,'admin/editType')!==false || strpos($urlPath,'/admin/editisoclauses')!==false || strpos($urlPath,'conformance')!==false || strpos($urlPath,'/admin/addrootcorrective')!==false || strpos($urlPath,'/admin/editrootcorrective')!==false ? 'active' : ''}}" href="{{ url('/admin/viewCategories') }}" onMouseOver="this.style.backgroundColor='#212643'" onMouseOut="this.style.backgroundColor='#191e3b'">
                                 <i class="nav-main-link-icon far fa-edit" style="font-size:15px;"></i>
                                 <span class="nav-main-link-name" style="color:#888EA8;" onMouseOver="this.style.color='#25E5D4'" onMouseOut="this.style.color='#888EA8'">MS.01 Audit Management</span>
@@ -489,7 +491,7 @@
                         </li>
                         @endif
                         @if($model->riskmanagement==1)
-                        <li class="nav-main-item">
+                        <li data-sidebar-module="riskmanagement" class="nav-main-item">
                             <a class="nav-main-link {{strpos($urlPath,'/admin/riskinfo')!==false ? 'active' : ''}}" href="{{url('/admin/riskinfo')}}" onMouseOver="this.style.backgroundColor='#212643'" onMouseOut="this.style.backgroundColor='#191e3b'">
                                 <!--<i class="nav-main-link-icon si si-exclamation"></i>-->
                                 <i class="nav-main-link-icon fas fa-exclamation-triangle" style="font-size:15px;"></i>
@@ -498,7 +500,7 @@
                         </li>
                         @endif
                         @if($model->compliance==1)
-                        <li class="nav-main-item">
+                        <li data-sidebar-module="compliance" class="nav-main-item">
                             <a class="nav-main-link {{$urlPath=='/admin/compliance/index' ? 'active' : ''}}"  href="/admin/compliance/index" onMouseOver="this.style.backgroundColor='#212643'" onMouseOut="this.style.backgroundColor='#191e3b'">
                                 <i class="nav-main-link-icon fa fa-gavel" style="font-size:15px;"></i>
                                 <span class="nav-main-link-name" style="color:#888EA8;" onMouseOver="this.style.color='#25E5D4'" onMouseOut="this.style.color='#888EA8'">MS.03 Compliance Management</span>
@@ -506,7 +508,7 @@
                         </li>
                         @endif
                         @if($model->documentmanagement==1)
-                        <li class="nav-main-item {{strpos($urlPath,'document')!==false || strpos($urlPath,'doctype')!==false ? 'open' : ''}}">
+                        <li data-sidebar-module="documentmanagement" class="nav-main-item {{strpos($urlPath,'document')!==false || strpos($urlPath,'doctype')!==false ? 'open' : ''}}">
 
                             <a class="nav-main-link nav-main-link-submenu" data-toggle="submenu" aria-haspopup="true" aria-expanded="false" href="#" onMouseOver="this.style.backgroundColor='#212643'" onMouseOut="this.style.backgroundColor='#191e3b'">
                                 <i class="nav-main-link-icon fa fa-file-upload" style="font-size:15px;"></i>
@@ -539,7 +541,7 @@
 
                         @endif
                         @if($model->correctiveaction==1)
-                        <li class="nav-main-item">
+                        <li data-sidebar-module="correctiveaction" class="nav-main-item">
                             <a class="nav-main-link {{$urlPath=='/admin/viewTypes' || strpos($urlPath,'admin/editCategory')!==false || strpos($urlPath,'editTypeCorAction')!==false || strpos($urlPath,'admin/addcorrectiverootcorrective')!==false || strpos($urlPath,'admin/editcorrectiverootcorrective')!==false ? 'active' : ''}}" href="{{ url('/admin/viewTypes') }}" onMouseOver="this.style.backgroundColor='#212643'" onMouseOut="this.style.backgroundColor='#191e3b'">
                                 <!--<i class="nav-main-link-icon si si-check"></i>-->
                                 <i class="nav-main-link-icon fa fa-exclamation-circle" style="font-size:15px;"></i>
@@ -548,7 +550,7 @@
                         </li>
                         @endif
                         @if($model->ohsrisk==1)
-                        <li class="nav-main-item">
+                        <li data-sidebar-module="ohsrisk" class="nav-main-item">
                             <a class="nav-main-link {{strpos($urlPath,'/admin/ohsinfo')!==false ? 'active' : ''}}" href="{{ url('/admin/ohsinfo') }}" onMouseOver="this.style.backgroundColor='#212643'" onMouseOut="this.style.backgroundColor='#191e3b'">
                                 <!--<i class='nav-main-link-icon fas fa-clinic-medical'></i>-->
                                 <i class='nav-main-link-icon fa fa-clinic-medical' style="font-size:15px;"></i>
@@ -582,7 +584,7 @@
 
                     @endif
                     @if($model->enviaspects==1)
-                    <li class="nav-main-item">
+                    <li data-sidebar-module="enviaspects" class="nav-main-item">
                         <a class="nav-main-link {{strpos($urlPath,'/admin/enviinfo')!==false ? 'active' : ''}}" href="{{ url('/admin/enviinfo') }}" onMouseOver="this.style.backgroundColor='#212643'" onMouseOut="this.style.backgroundColor='#191e3b'">
                             <!--<i class="nav-main-link-icon si si-globe"></i>-->
                             <i class="nav-main-link-icon fa fa-leaf" style="font-size:15px;"></i>
@@ -591,16 +593,24 @@
                     </li>
                     @endif
                     @if($model->contextmanagement==1)
-                    <li class="nav-main-item">
-                        <a class="nav-main-link {{strpos($urlPath,'viewPurpose')!==false || strpos($urlPath,'editPurpose')!==false || strpos($urlPath,'editcat')!==false || strpos($urlPath,'editSeverity')!==false ? 'active' : ''}}" href="{{ url('/admin/viewPurpose') }}" onMouseOver="this.style.backgroundColor='#212643'" onMouseOut="this.style.backgroundColor='#191e3b'">
+                    <li data-sidebar-module="contextmanagement" class="nav-main-item">
+                        <a class="nav-main-link {{request()->is('admin/viewPurpose', 'admin/editPurpose') ? 'active' : ''}}" href="{{ url('/admin/viewPurpose') }}" onMouseOver="this.style.backgroundColor='#212643'" onMouseOut="this.style.backgroundColor='#191e3b'">
                             <!--<i class="nav-main-link-icon si si-settings"></i>-->
                             <i class="nav-main-link-icon fab fa-contao" style="font-size:15px;"></i>
-                            <span class="nav-main-link-name" style="color:#888EA8;" onMouseOver="this.style.color='#25E5D4'" onMouseOut="this.style.color='#888EA8'">MS.08 Context Management</span>
+                            <span class="nav-main-link-name" style="color:#888EA8;" onMouseOver="this.style.color='#25E5D4'" onMouseOut="this.style.color='#888EA8'">MS.08 {{ \App\Services\ContextRegister::MODULE_NAME }}</span>
+                        </a>
+                    </li>
+                    @endif
+                    @if(($model->change_log ?? 0) == 1)
+                    <li data-sidebar-module="change_log" class="nav-main-item">
+                        <a class="nav-main-link {{request()->is('admin/change-log/*', 'admin/editcat', 'admin/editSeverity/*') ? 'active' : ''}}" href="{{ route('admin.change-log.settings') }}">
+                            <i class="nav-main-link-icon fa fa-clipboard-list" aria-hidden="true"></i>
+                            <span class="nav-main-link-name">{{ \App\Services\ContextRegister::CHANGE_LOG_NAME }}</span>
                         </a>
                     </li>
                     @endif
                     @if($model->customer_satisfaction == 1)
-                    <li class="nav-main-item {{strpos($urlPath,'admin/customer-satisfaction')!==false ? 'open' : ''}}">
+                    <li data-sidebar-module="customer_satisfaction" class="nav-main-item {{strpos($urlPath,'admin/customer-satisfaction')!==false ? 'open' : ''}}">
 
                         <a class="nav-main-link nav-main-link-submenu" data-toggle="submenu" aria-haspopup="true" aria-expanded="false" href="#" onMouseOver="this.style.backgroundColor='#212643'" onMouseOut="this.style.backgroundColor='#191e3b'">
                             <i class="nav-main-link-icon fa fa-file-upload" style="font-size:15px;"></i>
@@ -620,7 +630,7 @@
                     @endif
 
                     @if($model->complaintmanagement==1)
-                    <li class="nav-main-item">
+                    <li data-sidebar-module="complaintmanagement" class="nav-main-item">
                         <a class="nav-main-link nav-main-link-submenu" data-toggle="submenu" aria-haspopup="true" aria-expanded="false" href="#" onMouseOver="this.style.backgroundColor='#212643'" onMouseOut="this.style.backgroundColor='#191e3b'">
                             <!--<i class="nav-main-link-icon si si-question"></i>-->
                             <i class="nav-main-link-icon fa fa-question" style="font-size:15px;"></i>
@@ -658,7 +668,7 @@
                     @endif
                     @if($model->vendormanagement==1)
 
-                    <li class="nav-main-item {{strpos($urlPath,'Qstns')!==false || strpos($urlPath,'vendorEvaluation')!==false || strpos($urlPath,'admin/editres')!==false ? 'open' : ''}}">
+                    <li data-sidebar-module="vendormanagement" class="nav-main-item {{strpos($urlPath,'Qstns')!==false || strpos($urlPath,'vendorEvaluation')!==false || strpos($urlPath,'admin/editres')!==false ? 'open' : ''}}">
 
                         <a class="nav-main-link nav-main-link-submenu" data-toggle="submenu" aria-haspopup="true" aria-expanded="false" href="#" onMouseOver="this.style.backgroundColor='#212643'" onMouseOut="this.style.backgroundColor='#191e3b'">
                             <i class="nav-main-link-icon fa fa-file-upload" style="font-size:15px;"></i>
@@ -683,7 +693,7 @@
 
                     @endif
                     @if($model->incidentreport==1)
-                    <li class="nav-main-item">
+                    <li data-sidebar-module="incidentreport" class="nav-main-item">
                         <a class="nav-main-link {{strpos($urlPath,'incidentelements')!==false ? 'active' : ''}}" href="{{ url('/admin/addupdate/incidentelements') }}" onMouseOver="this.style.backgroundColor='#212643'" onMouseOut="this.style.backgroundColor='#191e3b'">
                             <!--<i class='nav-main-link-icon fas fa-car-crash'></i>-->
                             <i class='nav-main-link-icon fas fa-car-crash' style="font-size:15px;"></i>
@@ -692,7 +702,7 @@
                     </li>
                     @endif
                     @if($model->hse==1)
-                    <li class="nav-main-item">
+                    <li data-sidebar-module="hse" class="nav-main-item">
                         <a class="nav-main-link {{strpos($urlPath,'hse')!==false ? 'active' : ''}}" href="{{ url('/admin/viewhseCategories') }}" onMouseOver="this.style.backgroundColor='#212643'" onMouseOut="this.style.backgroundColor='#191e3b'">
                             <!--<i class="nav-main-link-icon si si-magnifier"></i>-->
                             <i class="nav-main-link-icon fa fa-fire-extinguisher" style="font-size:15px;"></i>
@@ -702,7 +712,7 @@
                     @endif
                     <!--
                                     @if($model->calibration==1)
-                                    <li class="nav-main-item">
+                                    <li data-sidebar-module="calibration" class="nav-main-item">
                                         <a class="nav-main-link" href="{{ url('/admin/viewfreq') }}" onMouseOver="this.style.backgroundColor='#212643'" onMouseOut="this.style.backgroundColor='#191e3b'">
                                             <i class="nav-main-link-icon fa fa-balance-scale"></i>
                                             <span class="nav-main-link-name" style="color:#888EA8;" onMouseOver="this.style.color='#25E5D4'" onMouseOut="this.style.color='#888EA8'">MS.12 Calibration Management</span>
@@ -710,7 +720,7 @@
                                     </li>
                                     @endif -->
                     @if($model->calibration==1)
-                    <li class="nav-main-item {{strpos($urlPath,'admin/multiplecalaction')!==false || strpos($urlPath,'calibration')!==false || strpos($urlPath,'admin/viewfreq')!==false  ? 'open' : ''}}">
+                    <li data-sidebar-module="calibration" class="nav-main-item {{strpos($urlPath,'admin/multiplecalaction')!==false || strpos($urlPath,'calibration')!==false || strpos($urlPath,'admin/viewfreq')!==false  ? 'open' : ''}}">
 
                         <a class="nav-main-link nav-main-link-submenu" data-toggle="submenu" aria-haspopup="true" aria-expanded="false" href="#" onMouseOver="this.style.backgroundColor='#212643'" onMouseOut="this.style.backgroundColor='#191e3b'">
                             <!-- <i class="nav-main-link-icon si si-bag"></i> -->
@@ -863,7 +873,7 @@
                     </li>
                     @endif
                     @if($model->hr==1)
-                    <li class="nav-main-item">
+                    <li data-sidebar-module="hr" class="nav-main-item">
                         <a class="nav-main-link {{strpos($urlPath,'/admin/addjobcode')!==false ? 'active' : ''}}" href="{{ url('/admin/addjobcode') }}" onMouseOver="this.style.backgroundColor='#212643'" onMouseOut="this.style.backgroundColor='#191e3b'">
                             <i class="nav-main-link-icon fa fa-desktop" style="font-size:15px;"></i>
                             <span class="nav-main-link-name" style="color:#888EA8;" onMouseOver="this.style.color='#25E5D4'" onMouseOut="this.style.color='#888EA8'">MS.17 Human Resource</span>
@@ -871,7 +881,7 @@
                     </li>
                     @endif
                     @if($model->nearmiss==1)
-                    <li class="nav-main-item {{strpos($urlPath,'nearmiss')!==false ? 'open' : ''}}">
+                    <li data-sidebar-module="nearmiss" class="nav-main-item {{strpos($urlPath,'nearmiss')!==false ? 'open' : ''}}">
                         <a class="nav-main-link nav-main-link-submenu" data-toggle="submenu" aria-haspopup="true" aria-expanded="false" href="#" onMouseOver="this.style.backgroundColor='#212643'" onMouseOut="this.style.backgroundColor='#191e3b'">
                             <i class="nav-main-link-icon fa fa-running" style="font-size:15px;"></i>
                             <span class="nav-main-link-name" style="color:#888EA8;" onMouseOver="this.style.color='#25E5D4'" onMouseOut="this.style.color='#888EA8'">MS.18 Near Miss</span>
@@ -894,7 +904,7 @@
                     @endif
 
                     @if($model->opportunity==1)
-                    <li class="nav-main-item">
+                    <li data-sidebar-module="opportunity" class="nav-main-item">
                         <a class="nav-main-link {{strpos($urlPath,'opportunity')!==false ? 'active' : ''}}" href="{{ url('/admin/viewopportunitytypes') }}">
                             <i class="nav-main-link-icon fa fa-briefcase" style="font-size:15px;"></i>
                             <span class="nav-main-link-name" style="color:#888EA8;" onMouseOver="this.style.color='#25E5D4'" onMouseOut="this.style.color='#888EA8'">MS.19 Opportunity</span>
@@ -902,7 +912,7 @@
                     </li>
                     @endif
                     @if($model->objectives==1)
-                    <li class="nav-main-item">
+                    <li data-sidebar-module="objectives" class="nav-main-item">
                         <a class="nav-main-link {{$urlPath == '/admin/viewobjectivetypes' || strpos($urlPath,'admin/objective')!==false ? 'active' : ''}}" href="{{ url('/admin/viewobjectivetypes') }}">
                             <i class="nav-main-link-icon fa fa-briefcase" style="font-size:15px;"></i>
                             <span class="nav-main-link-name" style="color:#888EA8;" onMouseOver="this.style.color='#25E5D4'" onMouseOut="this.style.color='#888EA8'">MS.20 Objective</span>
@@ -911,7 +921,7 @@
                     @endif
 
                     @if($model->managementreview==1)
-                    <li class="nav-main-item {{strpos($urlPath,'admin/management')!==false  ? 'open' : ''}}">
+                    <li data-sidebar-module="managementreview" class="nav-main-item {{strpos($urlPath,'admin/management')!==false  ? 'open' : ''}}">
                         <a class="nav-main-link nav-main-link-submenu" data-toggle="submenu" aria-haspopup="true" aria-expanded="false" href="#" onMouseOver="this.style.backgroundColor='#212643'" onMouseOut="this.style.backgroundColor='#191e3b'">
                             <i class="nav-main-link-icon fa fa-2x fa-users" style="font-size:15px;"></i>
                             <span class="nav-main-link-name" style="color:#888EA8;" onMouseOver="this.style.color='#25E5D4'" onMouseOut="this.style.color='#888EA8'">MS.21 Management Review</span>
@@ -942,6 +952,8 @@
 
                     </ul>
                     </li>
+                    @include('shared.energy-admin-navigation')
+                        @include('user.audit.readiness.navigation')
                     </ul>
                 </div>
                 <!-- END Side Navigation -->
@@ -958,15 +970,15 @@
                 <div class="d-flex align-items-center">
                     <!-- Toggle Sidebar -->
                     <!-- Layout API, functionality initialized in Template._uiApiLayout()-->
-                    <button type="button" class="btn btn-sm btn-dual mr-2 d-lg-none" data-toggle="layout" data-action="sidebar_toggle">
+                    <button type="button" class="btn btn-sm btn-dual mr-2 d-lg-none" data-toggle="layout" data-action="sidebar_toggle" aria-label="Open navigation" title="Open navigation">
                         <i class="fa fa-fw fa-bars"></i>
                     </button>
                     <!-- END Toggle Sidebar -->
 
                     <!-- Toggle Mini Sidebar -->
                     <!-- Layout API, functionality initialized in Template._uiApiLayout()-->
-                    <button type="button" class="btn btn-sm btn-dual mr-2 d-none d-lg-inline-block" data-toggle="layout" data-action="sidebar_mini_toggle">
-                        <i class="fa fa-fw fa-ellipsis-v"></i>
+                    <button type="button" class="btn btn-sm btn-dual mr-2 d-none d-lg-inline-block" data-toggle="layout" data-action="sidebar_mini_toggle" aria-label="Expand or collapse navigation" title="Expand or collapse navigation">
+                        <i class="fa fa-fw fa-bars"></i>
                     </button>
 
                 </div>
@@ -980,7 +992,7 @@
                     <!-- User Dropdown -->
                     @include('shared.forms.theme-control')
                     <div class="dropdown d-inline-block ml-2">
-                        <button type="button" class="btn btn-sm btn-dual d-flex align-items-center" id="page-header-user-dropdown" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                        <button type="button" class="btn btn-sm btn-dual d-flex align-items-center" id="page-header-user-dropdown" aria-label="Open account menu" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                             @if($profilePicture != null)
                             <img class="rounded-circle" src="/storage/profile/{{ $profilePicture }}" alt="" style="width: 21px;">
                             @else
@@ -1002,27 +1014,27 @@
 
                             </div>
                             <div class="p-2">
-                                {{-- <a class="dropdown-item d-flex align-items-center justify-content-between"
+                                {{-- <a class="cgbod-account-action dropdown-item d-flex align-items-center justify-content-between"
                                    style="color: #343a40"
-                                   href="/admin/home">
+                                   href="/admin/home"><span class="cgbod-account-icon" aria-hidden="true">@include('user.audit.shared.icon',['auditIcon'=>'arrow-left'])</span>
                                     <span class="font-size-sm font-w500">Home</span>
                                     <!-- <span class="badge badge-pill badge-primary ml-2">3</span> -->
                                 </a> --}}
 
                                 <!-- <div role="separator" class="dropdown-divider"></div> -->
-                                <a class="dropdown-item d-flex align-items-center justify-content-between"
+                                <a class="cgbod-account-action dropdown-item d-flex align-items-center justify-content-between"
                                    style="color: #343a40"
-                                   href="{{ route('profile.edit', ['g' => 'admin']) }}">
+                                   href="{{ route('admin.profile') }}"><span class="cgbod-account-icon" aria-hidden="true">@include('user.audit.shared.icon',['auditIcon'=>'users'])</span>
                                     <span class="font-size-sm font-w500">My Profile</span>
                                 </a>
-                                <a class="dropdown-item d-flex align-items-center justify-content-between"
+                                <a class="cgbod-account-action dropdown-item d-flex align-items-center justify-content-between"
                                    style="color: #343a40"
-                                   href="{{route('profile.passwordAndSecurity', ['g' => 'admin'])}}">
+                                   href="{{route('profile.passwordAndSecurity', ['g' => 'admin'])}}"><span class="cgbod-account-icon" aria-hidden="true">@include('user.audit.shared.icon',['auditIcon'=>'lock'])</span>
                                     <span class="font-size-sm font-w500">Password & Security</span>{!!getFlashNewTag('user_2fa')!!}
                                 </a>
-                                <a class="dropdown-item d-flex align-items-center justify-content-between"
+                                <a class="cgbod-account-action cgbod-account-logout dropdown-item d-flex align-items-center justify-content-between"
                                    style="color: #343a40"
-                                   href="{{ route('admin.logout') }}">
+                                   href="{{ route('admin.logout') }}"><span class="cgbod-account-icon" aria-hidden="true">@include('user.audit.shared.icon',['auditIcon'=>'arrow-right'])</span>
                                     <span class="font-size-sm font-w500">Logout</span>
                                 </a>
                             </div>

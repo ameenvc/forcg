@@ -8,34 +8,34 @@
         margin-top: 30px;
         margin-left: -1px;
     }
-
 </style>
 
 <!-- Hero -->
 <!-- <div class="bg-body-light">
     <div class="content content-full">
-        <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center" style="height:0px;">
+        <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center">
             <p class="paragraph-style">Audit Schedule Form</p>
         </div>
     </div>
 </div> -->
 <div class="bg-body-light">
-         <div class="content content-full">
-            <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center" style="height:0px;">
-                <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
-                    <ol class="breadcrumb breadcrumb-alt">
-                        <li class="breadcrumb-item">Audit Management</li>
-                        <li class="breadcrumb-item" aria-current="page">
-                            <a class="link-fx" href="">Add Audit</a>
-                        </li>
-                        <li class="breadcrumb-item" aria-current="page">
-                            <a class="link-fx" href="{{ route('user.auditschedule') }}">Back</a>
-                        </li>
-                    </ol>
-                </nav>
-            </div>
+    <div class="content content-full">
+        <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center"
+            style="height:0px;">
+            <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
+                <ol class="breadcrumb breadcrumb-alt">
+                    <li class="breadcrumb-item">Audit Management</li>
+                    <li class="breadcrumb-item" aria-current="page">
+                        <a class="link-fx" href="">Add Audit</a>
+                    </li>
+                    <li class="breadcrumb-item" aria-current="page">
+                        <a class="link-fx" href="{{ route('user.auditschedule') }}">Back</a>
+                    </li>
+                </ol>
+            </nav>
         </div>
     </div>
+</div>
 <!-- END Hero -->
 
 @foreach($mrs as $mr)
@@ -45,13 +45,14 @@
 <div class="content">
 
     <!-- Horizontal -->
-    <div class="block block-rounded" style="box-shadow: 0px 0px 15px;background-color: #ffffff;">
+    <div class="block block-rounded">
 
         <div class="block-content block-content-full">
             <div class="row">
 
                 <div class="col-lg-10">
-                    <form class="mb-5" action="{{url('/user/internalaudit/submit')}}" method="post" enctype="multipart/form-data">
+                    <form class="mb-5" action="{{url('/user/internalaudit/submit')}}" method="post"
+                        enctype="multipart/form-data">
                         {{csrf_field()}}
 
                         @if(count($errors) >0 )
@@ -62,18 +63,18 @@
                         @endforeach
                         @endif
                         @if(Session::has('msg'))
-                        <div class="alert alert-primary">
+                        <div class="alert alert-success">
                             <a class="close" data-dismiss="alert">×</a>
                             {!!Session::get('msg')!!}
                         </div>
                         @endif
 
 
-                        <!-- <div class="form-group" style="display:inline-block;width:49%;">
-                            <label class="col-sm-12 col-form-label" for="department" style="font-size: 13px;">Department<span class="text-danger">*</span></label>
+                        <!-- <div class="form-group">
+                            <label class="col-sm-12 col-form-label" for="department">Department<span class="text-danger">*</span></label>
                             <div class="col-lg-12 col-form-label">
-                                <div class="form-group" style="color:#666666">
-                                    <select class="form-control" style="font-size: 13px;" onchange="selectdept(this.value,'{{$departments}}')" id="department" name="department" required="true" style="font-size: 13px;" data-placeholder="Choose a Department">
+                                <div class="form-group">
+                                    <select class="form-control" onchange="selectdept(this.value,'{{$departments}}')" id="department" name="department" required="true" data-placeholder="Choose a Department">
                                         <option value="0">Choose a Department</option>
                                         @if(count($departments)> 0 )
                                         @foreach($departments as $value)
@@ -86,10 +87,13 @@
                         </div> -->
 
                         <div class="form-group" style="display:inline-block;width:49%;">
-                            <label class="col-sm-12 col-form-label" for="department" style="font-size: 13px;">Department<span class="text-danger">*</span></label>
+                            <label class="col-sm-12 col-form-label" for="department"
+                                style="font-size: 13px;">Department<span class="text-danger">*</span></label>
                             <div class="col-lg-12 col-form-label">
                                 <div class="form-group" style="color:#666666">
-                                    <select class="js-select2 form-control" style="font-size: 13px;" onchange="selectdept(this.value)" id="department" name="department" required="true" style="font-size: 13px;" data-placeholder="Choose a Department">
+                                    <select class="js-select2 form-control" style="font-size: 13px;"
+                                        onchange="selectdept(this.value)" id="department" name="department"
+                                        required="true" style="font-size: 13px;" data-placeholder="Choose a Department">
                                         <option value="">Choose a Department</option>
                                         @if(count($departments)> 0 )
                                         @foreach($departments as $value)
@@ -102,61 +106,76 @@
                         </div>
 
                         <div class="form-group" style="display:inline-block;width:49%;" id="division_id_frm">
-                            <label class="col-sm-12 col-form-label" for="division" style="font-size: 13px;">Division</label>
+                            <label class="col-sm-12 col-form-label" for="division"
+                                style="font-size: 13px;">Division</label>
                             <div class="col-lg-12 col-form-label">
                                 <div class="form-group" style="color:#666666">
-                                    <select class="js-select2 form-control" style="font-size: 13px;" onchange="selectdivision(this)" 
-                                          id="division" name="division[]"  style="font-size: 13px;" multiple>
+                                    <select class="js-select2 form-control" style="font-size: 13px;"
+                                        onchange="selectdivision(this)" id="division" name="division[]"
+                                        style="font-size: 13px;" multiple>
                                     </select>
                                 </div>
                             </div>
                         </div>
 
-                        <div class="form-group" style="display:inline-block;width:49%;"  id="area_id_frm">
-                            <label class="col-sm-12 col-form-label" for="area" style="font-size: 13px;">Subdivision</label>
+                        <div class="form-group" style="display:inline-block;width:49%;" id="area_id_frm">
+                            <label class="col-sm-12 col-form-label" for="area"
+                                style="font-size: 13px;">Subdivision</label>
                             <div class="col-lg-12 col-form-label">
                                 <div class="form-group" style="color:#666666">
-                                    <select class="js-select2 form-control" style="font-size: 13px;" onchange="selectareachecklist(this)" 
-                                        id="area" name="area[]"  style="font-size: 13px;" multiple>
+                                    <select class="js-select2 form-control" style="font-size: 13px;"
+                                        onchange="selectareachecklist(this)" id="area" name="area[]"
+                                        style="font-size: 13px;" multiple>
                                     </select>
                                 </div>
                             </div>
                         </div>
 
                         <div class="form-group" style="display:inline-block;width:49%;">
-                            <label class="col-sm-12 col-form-label" for="contact" style="font-size: 13px;">Auditee<span class="text-danger">*</span></label>
+                            <label class="col-sm-12 col-form-label" for="contact" style="font-size: 13px;">Auditee<span
+                                    class="text-danger">*</span></label>
                             <div class="col-lg-12">
                                 <div class="form-group">
-                                    <select class="js-select2 form-control contact" style="font-size:13px;" required="true" id="contact" name="contact[]" placeholder="Choose Auditee" multiple>
+                                    <select data-people-select class="js-select2 form-control contact" style="font-size:13px;"
+                                        required="true" id="contact" name="contact[]" placeholder="Choose Auditee"
+                                        multiple>
                                         @if(count($users)> 0 )
                                         @foreach($users as $value)
-                                        <option value="{{$value->name}}" {{ (collect(old('contact'))->contains($value->name)) ? 'selected' : '' }}> {{ $value->name }}</option><br>
+                                        <option value="{{$value->name}}" {{ (collect(old('contact'))->
+                                            contains($value->name)) ? 'selected' : '' }}> {{ $value->name }}</option>
+                                        <br>
                                         @endforeach
                                         @endif
                                     </select>
                                 </div>
                             </div>
                         </div>
-                        <div class="form-group" style="display:inline-block;width:98.5%;margin-top:-30px;">
-                            <label class="col-sm-12 col-form-label" style="font-size: 13px;">Scope of audit</label>
+                        <div class="form-group">
+                            <label class="col-sm-12 col-form-label">Scope of audit</label>
                             <div class="col-sm-12">
                                 <div class="form-check">
                                     @foreach($standards as $standard)
                                     <label class="form-check-label" style="font-size:13px;">
-                                        <input class="form-check-input" type="checkbox" value="{{$standard->name}}" name="scope[]" @if(is_array(old('scope')) && in_array($standard->name, old('scope'))) checked @endif>{{$standard->name}}
+                                        <input class="form-check-input" type="checkbox" value="{{$standard->name}}"
+                                            name="scope[]" @if(is_array(old('scope')) && in_array($standard->name,
+                                        old('scope'))) checked @endif>{{$standard->name}}
                                     </label><br>
                                     @endforeach
                                 </div>
                             </div>
                         </div>
                         <div class="form-group" style="display:inline-block;width:49%;">
-                            <label class="col-sm-12 col-form-label" for="auditors" style="font-size: 13px;">Auditors<span class="text-danger">*</span></label>
+                            <label class="col-sm-12 col-form-label" for="auditors"
+                                style="font-size: 13px;">Auditors<span class="text-danger">*</span></label>
                             <div class="col-lg-12 col-form-label">
                                 <div class="form-group">
-                                    <select class="js-select2 form-control" style="font-size:13px;" required="true" id="auditors" name="auditors[]" placeholder="Choose Auditors" multiple>
+                                    <select data-people-select class="js-select2 form-control" style="font-size:13px;" required="true"
+                                        id="auditors" name="auditors[]" placeholder="Choose Auditors" multiple>
                                         @if(count($auditors)> 0 )
                                         @foreach($auditors as $value)
-                                        <option value=" {{$value->auditorsname}}" {{ (collect(old('auditors'))->contains($value->auditorsname)) ? 'selected':'' }}> {{ $value->auditorsname }}</option></br>
+                                        <option value=" {{$value->auditorsname}}" {{ (collect(old('auditors'))->
+                                            contains($value->auditorsname)) ? 'selected':'' }}> {{ $value->auditorsname
+                                            }}</option></br>
                                         @endforeach
                                         @endif
                                     </select>
@@ -164,10 +183,10 @@
                             </div>
                         </div>
 
-                        <!-- <div class="form-group" style="display:inline-block;width:49%;">
-                            <label class="col-sm-12 col-form-label" for="quarter" style="font-size: 13px;">Quarter<span class="text-danger">*</span></label>
+                        <!-- <div class="form-group">
+                            <label class="col-sm-12 col-form-label" for="quarter">Quarter<span class="text-danger">*</span></label>
                             <div class="col-sm-12">
-                                <select class="form-control" id="quarter" name="quarter" style="font-size: 13px;" required="true" placeholder="Choose Quarter">
+                                <select class="form-control" id="quarter" name="quarter" required="true" placeholder="Choose Quarter">
                                     <option value="Q1" {{ old('quarter') == 'Q1' ? 'selected' : ''}}>Q1</option><br>
                                     <option value="Q2" {{ old('quarter') == 'Q2' ? 'selected' : ''}}>Q2</option><br>
                                     <option value="Q3" {{ old('quarter') == 'Q3' ? 'selected' : ''}}>Q3</option><br>
@@ -176,52 +195,74 @@
                             </div>
                         </div> -->
 
-                        <div class="form-group" style="display:inline-block;width:49%;margin-top:-20px;vertical-align: middle">
-                            <label class="col-sm-12 col-form-label" for="date" style="font-size: 13px;">From date<span class="text-danger">*</span></label>
+                        <div class="form-group"
+                            style="display:inline-block;width:49%;margin-top:-20px;vertical-align: middle">
+                            <label class="col-sm-12 col-form-label" for="date" style="font-size: 13px;">From date<span
+                                    class="text-danger">*</span></label>
                             <div class="col-sm-12">
-                                <input type="date" style="font-size: 13px;" class="js-datepicker form-control js-date-valid" required="true" id="date" name="date" data-week-start="1" data-autoclose="true" data-today-highlight="true" data-date-format="dd/mm/yy" placeholder="dd/mm/yy" value="{{ old('date') }}">
+                                <input type="date" style="font-size: 13px;"
+                                    class="form-control js-date-valid" required="true" id="date"
+                                    name="date" data-week-start="1" data-autoclose="true" data-today-highlight="true"
+                                    data-date-format="dd/mm/yy" placeholder="dd/mm/yy" value="{{ old('date') }}">
                             </div>
                         </div>
 
-                        <div class="form-group" style="display:inline-block;width:49%;margin-top:-20px;vertical-align: middle">
-                            <label class="col-sm-12 col-form-label" for="enddate" style="font-size: 13px;">To date<span class="text-danger">*</span></label>
+                        <div class="form-group"
+                            style="display:inline-block;width:49%;margin-top:-20px;vertical-align: middle">
+                            <label class="col-sm-12 col-form-label" for="enddate" style="font-size: 13px;">To date<span
+                                    class="text-danger">*</span></label>
                             <div class="col-sm-12">
-                                <input type="date" style="font-size: 13px;" class="js-datepicker form-control js-date-valid" required="true" id="enddate" name="enddate" data-week-start="1" data-autoclose="true" data-today-highlight="true" data-date-format="dd/mm/yy" placeholder="dd/mm/yy" value="{{ old('enddate') }}">
+                                <input type="date" style="font-size: 13px;"
+                                    class="form-control js-date-valid" required="true" id="enddate"
+                                    name="enddate" data-week-start="1" data-autoclose="true" data-today-highlight="true"
+                                    data-date-format="dd/mm/yy" placeholder="dd/mm/yy" value="{{ old('enddate') }}">
                             </div>
                         </div>
 
                         <div class="form-group" style="display:inline-block;width:49%;">
-                            <label class="col-sm-12 col-form-label" for="time" style="font-size: 13px;">Time<span class="text-danger">*</span></label>
+                            <label class="col-sm-12 col-form-label" for="time" style="font-size: 13px;">Time<span
+                                    class="text-danger">*</span></label>
                             <div class="col-sm-12">
-                                <input type="time" class="form-control" style="font-size: 13px;" name="time" id="time" required="true" value="{{ old('time') != null ? date('H:i', strtotime(old('time'))) : '00:00' }}">
+                                <input type="time" class="form-control" style="font-size: 13px;" name="time" id="time"
+                                    required="true"
+                                    value="{{ old('time') != null ? date('H:i', strtotime(old('time'))) : '00:00' }}">
                             </div>
                         </div>
 
                         <div class="form-group" style="display:inline-block;width:49%;">
-                            <label class="col-sm-12 col-form-label" for="budgeted" style="font-size: 13px;">Budgeted hours (Audit Duration)<span class="text-danger">*</span></label>
+                            <label class="col-sm-12 col-form-label" for="budgeted" style="font-size: 13px;">Budgeted
+                                hours (Audit Duration)<span class="text-danger">*</span></label>
                             <div class="col-sm-12">
-                                <input type="text" style="font-size: 13px;" class="form-control" id="budgeted" required="true" name="budgeted" value="{{ old('budgeted') }}" placeholder="Enter Budgeted Hours">
+                                <input type="text" style="font-size: 13px;" class="form-control" id="budgeted"
+                                    required="true" name="budgeted" value="{{ old('budgeted') }}"
+                                    placeholder="Enter Budgeted Hours">
                             </div>
                         </div>
 
                         <div class="form-group" style="display:inline-block;width:98.7%;">
-                            <label class="col-sm-12 col-form-label" for="focus" style="font-size: 13px;">Focus/standard requirement/chapter/clause<span class="text-danger">*</span></label>
+                            <label class="col-sm-12 col-form-label" for="focus" style="font-size: 13px;">Focus/standard
+                                requirement/chapter/clause<span class="text-danger">*</span></label>
                             <div class="col-sm-12">
-                                <textarea type="text" style="font-size: 13px;" rows="5" class="form-control" id="focus" required="true" name="focus" placeholder="Enter">{{ old('focus') }}</textarea>
+                                <textarea type="text" style="font-size: 13px;" rows="5" class="form-control" id="focus"
+                                    required="true" name="focus" placeholder="Enter">{{ old('focus') }}</textarea>
                             </div>
                         </div>
 
                         <div class="form-group" style="display:inline-block;width:98.7%;">
-                            <label class="col-sm-12 col-form-label" for="focus" style="font-size: 13px;">Select the checklist required for this audit</label>
+                            <label class="col-sm-12 col-form-label" for="focus" style="font-size: 13px;">Select the
+                                checklist required for this audit</label>
                             <div class="col-sm-12">
-                                <select class="js-select2 form-control" style="font-size:13px;"  id="checklist" name="checklist[]" placeholder="Choose Checklist" multiple>
-                                   
+                                <select class="js-select2 form-control" style="font-size:13px;" id="checklist"
+                                    name="checklist[]" placeholder="Choose Checklist" multiple>
+
                                 </select>
                             </div>
                         </div>
 
                         <div>
-                            <button type="submit" for="submit" class="btn btn-primary js-btn-submit" style="font-size:13px; margin-left:86.8%;" data-toggle="click-ripple" onclick="return confirm('Are you sure to submit the request?')">Submit</button>
+                            <button type="submit" for="submit" class="btn btn-primary js-btn-submit"
+                                style="font-size:13px; margin-left:86.8%;" data-toggle="click-ripple"
+                                onclick="return confirm('Are you sure to submit the request?')">Submit</button>
                         </div>
 
                     </form>
@@ -232,33 +273,35 @@
             @endforeach
         </div>
     </div>
-    </main>
 
-    </body>
+
+
 
     <script type="text/javascript">
-        $(document).ready(function() {
+        $(document).ready(function () {
             $('#sel').select2({
                 placeholder: 'Choose Auditors '
-            , });
+                ,
+            });
         });
 
     </script>
 
     <script type="text/javascript">
-        $(document).ready(function() {
+        $(document).ready(function () {
             $('#sel2').select2({
                 placeholder: 'Choose Auditee '
-            , });
+                ,
+            });
         });
 
     </script>
 
     <script>
         let CSRF_TOKEN = "";
-        window.onload = function() {
+        window.onload = function () {
             CSRF_TOKEN = $('meta[name="csrf-token"]').attr('content');
-            $(document).ready(function(){
+            $(document).ready(function () {
                 $('#division_id_frm').hide();
                 $('#area_id_frm').hide();
             });
@@ -283,92 +326,89 @@
         // }
 
         function selectdept(value) {
-           $('#division_id_frm').hide();
-           $('#area_id_frm').hide();
-                $.ajax({
-                    data: {
-                            "department_id_value": value,
-                            _token: CSRF_TOKEN
+            $('#division_id_frm').hide();
+            $('#area_id_frm').hide();
+            $.ajax({
+                data: {
+                    "department_id_value": value,
+                    _token: CSRF_TOKEN
+                }
+                , url: "{{ route('user.selectdeptdivisiondetails')}}"
+                , type: "POST"
+                , success: function (response) {
+                    if (response.status == 200) {
+                        var divisions = response.divisions;
+                        var isoclauses = response.isoclauses;
+                        var hodname = response.hodname;
+                        var checklist = response.checklists;
+                        if (isoclauses) {
+                            isoclauses = isoclauses.replace(/~/g, "\n");
+                            document.getElementById('focus').value = isoclauses;
+                        } else {
+                            $('#focus').val("");
                         }
-                    , url: "{{ route('user.selectdeptdivisiondetails')}}"
-                    , type: "POST"
-                    , success:function(response) {
-                        if(response.status == 200)
-                         {
-                            var divisions = response.divisions;
-                            var isoclauses = response.isoclauses;
-                            var hodname = response.hodname;
-                            var checklist = response.checklists;
-                            if(isoclauses){
-                                isoclauses = isoclauses.replace(/~/g, "\n");
-                                document.getElementById('focus').value = isoclauses;
-                            }else{
-                                $('#focus').val("");
-                            }
-                            $.each($(".contact"), function() {
-                                $(this).select2().val(hodname).trigger("change");
+                        $.each($(".contact"), function () {
+                            $(this).select2().val(hodname).trigger("change");
+                        });
+
+                        if (divisions.length > 0) {
+                            $('#division_id_frm').show();
+                            var selectElement = $('#division');
+                            selectElement.empty();
+                            //selectElement.append('<option value="">Choose a Division</option></br>');
+                            $.each(response.divisions, function (index, option) {
+                                var optionElement = $('<option>', {
+                                    value: option.id,
+                                    text: option.name
+                                });
+
+                                selectElement.append(optionElement);
                             });
+                        }
+                        else {
+                            $('#division_id_frm').hide();
+                        }
 
-                             if(divisions.length>0){
-                                $('#division_id_frm').show();
-                                var selectElement = $('#division');
-                                selectElement.empty(); 
-                                //selectElement.append('<option value="">Choose a Division</option></br>');
-                                $.each(response.divisions, function (index, option) {
-                                    var optionElement = $('<option>', {
-                                        value: option.id,
-                                        text: option.name
-                                    });
-
-                                    selectElement.append(optionElement);
+                        if (checklist.length > 0) {
+                            var selectElement = $('#checklist');
+                            selectElement.empty();
+                            //selectElement.append('<option value="">Choose Checklist</option></br>');
+                            $.each(response.checklists, function (index, option) {
+                                var optionElement = $('<option>', {
+                                    value: option.id,
+                                    text: option.checklist_name
                                 });
-                             }
-                             else{
-                                $('#division_id_frm').hide();
-                             }
-
-                             if(checklist.length>0){
-                                var selectElement = $('#checklist');
-                                selectElement.empty(); 
-                                //selectElement.append('<option value="">Choose Checklist</option></br>');
-                                $.each(response.checklists, function (index, option) {
-                                    var optionElement = $('<option>', {
-                                        value: option.id,
-                                        text: option.checklist_name
-                                    });
-                                    selectElement.append(optionElement);
-                                });
-                             }
-                             else{
-                                var selectElement = $('#checklist');
-                                selectElement.empty(); 
-                                //selectElement.append('<option>No checklist created</option></br>');
-                                selectElement.append('<option disabled>No checklists available</option>'); 
-                             }
-                         }
+                                selectElement.append(optionElement);
+                            });
+                        }
+                        else {
+                            var selectElement = $('#checklist');
+                            selectElement.empty();
+                            //selectElement.append('<option>No checklist created</option></br>');
+                            selectElement.append('<option disabled>No checklists available</option>');
+                        }
                     }
-                    ,error: function(xhr, status, error) {
-                        console.error(xhr.responseText);
-                    }
+                }
+                , error: function (xhr, status, error) {
+                    console.error(xhr.responseText);
+                }
             });
         }
 
-        function selectdivision(selectElement)
-        {
-            $('#checklist').empty(); 
+        function selectdivision(selectElement) {
+            $('#checklist').empty();
             const selecteddivValues = Array.from(selectElement.selectedOptions).map(option => option.value);
             $.ajax({
-                    data: {
-                            "division_id_value": selecteddivValues,
-                            _token: CSRF_TOKEN
-                        }
+                data: {
+                    "division_id_value": selecteddivValues,
+                    _token: CSRF_TOKEN
+                }
                 , url: "{{ route('user.selectdivisionareadetails')}}"
                 , type: "POST"
-                , success:function(response) {
+                , success: function (response) {
                     console.log(response.area)
-                    if(response.status == 200)
-                    {
-                        if(response.area.length>0){
+                    if (response.status == 200) {
+                        if (response.area.length > 0) {
                             $('#area_id_frm').show();
                             var selectElement = $('#area');
                             selectElement.empty();
@@ -382,13 +422,13 @@
                                 selectElement.append(optionElement);
                             });
                         }
-                        else{
+                        else {
                             $('#area_id_frm').hide();
                         }
 
-                        if(response.checklists.length>0){
+                        if (response.checklists.length > 0) {
                             var selectElement = $('#checklist');
-                            selectElement.empty(); 
+                            selectElement.empty();
                             //selectElement.append('<option value="">Choose Checklist</option></br>');
                             $.each(response.checklists, function (index, option) {
                                 var optionElement = $('<option>', {
@@ -398,9 +438,9 @@
                                 selectElement.append(optionElement);
                             });
                         }
-                        else{
+                        else {
                             var selectElement = $('#checklist');
-                            selectElement.empty(); 
+                            selectElement.empty();
                             //selectElement.append('<option>No checklist created</option></br>');
                             selectElement.append('<option disabled>No checklists available</option>');
                         }
@@ -409,23 +449,21 @@
             });
         }
 
-        function selectareachecklist(selectareaElement)
-        {
-            $('#checklist').empty(); 
+        function selectareachecklist(selectareaElement) {
+            $('#checklist').empty();
             const selectedareaValues = Array.from(selectareaElement.selectedOptions).map(option => option.value);
             $.ajax({
                 data: {
-                        "area_id_value": selectedareaValues,
-                        _token: CSRF_TOKEN
-                    }
+                    "area_id_value": selectedareaValues,
+                    _token: CSRF_TOKEN
+                }
                 , url: "{{ route('user.selectareachecklistdetails')}}"
                 , type: "POST"
-                , success:function(response) {
-                    if(response.status == 200)
-                    {
-                        if(response.checklists.length>0){
+                , success: function (response) {
+                    if (response.status == 200) {
+                        if (response.checklists.length > 0) {
                             var selectElement = $('#checklist');
-                            selectElement.empty(); 
+                            selectElement.empty();
                             //selectElement.append('<option value="">Choose Checklist</option></br>');
                             $.each(response.checklists, function (index, option) {
                                 var optionElement = $('<option>', {
@@ -435,17 +473,17 @@
                                 selectElement.append(optionElement);
                             });
                         }
-                        else{
+                        else {
                             var selectElement = $('#checklist');
-                            selectElement.empty(); 
+                            selectElement.empty();
                             //selectElement.append('<option>No checklist created</option></br>');
                             selectElement.append('<option disabled>No checklists available</option>');
                         }
                     }
                 }
             });
-        } 
-        
+        }
+
         $('body').on('change', '.js-date-valid', function () {
             $(this).parent('div').find('.text-danger').remove();
             $('.invalid-start-end').remove();
@@ -456,7 +494,7 @@
             let isValid = true;
 
             if ($date.setHours(0, 0, 0, 0) < $currentDate.setHours(0, 0, 0, 0)) {
-                if($id == 'enddate') {
+                if ($id == 'enddate') {
                     message = 'The To date cannot be in the past. Please select valid future dates.'
                 } else {
                     message = 'The From date cannot be in the past. Please select valid future dates.'
@@ -473,7 +511,7 @@
                 }
             }
 
-            if(!isValid) {
+            if (!isValid) {
                 $('.js-btn-submit').attr('disabled', true);
             } else {
                 $('.js-btn-submit').attr('disabled', false);
@@ -481,10 +519,11 @@
         })
     </script>
 
-    </html>
 
 
-    <div class="modal fade" id="one-modal-apps" tabindex="-1" role="dialog" aria-labelledby="one-modal-apps" aria-hidden="true">
+
+    <div class="modal fade" id="one-modal-apps" tabindex="-1" role="dialog" aria-labelledby="one-modal-apps"
+        aria-hidden="true">
         <div class="modal-dialog modal-sm" role="document">
             <div class="modal-content">
                 <div class="block block-rounded block-themed block-transparent mb-0">
@@ -513,7 +552,8 @@
                             </div>
                             <div class="col-6">
                                 <!-- Sales -->
-                                <a class="block block-rounded block-link-shadow bg-body mb-0" href="/user/internalaudit/auditorslist">
+                                <a class="block block-rounded block-link-shadow bg-body mb-0"
+                                    href="/user/internalaudit/auditorslist">
                                     <div class="block-content text-center">
                                         <i class="fas fa-address-card fa-2x text-primary"></i>
                                         <p class="font-w600 font-size-sm mt-2 mb-3">
@@ -525,7 +565,8 @@
                             </div>
                             <div class="col-6">
                                 <!-- Payments -->
-                                <a class="block block-rounded block-link-shadow bg-body mb-0" href="/user/internalaudit/auditlog">
+                                <a class="block block-rounded block-link-shadow bg-body mb-0"
+                                    href="/user/internalaudit/auditlog">
                                     <div class="block-content text-center">
                                         <i class="fas fa-calendar-check fa-2x text-primary"></i>
                                         <p class="font-w600 font-size-sm mt-2 mb-3">
@@ -537,7 +578,8 @@
                             </div>
                             <div class="col-6">
                                 <!-- Sales -->
-                                <a class="block block-rounded block-link-shadow bg-body mb-2" href="/user/internalaudit/closedaudits">
+                                <a class="block block-rounded block-link-shadow bg-body mb-2"
+                                    href="/user/internalaudit/closedaudits">
                                     <div class="block-content text-center">
                                         <i class="fas fa-check-circle fa-2x text-primary"></i>
                                         <p class="font-w600 font-size-sm mt-2 mb-3">
@@ -549,7 +591,8 @@
                             </div>
                             <div class="col-6">
                                 <!-- Sales -->
-                                <a class="block block-rounded block-link-shadow bg-body mb-0" href='/user/internalaudit/analysis'>
+                                <a class="block block-rounded block-link-shadow bg-body mb-0"
+                                    href='/user/internalaudit/analysis'>
                                     <div class="block-content text-center">
                                         <i class="fas fa-chart-bar fa-2x text-primary"></i>
                                         <p class="font-w600 font-size-sm mt-2 mb-3">
@@ -567,4 +610,3 @@
     </div>
 
     @endsection
-

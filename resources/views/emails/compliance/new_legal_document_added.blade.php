@@ -1,4 +1,4 @@
-@component('mail::message')
+@component('mail::message', ['workflowModule' => 'compliance'])
 Module: Compliance Management.
 
 <strong>Subject: <strong>{{$data['item']}}</strong>

@@ -1,46 +1,34 @@
 @extends('layouts.backend')
+@section('assessment-form-page', 'true')
 @section('content')
-<!doctype html>
-<html lang="en">
-
-<body>
-
-    <!-- Hero -->
-
-    <div class="bg-body-light">
-        <div class="content content-full">
-            <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center" style="height:0px;">
-
-                <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
-                    <ol class="breadcrumb breadcrumb-alt">
-                        <li class="breadcrumb-item">Health And Safety Risk</li>
-                        <li class="breadcrumb-item" aria-current="page">
-                            <a class="link-fx" href="">Add More OHS Risk</a>
-                        </li>
-                        <li class="breadcrumb-item" aria-current="page">
-                            <a class="link-fx" href="/user/ohsrisk/folder/{{$type}}">Back</a>
-                        </li>
-                    </ol>
-                </nav>
-            </div>
-        </div>
-    </div>
-
-
-    <!-- END Hero -->
-
-    <!-- Page Content -->
-    <div class="content" style="padding-top:30px;width:95%;margin-left:45px;">
+<div class="content risk-module-page assessment-entry-workspace">
+@include('user.assessment.header', [
+    'assessmentModule' => 'Health & Safety Risk',
+    'assessmentTitle' => 'Add activity risks',
+    'assessmentIcon' => 'clipboard',
+])
+@include('user.assessment.hazard-picker')
+<!-- Page Content -->
+    <div class="assessment-entry-workspace-body">
         <!-- Horizontal -->
         <div class="block block-rounded">
             <div class="block-content block-content-full">
                 <div class="row">
-                    <div class="col-lg-10">
+                    <div class="col-12">
                         <!-- Form Horizontal - Default Style -->
                         <?php $f=0; ?>
 
 
-                        <form class="mb-5" action="{{url('user/ohsrisk/submitmore')}}" method="post" style="margin-top:40px">
+                        <form class="mb-5 risk-module-form assessment-entry-form" action="{{url('user/ohsrisk/submitmore')}}" method="post">
+                            @include('user.assessment.notices')
+                            @include('user.assessment.entry-steps', ['entryEnvironmental' => false])
+                            <div class="assessment-entry-activity-grid" data-entry-panel="details" aria-labelledby="assessment-details-title">
+                            @include('shared.forms.section-heading', [
+                                'number' => '01',
+                                'headingId' => 'assessment-details-title',
+                                'title' => 'Activity details',
+                                'description' => 'Check the activity details before adding items to this assessment.',
+                            ])
                             {{csrf_field()}}
                             @if(count($data)> 0 )
                             @foreach($data as $dat)
@@ -123,24 +111,32 @@
                             <!-- </div> -->
                             <input type="hidden" name="Rid" value="{{$dat->id}}">
                             <input type="hidden" name="postedby" value="{{$dat->postedby}}">
-                            <div class="col-lg-15">
-                                <table class="table table-responsive table-bordered table-striped table-vcenter " id="dynamicTable">
+                            </div>
+                            <div class="col-lg-15" data-entry-panel="items" aria-labelledby="assessment-items-title">
+                                @include('shared.forms.section-heading', [
+                                    'number' => '02',
+                                    'headingId' => 'assessment-items-title',
+                                    'title' => 'Hazards and risks',
+                                    'description' => 'Describe the task and who could be harmed, then rate the current risk and expected risk after proposed controls.',
+                                ])
+                                @include('user.assessment.entry-tools', ['entryEnvironmental' => false])
+                                <table class="assessment-form-matrix table table-responsive table-bordered table-striped table-vcenter " id="dynamicTable">
                                     <thead style="background-color:#FFFFFF">
                                         <tr>
-                                            <th rowspan='2' style="text-transform:capitalize;font-size:13px;"><label>&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbspR/NR/EM&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp</label></th>
-                                            <th rowspan='2' style="text-transform:capitalize;font-size:13px;"><label>&nbsp&nbspWhat&nbsp&nbspare&nbsp&nbsphazards?&nbsp&nbsp&nbsp&nbsp</label></th>
-                                            <th rowspan='2' style="text-transform:capitalize;font-size:13px;"><label>How&nbsp&nbspwill&nbsp&nbspit&nbsp&nbspaffect?&nbsp&nbspWhom?</label></th>
-                                            <th rowspan='2' style="text-transform:capitalize;font-size:13px;"><label>Risk&nbsp&nbspcontrol&nbsp&nbspmeasure&nbsp&nbspalready&nbsp&nbspin&nbsp&nbspuse&nbsp&nbsp</label></th>
-                                            <th colspan='2' style="text-transform:capitalize;font-size:13px;"><label>Original Risk with present controls</label></th>
-                                            <th rowspan='2' style="text-transform:capitalize;font-size:13px;"><label>Additional&nbsp&nbspControl&nbsp&nbspMeasures&nbsp&nbspNeeded&nbsp&nbsp</label></th>
-                                            <th colspan='2' style="text-transform:capitalize;font-size:13px;"><label>Residual Risk with Additional Control</label></th>
-                                            <th rowspan='2' style="text-transform:capitalize;font-size:13px;"><label>&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbspMonitoring&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp</label></th>
+                                            <th rowspan='2' style="text-transform:capitalize;font-size:13px;">{{ config('assessment_fields.labels.R_NR_EM') }}</th>
+                                            <th rowspan='2' style="text-transform:capitalize;font-size:13px;">{{ config('assessment_fields.labels.hazards') }}</th>
+                                            <th rowspan='2' style="text-transform:capitalize;font-size:13px;">{{ config('assessment_fields.labels.affect') }}</th>
+                                            <th rowspan='2' style="text-transform:capitalize;font-size:13px;">{{ config('assessment_fields.labels.control') }}</th>
+                                            <th colspan='2' style="text-transform:capitalize;font-size:13px;"><label>Current risk with existing controls</label></th>
+                                            <th rowspan='2' style="text-transform:capitalize;font-size:13px;">{{ config('assessment_fields.labels.additional') }}</th>
+                                            <th colspan='2' style="text-transform:capitalize;font-size:13px;"><label>Expected residual risk after proposed controls</label></th>
+                                            <th rowspan='2' style="text-transform:capitalize;font-size:13px;">{{ config('assessment_fields.labels.monitor') }}</th>
                                         </tr>
                                         <tr>
-                                            <th style="font-size:13px;">S</th>
-                                            <th style="font-size:13px;">L</th>
-                                            <th style="font-size:13px;">S</th>
-                                            <th style="font-size:13px;">L</th>
+                                            <th style="font-size:13px;">{{ config('assessment_fields.labels.OrS') }}</th>
+                                            <th style="font-size:13px;">{{ config('assessment_fields.labels.OrL') }}</th>
+                                            <th style="font-size:13px;">{{ config('assessment_fields.labels.RS') }}</th>
+                                            <th style="font-size:13px;">{{ config('assessment_fields.labels.RL') }}</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -184,7 +180,7 @@
                                                     <option value="4">4</option>
                                                 </select>
                                             </td>
-                                            <td><input type="text" name="doc[0][monitor]" class="form-control" style="font-size:13px" /></td>
+                                            <td><textarea rows="2" name="doc[0][monitor]" class="form-control" style="font-size:13px" ></textarea></td>
                                             <input type="hidden" name="postedby" value="{{Auth::user()->employeeid}}">
 
                                             <td><button type="button" name="add" id="add" class="btn btn-sm btn-light" data-toggle="tooltip" title="Add More">
@@ -196,11 +192,10 @@
 
                                     </tbody>
                                 </table>
+                                @include('user.assessment.control-review')
                             </div>
-                            <div>
-                                <button type="submit" for="submit" class="btn btn-primary" style="font-size:13px; margin-left:79%;" data-toggle="click-ripple" onclick="return confirm('Are you sure to submit the request?')">SUBMIT</button>
-                                <button for="reset" type="reset" class="btn btn-primary" style="font-size:13px;">RESET</button>
-                            </div>
+@include('user.assessment.entry-review', ['entryEnvironmental' => false])
+                            @include('user.assessment.entry-navigation', ['entryModule' => 'ohsrisk', 'entryDraftKey' => 'add-'.(int) $dat->id])
                             @endforeach
                             @else
                             <div class="row justify-content-center">
@@ -282,7 +277,8 @@
 
     <!-- END Apps Modal -->
 
-</body>
+
+</div>
 <script src="{{asset('js/oneui.core.min.js')}}"></script>
 <script src="{{asset('js/oneui.app.min.js')}}"></script>
 <script src="{{asset('js/plugins/select2/js/select2.full.min.js')}}"></script>
@@ -297,7 +293,7 @@
     var i = 0;
     $("#add").click(function() {
         ++i;
-        $("#dynamicTable").append('<tr><td><select name="doc[' + i + '][R_NR_EM]" class="form-control" style="font-size:12px" ><option value="Routine" >R-Routine</option><option value="Non Routine">NR-Non Routine</option><option value="Emergency">EM-Emergency</option></select></td><td><textarea type="text" rows="3" name="doc[' + i + '][hazards]"  class="form-control" style="font-size:12px"></textarea></td><td><textarea type="text" rows="3" name="doc[' + i + '][affect]"  class="form-control" style="font-size:12px"></textarea></td><td><textarea type="text" rows="3" name="doc[' + i + '][control]"  class="form-control" style="font-size:12px"></textarea></td> <td><select name="doc[' + i + '][OrS]" class="form-control"  style="width:56px;font-size:12px"><option value="1">1</option><option value="2">2</option><option value="3">3</option> <option value="4">4</option></select></td> <td><select name="doc[' + i + '][OrL]" class="form-control"  style="width:56px;font-size:12px" ><option value="1">1</option><option value="2">2</option><option value="3">3</option> <option value="4">4</option></select></td><td><textarea type="text" rows="3" name="doc[' + i + '][additional]"  class="form-control" style="font-size:12px"></textarea></td> <td><select name="doc[' + i + '][RS]" class="form-control"  style="width:56px;font-size:12px" ><option value="1">1</option><option value="2">2</option><option value="3">3</option> <option value="4">4</option></select></td><td><select name="doc[' + i + '][RL]" class="form-control"  style="width:56px;font-size:12px"><option value="1">1</option><option value="2">2</option><option value="3">3</option> <option value="4">4</option></select></td><td><input type="text" name="doc[' + i + '][monitor]"  class="form-control" style="font-size:12px"/></td> <td><button type="button" name="add" id="add" class="btn btn-sm btn-light" data-toggle="tooltip" title="Remove"><i class="fa fa-fw remove-tr fa-times"></i></button></td></tr>');
+        $("#dynamicTable").append('<tr><td><select name="doc[' + i + '][R_NR_EM]" class="form-control" style="font-size:12px" ><option value="Routine" >R-Routine</option><option value="Non Routine">NR-Non Routine</option><option value="Emergency">EM-Emergency</option></select></td><td><textarea type="text" rows="3" name="doc[' + i + '][hazards]"  class="form-control" style="font-size:12px"></textarea></td><td><textarea type="text" rows="3" name="doc[' + i + '][affect]"  class="form-control" style="font-size:12px"></textarea></td><td><textarea type="text" rows="3" name="doc[' + i + '][control]"  class="form-control" style="font-size:12px"></textarea></td> <td><select name="doc[' + i + '][OrS]" class="form-control"  style="width:56px;font-size:12px"><option value="1">1</option><option value="2">2</option><option value="3">3</option> <option value="4">4</option></select></td> <td><select name="doc[' + i + '][OrL]" class="form-control"  style="width:56px;font-size:12px" ><option value="1">1</option><option value="2">2</option><option value="3">3</option> <option value="4">4</option></select></td><td><textarea type="text" rows="3" name="doc[' + i + '][additional]"  class="form-control" style="font-size:12px"></textarea></td> <td><select name="doc[' + i + '][RS]" class="form-control"  style="width:56px;font-size:12px" ><option value="1">1</option><option value="2">2</option><option value="3">3</option> <option value="4">4</option></select></td><td><select name="doc[' + i + '][RL]" class="form-control"  style="width:56px;font-size:12px"><option value="1">1</option><option value="2">2</option><option value="3">3</option> <option value="4">4</option></select></td><td><textarea rows="2" name="doc[' + i + '][monitor]"  class="form-control" style="font-size:12px"></textarea></td> <td><button type="button" name="add" id="add" class="btn btn-sm btn-light" data-toggle="tooltip" title="Remove"><i class="fa fa-fw remove-tr fa-times"></i></button></td></tr>');
     });
     $(document).on('click', '.remove-tr', function() {
         $(this).parents('tr').remove();
@@ -305,5 +301,5 @@
 
 </script>
 
-</html>
+
 @endsection

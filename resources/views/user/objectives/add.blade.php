@@ -1,31 +1,18 @@
 @extends('layouts.backend')
-@section('mainpage')
-<div class="input-group input-group-sm">
-    <a href="{{ url('/user/objectives/folders') }}" class="btn btn-secondary"
-        style="font-size:11px;width: 150px;margin-left:9px;">Main Page</a>
-</div>
-@endsection
+
 @section('content')
-<div class="bg-body-light">
-    <div class="content content-full">
-        <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center"
-            style="height:0px;">
-            <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
-                <ol class="breadcrumb breadcrumb-alt">
-                    <li class="breadcrumb-item">Objective</li>
-                    <li class="breadcrumb-item" aria-current="page">
-                        <a class="link-fx" href="">Add Reports</a>
-                    </li>
-                    <li class="breadcrumb-item" aria-current="page">
-                        <a class="link-fx"
-                            href="/user/objectives/listofobjectives/{{Session::get('objdept')}}/{{$type}}">Back</a>
-                    </li>
-                </ol>
-            </nav>
-        </div>
-    </div>
-</div>
-<div class="content">
+@include('user.objectives.shared.assets')
+@php
+$objective=$data1->first();
+$entrySuggestion=app(\App\Services\ObjectiveSchedule::class)->entry($objective,DB::table('objreport')->where('Oid',$objective->Oid)->get());
+$entryStartYear=$objective->objective_cycle_year ?: (app(\App\Services\ObjectiveCycleService::class)->yearForDate($objective->fromdate) ?: (int)date('Y'));
+$entryEndYear=max($entryStartYear+1,(int)substr((string)$objective->todate,0,4),(int)date('Y'));
+@endphp
+<div class="content objective-workspace risk-module-page">
+@include('user.objectives.shared.header', ['objectivePageTitle' => 'Record objective results', 'objectivePageKind' => 'form'])
+<div class="content objective-module-page objective-form-page risk-form-page">
+
+@if($errors->any())<div class="alert alert-warning" role="alert"><strong>Check the result values.</strong><ul class="mb-0">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
     <div class="block block-rounded">
         <div class="block-content block-content-full">
             @if(Session::has('msg'))
@@ -41,99 +28,35 @@
                 </div>
             @endif
             <div class="row">
-                <div class="col-lg-10">
-                    <form class="mb-5" action="{{url('/user/objectives/add/'. $type)}}" method="post">
+                <div class="col-lg-12">
+                    <form class="mb-5 objective-module-form risk-module-form objective-results-form" action="{{url('/user/objectives/add/'. $type)}}" method="post">
+<span hidden data-measurement-spec="{{ json_encode(['method'=>$objective->target_nature,'target'=>$objective->otarget,'label'=>app(\App\Services\ObjectiveMeasurement::class)->target($objective)]) }}"></span>
                         {{csrf_field()}}
-                        @foreach($data1 as $dat)
-                        <div class="row">
-                        <div class="form-group col-sm-6">
-                            <label class="col-sm-12 col-form-label" for="objid" style="font-size: 13px;">Objective
-                                ID</label>
-                            <div class="col-sm-12">
-                                <input type="text" class="form-control" id="objid" value="{{$dat->objective_id}}"
-                                    style="font-size: 13px;" name="objid" readonly>
-                            </div>
-                        </div>
-                        <div class="form-group col-sm-6">
-                            <label class="col-sm-12 col-form-label" for="objective_type"
-                                style="font-size: 13px;">Objective type</label>
-                            <div class="col-sm-12">
-                                <input type="text" class="form-control" id="objective_type" name="objective_type"
-                                    style="font-size: 13px;" readonly
-                                    value="{{$dat->objectiveTypes ? $dat->objectiveTypes->pluck('name')->implode(', ') : ''}}">
-                            </div>
-                        </div>
-                        </div>
-                        <div class="row">
-                        <div class="form-group col-sm-6">
-                            <label class="col-sm-12 col-form-label" for="objectives" style="font-size: 13px;">Objective
-                                name</label>
-                            <div class="col-sm-12">
-                                <input type="text" class="form-control" id="objectives" name="objectives"
-                                    style="font-size: 13px;" readonly value="{{$dat->objectives}}">
-                            </div>
-                        </div>
-                        </div>
-                        <div class="row">
-                        @if($type== 'divisional' || $type == 'subdivisional')
-                        <div class="form-group col-sm-6">
-                            <label class="col-sm-12 col-form-label" style="font-size: 13px;">Division</label>
-                            <div class="col-sm-12">
-                                <input type="text" class="form-control" style="font-size: 13px;" readonly
-                                    value="{{$dat->division ? $dat->division->name : ''}}">
-                            </div>
+                        @php $dat=$objective; @endphp
+                        <section class="objective-form-section objective-results-context"><div class="objective-form-section-heading"><span class="objective-section-number" aria-label="Section 1">01</span><div><h2>Reporting context</h2><p>Use measured results in the same unit as the objective target.</p></div></div>
+                        <dl class="objective-results-facts"><div><dt>Reporting frequency</dt><dd>{{ $objective->frequency ?: 'Not set' }}</dd></div><div><dt>Measurement unit</dt><dd>{{ $objective->unit==='No sign'?'Number':($objective->unit ?: 'Not set') }}</dd></div><div><dt>Baseline</dt><dd>{{ $objective->baseline ?? 'Not recorded' }}</dd></div><div><dt>Measurement method</dt><dd>{{ \App\Services\ObjectiveMeasurement::METHODS[$objective->target_nature]??'Not set' }}</dd></div></dl>
+                        @if(!empty(app(\App\Services\ObjectiveMeasurement::class)->config($objective)['completion_criteria']))<p class="objective-method-note"><strong>Completion criteria:</strong> {{ app(\App\Services\ObjectiveMeasurement::class)->config($objective)['completion_criteria'] }}</p>@endif
+                        <input type="hidden" name="objid" value="{{ $objective->objective_id }}">
+                        <input type="hidden" name="objectives" value="{{ $objective->objectives }}">
+                        <input type="hidden" id="frequency" name="frequency" value="{{ $objective->frequency }}">
+                        <input type="hidden" name="responsibility" value="{{ $objective->responsibility }}">
+                        <input type="hidden" name="baseline" value="{{ $objective->baseline }}">
+                        </section>
+                        <section class="objective-form-section"><div class="objective-form-section-heading"><span class="objective-section-number" aria-label="Section 2">02</span><div><h2>Period results</h2><p>Check the reporting period, then enter its target and actual value. Add another period when needed.</p></div></div>
+
+
+                        @if($entrySuggestion)
+                        <div class="objective-report-guidance" data-report-suggestion='@json($entrySuggestion)' data-approved-target="{{ $objective->status==='Approved'?$objective->otarget:'' }}">
+                         <div><strong>{{ $entrySuggestion['status']==='overdue'?'Missing result':'Next reporting period' }} · {{ $entrySuggestion['label'] }}</strong><p>Due {{ \Carbon\Carbon::parse($entrySuggestion['due'])->format('d M Y') }}. Open the period below; actual results are always entered by you.</p></div>
+                         <button type="button" class="btn objective-secondary" data-open-next-period>Open this period</button>
+                         <span role="status" aria-live="polite" data-period-feedback></span>
                         </div>
                         @endif
-                        @if($type == 'subdivisional')
-                        <div class="form-group col-sm-6">
-                            <label class="col-sm-12 col-form-label" style="font-size: 13px;">Sub-Division</label>
-                            <div class="col-sm-12">
-                                <input type="text" class="form-control" style="font-size: 13px;" readonly
-                                    value="{{$dat->area ? $dat->area->name : ''}}">
-                            </div>
-                        </div>
-                        @endif
-                        </div>
-                        <div class="row">
-                        <div class="form-group col-sm-6">
-                            <label class="col-sm-12 col-form-label" for="responsibility"
-                                style="font-size: 13px;">Responsibility</label>
-                            <div class="col-sm-12">
-                                <input type="text" class="form-control" id="responsibility" style="font-size: 13px;"
-                                    readonly name="responsibility" value="{{$dat->responsibility}}">
-                            </div>
-                        </div>
-                        <div class="form-group col-sm-6">
-                            <label class="col-sm-12 col-form-label" for="frequency" style="font-size: 13px;">Frequency
-                                of montitoring</label>
-                            <div class="col-sm-12">
-                                <input type="text" class="form-control" id="frequency" style="font-size: 13px;" readonly
-                                    name="frequency" value="{{$dat->frequency}}">
-                            </div>
-                        </div>
-                        </div>
-                        <div class="row">
-                        <div class="form-group col-sm-6">
-                            <label class="col-sm-12 col-form-label" style="font-size: 13px;">Objective Nature</label>
-                            <div class="col-sm-12">
-                                <input type="text" class="form-control" style="font-size: 13px;" readonly
-                                    value="{{$dat->target_nature}}">
-                            </div>
-                        </div>
-                        <div class="form-group col-sm-6">
-                            <label class="col-sm-12 col-form-label" style="font-size: 13px;">Baseline</label>
-                            <div class="col-sm-12">
-                                <input type="text" class="form-control" style="font-size: 13px;" name="baseline"
-                                  value="{{$dat->baseline}}">
-                            </div>
-                        </div>
-                        </div>
-                        @endforeach
-                        <br><br>
-                        <table class="table table-bordered table-vcenter" style="width:900px" id="frequencyTable">
+                        <div class="objective-period-toolbar"><p><i class="fa fa-info-circle" aria-hidden="true"></i> Leave unreported actuals blank. Enter 0 only when the measured result is zero.</p><button type="button" id="add" class="btn objective-secondary"><i class="fa fa-plus" aria-hidden="true"></i> Add period</button></div>
+                        <div class="objective-editor-scroll"><table class="table table-bordered table-vcenter" id="frequencyTable">
                             <thead style="background-color:#FFFFFF">
                                 <tr>
-                                    <th></th>
+                                    <th>Reporting basis</th>
                                     <th>
                                         <label class="text-danger" style="font-size: 13px;">
                                             @if($dat->frequency === 'Quarterly')
@@ -148,20 +71,8 @@
                                         </label>
                                     </th>
                                     <th><label style="font-size: 13px;width:200px">Target</label></th>
-                                    <th><label style="font-size: 13px;">Achieved</label></th>
-                                    <th class="text-center">
-                                        @if($dat->responsibility==Auth::user()->email)
-                                        <a href="{{route('objective.deletequarters',['id'=>$dat->Oid])}}"
-                                         style="font-size:13px;"onclick="return confirmquarterdelete()"
-                                         data-toggle="tooltip" title="Click here to delete all quarter details">
-                                           <i class="fas fa-1x fa-trash" style="color:red;"></i>
-                                        </a>
-                                        @else
-
-                                           <i class="fas fa-1x fa-trash" style="color:#C8C8C8;" style="font-size:13px;"></i>
-
-                                        @endif
-                                    </th>
+                                    <th><label style="font-size: 13px;">Actual</label></th>
+                                    <th class="text-center">Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -215,7 +126,7 @@
                                                                         ->latest('slno')
                                                                         ->value('quarter');
                                 $record_date = explode('-',$dat->fromdate);
-                                $monthly_start_year = $record_date[0];
+                                $monthly_start_year = $entryStartYear;
                                 $firstslno = 1;
                                 @endphp
                                 <input type="hidden" id="freq" value="{{ $dat->frequency }}" />
@@ -253,17 +164,12 @@
                                                 @endif
                                             </td>
                                             <td><input type="text" class="form-control" id="target" name="target[]"
-                                                    style="font-size: 13px;" value="{{ $report_exist->target }}"></td>
+                                                    style="font-size: 13px;" value="{{ old('target.'.$loop->index, $report_exist->target) }}"></td>
                                             <td><input type="text" class="form-control" id="achieved" name="achieved[]"
-                                                    style="font-size: 13px;" value="{{ $report_exist->achieved }}"></td>
+                                                    style="font-size: 13px;" value="{{ old('achieved.'.$loop->index, $report_exist->achieved) }}"></td>
 
                                             <td class="text-center">
-                                             @if($firstslno == 1)
-                                                <button type="button" name="add" id="add" class="btn btn-sm btn-light"
-                                                    data-toggle="tooltip" title="Add">
-                                                    <i class="fa fa-fw fa-plus"></i>
-                                                </button>
-                                            @endif
+                                                <span class="objective-period-state">Saved</span>
                                             </td>
                                             <?php $firstslno++; ?>
                                         </tr>
@@ -278,7 +184,7 @@
                                                 <select class="form-control text-danger font-weight-bold" id="db_quarter_disable" name="db_quarter[]"
                                                     style="font-size: 13px;" onchange="changeQuarter(this.value)">
                                                     <?php
-                                                        $quarter_start_year = 2022;
+                                                        $quarter_start_year = $entryStartYear;
                                                         $quarter_end_year = Date('Y') + 3;
                                                         for($quarter_year_value=$quarter_start_year;$quarter_year_value<= $quarter_end_year;$quarter_year_value++){
                                                     ?>
@@ -288,13 +194,13 @@
                                                       <option value='{{$quarter_year_value}} / Oct-Dec'>{{$quarter_year_value}} / Oct-Dec</option>
                                                     <?php } ?>
                                                 </select>
-                                                <input type="hidden" name="db_quarter[]" id="selected_quarter_value" value="2022 / Jan-Mar" />
-                                                <input type="hidden" name="quarter_year_db[]" id="selected_quarter_year_db" value="2022" />
+                                                <input type="hidden" name="db_quarter[]" id="selected_quarter_value" value="{{ $entryStartYear }} / Jan-Mar" />
+                                                <input type="hidden" name="quarter_year_db[]" id="selected_quarter_year_db" value="{{ $entryStartYear }}" />
                                             @elseif($dat->frequency === 'Half yearly')
                                             <select class="form-control text-danger font-weight-bold" id="db_half_year_disable" name="db_half_year[]"
                                                 style="font-size: 13px;width:190px;" onchange="changeHalf(this.value)">
                                                 <?php
-                                                    $half_start_year = 2022;
+                                                    $half_start_year = $entryStartYear;
                                                     $half_end_year = Date('Y') + 3;
                                                     for($half_year_value=$half_start_year;$half_year_value<=$half_end_year;$half_year_value++) {
                                                 ?>
@@ -302,26 +208,26 @@
                                                 <option value="Jul {{$half_year_value}} - Dec {{$half_year_value}}">Jul {{$half_year_value}} - Dec {{$half_year_value}}</option>
                                                 <?php } ?>
                                             </select>
-                                            <input type="hidden" name="db_half_year[]" id="selected_half_year_value" value="Jan 2022 - Jun 2022" />
-                                            <input type="hidden" name="half_year_db[]" id="selected_half_year_db" value="2022" />
+                                            <input type="hidden" name="db_half_year[]" id="selected_half_year_value" value="Jan {{ $entryStartYear }} - Jun {{ $entryStartYear }}" />
+                                            <input type="hidden" name="half_year_db[]" id="selected_half_year_db" value="{{ $entryStartYear }}" />
                                             @elseif($dat->frequency === 'Yearly')
                                             <select class="form-control text-danger font-weight-bold" id="db_year_disable" name="db_year[]" style="font-size: 13px;"
                                                 onchange="changeYear(this.value)">
                                                 <?php
-                                                  $start_year = 2022;
+                                                  $start_year = $entryStartYear;
                                                   $end_year = Date('Y') + 5;
                                                   for($year_value=$start_year;$year_value<= $end_year;$year_value++){
                                                 ?>
                                                  <option value='{{$year_value}}'>{{$year_value}}</option>
                                                 <?php } ?>
                                             </select>
-                                            <input type="hidden" name="db_year[]" id="selected_year" value="2022" />
+                                            <input type="hidden" name="db_year[]" id="selected_year" value="{{ $entryStartYear }}" />
                                             @elseif($dat->frequency === 'Monthly')
                                                 <select class="form-control text-danger font-weight-bold" id="db_month_disable" name="db_month[]" style="font-size: 13px;"
                                                     onchange="changeMonth(this.value)">
                                                     <?php
-                                                        $month_start_year =  $record_date[0];
-                                                        $month_end_year = $month_start_year + 1;
+                                                        $month_start_year = $entryStartYear;
+                                                        $month_end_year = $entryEndYear;
                                                         $month_list = [
                                                                         'Jan','Feb','Mar','Apr','May','Jun',
                                                                         'Jul','Aug','Sep','Oct','Nov','Dec'
@@ -339,53 +245,28 @@
                                         <td><input type="text" class="form-control" id="target" name="target[]"
                                                 style="font-size: 13px;" required></td>
                                         <td><input type="text" class="form-control" id="achieved" name="achieved[]"
-                                                style="font-size: 13px;" required></td>
+                                                style="font-size: 13px;"></td>
                                         <td class="text-center">
-                                            <button type="button" name="add" id="add" class="btn btn-sm btn-light"
-                                                data-toggle="tooltip" title="Add">
-                                                <i class="fa fa-fw fa-plus"></i>
-                                            </button>
+                                            <span class="objective-period-state">New period</span>
                                         </td>
 
                                     </tr>
                                 @endif
                             </tbody>
-                        </table>
-                        <table class="table table-bordered table-vcenter" style="width:900px" id="dynamicTable">
-                            <thead style="background-color:#FFFFFF">
-                                <tr>
-                                    <th></th>
-                                    <th><label style="font-size: 13px;width:200px">Target</label></th>
-                                    <th><label style="font-size: 13px;">Achieved</label></th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach($data1 as $dat)
-                                <tr>
-                                    <td style="font-size:13px;width:200px" class="text-center">Overall target and
-                                        achieved</td>
-                                    <td><input type="number" class="form-control" id="otarget" style="font-size:13px;"
-                                            name="otarget" step="any" value="{{$dat->otarget}}"></td>
-                                    <td><input type="number" class="form-control" id="oachieved" style="font-size:13px;"
-                                            name="oachieved" step="any" value="{{$dat->oachieved}}"> </td>
-                                </tr>
-                                <tr>
-                                    <td style="font-size:13px;width:200px" class="text-center">CAR, if any?</td>
-                                    <td> <input type="text" class="form-control" id="CAR" style="font-size:13px;"
-                                            name="CAR" value="{{$dat->CAR}}"></td>
-                                </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                        <div class="form-group">
-                            <input type="hidden" name="posted" value="{{$Oid}}">
+                        </table></div>
+                        </section><section class="objective-form-section"><div class="objective-form-section-heading"><span class="objective-section-number" aria-label="Section 3">03</span><div><h2>Overall result and follow-up</h2><p>Keep the overall result separate from period values. Record the relevant corrective action reference if needed.</p></div></div>
+<div class="objective-overall-fields" id="dynamicTable">
+                            <div class="form-group"><label for="otarget">Overall target</label><input type="number" class="form-control" id="otarget" name="otarget" readonly step="any" value="{{ old('otarget',$objective->otarget) }}"><small>The approved overall target. Changes require objective editing and review.</small></div>
+                            <div class="form-group"><label for="oachieved">Overall actual</label><input type="number" class="form-control" id="oachieved" name="oachieved" step="any" value="{{ old('oachieved',$objective->oachieved) }}"><small>Enter the overall result; period values are not added automatically.</small></div>
+                            <div class="form-group objective-follow-up-field"><label for="CAR">Corrective action reference <span class="text-muted">· Optional</span></label><input type="text" class="form-control" id="CAR" name="CAR" placeholder="e.g. CA-2026-014" value="{{ old('CAR',$objective->CAR) }}"><small>Reference the follow-up action when a target needs attention.</small></div>
                         </div>
+                        </section>
+                        <input type="hidden" name="posted" value="{{$Oid}}">
                         <div class="row">
-                            <div class="col-sm-12 text-right form-group">
-                            <input class="btn btn-white text-primary border border-primary" type="reset"
-                                   style="font-size:13px;"  value="Cancel"/>
-                                <input class="btn btn-primary" type="submit" onclick="return confirm('Are you sure to submit the request?')"
-                                    value="Submit" data-toggle="tooltip" style="font-size:13px;"/>
+                            <div class="col-sm-12 text-right form-group objective-form-actions">
+                            <a class="btn objective-secondary" href="{{ url('/user/objectives/viewreport/'.$Oid) }}">Cancel</a>
+                                <input class="btn btn-primary" type="submit"
+                                    value="Save results" data-toggle="tooltip" style="font-size:13px;"/>
                             </div>
                         </div>
                     </form>
@@ -426,6 +307,7 @@
         </div>
     </div>
 </div>
+</div>
 @endsection
 @section('js_after')
 <script>
@@ -439,12 +321,12 @@
     /**---------------Yearly starts---------------- */
         let latest_year_record = Number('<?php echo $latest_year; ?>');
         let current_year =  Number("{{ date('Y') }}");
-        let start_year = (latest_year_record == '') ? 2022 : latest_year_record;
+        let start_year = (latest_year_record == '') ? Number("{{ $entryStartYear }}") : latest_year_record;
         let end_year =  current_year + 5;
     /**---------------Ends yearly---------------- */
 
      /**---------------Quarter starts---------------- */
-         let quarter_start_value = 2022;
+         let quarter_start_value = Number("{{ $entryStartYear }}");
          let quarter_end_value = Number("{{ date('Y') }}") + 3;
          let quarter_months = ['Jan-Mar','Apr-Jun','Jul-Sep','Oct-Dec'];
          let quarter_add_value = [];
@@ -478,7 +360,7 @@
      /**---------------Ends Quarter---------------- */
 
      /**---------------Half yearly starts---------------- */
-         let half_year_start_value = 2022;
+         let half_year_start_value = Number("{{ $entryStartYear }}");
          let half_year_end_value = Number("{{ date('Y') }}") + 3;
          let half_year_add_value = [];
          let half_year_state_display_value = [];
@@ -504,7 +386,7 @@
 
     /**---------------Monthly starts------------------- */
          let month_start_value = Number('<?php echo $monthly_start_year;?>');
-         let month_end_value = month_start_value + 1;
+         let month_end_value = Number("{{ $entryEndYear }}");
          let month_list = [
                             'Jan','Feb','Mar','Apr','May','Jun',
                             'Jul','Aug','Sep','Oct','Nov','Dec'
@@ -548,7 +430,7 @@
                 <td><input type="text" class="form-control text-danger font-weight-bold" id="db_year" name="db_year[]" style="font-size: 13px;" value="${start_year}" readonly></td>
                 <td><input type="text" name="target[]" style="font-size: 13px;" class="form-control">
                 <td><input type="text" name="achieved[]" style="font-size: 13px;" class="form-control"></td>
-                <td class="text-center"><button type="button" name="add" id="add" class="btn btn-sm btn-light"
+                <td class="text-center"><button type="button" name="remove-period" class="btn btn-sm btn-light"
                 data-toggle="tooltip" title="Remove" onclick="remove_tr(${add_count})">
                 <i class="fa fa-fw remove-tr fa-times" id="remove${add_count}"></i></button></td>
             </tr>`;
@@ -570,7 +452,7 @@
                 <td><input type="text" class="form-control text-danger font-weight-bold" id="db_quarter" name="db_quarter[]" style="font-size: 13px;" value="${quarter_add_value[add_count]}" readonly></td>
                 <td><input type="text" name="target[]" style="font-size: 13px;" class="form-control">
                 <td><input type="text" name="achieved[]" style="font-size: 13px;" class="form-control"></td>
-                <td class="text-center"><button type="button" name="add" id="add" class="btn btn-sm btn-light"
+                <td class="text-center"><button type="button" name="remove-period" class="btn btn-sm btn-light"
                 data-toggle="tooltip" title="Remove" onclick="remove_tr(${add_count})">
                 <i class="fa fa-fw remove-tr fa-times" id="remove${add_count}"></i></button></td>
                 <input type="hidden" name="quarter_year_db[]" value="${quarter_year_value[add_count]}">
@@ -594,7 +476,7 @@
                 <td><input type="text" class="form-control text-danger font-weight-bold" id="db_half_year" name="db_half_year[]" style="font-size: 13px;" value="${half_year_add_value[add_count]}" readonly></td>
                 <td><input type="text" name="target[]" style="font-size: 13px;" class="form-control">
                 <td><input type="text" name="achieved[]" style="font-size: 13px;" class="form-control"></td>
-                <td class="text-center"><button type="button" name="add" id="add" class="btn btn-sm btn-light"
+                <td class="text-center"><button type="button" name="remove-period" class="btn btn-sm btn-light"
                 data-toggle="tooltip" title="Remove" onclick="remove_tr(${add_count})">
                 <i class="fa fa-fw remove-tr fa-times" id="remove${add_count}"></i></button></td>
                 <input type="hidden" name="half_year_db[]" value="${half_year_main_value[add_count]}">
@@ -618,7 +500,7 @@
                 <td><input type="text" class="form-control text-danger font-weight-bold" id="db_month" name="db_month[]" style="font-size: 13px;" value="${month_add_value[add_count]}" readonly></td>
                 <td><input type="text" name="target[]" style="font-size: 13px;" class="form-control">
                 <td><input type="text" name="achieved[]" style="font-size: 13px;" class="form-control"></td>
-                <td class="text-center"><button type="button" name="add" id="add" class="btn btn-sm btn-light"
+                <td class="text-center"><button type="button" name="remove-period" class="btn btn-sm btn-light"
                 data-toggle="tooltip" title="Remove" onclick="remove_tr(${add_count})">
                 <i class="fa fa-fw remove-tr fa-times" id="remove${add_count}"></i></button></td>
                 <input type="hidden" name="month_year_db[]" value="${month_year_main_value[add_count]}">
@@ -637,18 +519,23 @@
     });
  /**---------------Ends Add button---------------- */
     function remove_tr(index_param) {
-          $('#remove' + add_count).parents('tr').remove();
-            add_count = index_param -1;
-            start_year--;
-
-          $('#add').attr('disabled', false);
-          let row_count = $('#frequencyTable >tbody >tr').length;
-          if(row_count === 1) {
-            $('#db_year_disable').attr('disabled', false);
-            $(`#db_quarter_disable`).attr('disabled', false);
-            $(`#db_half_year_disable`).attr('disabled', false);
-            $(`#db_month_disable`).attr('disabled', false);
-          }
+        $('#remove' + index_param).closest('tr').remove();
+        var lastRow=$('#frequencyTable tbody tr').last();
+        var lastRemove=lastRow.find('.remove-tr').attr('id');
+        if(freq==='Yearly'){
+            add_count=lastRemove?Number(lastRemove.replace('remove','')):0;
+            start_year=Number(lastRow.find('[name="db_year[]"]').last().val());
+        }else if(freq==='Quarterly'){
+            add_count=quarter_add_value.indexOf(lastRow.find('[name="db_quarter[]"]').last().val());
+        }else if(freq==='Half yearly'){
+            add_count=half_year_add_value.indexOf(lastRow.find('[name="db_half_year[]"]').last().val());
+        }else if(freq==='Monthly'){
+            add_count=month_add_value.indexOf(lastRow.find('[name="db_month[]"]').last().val());
+        }
+        $('#add').prop('disabled',false);
+        if($('#frequencyTable tbody tr').length===1){
+            $('#db_year_disable,#db_quarter_disable,#db_half_year_disable,#db_month_disable').prop('disabled',false);
+        }
     }
 
     function changeYear(selectedvalue){

@@ -1,4 +1,6 @@
 @extends('layouts.multiselect')
+@section('record-workflow-module', 'incident')
+@section('record-workflow-title', 'Add corrective action')
 @section('content')
 
 <script>
@@ -47,24 +49,11 @@
 <!-- Page Content -->
 <div class="content">
     <!-- Horizontal -->
-    <div class="block block-rounded" style="box-shadow: 0px 0px 15px;background-color: #ffffff;">
-        <!-- Header starts -->
-            <nav aria-label="breadcrumb" style="display: flex; justify-content: space-between; background: #f6f7f9;">
-                <ol class="breadcrumb">
-                    <li class="breadcrumb-item font-w700">
-                        <a href="{{url('/user/incidents/register')}}" class="text-black">
-                          Incident Report
-                        </a>
-                    </li>
-                    <li class="breadcrumb-item" aria-current="page">
-                       Add Corrective Actions
-                    </li>
-                </ol>
-            </nav>
-            <!-- Ends Header --> 
+    <div class="block block-rounded record-intake-card">
+
         <div class="block-content block-content-full">
             <div class="row">
-                <div class="col-lg-12  pr-5 pl-5">
+                <div class="col-12 px-3 px-md-4">
                     @if(count($errors) >0 )
                         @foreach($errors->all() as $error)
                         <div class='alert alert-warning'>
@@ -79,7 +68,8 @@
                         </div>
                     @endif
                     <!-- Form Horizontal - Default Style -->
-                    <form class="mb-5" action="{{route('incidentCorrected')}}" enctype="multipart/form-data" onsubmit="return validation()" method="post" files="true">
+                    <form class="record-workflow-form risk-module-form mb-5" action="{{route('incidentCorrected')}}" enctype="multipart/form-data" onsubmit="return validation()" method="post" files="true">
+                        @include('user.record-workflow.form-section', ['heading' => 'Corrective action details', 'description' => 'Describe the issue, the agreed action, and who will complete it.'])
                         {{csrf_field()}}
                         <input type="hidden" name="posted" value="{{Auth::user()->email}}">
                         <input type="hidden" name="postedby" value="{{Auth::user()->employeeid}}">
@@ -138,9 +128,9 @@
                                 </div>
                             </div>
                             <div class="form-group d-inline-block col-sm-6" id="subdiv">
-                                <label class="col-sm-12 col-form-label" style="font-size:13px;" for="subdiv">Sub Division</label>
+                                <label class="col-sm-12 col-form-label" style="font-size:13px;" for="subdiv">Subdivision</label>
                                 <div class="col-sm-12" id="action_number" name="action">
-                                    <select class="form-control" id="area_select" name="subdiv" style="font-size: 13px;width:100%;" placeholder="Sub Division">
+                                    <select class="form-control" id="area_select" name="subdiv" style="font-size: 13px;width:100%;" placeholder="Subdivision">
                                         <option value="0" disabled>Choose Sub Division</option></br>
                                     </select>
                                 </div>
@@ -148,17 +138,18 @@
                         </div>
                         <div class="row">
                             <div class="form-group col-sm-6">
-                                <label class="col-sm-12 col-form-label" for="title" style="font-size:13px;">Title</label>
+                                <label class="col-sm-12 col-form-label" for="related-incident-title" style="font-size:13px;">Incident title</label>
                                 <div class="col-sm-12">
-                                    <input type="text" style="font-size: 13px;" class="form-control" value="Incident # {{$incident->report_no}}" readonly>
-                                    <input type="hidden" id="title" name="title" value="{{$incident->report_no}}">
+                                    <input type="text" style="font-size: 13px;" class="form-control" id="related-incident-title" value="{{ $incident->title ?? \App\Services\IncidentTitles::fromReport($incident) }}" readonly>
+                                    <input type="hidden" name="incident_id" value="{{ $incident->id }}">
+                                    <input type="hidden" id="title" name="title" value="{{ $incident->report_no }}">
                                 </div>
                             </div>
 
                             <div class="form-group col-sm-6">
-                                <label class="col-sm-12 col-form-label" for="responsibility" style="font-size:13px;">Responsibility<span class="text-danger">*</span></label>
+                                <label class="col-sm-12 col-form-label" for="responsibility" style="font-size:13px;">Responsible person<span class="text-danger">*</span></label>
                                 <div class="col-sm-12">
-                                    <select class="form-control" name="responsibility" id="responsibility" style="font-size:13px;width:100%;" required="true" placeholder="Choose Responsibility">
+                                    <select data-people-select class="form-control" name="responsibility" id="responsibility" style="font-size:13px;width:100%;" required="true" placeholder="Choose Responsibility">
                                         <option value="0" selected="" disabled style="font-size:13px;">Choose Responsibility</option>
                                         @if(count($user)> 0 )
                                         @foreach($user as $use)
@@ -178,6 +169,7 @@
                             </div>
                         </div>
                         <div class="row">
+                            @include('user.record-workflow.form-section', ['heading' => 'Action and follow-up', 'description' => 'Describe the action to take and provide the information needed to track it.'])
                             <div class="form-group col-sm-12">
                                 <label class="col-sm-12 col-form-label" for="agreedaction" style="font-size:13px;">Recommended action<span class="text-danger">*</span></label>
                                 <div class="col-sm-12">
@@ -187,7 +179,7 @@
                         </div>
                         <div class="row">
                             <div class="form-group col-sm-12">
-                                <label class="col-sm-12 col-form-label" for="issue_file" style="font-size:13px;">Attach issue related files(avoid '#' and '&' in file names)</label>
+                                <label class="col-sm-12 col-form-label" for="issue_file" style="font-size:13px;">Attach issue files</label>
                                 <div class="col-sm-12">
                                     <input type="file" class="form-control" id="issue_file" style="font-size:13px;" name="issue_file[]" multiple>
                                 </div>
@@ -195,9 +187,9 @@
                         </div>
                         <div class="row">
                             <div class="form-group col-sm-6">
-                                <label class="col-sm-12 col-form-label" for="frequency" style="font-size:13px;">Email reminder for action:</label>
+                                <label class="col-sm-12 col-form-label" for="frequency" style="font-size:13px;">Email reminders</label>
                                 <div class="col-sm-12">
-                                    <select class="js-select2 form-control" style="font-size:13px;width:100%;" id="frequency" name="frequency[]" style="width: 100%;" data-placeholder="Choose frequencies" multiple>
+                                    <select data-email-reminder-choices class="form-control" style="font-size:13px;width:100%;" id="frequency" name="frequency[]" style="width: 100%;" data-placeholder="Choose frequencies" multiple>
                                         <!-- <option value="0" selected="" disabled style="font-size:13px;">Choose</option> -->
                                         <option value=" Monthly" style="font-size:13px;"> Monthly</option><br>
                                         <option value=" Weekly" style="font-size:13px;"> Weekly</option><br>
@@ -208,7 +200,7 @@
                             <div class="form-group col-sm-6">
                                 <label class="col-sm-12 col-form-label" for="notification" style="font-size:13px;">Send notifications to:</label>
                                 <div class="col-sm-12">
-                                    <select class="js-select2 form-control" style="font-size:13px;width:100%;" id="example-select2-multiple" name="notification[]" style="width: 100%;" data-placeholder="Choose Persons" multiple>
+                                    <select data-people-select class="js-select2 form-control" style="font-size:13px;width:100%;" id="example-select2-multiple" name="notification[]" style="width: 100%;" data-placeholder="Choose Persons" multiple>
                                         @if(count($user)> 0 )
                                         @foreach($user as $use)
                                         <option value="{{$use->email}}" style="font-size:13px;"> {{ $use->name }}</option><br>
@@ -222,16 +214,12 @@
                             <div class="form-group col-sm-6">
                                 <label class="col-sm-12 col-form-label" for="date" style="font-size:13px;">Due date<span class="text-danger">*</span></label>
                                 <div class="col-sm-12">
-                                    <input type="date" class="js-datepicker form-control" style="font-size:13px;" id="date" name="duedate" data-week-start="1" data-autoclose="true" data-today-highlight="true" data-date-format="dd/mm/yy" placeholder="dd/mm/yy">
+                                    <input type="date" class="form-control" style="font-size:13px;" id="date" name="duedate" data-week-start="1" data-autoclose="true" data-today-highlight="true" data-date-format="dd/mm/yy" placeholder="dd/mm/yy">
                                 </div>
                             </div>
                         </div>
-                        <div class="row">
-                            <div class="form-group col-sm-12">
-                                <div class="col-sm-12 text-right">
-                                    <button type="submit" class="btn btn-primary" onclick="return ddldd()" style="font-size:13px; margin-left:86%; ">Add</button>
-                                </div>
-                            </div>
+                        <div class="record-intake-actions">
+                            <button type="submit" class="btn btn-primary" onclick="return ddldd()">Add</button>
                         </div>
                     </form>
                     <!-- END Form Horizontal - Default Style -->

@@ -30,7 +30,6 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Session;
 
 class NearmissController extends Controller
@@ -52,7 +51,7 @@ class NearmissController extends Controller
 
     public function addissue()
     {
-        $departments = Departments::all();
+        $departments = Departments::active()->get();
         $type = Nearmisstypes::get();
         $user = User::where('approved',true)->orderBy('name')->get();
         $issuereviewers = Near::get();
@@ -71,29 +70,9 @@ class NearmissController extends Controller
             'currentUser' => $currentUser,
         ]);
     }
-    public function saveMultipleFiles($request, $id, $field, $name)
+    public function nearmissActionAttachment(Request $request, int $id, \App\Services\SafetyAttachmentUpload $upload, \App\Services\AttachmentFiles $files)
     {
-        if ($request->hasFile($name)) {
-            $file_array = $request->file($name);
-            $array_len = count($file_array);
-            $file = [];
-            for ($i = 0; $i < $array_len; $i++) {
-                $file_size = $file_array[$i]->getClientOriginalName();
-                $new_file_name = $file_size;
-                $destination_path = public_path('storage/nearmiss');
-                $file_array[$i]->move($destination_path, $new_file_name);
-                $file[] = $new_file_name;
-                Nearmiss::where('id', $id)->update([
-                    $field => implode(',', $file),
-                ]);
-            }
-        }
-    }
-    public function nearmissActionAttachment(Request $request, int $id)
-    {
-        $this->saveMultipleFiles($request, $id, 'action_file', 'fileToUpload');
-        $this->saveMultipleFiles($request, $id, 'file', 'fileToUpload1');
-        return response()->json(['data' => null]);
+        return response()->json(['uploaded' => $upload->store($request, $id, false, $files)]);
     }
     public function ajaxForgivingDepartmentAndPosition()
     {
@@ -245,33 +224,26 @@ class NearmissController extends Controller
             'department' => $department,
             'targetdate' => date("d/m/Y", strtotime($d->targetdate)),
         );
-        Mail::to($d->responsibility)->send(new NearmissResponseNotification($data));
+        \App\Services\ModuleMailer::sendAfterSave($d->responsibility, new NearmissResponseNotification($data), 'nearmiss');
         $noti = explode(',', $notification);
         foreach ($noti as $n) {
             if ($n != "") {
-                Mail::to($n)->send(new NearmissAddIssue($data));
+                \App\Services\ModuleMailer::sendAfterSave($n, new NearmissAddIssue($data), 'nearmiss');
             }
         }
         Session::flash('msg', "Near miss issue submitted successfully");
         $models = ModenaDisable::First();
         return redirect()->back()->with('model', $models);
     }
-    public function viewlist(string $type = null)
+    public function viewlist(?string $type = null)
     {
         $today = date('Y-m-d');
         $types = Nearmisstypes::all();
         $typeNames = NearmissTypes::pluck('name')->toArray();
         //below is superadmin related codes
-        $nearmiss = Modpageload::where('id', 1)->get();
-        if (sizeof($nearmiss) == 0) {
-            Modpageload::insert(['id' => 1, 'nearmiss' => 1, 'created_at' => Carbon::now()->format('Y-m-d H:i:s'), 'updated_at' => Carbon::now()->format('Y-m-d H:i:s')]);
-        } else {
-            $modpageload = Modpageload::where('id', 1)->First();
-            $modpageload->nearmiss += 1;
-            $modpageload->save();
-        }
+        app(\App\Services\PageLoadCounter::class)->record('nearmiss', true);
         //end of superadmin codes
-        $issues = Nearmiss::where(function ($query) use ($type) {
+        $issues = Nearmiss::with(['responsible', 'postedByUser', 'approvedByUser', 'closedByUser', 'division', 'subdiv', 'initialReviewByUser', 'employeeDetails.department'])->where(function ($query) use ($type) {
             if ($type != 'awaiting' && $type != 'proposed') {
                 $query->where('status', 'open');
             }
@@ -293,7 +265,22 @@ class NearmissController extends Controller
             if ($type == 'closure') {
                 $query->where('impl_status', 'Completed-100%');
             }
+        })->when(request()->boolean('management_decision'), function ($query) {
+            \App\Services\ManagementReviewInputs::agedSafetyActions($query, 'targetdate', today('Asia/Riyadh'));
         })->orderByDesc('id')->get();
+        $overviewScope = request()->query('overview_scope');
+        if (in_array($overviewScope, ['open', 'overdue', 'in-review', 'awaiting', 'awaiting-closure'], true)) {
+            $overview = new \App\Services\SafetyOverview('nearmiss');
+            $issues = $overview->filterDepartment($issues, request()->query('department'));
+            $issues = $overview->filterCreatedYear($issues, request()->query('opened_year'));
+            if ($overviewScope === 'awaiting') {
+                $issues = $issues->where('processstage', 'Awaiting actions');
+            } else {
+                $group = ['overdue' => 'overdue', 'in-review' => 'review', 'awaiting-closure' => 'closure'][$overviewScope] ?? null;
+                $issues = $overview->filterQueue($issues, $group);
+            }
+            $issues = $issues->values();
+        }
         $representatives = Representative::pluck('email');
         $hods = Departments::pluck('hod');
         $list = collect([]);
@@ -357,13 +344,26 @@ class NearmissController extends Controller
             'model' => $models,
         ])->withMr($mr);
     }
+    public function detail(int $id)
+    {
+        $issue = Nearmiss::with(['responsible', 'postedByUser', 'approvedByUser', 'closedByUser', 'division', 'subdiv', 'initialReviewByUser', 'employeeDetails.department'])
+            ->whereIn('status', ['open', 'closed', 'closed after due'])
+            ->findOrFail($id);
+
+        return view('user.safety.detail', [
+            'safetyModule' => 'nearmiss',
+            'issue' => $issue,
+            'model' => ModenaDisable::first(),
+        ]);
+    }
+
     public function closedissue()
     {
 
         $issues1 = [];
         $issuereviewers = Near::pluck('email');
         $mr = Representative::pluck('email');
-        $issues1 = Nearmiss::whereIn('status', array('closed', 'closed after due'))
+        $issues1 = Nearmiss::with(['responsible', 'postedByUser', 'approvedByUser', 'closedByUser', 'division', 'subdiv', 'initialReviewByUser', 'employeeDetails.department'])->whereIn('status', array('closed', 'closed after due'))
             ->where('status', '!=', 'removed')->orderByDesc('id')
             ->get();
 
@@ -382,7 +382,7 @@ class NearmissController extends Controller
         $mr = Representative::pluck('email');
         $issues2 = [];
         $de = Auth::user()->email;
-        $issues2 = Nearmiss::where('responsibility', '=', $de)
+        $issues2 = Nearmiss::with(['responsible', 'postedByUser', 'approvedByUser', 'closedByUser', 'division', 'subdiv', 'initialReviewByUser', 'employeeDetails.department'])->where('responsibility', '=', $de)
             ->where('status', 'open')
             ->wherein('processstage', array(
                 'Awaiting actions',
@@ -396,6 +396,10 @@ class NearmissController extends Controller
             ->where('status', '!=', 'removed')
             ->orderByDesc('id')
             ->get();
+        $overview = new \App\Services\SafetyOverview('nearmiss');
+        $issues2 = $overview->filterDepartment($issues2, request()->query('department'));
+        $issues2 = $overview->filterCreatedYear($issues2, request()->query('opened_year'));
+        $issues2 = $overview->filterQueue($issues2, request()->query('queue'));
 
         $models = Modenadisable::First();
         return view('user.nearmiss.openissue')->with([
@@ -407,7 +411,7 @@ class NearmissController extends Controller
     }
     public function editopen(int $id)
     {
-        $data = Nearmiss::where('id', $id)->get();
+        $data = collect([Nearmiss::findOrFail($id)]);
         $user = User::all();
         $res = Nearmiss::where('id', $id)->value('responsibility');
         $resp = User::where('email', $res)->value('name');
@@ -433,22 +437,20 @@ class NearmissController extends Controller
             'correctdata' => $corrective_action,
         ]);
     }
-    public function updateopen(Request $r)
+    public function updateopen(Request $r, \App\Services\AttachmentFiles $attachments)
     {
-        $cer = 'NULL';
-        if ($r->hasFile('action_file')) {
-            $file_array = $r->file('action_file');
-            $array_len = count($file_array);
-            $file = [];
-            for ($i = 0; $i < $array_len; $i++) {
-                $file_size = $file_array[$i]->getClientOriginalName();
-                $new_file_name = $file_size;
-                $destination_path = public_path('storage/nearmiss');
-                $file_array[$i]->move($destination_path, $new_file_name);
-                $file[] = $new_file_name;
-            }
-            $cer = implode(',', $file);
-        }
+        $attachments->save($r, ['action_file'], public_path('storage/nearmiss'),
+            static function (array $names) use ($r) {
+                $record = Nearmiss::lockForUpdate()->findOrFail($r->input('posted'));
+                $existing = array_filter(explode(',', (string) $record->action_file), function ($file) {
+                    return trim($file) !== '' && strtolower(trim($file)) !== 'null';
+                });
+                $files = array_merge($existing, $names['action_file'] ?? []);
+                if ($files) {
+                    $record->action_file = implode(',', $files);
+                    $record->save();
+                }
+            });
         $type = $r->input('type');
         $updated_at = date('Y-m-d H:i:s', time());
         $rootcause = $r->input('rootcause');
@@ -462,7 +464,6 @@ class NearmissController extends Controller
                 'rootcause' => $rootcause,
                 'correctiveaction' => $correctiveaction,
                 'correction' => $correction,
-                'action_file' => $cer,
                 'processstage' => 'Actions Completed',
                 'impl_status' => 'Completed-100%',
                 'updated_at' => $updated_at,
@@ -481,7 +482,6 @@ class NearmissController extends Controller
                 'rootcause' => $rootcause,
                 'correctiveaction' => $correctiveaction,
                 'correction' => $correction,
-                'action_file' => $cer,
                 'processstage' => 'Actions Proposed',
                 'updated_at' => $updated_at,
             );
@@ -496,7 +496,7 @@ class NearmissController extends Controller
             $reviewauthority = $updateddata->reviewauthority;
             $emails = explode(',', $reviewauthority);
             foreach ($emails as $em) {
-                Mail::to($em)->send(new NearmissProposed($maildata));
+                \App\Services\ModuleMailer::sendAfterSave($em, new NearmissProposed($maildata), 'nearmiss');
             }
 
             $title = Nearmiss::where('id', $id)->pluck('title');
@@ -508,12 +508,6 @@ class NearmissController extends Controller
 
         }
 
-        $action_files = $cer;
-        $expl_action = explode(',', $action_files);
-        foreach ($expl_action as $action_file) {
-            $data1 = array('action_file' => $action_file);
-            Nearmiss::where('id', $id)->update($data1);
-        }
 
         //echo "<script>alert('Issue sent for reviewer response successfully')</script>";
         $models = Modenadisable::First();
@@ -521,7 +515,7 @@ class NearmissController extends Controller
     }
     public function editrespondedissue(int $id)
     {
-        $data = Nearmiss::where('id', $id)->get();
+        $data = collect([Nearmiss::findOrFail($id)]);
         $user = User::all();
         $res = Nearmiss::where('id', $id)->value('responsibility');
         $resp = User::where('email', $res)->value('name');
@@ -535,25 +529,22 @@ class NearmissController extends Controller
                 'model' => $models,
             ]);
     }
-    public function updaterespondedissue(UpdateRespondedIssueNearmissRequest $r)
+    public function updaterespondedissue(UpdateRespondedIssueNearmissRequest $r, \App\Services\AttachmentFiles $attachments)
     {
 
         $list = collect([]);
-        $cer = 'NULL';
-        if ($r->hasFile('action_file')) {
-            $file_array = $r->file('action_file');
-            $array_len = count($file_array);
-            $file = [];
-            for ($i = 0; $i < $array_len; $i++) {
-                $file_size = $file_array[$i]->getClientOriginalName();
-                $file_ext = $file_array[$i]->getClientOriginalExtension();
-                $new_file_name = $file_size;
-                $destination_path = public_path('storage/nearmiss');
-                $file_array[$i]->move($destination_path, $new_file_name);
-                $file[] = $new_file_name;
-            }
-            $cer = implode(',', $file);
-        }
+        $attachments->save($r, ['action_file'], public_path('storage/nearmiss'),
+            static function (array $names) use ($r) {
+                $record = Nearmiss::lockForUpdate()->findOrFail($r->input('posted'));
+                $existing = array_filter(explode(',', (string) $record->action_file), function ($file) {
+                    return trim($file) !== '' && strtolower(trim($file)) !== 'null';
+                });
+                $files = array_merge($existing, $names['action_file'] ?? []);
+                if ($files) {
+                    $record->action_file = implode(',', $files);
+                    $record->save();
+                }
+            });
         $id = $r->input('posted');
         $type = $r->input('type');
         $rootcause = $r->input('rootcause');
@@ -566,12 +557,11 @@ class NearmissController extends Controller
             'rootcause' => $rootcause,
             'correctiveaction' => $correctiveaction,
             'correction' => $correction,
-            'action_file' => $cer,
             'status' => 'open',
             'processstage' => 'Actions Proposed',
         );
         Nearmiss::where('id', $id)->update($data);
-        $d = Nearmiss::latest('updated_at')->first();
+        $d = Nearmiss::findOrFail($id);
         $id = $d->id;
         $title = Nearmiss::where('id', $id)->pluck('title');
         $activity = "An  issue " . $title . " process stage is updated as Actions Proposed and  status as open";
@@ -588,7 +578,7 @@ class NearmissController extends Controller
         $reviewauthority = $d->reviewauthority;
         $emails = explode(',', $reviewauthority);
         foreach ($emails as $em) {
-            Mail::to($em)->send(new NearmissUpdated($data));
+            \App\Services\ModuleMailer::sendAfterSave($em, new NearmissUpdated($data), 'nearmiss');
         }
         echo "<script>alert('Issue edited successfully')</script>";
         $models = Modenadisable::First();
@@ -696,13 +686,13 @@ class NearmissController extends Controller
                 'targetdate' => date("d/m/Y", strtotime($data->targetdate)),
             ];
             $responsible = $data->responsibility;
-            Mail::to($responsible)->send(new NearmissReviewStatusFoundNotOK($maildata));
+            \App\Services\ModuleMailer::sendAfterSave($responsible, new NearmissReviewStatusFoundNotOK($maildata), 'nearmiss');
 
             $notification = $data->notification;
             $noti = explode(',', $notification);
             foreach ($noti as $n) {
                 if ($n != "") {
-                    Mail::to($n)->send(new NearmissReviewStatusFoundNotOK($maildata));
+                    \App\Services\ModuleMailer::sendAfterSave($n, new NearmissReviewStatusFoundNotOK($maildata), 'nearmiss');
                 }
             }
         }
@@ -715,6 +705,10 @@ class NearmissController extends Controller
 
         echo "<script>alert('Action reviewed successfully')</script>";
         $models = Modenadisable::First();
+        if ($req->boolean('_dialog')) {
+            return view('shared.forms.task-saved', ['message' => 'Review remarks saved.', 'destination' => url('/user/nearmiss')]);
+        }
+
         return redirect('/user/nearmiss')->with('model', $models);
     }
     public function closure(int $id)
@@ -779,7 +773,7 @@ class NearmissController extends Controller
                 $noti = explode(',', $notification);
                 foreach ($noti as $n) {
                     if ($n != "") {
-                        Mail::to($n)->send(new NearmissReviewStatusFoundNotOK($maildata));
+                        \App\Services\ModuleMailer::sendAfterSave($n, new NearmissReviewStatusFoundNotOK($maildata), 'nearmiss');
                     }
                 }
             }
@@ -827,7 +821,7 @@ class NearmissController extends Controller
                 $noti = explode(',', $notification);
                 foreach ($noti as $n) {
                     if ($n != "") {
-                        Mail::to($n)->send(new NearmissReviewStatusFoundOK($maildata));
+                        \App\Services\ModuleMailer::sendAfterSave($n, new NearmissReviewStatusFoundOK($maildata), 'nearmiss');
                     }
                 }
             }
@@ -839,6 +833,10 @@ class NearmissController extends Controller
             ViewActivity::insert($datas);
         }
         $models = Modenadisable::First();
+        if ($req->boolean('_dialog')) {
+            return view('shared.forms.task-saved', ['message' => 'Changes requested.', 'destination' => url('/user/nearmiss')]);
+        }
+
         return redirect('/user/nearmiss')->with('model', $models);
     }
     public function closed(int $id)
@@ -1151,7 +1149,7 @@ class NearmissController extends Controller
         $department = DB::table('nearmiss')->where('id', $id)->value('department');
         $targetdate = DB::table('nearmiss')->where('id', $id)->value('targetdate');
         $data = array('department' => $departmentname, 'issueid' => $issueid, 'type' => $type, 'targetdate' => $targetdate);
-        Mail::to($resp)->send(new NearmissResponsibilityChanged($data));
+        \App\Services\ModuleMailer::sendAfterSave($resp, new NearmissResponsibilityChanged($data), 'nearmiss');
         $activity = "Near miss Issue is Edited and updated with Responsibility  as " . $resp . "  where Issue ID is  " . $id;
         $date = Carbon::now()->toDateTimeString();
         $date = Carbon::parse($date);
@@ -1159,9 +1157,13 @@ class NearmissController extends Controller
         Viewactivity::insert($datas);
         Session::flash('msg', "Data edited successfully");
         $models = Modenadisable::First();
+        if ($req->boolean('_dialog')) {
+            return view('shared.forms.task-saved', ['message' => 'Responsibility updated.']);
+        }
+
         return redirect()->back()->with('model', $models);
     }
-    public function deptQuery($sort, string $nearmiss_status = null, bool $status = false, bool $approvement = false, $today = null, $processstage = false, bool $hasType = false, $type = null, bool $has_impl_status = false, $impl_status = null)
+    public function deptQuery($sort, ?string $nearmiss_status = null, bool $status = false, bool $approvement = false, $today = null, $processstage = false, bool $hasType = false, $type = null, bool $has_impl_status = false, $impl_status = null)
     {
 
         $dept = Nearmiss::select('departments.departmentname', $sort)
@@ -1247,342 +1249,11 @@ class NearmissController extends Controller
             ->get();
         return $dept;
     }
-    public function analysis()
+    public function analysis(Request $request)
     {
-
-        $today = date('Y-m-d');
-        $processes = Departments::select('departmentname')->orderBy('departmentname', 'asc');
-        $process = [];
-        foreach ($processes as $key) {
-            $process[] = $key->departmentname;
-        }
-        $deptopen = $this->deptQuery(DB::raw('COUNT(nearmiss.status) as number'), 'open', true, true);
-        $deptdue = $this->deptQuery(DB::raw('COUNT(nearmiss.targetdate) as number'), 'open', true, true, $today);
-        $deptclose = $this->deptQuery(DB::raw('COUNT(nearmiss.status) as number'), 'closed', true, true);
-        $dopen = [];
-        foreach ($deptopen as $key) {
-            $dopen[] = $key->number;
-        }
-        $due = [];
-        foreach ($deptdue as $key) {
-            $due[] = $key->number;
-        }
-        $dclose = [];
-        foreach ($deptclose as $key) {
-            $dclose[] = $key->number;
-        }
-        $awaitings = $this->deptQuery(DB::raw('COUNT(nearmiss.processstage) as number'), null, false, false, null, true);
-        $awaiting = [];
-        foreach ($awaitings as $key) {
-            $awaiting[] = $key->number;
-        }
-        $names = Nearmisstypes::pluck('name');
-        $open = Nearmiss::where('status', 'open')->get();
-        $opencount = count($open);
-        $currentyear = date('Y');
-        $year1back = $currentyear - 1;
-        $year2back = $currentyear - 2;
-        $year3back = $currentyear - 3;
-        $year4back = $currentyear - 4;
-        $year10back = $currentyear - 9;
-        //10 years
-        $trends = [];
-        for ($i = $year10back; $i <= $currentyear; $i++) {
-            $trends[] = Nearmiss::where('approvement', 'yes')->where('year', $i)->count();
-            $year[] = $i;
-        }
-        $trend = [];
-        foreach ($trends as $key) {
-            $trend[] = $key;
-        }
-        //5 years
-        $year5 = [$year4back, $year3back, $year2back, $year1back, $currentyear];
-        $trend5 = [];
-        $trends5 = [];
-        for ($i = $year4back; $i <= $currentyear; $i++) {
-            $trends5[] = Nearmiss::where('approvement', 'yes')->where('year', $i)->count();
-        }
-        foreach ($trends5 as $key) {
-            $trend5[] = $key;
-        }
-        //3 years
-        $year3 = [$year2back, $year1back, $currentyear];
-        $trends3 = [];
-        for ($i = $year2back; $i <= $currentyear; $i++) {
-            $trends3[] = Nearmiss::where('approvement', 'yes')->where('year', $i)->count();
-        }
-        $trend3 = [];
-        foreach ($trends3 as $key) {
-            $trend3[] = $key;
-        }
-        //2 years
-        $year2 = [$year1back, $currentyear];
-        $trends2 = [];
-        for ($i = $year1back; $i <= $currentyear; $i++) {
-            $trends2[] = Nearmiss::where('approvement', 'yes')->where('year', $i)->count();
-        }
-        $trend2 = [];
-        foreach ($trends2 as $key) {
-            $trend2[] = $key;
-        }
-        $types = Nearmisstypes::pluck('name');
-        foreach ($types as $typ) {
-            $dtypes = $this->deptQuery(DB::raw('COUNT(nearmiss.type) as number'), 'open', true, true, null, false, true, $typ);
-            $typesd = [];
-            foreach ($dtypes as $key) {
-                $typesd[] = $key->number;
-            }
-        }
-        $dhigh = $this->deptQuery(DB::raw('COUNT(nearmiss.type) as number'), 'open', true, true, null, false, true, 'High');
-        $dmoderate = $this->deptQuery(DB::raw('COUNT(nearmiss.type) as number'), 'open', true, true, null, false, true, 'Medium');
-        $dlow = $this->deptQuery(DB::raw('COUNT(nearmiss.type) as number'), 'open', true, true, null, false, true, 'Low');
-        $highd = [];
-        foreach ($dhigh as $key) {
-            $highd[] = $key->number;
-        }
-        $moderated = [];
-        foreach ($dmoderate as $key) {
-            $moderated[] = $key->number;
-        }
-        $lowd = [];
-        foreach ($dlow as $key) {
-            $lowd[] = $key->number;
-        }
-        $totalhigh = $this->deptQuery(DB::raw('COUNT(nearmiss.type) as number'), null, false, false, null, false, true, 'High');
-        $totalmoderate = $this->deptQuery(DB::raw('COUNT(nearmiss.type) as number'), null, false, false, null, false, true, 'Medium');
-        $totallow = $this->deptQuery(DB::raw('COUNT(nearmiss.type) as number'), null, false, false, null, false, true, 'Low');
-        $hightotal = [];
-        foreach ($totalhigh as $key) {
-            $hightotal[] = $key->number;
-        }
-        $moderatetotal = [];
-        foreach ($totalmoderate as $key) {
-            $moderatetotal[] = $key->number;
-        }
-        $lowtotal = [];
-        foreach ($totallow as $key) {
-            $lowtotal[] = $key->number;
-        }
-        $nmdue = Nearmiss::where('status', 'open')->where('targetdate', '<=', $today)->count();
-        $actions = Nearmiss::wherein('processstage', array('Approved', 'Awaiting actions'))->count();
-        $proposed = Nearmiss::where('processstage', 'Actions Proposed')->count();
-        $awaitingclosure = Nearmiss::where('status', 'open')->where('impl_status', 'Completed-100%')->count();
-        $depcodes = Departments::select('code')->orderBy('departmentname', 'asc')->get();
-        $depcode = [];
-        foreach ($depcodes as $key) {
-            $depcode[] = $key->code;
-        }
-        $zerop = $this->deptQuery(DB::raw('COUNT(nearmiss.impl_status) as number'), null, false, true, null, false, false, null, true, 'Not Started-0%');
-        $twop = $this->deptQuery(DB::raw('COUNT(nearmiss.impl_status) as number'), null, false, true, null, false, false, null, true, 'Progress-25%');
-        $fivep = $this->deptQuery(DB::raw('COUNT(nearmiss.impl_status) as number'), null, false, true, null, false, false, null, true, 'Partially');
-        $hundredp = $this->deptQuery(DB::raw('COUNT(nearmiss.impl_status) as number'), null, false, true, null, false, false, null, true, 'Completed-100%');
-        $zero = [];
-        foreach ($zerop as $key) {
-            $zero[] = $key->number;
-        }
-        $two = [];
-        foreach ($twop as $key) {
-            $two[] = $key->number;
-        }
-        $five = [];
-        foreach ($fivep as $key) {
-            $five[] = $key->number;
-        }
-        $hundred = [];
-        foreach ($hundredp as $key) {
-            $hundred[] = $key->number;
-        }
-        $hundredcount = Nearmiss::where('impl_status', 'Completed-100%')->count();
-        $fivecount = Nearmiss::where('impl_status', 'Partially Completed-50%')->count();
-        $zerocount = Nearmiss::where('impl_status', 'Not Started-0%')->where('approvement', 'yes')->count();
-        $closecount = Nearmiss::where('status', 'closed')->count();
-        $closebefore = $this->closedQuery(true);
-        $closeafter = $this->closedQuery(false);
-        $beforecount = $closebefore->number;
-        $aftercount = $closeafter->number;
-        $deptbefore = $this->departmentQuery(true);
-        $deptafter = $this->departmentQuery(false);
-        $before = [];
-        foreach ($deptbefore as $key) {
-            $before[] = $key->number;
-        }
-        $after = [];
-        foreach ($deptafter as $key) {
-            $after[] = $key->number;
-        }
-        $data = Nearmiss::where('updated_at', '!=', 'NULL')->orderBy('updated_at', 'ASC')->paginate(10);
-        $nmdepts = Nearmiss::pluck('department')->unique();
-        $months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-        $currentyear = date('Y');
-        $lastyear = $currentyear - 1;
-        $twoyear = $lastyear - 1;
-        $threeyear = $lastyear - 2;
-        //current year total
-        $postdate = Nearmiss::where('approvement', 'yes')->where('year', $currentyear)->pluck('created_at');
-        $monthtrend = [];
-        $mm = [];
-        foreach ($months as $k) {
-            $count = 0;
-            foreach ($postdate as $key) {
-                $mm = date('M', strtotime($key));
-                if ($k == $mm) {
-                    $count++;
-                }
-            }
-            $monthtrend[] = $count;
-        }
-        //current year closure
-        $updatedat = Nearmiss::where('status', 'closed')->where('year', $currentyear)->pluck('updated_at');
-        $closuretrend = [];
-        $mm = [];
-        foreach ($months as $k) {
-            $count = 0;
-            foreach ($updatedat as $key) {
-                $mm = date('M', strtotime($key));
-                if ($k == $mm) {
-                    $count++;
-                }
-            }
-            $closuretrend[] = $count;
-        }
-        //last year closure
-        $updatedat = Nearmiss::where('status', 'closed')->where('year', $lastyear)->pluck('updated_at');
-        $closuretrendlast = [];
-        $mm = [];
-        foreach ($months as $k) {
-            $count = 0;
-            foreach ($updatedat as $key) {
-                $mm = date('M', strtotime($key));
-                if ($k == $mm) {
-                    $count++;
-                }
-            }
-            $closuretrendlast[] = $count;
-        }
-        //last year total
-        $updatedat = Nearmiss::where('approvement', 'yes')->where('year', $lastyear)->pluck('created_at');
-        $issuestrendlast = [];
-        $mm = [];
-        foreach ($months as $k) {
-            $count = 0;
-            foreach ($updatedat as $key) {
-                $mm = date('M', strtotime($key));
-                if ($k == $mm) {
-                    $count++;
-                }
-            }
-            $issuestrendlast[] = $count;
-        }
-
-        //two year total
-        $updatedat = Nearmiss::where('approvement', 'yes')->where('year', $twoyear)->pluck('created_at');
-        $issuestrendtwo = [];
-        $mm = [];
-        foreach ($months as $k) {
-            $count = 0;
-            foreach ($updatedat as $key) {
-                $mm = date('M', strtotime($key));
-                if ($k == $mm) {
-                    $count++;
-                }
-            }
-            $issuestrendtwo[] = $count;
-        }
-
-        //three year total
-        $updatedat = Nearmiss::where('approvement', 'yes')->where('year', $threeyear)->pluck('created_at');
-        $issuestrendthree = [];
-        $mm = [];
-        foreach ($months as $k) {
-            $count = 0;
-            foreach ($updatedat as $key) {
-                $mm = date('M', strtotime($key));
-                if ($k == $mm) {
-                    $count++;
-                }
-            }
-            $issuestrendthree[] = $count;
-        }
-        $users = User::get();
-        $cons = Nearmiss::select(DB::raw('postedby as number'))
-            ->groupby('postedby')
-            ->orderby(DB::raw('COUNT(postedby)'), 'desc')
-            ->limit(10)
-            ->get();
-        $con = [];
-        foreach ($cons as $key) {
-            $con[] = $key->number;
-        }
-        $employees = EmployeeDetails::get();
-        $models = Modenadisable::First();
-        $today = date('Y-m-d');
-        $two_previous_week = strtotime("-2 week");
-        $two_previous_week = date('Y-m-d', $two_previous_week);
-        $totalduelast2weekscount = Nearmiss::whereIn('department', $nmdepts)->where('status', 'open')->where('targetdate', '<=', $today)
-            ->where('updated_at', '>=', $two_previous_week)
-            ->where('updated_at', '<=', now())->count();
-        $totalclosedlast2weekscount = Nearmiss::whereIn('department', $nmdepts)->where('status', 'closed')
-            ->where('updated_at', '>=', $two_previous_week)
-            ->where('updated_at', '<=', now())->count();
-        //dd($beforecount);
-
-        return view('user.nearmiss.analysis')->with([
-            'totalduelast2weekscount' => $totalduelast2weekscount,
-            'totalclosedlast2weekscount' => $totalclosedlast2weekscount,
-            'model' => $models,
-            'users' => $users,
-            'con' => $con,
-            'employees' => $employees,
-            'data' => $data,
-            'types' => $types,
-            'nmdepts' => $nmdepts,
-            'opencount' => $opencount,
-            'closecount' => $closecount,
-            'typesd' => collect($typesd),
-            'beforecount' => $beforecount,
-            'aftercount' => $aftercount,
-            'nmdue' => $nmdue,
-            'actions' => $actions,
-            'proposed' => $proposed,
-            'awaitingclosure' => $awaitingclosure,
-            'names' => $names,
-            'hundredcount' => $hundredcount,
-            'fivecount' => $fivecount,
-            'zerocount' => $zerocount,
-            'monthtrend' => collect($monthtrend),
-            'issuestrendlast' => collect($issuestrendlast),
-            'closuretrend' => collect($closuretrend),
-            'closuretrendlast' => collect($closuretrendlast),
-            'issuestrendtwo' => collect($issuestrendtwo),
-            'issuestrendthree' => collect($issuestrendthree),
-            'dopen' => collect($dopen),
-            'due' => collect($due),
-            'dclose' => collect($dclose),
-            'awaiting' => collect($awaiting),
-            'process' => collect($process),
-            'depcode' => collect($depcode),
-            'trend' => collect($trend),
-            'trend5' => collect($trend5),
-            'trend3' => collect($trend3),
-            'trend2' => collect($trend2),
-            'year' => collect($year),
-            'year5' => collect($year5),
-            'year3' => collect($year3),
-            'year2' => collect($year2),
-            'highd' => collect($highd),
-            'moderated' => collect($moderated),
-            'lowd' => collect($lowd),
-            'hightotal' => collect($hightotal),
-            'moderatetotal' => collect($moderatetotal),
-            'lowtotal' => collect($lowtotal),
-            'zero' => collect($zero),
-            'two' => collect($two),
-            'five' => collect($five),
-            'hundred' => collect($hundred),
-            'before' => collect($before),
-            'after' => collect($after),
-        ]);
+        return app(\App\Services\RecordWorkflowAnalysis::class)->show($request, 'nearmiss');
     }
+
     public function ajaxAnalysisQuery(bool $hasyear = false, int $lastyear = 0, bool $haspostdate = false, $postdate = null)
     {
         $cons = Nearmiss::select(DB::raw('reportedId as number'))
@@ -1622,6 +1293,7 @@ class NearmissController extends Controller
                 break;
             case "last_month":
                 $cons = $this->ajaxAnalysisQuery(false, 0, true, $lastmonth);
+                break;
             case "last_week":
                 $cons = $this->ajaxAnalysisQuery(false, 0, true, $lastweek);
                 break;
@@ -1767,6 +1439,10 @@ class NearmissController extends Controller
 
         Session::flash('msg','Intial Review Rejected Successfully.');
         $models = Modenadisable::First();
+        if ($req->boolean('_dialog')) {
+            return view('shared.forms.task-saved', ['message' => 'Review remarks saved.', 'destination' => url('/user/nearmiss')]);
+        }
+
         return redirect('/user/nearmiss')->with('model', $models);
     }
 }

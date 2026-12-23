@@ -29,6 +29,6 @@ class ContextCompleted extends Mailable
      */
     public function build()
     {
-        return $this->markdown('emails.context.contextCompleted');
+        return $this->subject('Change request completed')->markdown('emails.context.contextCompleted');
     }
 }

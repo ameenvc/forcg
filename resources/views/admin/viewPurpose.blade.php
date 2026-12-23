@@ -9,13 +9,14 @@
             {!!Session::get('message')!!}
         </div>
         @endif
+        @if(!($changeLogSettings ?? false))
         <div class="block block-rounded">
             <div class="block-header">
                 <h3 class="block-title">MS.07.01 Purpose Table</h3>
                 <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
                     <ol class="breadcrumb breadcrumb-alt">
                         <li class="breadcrumb-item" aria-current="page">
-                            Context Management
+                            {{ \App\Services\ContextRegister::MODULE_NAME }}
                         </li>
                     </ol>
                 </nav>
@@ -87,7 +88,7 @@
             </div>
            
         </div>
-        <!-- for types  -->
+        @else
         <div class="block block-rounded">
             <div class="block-header">
                 <h3 class="block-title">MS.07.02 Change category Table</h3>
@@ -95,7 +96,7 @@
                 <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
                     <ol class="breadcrumb breadcrumb-alt">
                         <li class="breadcrumb-item" aria-current="page">
-                            Context Management
+                            {{ \App\Services\ContextRegister::CHANGE_LOG_NAME }}
                         </li>
                     </ol>
                 </nav>
@@ -167,14 +168,13 @@
             </div>
             
         </div>
-        <!-- for types  -->
         <div class="block block-rounded">
             <div class="block-header">
                 <h3 class="block-title">MS.07.03 CR Approver Table</h3>
                 <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
                     <ol class="breadcrumb breadcrumb-alt">
                         <li class="breadcrumb-item" aria-current="page">
-                            Context Management
+                            {{ \App\Services\ContextRegister::CHANGE_LOG_NAME }}
                         </li>
                     </ol>
                 </nav>
@@ -241,7 +241,7 @@
                         <form method="post" action="{{url('/admin/addRequestApprover')}}" onsubmit="return validation()">
                             {{csrf_field()}}
                                 <div class="input-group mb-3">
-                                    <select class="form-control" name="user" required="" id="user" onchange="ddlselect()" style="font-size: 13px;" name="example-select">
+                                    <select data-people-select class="form-control" name="user" required="" id="user" onchange="ddlselect()" style="font-size: 13px;" name="example-select">
                                         <option value="0">Please select</option>
                                         @if(count($users)>0)
                                         @foreach($users as $use)
@@ -267,7 +267,7 @@
                 <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
                     <ol class="breadcrumb breadcrumb-alt">
                         <li class="breadcrumb-item" aria-current="page">
-                            Context Management
+                            {{ \App\Services\ContextRegister::CHANGE_LOG_NAME }}
                         </li>
                     </ol>
                 </nav>
@@ -330,7 +330,7 @@
                         <form method="post" action="{{url('/admin/addRequestReviewer')}}" onsubmit="return validation()">
                             {{csrf_field()}}
                                 <div class="input-group mb-3">
-                                    <select class="form-control" name="user" required="" id="users" onchange="ddlselect1()" style="font-size: 13px;" name="example-select">
+                                    <select data-people-select class="form-control" name="user" required="" id="users" onchange="ddlselect1()" style="font-size: 13px;" name="example-select">
                                         <option value="0">Please select</option>
                                         @if(count($users)>0)
                                         @foreach($users as $use)
@@ -352,11 +352,11 @@
         </div>
         <div class="block block-rounded">
             <div class="block-header">
-                <h3 class="block-title">MS.07.05 Context Severities Table</h3>
+                <h3 class="block-title">MS.07.05 Change Request Severities Table</h3>
                 <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
                     <ol class="breadcrumb breadcrumb-alt">
                         <li class="breadcrumb-item" aria-current="page">
-                            Context Management
+                            {{ \App\Services\ContextRegister::CHANGE_LOG_NAME }}
                         </li>
                     </ol>
                 </nav>
@@ -420,6 +420,7 @@
             </div>
             
         </div>
+        @endif
     </div>
 <script>
     function ddlselect() {

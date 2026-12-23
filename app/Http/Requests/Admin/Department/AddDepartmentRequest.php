@@ -24,9 +24,17 @@ class AddDepartmentRequest extends FormRequest
      */
     public function rules()
     {
+        $name = $this->input('department') === 'other' ? $this->input('department_other') : $this->input('department');
+        $code = $this->input('depcode');
+        $uniqueCode = \Illuminate\Validation\Rule::unique('departments', 'code');
+        if (is_string($name) && is_string($code)) {
+            $retired = app(\App\Services\DepartmentDirectory::class)->retiredIdentity($name, $code);
+            if ($retired) $uniqueCode->ignore($retired->id);
+        }
+
        return [
             'department' => 'required',
-            'depcode' => 'required | unique:departments,code',
+            'depcode' => ['required', 'string', $uniqueCode],
             'hod'=>'required | exists:users,id',
             'scope' => 'required',
         ];

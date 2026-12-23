@@ -11,6 +11,7 @@ class CompliancePeriodicEvaluationHistory extends Model
         'compliance_id',
         'periodic_evaluation_by',
         'periodic_evaluation_at',
+        'review_due_date',
         'old_status',
         'new_status',
         'created_at',

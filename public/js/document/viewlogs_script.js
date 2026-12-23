@@ -1,107 +1,19 @@
-let doc_remove_route = null;
-$("#delete").on('click',function() {
-    var dataArr = new Array();
-    var group = new Array();
-    var d;
-    var all;
-    if ($('input:checkbox:checked').length > 0) {
-        $('input:checkbox:checked').each(function() {
-            dataArr.push($(this).attr('id'));
-            all = "" + dataArr;
-            group.push(all); // push all checkbox values into an array
-        });
-        doc_remove_route = remove_route.replace(":id", (all));
-        $.ajax({
-            type: 'get'
-            , url: doc_remove_route
-            , success: function(response) {
-                window.location.href = doc_remove_route;
-            }
-            , error: function(response) {
-                alert(errResponse);
-            }
-        });
-
-    } else {
-        alert('No Record Selected');
-    }
+[['#delete',()=>remove_route],['#change',()=>change_route]].forEach(([selector,route])=>$(selector).on('click',function(){
+ const ids=Array.from(document.querySelectorAll('.document-workspace table input[name="id[]"]:checked')).map(input=>input.id);
+ if(!ids.length){alert('No Record Selected');return;}
+ window.location.assign(route().replace(':id',ids.join(',')));
+}));
+$("#del").on('click',async function(){
+ const ids=Array.from(document.querySelectorAll('.document-workspace table input[name="id[]"]:checked')).map(input=>input.id);if(!ids.length){alert('Select one or more documents first.');return;}
+ const trigger=this,csrf=document.querySelector('meta[name=csrf-token]')?.content||'';trigger.disabled=true;
+ async function send(url,data){const response=await fetch(url,{method:'POST',credentials:'same-origin',headers:{Accept:'application/json','Content-Type':'application/json','X-CSRF-TOKEN':csrf},body:JSON.stringify(data)});const result=await response.json();if(!response.ok)throw Error(result.message||'The action could not be completed.');return result;}
+ try{
+  const data=await send(document_delete_prepare,{ids});if(!confirm('Review deletion of '+data.records.length+' selected '+(data.records.length===1?'document':'documents')+'? You must confirm the exact selection in the next step.'))return;
+  const dialog=document.createElement('dialog');dialog.className='document-delete-dialog';dialog.setAttribute('aria-labelledby','document-delete-title');const form=document.createElement('form'),header=document.createElement('header'),title=document.createElement('h2'),note=document.createElement('p');title.id='document-delete-title';title.textContent='Confirm selected documents';note.textContent='These documents will leave the active master list. Existing files, links and history are retained.';header.append(title,note);
+  const list=document.createElement('ul');data.records.forEach(record=>{const item=document.createElement('li');item.textContent=(record.reference||'Document '+record.id)+' · '+record.name;list.append(item);});
+  const label=document.createElement('label');label.textContent='Type '+data.phrase+' to confirm';const input=document.createElement('input');input.type='text';input.autocomplete='off';input.required=true;input.placeholder=data.phrase;label.append(input);const error=document.createElement('p');error.setAttribute('role','alert');error.className='document-delete-error';
+  const footer=document.createElement('footer'),cancel=document.createElement('button'),apply=document.createElement('button');cancel.type='button';cancel.textContent='Cancel';apply.type='submit';apply.textContent='Confirm deletion';apply.disabled=true;input.addEventListener('input',()=>apply.disabled=input.value!==data.phrase);cancel.onclick=()=>dialog.close();footer.append(cancel,apply);form.append(header,list,label,error,footer);dialog.append(form);document.body.append(dialog);dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+  form.addEventListener('submit',async event=>{event.preventDefault();if(input.value!==data.phrase)return;apply.disabled=true;cancel.disabled=true;try{const result=await send(document_delete_apply,{token:data.token,confirmation:input.value});location.assign(result.redirect);}catch(failure){error.textContent=failure.message;apply.disabled=false;cancel.disabled=false;}});dialog.showModal();input.focus();
+ }catch(error){alert(error.message);}finally{trigger.disabled=false;}
 });
-let doc_change_route = null;
-$("#change").on('click',function() {
-    var dataArr = new Array();
-    var group = new Array();
-    var d;
-    var all;
-    if ($('input:checkbox:checked').length > 0) {
-        $('input:checkbox:checked').each(function() {
-            dataArr.push($(this).attr('id'));
-            all = "" + dataArr;
-            group.push(all); // push all checkbox values into an array
-        });
-        doc_change_route = change_route.replace(":id", (all));
-        $.ajax({
-            type: 'get'
-            , url: doc_change_route
-            , success: function(response) {
-                window.location.href = doc_change_route;
-            }
-            , error: function(response) {
-                alert(errResponse);
-            }
-        });
-
-    } else {
-        alert('No Record Selected');
-    }
-});
-let doc_delete_route = null;
-$("#del").on('click',function() {
-    var dataArr = new Array();
-    if ($('input:checkbox:checked').length > 0) {
-        $('input:checkbox:checked').each(function() {
-            dataArr.push($(this).attr('id'));
-            doc_delete_route = delete_route.replace(":id", $(this).attr('id'));
-            $.ajax({
-                type: 'get'
-                , url: doc_delete_route
-                , success: function(response) {
-                    window.location.href = home_route;
-                }
-                , error: function(response) {
-                    alert(errResponse);
-                }
-            });
-        });
-
-    } else {
-        alert('No Record Selected');
-    }
-});
-let doc_edit_route = null;
-    $("#edit").on('click',function() {
-        var dataArr = new Array();
-        var group = new Array();
-        var d;
-        var all;
-        if ($('input:checkbox:checked').length > 0) {
-            $('input:checkbox:checked').each(function() {
-                dataArr.push($(this).attr('id'));
-                all = "" + dataArr;
-                group.push(all);
-            });
-            doc_edit_route = edit_route.replace(":id", (all));
-            $.ajax({
-                type: 'get'
-                , url: doc_edit_route
-                , success: function(response) {
-                    window.location.href = doc_edit_route;
-                }
-                , error: function(response) {
-                    alert(errResponse);
-                }
-            });
-
-        } else {
-            alert('No Record Selected');
-        }
-    });
+$("#edit").on('click',function(){const ids=Array.from(document.querySelectorAll('.document-workspace table input[name="id[]"]:checked')).map(input=>input.id);if(!ids.length){alert('Select one or more documents first.');return;}if(!confirm('Open editing for '+ids.length+' selected documents? Changes are saved only when you submit the edit form.'))return;location.assign(edit_route.replace(':id',ids.join(',')));});

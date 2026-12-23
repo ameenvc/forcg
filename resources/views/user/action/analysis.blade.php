@@ -1,13 +1,10 @@
 @extends('layouts.backend')
-@section('back')
 
-<button type="button" style="width:34px;" class="btn btn-sm btn-dual mr-2">
-    <a href="/user/auditmgmt"><i class="fa fa-arrow-left" style="color:black;"></i></a>
-</button>
-
-@endsection
 
 @section('content')
+<div class="content risk-module-page audit-workspace risk-form-page" data-audit-legacy="analysis">
+@include('user.audit.shared.legacy',['auditLegacyView'=>'user.action.analysis'])
+<div class="audit-legacy-content">
 <div class="bg-body-light">
     <div class="content content-full">
         <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center py-2 text-center text-sm-left">
@@ -109,7 +106,7 @@
                         <dd class="text-muted mb-0">Observations Due</dd>
                     </dl>
                     <div class="item item-rounded bg-body">
-                        <i class="fas fa-user-clock" style="color:red;font-size:24px;"></i>
+                        <i class="fas fa-user-clock"></i>
                     </div>
                 </div>
 
@@ -131,7 +128,7 @@
                         <dd class="text-muted mb-0">Awaiting Actions</dd>
                     </dl>
                     <div class="item item-rounded bg-body">
-                        <i class="fas fa-spinner"style="font-size:24px;"></i>
+                        <i class="fas fa-spinner"></i>
                     </div>
                 </div>
 
@@ -153,7 +150,7 @@
                         <dd class="text-muted mb-0">Awaiting Reviews</dd>
                     </dl>
                     <div class="item item-rounded bg-body">
-                        <i class="fas fa-file-signature"style="font-size:24px;"></i>
+                        <i class="fas fa-file-signature"></i>
                     </div>
                 </div>
 
@@ -174,7 +171,7 @@
                         <dd class="text-muted mb-0">Awaiting Closure</dd>
                     </dl>
                     <div class="item item-rounded bg-body">
-                        <i class="fas fa-circle-notch"style="font-size:24px;"></i>
+                        <i class="fas fa-circle-notch"></i>
                     </div>
                 </div>
 
@@ -505,8 +502,8 @@
             <h8>Monthly Trend (Total Issues)</h8>
             <div class="col-lg-8 col-xl-4" >
                 <!-- <div class="form-group"> -->
-                    <!-- <label for="monthlytrendyear" style="font-weight:normal;font-size:10px;">Which year to show?</label><br> -->
-                    <select class="form-control" id="monthlytrendyear" name="monthlytrendyear" onchange="updateChart()" style="font-size:10px;">
+                    <!-- <label for="monthlytrendyear">Which year to show?</label><br> -->
+                    <select class="form-control" id="monthlytrendyear" name="monthlytrendyear" onchange="updateChart()">
                         <option value="">Select Year</option>
                         <option value="1">Current year</option>
                         <option value="2">Last year</option>
@@ -572,9 +569,9 @@
                             <table class="table table-borderless table-striped table-vcenter font-size-sm">
                                 <thead class="thead-light">
                                     <tr>
-                                        <th class="text-center" style="font-size:10px;width: 50px;border: 2px solid #e1e6e9;position:sticky;top:-1;text-transform:capitalize">Issue ID</th>
-                                        <th class="text-center" style="font-size:10px;width: 50px;border: 2px solid #e1e6e9;position:sticky;top:-1;text-transform:capitalize">Department</th>
-                                        <th class="text-center" style="font-size:10px;width: 50px;border: 2px solid #e1e6e9;position:sticky;top:-1;text-transform:capitalize">Process Stage</th>
+                                        <th class="text-center">Issue ID</th>
+                                        <th class="text-center">Department</th>
+                                        <th class="text-center">Process Stage</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -583,25 +580,25 @@
                                     $dept = DB::table('departments')->where('id',$dat->department)->value('departmentname');
                                   ?>
                                     <tr>
-                                        <td class="font-w600 text-center"style="border: 2px solid #e1e6e9;">
-                                            <a href=""style="font-size:10px" >{{$dat->issueid}}</a>
+                                        <td class="font-w600 text-center">
+                                            <a href="" >{{$dat->issueid}}</a>
                                         </td>
-                                        <td class="font-w600 text-center"style="border: 2px solid #e1e6e9;">
-                                            <a href=""style="font-size:10px" >{{$dept}}</a>
+                                        <td class="font-w600 text-center">
+                                            <a href="" >{{$dept}}</a>
                                         </td>
-                                        <td class="font-w600 text-center" style="border: 2px solid #e1e6e9;">
+                                        <td class="font-w600 text-center">
                                             @if($dat->processstage == 'Accomplished')
-                                            <span class="badge badge-success"style="font-size:10px">{{$dat->processstage}}</span>
+                                            <span class="badge badge-success">{{$dat->processstage}}</span>
                                             @elseif($dat->processstage == 'Actions Proposed')
-                                            <span class="badge badge-warning"style="font-size:10px">{{$dat->processstage}}</span>
+                                            <span class="badge badge-warning">{{$dat->processstage}}</span>
                                             @elseif($dat->processstage== 'Need More Action')
-                                            <span class="badge badge-danger"style="font-size:10px">{{$dat->processstage}}</span>
+                                            <span class="badge badge-danger">{{$dat->processstage}}</span>
                                             @elseif($dat->processstage== 'Action Reviewed, Not OK')
-                                            <span class="badge badge-danger"style="font-size:10px">Action Rejected</span>
+                                            <span class="badge badge-danger">Action Rejected</span>
                                             @elseif($dat->processstage=='Action Reviewed, OK')
-                                            <span class="badge badge-warning"style="font-size:10px">Action Approved</span>
+                                            <span class="badge badge-warning">Action Approved</span>
                                              @elseif($dat->processstage == 'Actions Completed')
-                                            <span class="badge badge-primary"style="font-size:10px">{{$dat->processstage}}</span>
+                                            <span class="badge badge-primary">{{$dat->processstage}}</span>
                                             @endif
                                         </td>
 
@@ -620,19 +617,19 @@
             <table class="table table-borderless table-striped table-vcenter font-size-sm">
                 <thead class="thead-light">
                     <tr>
-                        <th class="text-center" style="font-size:10px;width: 50px;border: 2px solid #e1e6e9;position:sticky;top:-1;text-transform:capitalize">Department</th>
-                       <th class="text-center" style="font-size:10px;width: 50px;border: 2px solid #e1e6e9;position:sticky;top:-1;text-transform:capitalize">Closure(This week)</th>
-                        <th class="text-center" style="font-size:10px;width: 50px;border: 2px solid #e1e6e9;position:sticky;top:-1;text-transform:capitalize">Closure(Last week)</th>
-                        <th class="text-center" style="font-size:10px;width: 50px;border: 2px solid #e1e6e9;position:sticky;top:-1;text-transform:capitalize">Closure(Last Month)</th>
-                        <th class="text-center" style="font-size:10px;width: 50px;border: 2px solid #e1e6e9;position:sticky;top:-1;text-transform:capitalize">Closure(This Month)</th>
-                        <th class="text-center" style="font-size:10px;width: 50px;border: 2px solid #e1e6e9;position:sticky;top:-1;text-transform:capitalize">Total Issues</th>
-                        <th class="text-center" style="font-size:10px;width: 50px;border: 2px solid #e1e6e9;position:sticky;top:-1;text-transform:capitalize">Total Closed</th>
-                        <th class="text-center" style="font-size:10px;width: 50px;border: 2px solid #e1e6e9;position:sticky;top:-1;text-transform:capitalize">Total Closed Before Due</th>
-                        <th class="text-center" style="font-size:10px;width: 50px;border: 2px solid #e1e6e9;position:sticky;top:-1;text-transform:capitalize">Total Closed After Due</th>
-                        <th class="text-center" style="font-size:10px;width: 50px;border: 2px solid #e1e6e9;position:sticky;top:-1;text-transform:capitalize">Total Due</th>
-                        <th class="text-center" style="font-size:10px;width: 50px;border: 2px solid #e1e6e9;position:sticky;top:-1;text-transform:capitalize">Total Open</th>
-                        <th class="text-center" style="font-size:10px;width: 50px;border: 2px solid #e1e6e9;position:sticky;top:-1;text-transform:capitalize">Total Closure %</th>
-                        <th class="text-center" style="font-size:10px;width: 50px;border: 2px solid #e1e6e9;position:sticky;top:-1;text-transform:capitalize">Total Timely Closure %</th>
+                        <th class="text-center">Department</th>
+                       <th class="text-center">Closure(This week)</th>
+                        <th class="text-center">Closure(Last week)</th>
+                        <th class="text-center">Closure(Last Month)</th>
+                        <th class="text-center">Closure(This Month)</th>
+                        <th class="text-center">Total Issues</th>
+                        <th class="text-center">Total Closed</th>
+                        <th class="text-center">Total Closed Before Due</th>
+                        <th class="text-center">Total Closed After Due</th>
+                        <th class="text-center">Total Due</th>
+                        <th class="text-center">Total Open</th>
+                        <th class="text-center">Total Closure %</th>
+                        <th class="text-center">Total Timely Closure %</th>
 
                     </tr>
                 </thead>
@@ -731,44 +728,44 @@
                         }
                     ?>
                   <tr>
-                        <td class="font-w600 text-center"style="border: 2px solid #e1e6e9;">
-                            <a href=""style="font-size:10px" >{{$nmdeptname}}</a>
+                        <td class="font-w600 text-center">
+                            <a href="" >{{$nmdeptname}}</a>
                         </td>
-                        <td class="font-w600 text-center"style="border: 2px solid #e1e6e9;">
-                            <a href=""style="font-size:10px" >{{$thisweekcount}}</a>
+                        <td class="font-w600 text-center">
+                            <a href="" >{{$thisweekcount}}</a>
                         </td>
-                        <td class="font-w600 text-center"style="border: 2px solid #e1e6e9;">
-                            <a href=""style="font-size:10px" >{{$lastweekcount}}</a>
+                        <td class="font-w600 text-center">
+                            <a href="" >{{$lastweekcount}}</a>
                         </td>
-                        <td class="font-w600 text-center"style="border: 2px solid #e1e6e9;">
-                            <a href=""style="font-size:10px" >{{$lastcount}}</a>
+                        <td class="font-w600 text-center">
+                            <a href="" >{{$lastcount}}</a>
                         </td>
-                        <td class="font-w600 text-center"style="border: 2px solid #e1e6e9;">
-                            <a href=""style="font-size:10px" >{{$thiscount}}</a>
+                        <td class="font-w600 text-center">
+                            <a href="" >{{$thiscount}}</a>
                         </td>
-                        <td class="font-w600 text-center"style="border: 2px solid #e1e6e9;">
-                            <a href=""style="font-size:10px" >{{$totalissuescount}}</a>
+                        <td class="font-w600 text-center">
+                            <a href="" >{{$totalissuescount}}</a>
                         </td>
-                        <td class="font-w600 text-center"style="border: 2px solid #e1e6e9;">
-                            <a href=""style="font-size:10px" >{{$totalclosedcount}}</a>
+                        <td class="font-w600 text-center">
+                            <a href="" >{{$totalclosedcount}}</a>
                         </td>
-                        <td class="font-w600 text-center"style="border: 2px solid #e1e6e9;">
-                            <a href=""style="font-size:10px" >{{$totalbeforecount}}</a>
+                        <td class="font-w600 text-center">
+                            <a href="" >{{$totalbeforecount}}</a>
                         </td>
-                        <td class="font-w600 text-center"style="border: 2px solid #e1e6e9;">
-                            <a href=""style="font-size:10px" >{{$totalaftercount}}</a>
+                        <td class="font-w600 text-center">
+                            <a href="" >{{$totalaftercount}}</a>
                         </td>
-                        <td class="font-w600 text-center"style="border: 2px solid #e1e6e9;">
-                            <a href=""style="font-size:10px" >{{$totalduecount}}</a>
+                        <td class="font-w600 text-center">
+                            <a href="" >{{$totalduecount}}</a>
                         </td>
-                        <td class="font-w600 text-center"style="border: 2px solid #e1e6e9;">
-                            <a href=""style="font-size:10px" >{{$totalopencount}}</a>
+                        <td class="font-w600 text-center">
+                            <a href="" >{{$totalopencount}}</a>
                         </td>
-                        <td class="font-w600 text-center"style="border: 2px solid #e1e6e9;">
-                            <a class="px-2 py-1 rounded bg-body-dark" style="font-size:10px" >{{$tcpercentage}}%</a>
+                        <td class="font-w600 text-center">
+                            <a class="px-2 py-1 rounded bg-body-dark" >{{$tcpercentage}}%</a>
                         </td>
-                        <td class="font-w600 text-center"style="border: 2px solid #e1e6e9;">
-                            <a class=" px-2 py-1 rounded bg-body-dark" style="font-size:10px" >{{$ttpercentage}}%</a>
+                        <td class="font-w600 text-center">
+                            <a class=" px-2 py-1 rounded bg-body-dark" >{{$ttpercentage}}%</a>
                         </td>
                     </tr>
 
@@ -796,7 +793,7 @@
                         <div class="col-6">
                                         <!-- Products -->
                                         <a class="block block-rounded block-link-shadow bg-body" href="/user/auditmgmt">
-                                            <div class="block-content text-center" style="height:130px">
+                                            <div class="block-content text-center">
                                                 <i class="far fa-list-alt fa-2x text-primary"></i>
                                                 <p class="font-w600 font-size-sm mt-2 mb-3">
                                                     Register
@@ -808,7 +805,7 @@
                                     <div class="col-6">
                                         <!-- Sales -->
                                         <a class="block block-rounded block-link-shadow bg-body mb-0" href="/user/actionsystem/folders">
-                                            <div class="block-content text-center" style="height:130px">
+                                            <div class="block-content text-center">
                                             <i class="fas fa-check-square fa-2x text-primary"></i>
                                                 <p class="font-w600 font-size-sm mt-2 mb-3">
                                                    Closed Issues
@@ -820,7 +817,7 @@
                                     <div class="col-6">
                                         <!-- Sales -->
                                         <a class="block block-rounded block-link-shadow bg-body mb-0" href="/user/actionsystem/openissue">
-                                            <div class="block-content text-center" style="height:130px">
+                                            <div class="block-content text-center">
                                             <i class="fas fa-clone fa-2x text-primary"></i>
                                                 <p class="font-w600 font-size-sm mt-2 mb-3">
                                                     My Open NCRs
@@ -832,7 +829,7 @@
                                     <div class="col-6">
                                         <!-- Sales -->
                                         <a class="block block-rounded block-link-shadow bg-body mb-2" href="/user/actionsystem/analysis">
-                                            <div class="block-content text-center" style="height:130px">
+                                            <div class="block-content text-center">
                                             <i class="fas fa-clone fa-2x text-primary"></i>
                                                 <p class="font-w600 font-size-sm mt-2 mb-3">
                                                     Analysis
@@ -846,7 +843,7 @@
                                     <div class="col-6">
                                         <!-- Sales -->
                                         <a class="block block-rounded block-link-shadow bg-body mb-0" href='/user/internalaudit/analysis'>
-                                            <div class="block-content text-center" style="height:130px">
+                                            <div class="block-content text-center">
                                                 <i class="fas fa-chart-bar fa-2x text-primary"></i>
                                                 <p class="font-w600 font-size-sm mt-2 mb-3">
                                                    Audit Schedule Analysis
@@ -1531,4 +1528,6 @@
             };
     </script>
 
-    @endsection
+    </div>
+</div>
+@endsection

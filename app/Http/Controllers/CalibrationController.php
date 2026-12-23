@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\Mail;
 use Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use App\User;
 use App\Departments;
 use App\Type;
@@ -37,6 +38,7 @@ use PDF;
 use App\ModuleBladePageDetail;
 use Carbon\Carbon;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Storage;
 use App\Helpers\Calibration\CalibrationFormConfigurationHelper;
 
 class CalibrationController extends Controller
@@ -60,286 +62,68 @@ class CalibrationController extends Controller
     public function index()
     {
         //below is superadmin related codes
-        $this->updateStatusWhenViewListData(Calibration_instrument::EXPIRED_STATUS);
-        $this->updateStatusWhenViewListData(Calibration_instrument::NEAR_TO_EXPIRED_STATUS);
-        $this->updateStatusWhenViewListData(Calibration_instrument::CALIBRATED_STATUS);
-        $calibration = DB::table('modpageload')->where('id', 1)->get();
-        if (sizeof($calibration) == 0) {
-            DB::table('modpageload')->insert(['id' => 1, 'calibration' => 1]);
-        } else {
-            $calibration              = DB::table('modpageload')->where('id', 1)->First();
-            $calibration->calibration = $calibration->calibration + 1;
-            DB::table('modpageload')->update(['calibration' => $calibration->calibration]);
-        }
+        app(\App\Services\PageLoadCounter::class)->record('calibration');
         //end of superadmin codes
-        $departments    = Departments::all();
-        $data           = DB::table('calibration_instruments')->orderByDesc('created_at')->get();
-        $model          = DB::table('modenadisable')->First();
-        $mr             = DB::table('calibrationreviewers')->where('email', Auth::user()->email)->get();
-        $internal_datas = Calibration_instrument::with([
-            'departmentdetails',
-            'calibrationExternalReportNo',
-            'calibrationInternalReportNo',
-        ])->where('Type', 'Internal')
-            ->orWhere('Type', 'INTERNAL')
-            ->orWhere('Type', 'internal')
-            ->orderByDesc('created_at')
-            ->get();
-        $external_datas = Calibration_instrument::with([
-            'departmentdetails',
-            'calibrationExternalReportNo',
-            'calibrationInternalReportNo',
-            'calibrationExternalFiles'
-        ])->where('Type', 'External')
-            ->orWhere('Type', 'EXTERNAL')
-            ->orWhere('Type', 'external')
-            ->orderByDesc('created_at')
-            ->get();
-        $frequencies = CalibrationFrequency::orderBy('id', 'DESC')->pluck('frequency');
-        $allFrequency = implode(',', array_unique($frequencies->toArray()));
-        $dateOfCalibrations = $data->sortByDesc('dateofcal')->map(function ($item) {
-            if ($item->dateofcal) {
-                return date('Y', strtotime($item->dateofcal));
-            }
-        });
-        $allDateOfCalibrations = implode(',', array_unique($dateOfCalibrations->toArray()));
-        $dueDates = $data->sortByDesc('Duedate')->map(function ($item) {
-            if ($item->Duedate) {
-                return date('Y', strtotime($item->Duedate));
-            }
-        });
-        $allDueDates = implode(',', array_unique($dueDates->toArray()));
-        $statuses = $data->map(function ($item) {
-            if ($item->Status) {
-                return $item->Status;
-            } else {
-                return Calibration_instrument::NOT_CALIBRATED_STATUS;
-            }
-        });
-        $allStatuses = implode(',', array_unique($statuses->toArray()));
-        $calibrationFieldRules = CalibrationFormConfigurationHelper::getCalibrationFields();
-        return view('user.calibration.register')
-            ->with('calibrationFieldRules', $calibrationFieldRules)
-            ->with('mr', $mr)
-            ->with('model', $model)
-            ->with('data', $data)
-            ->with('internal_datas', $internal_datas)
-            ->with('external_datas', $external_datas)
-            ->with('departments', $departments)
-            ->with('allFrequency', $allFrequency)
-            ->with('allDateOfCalibrations', $allDateOfCalibrations)
-            ->with('allDueDates', $allDueDates)
-            ->with('allStatuses', $allStatuses);
+        return $this->calibrationRegister(Calibration_instrument::query(), null, $this->registerYear());
     }
 
-    /**
-     * Update status when view list data
-     *  - Calibrated
-     *  - Expired
-     *  - Near to expired
-     * @param $status
-     * @return void
-     */
-    private function updateStatusWhenViewListData($status)
+    private function registerYear(): array
     {
-        $today = date("Y-m-d");
-        $nearToExpiryDate = date('Y-m-d',strtotime($today . ' + 30 days'));
-        $records = Calibration_instrument::where('Status', '!=', Calibration_instrument::UNDER_CALIBRATION_STATUS)
-            ->where('Status','!=','Obsolete')->whereNotNull('dateofcal')
-            ->whereNull('Duedate')
-            ->get();
-        foreach($records as $record){
-            $dateofcal = $record->dateofcal;
-            $inst_frequency = $record->Frequency;
-            $inst_status = $record->Status;
-            $inst_id = $record->id;
-            if($inst_status == 'Calibrated'){
-                $duedt = date('Y-m-d', strtotime($dateofcal . ' + ' . $inst_frequency));
-                Calibration_instrument::where('id', $inst_id)->update(['Duedate' => $duedt]);
-                CalibrationInternal::where('instrument_id', $inst_id)->update(['Duedate' => $duedt]);
-                CalibrationExternal::where('instrument_id', $inst_id)->update(['Duedate' => $duedt]);
-            }
+        return request()->validate(['opened_year' => 'nullable|integer|min:1900|max:9998']);
+    }
+
+    private function calibrationRegister($query, ?string $selectedStatus = null, array $registerFilters = [])
+    {
+        $today = today('Asia/Riyadh');
+        $status = app(\App\Services\CalibrationStatus::class);
+        if (!empty($registerFilters['opened_year'])) {
+            $query->whereYear('created_at', $registerFilters['opened_year']);
         }
-        Calibration_instrument::where('Status', '!=', Calibration_instrument::UNDER_CALIBRATION_STATUS)
-            ->where('Status','!=','Obsolete')->whereNotNull('Duedate')
-            ->where(function ($query) use($status, $today, $nearToExpiryDate) {
-                if ($status == Calibration_instrument::EXPIRED_STATUS) {
-                    $query->where('Duedate', '<', $today);
-                }
-                if ($status == Calibration_instrument::CALIBRATED_STATUS) {
-                    $query->where('Duedate', '>', $nearToExpiryDate);
-                }
-                if ($status == Calibration_instrument::NEAR_TO_EXPIRED_STATUS) {
-                    $query->where('Duedate', '<=', $nearToExpiryDate)
-                        ->where('Duedate', '>=', $today);
-                }
-            })
-            ->update([
-                'Status' => $status
-            ]);
-        CalibrationExternal::where('Status', '!=', Calibration_instrument::UNDER_CALIBRATION_STATUS)
-            ->where('Status','!=','Obsolete')->whereNotNull('Duedate')
-            ->where(function ($query) use($status, $today, $nearToExpiryDate) {
-                if ($status == Calibration_instrument::EXPIRED_STATUS) {
-                    $query->where('Duedate', '<', $today);
-                }
-                if ($status == Calibration_instrument::CALIBRATED_STATUS) {
-                    $query->where('Duedate', '>', $nearToExpiryDate);
-                }
-                if ($status == Calibration_instrument::NEAR_TO_EXPIRED_STATUS) {
-                    $query->where('Duedate', '<=', $nearToExpiryDate)
-                        ->where('Duedate', '>=', $today);
-                }
-            })
-            ->update([
-                'Status' => $status
-            ]);
-        CalibrationInternal::where('Status', '!=', Calibration_instrument::UNDER_CALIBRATION_STATUS)
-            ->where('Status','!=','Obsolete')->whereNotNull('Duedate')
-            ->where(function ($query) use($status, $today, $nearToExpiryDate) {
-                if ($status == Calibration_instrument::EXPIRED_STATUS) {
-                    $query->where('Duedate', '<', $today);
-                }
-                if ($status == Calibration_instrument::CALIBRATED_STATUS) {
-                    $query->where('Duedate', '>', $nearToExpiryDate);
-                }
-                if ($status == Calibration_instrument::NEAR_TO_EXPIRED_STATUS) {
-                    $query->where('Duedate', '<=', $nearToExpiryDate)
-                        ->where('Duedate', '>=', $today);
-                }
-            })
-            ->update([
-                'Status' => $status
-            ]);
+        $instruments = $query->orderByDesc('created_at')->get();
+        $instruments->each(function ($instrument) use ($status, $today) {
+            $status->present($instrument, $today);
+        });
+        if ($selectedStatus !== null) {
+            $instruments = $instruments->filter(fn ($instrument) => $status->classification($instrument, $today) === $selectedStatus)->values();
+        }
+        $instruments->load([
+            'departmentdetails', 'calibrationExternalReportNo', 'calibrationInternalReportNo', 'calibrationExternalFiles',
+        ]);
+
+        return view('user.calibration.register', [
+            'calibrationFieldRules' => CalibrationFormConfigurationHelper::getCalibrationFields(),
+            'mr' => DB::table('calibrationreviewers')->where('email', Auth::user()->email)->get(),
+            'model' => DB::table('modenadisable')->first(),
+            'internal_datas' => $instruments->filter(function ($instrument) {
+                return strcasecmp($instrument->Type, 'Internal') === 0;
+            })->values(),
+            'external_datas' => $instruments->filter(function ($instrument) {
+                return strcasecmp($instrument->Type, 'External') === 0;
+            })->values(),
+            'combined_datas' => $instruments,
+            'selectedStatus' => $selectedStatus,
+            'registerFilters' => $registerFilters,
+        ]);
     }
 
     public function statusviewlist($status=null)
     {
-        $this->updateStatusWhenViewListData(Calibration_instrument::EXPIRED_STATUS);
-        $this->updateStatusWhenViewListData(Calibration_instrument::NEAR_TO_EXPIRED_STATUS);
-        $this->updateStatusWhenViewListData(Calibration_instrument::CALIBRATED_STATUS);
-        $calibration = DB::table('modpageload')->where('id', 1)->get();
-        if (sizeof($calibration) == 0) {
-            DB::table('modpageload')->insert(['id' => 1, 'calibration' => 1]);
-        } else {
-            $calibration              = DB::table('modpageload')->where('id', 1)->First();
-            $calibration->calibration = $calibration->calibration + 1;
-            DB::table('modpageload')->update(['calibration' => $calibration->calibration]);
-        }
-        //end of superadmin codes
-        $internal_types = ['Internal', 'INTERNAL', 'internal'];
-        $external_types = ['External', 'EXTERNAL', 'external'];
-        if($status == "calibrated"){
-            $internal_datas = Calibration_instrument::where('status','Calibrated')->with([
-                'departmentdetails',
-                'calibrationExternalReportNo',
-                'calibrationInternalReportNo',
-            ])->whereIn('Type', $internal_types)
-                ->orderByDesc('created_at')
-                ->get();
-            $external_datas = Calibration_instrument::where('status','Calibrated')->with([
-                'departmentdetails',
-                'calibrationExternalReportNo',
-                'calibrationInternalReportNo',
-                'calibrationExternalFiles'
-            ])->whereIn('Type', $external_types)
-                ->orderByDesc('created_at')
-                ->get();
-        }elseif($status == "neartoexpiry"){
-            $internal_datas = Calibration_instrument::where('status','Near to expiry')->with([
-                'departmentdetails',
-                'calibrationExternalReportNo',
-                'calibrationInternalReportNo',
-            ])->whereIn('Type', $internal_types)
-                ->orderByDesc('created_at')
-                ->get();
-            $external_datas = Calibration_instrument::where('status','Near to expiry')->with([
-                'departmentdetails',
-                'calibrationExternalReportNo',
-                'calibrationInternalReportNo',
-                'calibrationExternalFiles'
-            ])->whereIn('Type', $external_types)
-                ->orderByDesc('created_at')
-                ->get();
-        }elseif($status == "expired"){
-            $internal_datas = Calibration_instrument::where('status','Expired')->with([
-                'departmentdetails',
-                'calibrationExternalReportNo',
-                'calibrationInternalReportNo',
-            ])->whereIn('Type', $internal_types)
-                ->orderByDesc('created_at')
-                ->get();
-            $external_datas = Calibration_instrument::where('status','Expired')->with([
-                'departmentdetails',
-                'calibrationExternalReportNo',
-                'calibrationInternalReportNo',
-                'calibrationExternalFiles'
-            ])->whereIn('Type', $external_types)
-                ->orderByDesc('created_at')
-                ->get();
-        }else{
-            $internal_datas = Calibration_instrument::with([
-                'departmentdetails',
-                'calibrationExternalReportNo',
-                'calibrationInternalReportNo',
-            ])->whereIn('Type',$internal_types)
-                ->orderByDesc('created_at')
-                ->get();
-            $external_datas = Calibration_instrument::with([
-                'departmentdetails',
-                'calibrationExternalReportNo',
-                'calibrationInternalReportNo',
-                'calibrationExternalFiles'
-            ])->whereIn('Type',$external_types)
-                ->orderByDesc('created_at')
-                ->get();
-        }
-        $departments    = Departments::all();
-        $data           = DB::table('calibration_instruments')->orderByDesc('created_at')->get();
-        $model          = DB::table('modenadisable')->First();
-        $mr             = DB::table('calibrationreviewers')->where('email', Auth::user()->email)->get();
-        $frequencies = CalibrationFrequency::orderBy('id', 'DESC')->pluck('frequency');
-        $allFrequency = implode(',', array_unique($frequencies->toArray()));
-        $dateOfCalibrations = $data->sortByDesc('dateofcal')->map(function ($item) {
-            if ($item->dateofcal) {
-                return date('Y', strtotime($item->dateofcal));
-            }
-        });
-        $allDateOfCalibrations = implode(',', array_unique($dateOfCalibrations->toArray()));
-        $dueDates = $data->sortByDesc('Duedate')->map(function ($item) {
-            if ($item->Duedate) {
-                return date('Y', strtotime($item->Duedate));
-            }
-        });
-        $allDueDates = implode(',', array_unique($dueDates->toArray()));
-        $statuses = $data->map(function ($item) {
-            if ($item->Status) {
-                return $item->Status;
-            } else {
-                return Calibration_instrument::NOT_CALIBRATED_STATUS;
-            }
-        });
-        $allStatuses = implode(',', array_unique($statuses->toArray()));
-
-        return view('user.calibration.register')
-            ->with('mr', $mr)
-            ->with('model', $model)
-            ->with('data', $data)
-            ->with('internal_datas', $internal_datas)
-            ->with('external_datas', $external_datas)
-            ->with('departments', $departments)
-            ->with('allFrequency', $allFrequency)
-            ->with('allDateOfCalibrations', $allDateOfCalibrations)
-            ->with('allDueDates', $allDueDates)
-            ->with('allStatuses', $allStatuses);
-
+        app(\App\Services\PageLoadCounter::class)->record('calibration');
+        $selectedStatus = [
+            'calibrated' => Calibration_instrument::CALIBRATED_STATUS,
+            'neartoexpiry' => Calibration_instrument::NEAR_TO_EXPIRED_STATUS,
+            'expired' => Calibration_instrument::EXPIRED_STATUS,
+            'under-calibration' => Calibration_instrument::UNDER_CALIBRATION_STATUS,
+        ][$status] ?? null;
+        $query = Calibration_instrument::query();
+        return $this->calibrationRegister($query, $selectedStatus, $this->registerYear());
     }
 
     //add instruments
     public function addinstruments()
     {
         $calibrationFieldRules = CalibrationFormConfigurationHelper::getCalibrationFields();
-        $departments = Departments::all();
+        $departments = Departments::active()->get();
         $freq = DB::select('select * from calibration_frequency');
         $models=DB::table('modenadisable')->First();
         $target_pages = ModuleBladePageDetail::where('module_name','calibration')
@@ -368,7 +152,7 @@ class CalibrationController extends Controller
         $externalFieldIndex = ModuleBladePageDetail::where('module_name','calibration')->where('sub_module','external')->where('route_path','user/calibration/addinstruments')
             ->where('is_target_page',true)->value('field_index');
 
-        $exdefaultFieldIndex = $externalFieldIndex = $externalFieldIndex ? array_values(json_decode($externalFieldIndex, true)) : [];
+        $exdefaultFieldIndex = $externalFieldIndex = CalibrationFormConfigurationHelper::savedOrder($externalFieldIndex);
         $totalCount = count($externalFieldIndex);
         $fieldIndex = $externalFieldIndex;
         sort($fieldIndex,SORT_NUMERIC);
@@ -383,7 +167,7 @@ class CalibrationController extends Controller
          //Field Index
         $internalFieldIndex = ModuleBladePageDetail::where('module_name','calibration')->where('sub_module','internal')->where('route_path','user/calibration/addinstruments')
             ->where('is_target_page',true)->value('field_index');
-        $indefaultFieldIndex = $internalFieldIndex = $internalFieldIndex ? array_values(json_decode($internalFieldIndex, true)) : [];
+        $indefaultFieldIndex = $internalFieldIndex = CalibrationFormConfigurationHelper::savedOrder($internalFieldIndex);
         $totalCount = count($internalFieldIndex);
         $fieldIndex = $internalFieldIndex;
         sort($fieldIndex,SORT_NUMERIC);
@@ -632,23 +416,30 @@ class CalibrationController extends Controller
             ->map(function($id) { return (string)$id; })
             ->toArray();
 
-        $dynamicFieldValidation = CalibrationFormConfigurationHelper::getCalibrationConfigurationPostMethodRules($request->type, $request->calibration_field_rules);
+        $request->validate(['type' => ['required', 'in:external,internal']]);
+        $fieldConfiguration = json_encode(CalibrationFormConfigurationHelper::getCalibrationFields());
+        $dynamicFieldValidation = CalibrationFormConfigurationHelper::getCalibrationConfigurationPostMethodRules($request->type, $fieldConfiguration);
+        $imageRules = ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:5120'];
 
         if ($request->type === 'external') {
             $staticFieldValidationRules = [
-                'department_ext'    => 'required',
+                'instrument_image' => $imageRules,
+                'department_ext'    => ['required', \Illuminate\Validation\Rule::exists('departments', 'id')->where('is_active', 1)],
                 'instfrequency_ext' => 'required',
                 'calibrated_ext'    => ['required', 'in:yes,no'],
-                'dateofcalibration_ext'       => 'required_if:instrument_calibrated_external,yes',
+                'dateofcalibration_ext'       => ['required_if:calibrated_ext,yes', 'nullable', 'date'],
             ];
             $rules = array_merge($staticFieldValidationRules, $dynamicFieldValidation['rules']);
 
             $staticFieldValidationMessages = [
                 // 'instno_ext.max'             => 'The Instrument Number may not be greater than 250 characters.',
-                'department_ext.required'    => 'The Department field is required.',
-                'instfrequency_ext.required' => 'The Frequency field is required.',
-                'calibrated_ext.required'    => 'Please choose if instrument is calibrated or not',
-                'dateofcalibration_ext.required_if'    => 'The date of calibration field is mandatory, if instrument is calibrated',
+                'department_ext.required'    => 'Select a department.',
+                'instfrequency_ext.required' => 'Select a calibration frequency.',
+                'calibrated_ext.required'    => 'Choose whether the instrument has been calibrated.',
+                'dateofcalibration_ext.required_if'    => 'Enter the calibration date for this instrument.',
+                'dateofcalibration_ext.date' => 'Enter a valid calibration date.',
+                'instrument_image.mimes' => 'Upload a JPG, PNG, or WebP image.',
+                'instrument_image.max' => 'The instrument image must be 5 MB or smaller.',
             ];
             $message = array_merge($staticFieldValidationMessages, $dynamicFieldValidation['messages']);
 
@@ -662,9 +453,9 @@ class CalibrationController extends Controller
                 $dateOfCalibrationExt        = $request->input('dateofcalibration_ext');
 
                 if ($request->input('calibrated_ext') == 'yes') {
-                    $inst_status = 'Calibrated';
                     $dateofcal       = Carbon::parse($dateOfCalibrationExt)->format('Y-m-d');
-                    $duedt = date('Y-m-d', strtotime($dateofcal . ' + ' . $inst_frequency));;
+                    $duedt = \App\Services\CalibrationStatus::calculateDueDate($dateofcal, $inst_frequency);
+                    $inst_status = \App\Services\CalibrationStatus::statusForDueDate($duedt, today('Asia/Riyadh'));
                 } else {
                     $inst_status = NULL;
                     $dateofcal   = NULL;
@@ -717,11 +508,10 @@ class CalibrationController extends Controller
                     'Calib_procedure'     => $request->procedure_ext,
                     'standard_edition'    => $request->standard_edition_ext,
                     'acceptance_criteria' => $request->acceptance_criteria_ext,
-                    'calibration_field_rules' => $request->input('calibration_field_rules') ?? null,
+                    'calibration_field_rules' => $fieldConfiguration,
                 );
-                Calibration_instrument::create($data);
-                $latest_record = Calibration_instrument::latest('id')->first();
-                $recent_id     = $latest_record->id;
+                $instrument = $this->createInstrumentWithImage($request, $data);
+                $recent_id = $instrument->id;
                 $ext_datas     = array(
                     'Instrument_no' => $instrumentno,
                     'Duedate'       => $duedt,
@@ -750,19 +540,23 @@ class CalibrationController extends Controller
             }
         } else if ($request->type === 'internal') {
             $staticFieldValidationRules = [
-                'department_int'    => 'required',
+                'instrument_image' => $imageRules,
+                'department_int'    => ['required', \Illuminate\Validation\Rule::exists('departments', 'id')->where('is_active', 1)],
                 'instfrequency_int' => 'required',
                 'calibrated_int'    => ['required', 'in:yes,no'],
-                'dateofcalibration_int'       => 'required_if:instrument_calibrated_internal,yes',
+                'dateofcalibration_int'       => ['required_if:calibrated_int,yes', 'nullable', 'date'],
             ];
             $rules = array_merge($staticFieldValidationRules, $dynamicFieldValidation['rules']);
 
             $staticFieldValidationMessages = [
                 // 'instno_int.max'             => 'The Instrument Number may not be greater than 250 characters.',
-                'department_int.required'    => 'The Department field is required.',
-                'instfrequency_int.required' => 'The Frequency field is required.',
-                'calibrated_int.required'    => 'Please choose if instrument is calibrated or not',
-                'dateofcalibration_int.required_if'    => 'The date of calibration field is mandatory, if instrument is calibrated',
+                'department_int.required'    => 'Select a department.',
+                'instfrequency_int.required' => 'Select a calibration frequency.',
+                'calibrated_int.required'    => 'Choose whether the instrument has been calibrated.',
+                'dateofcalibration_int.required_if'    => 'Enter the calibration date for this instrument.',
+                'dateofcalibration_int.date' => 'Enter a valid calibration date.',
+                'instrument_image.mimes' => 'Upload a JPG, PNG, or WebP image.',
+                'instrument_image.max' => 'The instrument image must be 5 MB or smaller.',
             ];
             $message = array_merge($staticFieldValidationMessages, $dynamicFieldValidation['messages']);
 
@@ -784,9 +578,9 @@ class CalibrationController extends Controller
                 $dateOfCalibrationInt        = $request->input('dateofcalibration_int');
 
                 if ($request->input('calibrated_int') == 'yes') {
-                    $inst_status = 'Calibrated';
                     $dateofcal       = Carbon::parse($dateOfCalibrationInt)->format('Y-m-d');
-                    $duedt = date('Y-m-d', strtotime($dateofcal . ' + ' . $inst_frequency));
+                    $duedt = \App\Services\CalibrationStatus::calculateDueDate($dateofcal, $inst_frequency);
+                    $inst_status = \App\Services\CalibrationStatus::statusForDueDate($duedt, today('Asia/Riyadh'));
                 } else {
                     $inst_status = NULL;
                     $dateofcal   = NULL;
@@ -811,11 +605,10 @@ class CalibrationController extends Controller
                     'dateofcal'           => $dateofcal,
                     'least_count'         => $request->input('least_count_int'),
                     'date_of_first_use'   => $request->input('date_of_first_use_int'),
-                    'calibration_field_rules' => $request->calibration_field_rules ?? null,
+                    'calibration_field_rules' => $fieldConfiguration,
                 );
-                Calibration_instrument::create($data);
-                $latest_record = Calibration_instrument::latest('id')->first();
-                $recent_id     = $latest_record->id;
+                $instrument = $this->createInstrumentWithImage($request, $data);
+                $recent_id = $instrument->id;
                 $int_datas     = array(
                     'Instrument_no'      => $instrumentno,
                     'Acc_error'          => '--',
@@ -845,6 +638,59 @@ class CalibrationController extends Controller
             }
         }
     }
+    public function importForm()
+    {
+        $importFields = app(\App\Services\CalibrationImportFields::class)->current()['fields'];
+        if (request()->query('template') === 'xlsx') {
+            return app(\App\Services\CalibrationImportTemplate::class)->download($importFields);
+        }
+        return view('user.calibration.import', ['model' => DB::table('modenadisable')->first(), 'importFields' => $importFields]);
+    }
+
+    public function importInstruments(Request $request, \App\Services\InstrumentListImport $import)
+    {
+        $request->validate(['cal_details' => 'required|file|max:10240']);
+        $count = $import->import($request->file('cal_details'));
+
+        return back()->with('success', number_format($count).' instruments imported successfully.');
+    }
+
+    private function createInstrumentWithImage(Request $request, array $data): Calibration_instrument
+    {
+        return $this->saveInstrumentWithImage($request, new Calibration_instrument(), $data);
+    }
+
+    private function saveInstrumentWithImage(Request $request, Calibration_instrument $instrument, array $data): Calibration_instrument
+    {
+        $image = $request->file('instrument_image');
+        if (!$image) {
+            $instrument->fill($data)->save();
+            return $instrument;
+        }
+
+        $disk = Storage::disk('local');
+        try {
+            $path = $image->store('calibration/instruments', 'local');
+        } catch (\Exception $exception) {
+            report($exception);
+            $path = false;
+        }
+        if (!$path) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'instrument_image' => 'The instrument photo could not be saved. Choose the file again and retry.',
+            ]);
+        }
+
+        $data['instrument_image_path'] = $path;
+        try {
+            $instrument->fill($data)->save();
+            return $instrument;
+        } catch (\Throwable $exception) {
+            $disk->delete($path);
+            throw $exception;
+        }
+    }
+
     private function getCustomFieldFormData($CustomFields,$request,$data=null,$index=null){
         $fieldForm = [];
         foreach ($CustomFields as $customField) {
@@ -896,26 +742,12 @@ class CalibrationController extends Controller
     // internal report
     public  function internal(Request $req)
     {
-        $departments=DB::table('departments')->get();
-        if (isset($_GET['val']))
-        {
-            $id=$_GET['val'];
-            $id = explode(',',$_GET['val']);
-            $m=count($id);
-            $n=0;
-            foreach($id as $d)
-            {
-               if($n<$m)
-               {
-
-                  $data[]=DB::table('calibration_instruments')->where('id',$d)->first();
-
-               }
-
-                $n=$n+1;
-            }
-        }
-        $record = CalibrationInternal::where('instrument_id', $id)->first();
+        $departments = Departments::active()->get();
+        $ids = array_filter(explode(',', (string) $req->query('val')), 'ctype_digit');
+        abort_if(!$ids, 404);
+        $data = Calibration_instrument::whereIn('id', $ids)->get();
+        abort_if($data->isEmpty(), 404);
+        $record = CalibrationInternal::whereIn('instrument_id', $data->pluck('id'))->first();
         $target_pages = ModuleBladePageDetail::where('module_name','calibration')
             ->where('sub_module','internal')
             ->where('route_path','user/calibration/internal')
@@ -934,7 +766,7 @@ class CalibrationController extends Controller
         //Field Index
         $internalFieldIndex = ModuleBladePageDetail::where('module_name','calibration')->where('sub_module','internal')
             ->where('route_path','user/calibration/internal')->where('is_target_page',true)->value('field_index');
-        $defaultFieldIndex = $internalFieldIndex = $internalFieldIndex ? array_values(json_decode($internalFieldIndex, true)) : [];
+        $defaultFieldIndex = $internalFieldIndex = CalibrationFormConfigurationHelper::savedOrder($internalFieldIndex);
         $totalCount = count($internalFieldIndex);
         $fieldIndex = $internalFieldIndex;
         sort($fieldIndex,SORT_NUMERIC);
@@ -958,27 +790,37 @@ class CalibrationController extends Controller
     //insert internal report data
     public function addInternalReport(Request $req)
     {
+        if ($req->input('decimal') === null || $req->input('decimal') === 'Select Decimal Points') {
+            $req->merge(['decimal' => 3]);
+        }
+
         $validator = Validator::make($req->all(), [
-            'Instrument_no'     => 'required',
+            'instrid'           => 'required|integer|exists:calibration_instruments,id',
+            'doc'               => 'required|array|min:1',
+            'doc.*.ins_mreading' => 'required|numeric',
+            'doc.*.ins_reading' => 'required|numeric',
+            'decimal'           => 'required|integer|min:0|max:4',
             'ins_accerror'      => 'required',
             'ins_master'        => 'required',
             'ins_certificateno' => 'required',
             'ins_adj'           => 'required',
-            'ins_verby'         => 'required',
-            'ins_date'          => 'required',
+            'ins_verby'         => 'required|array|min:1',
+            'ins_verby.*'       => 'required|email',
+            'ins_date'          => 'required|date_format:Y-m-d',
         ]);
         if ($validator->fails()) {
             $models = DB::table('modenadisable')->First();
             return back()->withErrors($validator)->withInput()->with('model', $models);
         } else {
-            $instrid    = $req->instrid;
-            $inst_no    = $req->input('Instrument_no');
+            $instrument = Calibration_instrument::findOrFail($req->instrid);
+            $instrid    = $instrument->id;
+            $inst_no    = $instrument->Instrument_no;
             $inst_acc   = $req->input('ins_accerror');
             $inst_m     = $req->input('ins_master');
             $inst_c     = $req->input('ins_certificateno');
             $inst_repno = $req->input('ins_report');
             $inst_adj   = $req->input('ins_adj');
-            $inst_calby = $req->input('ins_calby');
+            $inst_calby = $req->user()->name;
             $inst_verby = $req->input('ins_verby');
             foreach ($inst_verby as $a) {
                 $b[] = $a;
@@ -994,7 +836,7 @@ class CalibrationController extends Controller
 
             $inst_date      = $req->input('ins_date');
             $caldate        = Carbon::parse($inst_date)->format('Y-m-d');
-            $inst_frequency = $req->freq;
+            $inst_frequency = $instrument->Frequency;
 
             $status = 'Calibrated';
             $duedt   = date('Y-m-d', strtotime($caldate . ' + ' . $inst_frequency));
@@ -1015,25 +857,34 @@ class CalibrationController extends Controller
                 ->get();
             $tempData = CalibrationInternal::where('instrument_id', $instrid)->first();
             $fieldForm = $this->getCustomFieldFormData($inCustomFields,$req,$tempData);
-            foreach ($req->doc as $key => $value) {
+            [$calibration, $originalStatus] = DB::transaction(function () use (
+                $req, $instrid, $inst_no, $inst_acc, $inst_m, $inst_c, $inst_remarks, $inst_repno,
+                $inst_adj, $inst_calby, $verifiedby, $inst_date, $duedt, $status, $fieldForm
+            ) {
+                $calibration = Calibration_instrument::whereKey($instrid)->lockForUpdate()->firstOrFail();
+                $originalStatus = $calibration->Status ?: Calibration_instrument::NOT_CALIBRATED_STATUS;
+                foreach ($req->doc as $reading) {
+                    $data = [
+                        'Instrument_no' => $inst_no, 'Acc_error' => $inst_acc, 'M_instru' => $inst_m,
+                        'Certificate_no' => $inst_c, 'Remarks' => $inst_remarks, 'Report_no' => $inst_repno,
+                        'Adj_made' => $inst_adj, 'instrument_id' => $instrid, 'Calibrated_by' => $inst_calby,
+                        'Verified_by' => $verifiedby, 'Dateofcal' => $inst_date, 'Duedate' => $duedt, 'Status' => $status,
+                        'Instrument_reading' => $reading['ins_reading'], 'M_reading' => $reading['ins_mreading'],
+                        'Error' => number_format($reading['ins_mreading'] - $reading['ins_reading'], (int) $req->decimal, '.', ''),
+                    ];
+                    DB::table('calibration_internal')->insert(array_merge($data, $fieldForm));
+                }
 
-                $data = array('Instrument_no'      => $inst_no, 'Acc_error' => $inst_acc, 'M_instru' => $inst_m, 'Certificate_no' => $inst_c,
-                              'Remarks'            => $inst_remarks, 'Report_no' => $inst_repno, 'Adj_made' => $inst_adj, 'instrument_id' => $instrid,
-                              'Calibrated_by'      => $inst_calby, 'Verified_by' => $verifiedby, 'Dateofcal' => $inst_date, 'Duedate' => $duedt, 'Status' => $status,
-                              'Instrument_reading' => $value['ins_reading'], 'M_reading' => $value['ins_mreading'], 'Error' => $value['ins_error']);
-                DB::table('calibration_internal')->insert(array_merge($data, $fieldForm));
-
-            }
-
-            $originalCalibration = Calibration_instrument::find($instrid);
-            $originalStatus      = $originalCalibration->Status ? $originalCalibration->Status : Calibration_instrument::NOT_CALIBRATED_STATUS;
-            DB::table('calibration_instruments')->where('id', $instrid)->update(['Status' => $status, 'dateofcal' => $inst_date, 'Duedate' => $duedt]);
-            $calibration = Calibration_instrument::find($instrid);
+                $calibration->update(['Status' => $status, 'dateofcal' => $inst_date, 'Duedate' => $duedt]);
+                app(\App\Services\CalibrationRecordHistory::class)->recordResult($req, $calibration->id, 'Internal', $inst_repno, $inst_date, $duedt);
+                return [$calibration, $originalStatus];
+            });
             if ($originalStatus != $status) {
                 $this->sendMailWhenCalibrationStatusHasBeenChange($calibration, $originalStatus, $status);
             }
 
-            return redirect()->back()->with('msg', 'Details added successfully');
+            return redirect()->route('calibration.index', ['tab' => 'int', 'rowId' => $calibration->id])
+                ->with('msg', 'Details added successfully');
         }
     }
     //update external calibration status
@@ -1061,7 +912,7 @@ class CalibrationController extends Controller
         //Field Index
         $externalFieldIndex = ModuleBladePageDetail::where('module_name','calibration')->where('sub_module','external')->where('route_path','user/calibration/viewstatus')
             ->where('is_target_page',true)->value('field_index');
-        $defaultFieldIndex = $externalFieldIndex = $externalFieldIndex ? array_values(json_decode($externalFieldIndex, true)) : [];
+        $defaultFieldIndex = $externalFieldIndex = CalibrationFormConfigurationHelper::savedOrder($externalFieldIndex);
         $totalCount = count($externalFieldIndex);
         $fieldIndex = $externalFieldIndex;
         sort($fieldIndex,SORT_NUMERIC);
@@ -1140,12 +991,18 @@ class CalibrationController extends Controller
             ],$fieldForm));
 
             $calibration->update(['Status' => $status, 'Duedate' => $duedate, 'dateofcal' => $dateofcal]);
+            app(\App\Services\CalibrationRecordHistory::class)->recordResult($req, $calibration->id, 'External', $certino, $dateofcal, $duedate);
 
             \Illuminate\Support\Facades\Session::flash('msg', "Status updated successfully");
             $originalStatus = $originStatus ? $originStatus : Calibration_instrument::NOT_CALIBRATED_STATUS;
             $this->sendMailWhenCalibrationStatusHasBeenChange($calibration, $originalStatus, $status);
 
-            return redirect()->route('calibration.index', ['tab' => $tab, 'rowId' => $insId]);
+            $destination = route('calibration.index', ['tab' => $tab, 'rowId' => $insId]);
+            if ($req->boolean('_dialog')) {
+                return view('shared.forms.task-saved', ['message' => 'Calibration status updated.', 'destination' => $destination]);
+            }
+
+            return redirect()->to($destination);
         } catch (\Exception $exception) {
             Log::error($exception);
             \Illuminate\Support\Facades\Session::flash('errmsg', 'Update the status is failure');
@@ -1160,7 +1017,7 @@ class CalibrationController extends Controller
             $id = $_GET['val'];
             $model=DB::table('modenadisable')->First();
             //$data=DB::table('calibration_instruments') ->select('Instrument_no')->where ('id', $id)->first()->Instrument_no;
-            $data=DB::table('calibration_instruments')->where ('id', $id)->First();
+            $data=Calibration_instrument::findOrFail($id);
             $instr_no=$data->Instrument_no;
             $status = $data->Status;
             $duedate = $data->Duedate;
@@ -1197,7 +1054,7 @@ class CalibrationController extends Controller
             $customFieldIndex = ModuleBladePageDetail::where('module_name','calibration')
                 ->where('route_path','user/calibration/cal_log')
                 ->where('is_display_page',true)->value('field_index');
-            $defaultFieldIndex = $customFieldIndex = $customFieldIndex ? array_values(json_decode($customFieldIndex, true)) : [];
+            $defaultFieldIndex = $customFieldIndex = CalibrationFormConfigurationHelper::savedOrder($customFieldIndex);
             sort($customFieldIndex,SORT_NUMERIC);
             //End Field Index
            return view('user.calibration.report',compact('CustomFields','data3','customFieldIndex','defaultFieldIndex'))->with('data1',$data1)->with('data2',$data2)->with('model',$model)->with('status',$status);
@@ -1210,7 +1067,7 @@ class CalibrationController extends Controller
         if(isset($_GET['val'])){
             $id = $_GET['val'];
             $model=DB::table('modenadisable')->First();
-            $data3 =DB::table('calibration_instruments')->where('id',$id)->First();
+            $data3 = Calibration_instrument::findOrFail($id);
             $data2=DB::table('calibration_external')->where('instrument_id',$id)->get();
             $status = DB::table('calibration_external')
                             ->where('Status','!=',NULL)
@@ -1247,7 +1104,7 @@ class CalibrationController extends Controller
             $customFieldIndex = ModuleBladePageDetail::where('module_name','calibration')
                 ->where('route_path','user/calibration/cal_log')
                 ->where('is_display_page',true)->value('field_index');
-            $defaultFieldIndex = $customFieldIndex = $customFieldIndex ? array_values(json_decode($customFieldIndex, true)) : [];
+            $defaultFieldIndex = $customFieldIndex = CalibrationFormConfigurationHelper::savedOrder($customFieldIndex);
             sort($customFieldIndex,SORT_NUMERIC);
             //End Field Index
            return view('user.calibration.externalreport',compact('CustomFields','data4','customFieldIndex','defaultFieldIndex'))->with('data3',$data3)->with('data2',$data2)->with('status',$status)->with('model',$model);
@@ -1255,44 +1112,52 @@ class CalibrationController extends Controller
     }
 
     //display internal report data
-    public function intrep(Request $req)
+    public function intrep(Request $request)
     {
-        if(isset($_GET['val'])){
-            $id = $_GET['val'];
-            $model=DB::table('modenadisable')->First();
-            $instr_no=DB::table('calibration_instruments')->select('Instrument_no')->where ('id', $id)->first()->Instrument_no;
-            $data1=DB::table('calibration_internal')
-                                 ->select('Report_no','Instrument_no')
-                                 ->where('instrument_id',$id)
-                                 ->distinct()
-                                 ->get();
-            $data2 = DB::table('calibration_internal')->where('instrument_id',$id)->get();
-            foreach($data2 as $val)
-            {
-                $report = $val->Report_no;
-            }
-           return view('user.calibration.internalreport')->with('data1',$data1)->with('model',$model)->with('report',$report);
+        $instrument = Calibration_instrument::findOrFail($request->query('val'));
+        $reports = DB::table('calibration_internal')
+            ->where('instrument_id', $instrument->id)
+            ->whereNotNull('Report_no')
+            ->whereNotIn('Report_no', ['', '--', 'novalue', 'no value'])
+            ->select('Report_no', 'Instrument_no')
+            ->selectRaw('MAX(Dateofcal) as calibration_date')
+            ->groupBy('Report_no', 'Instrument_no')
+            ->orderByDesc('calibration_date')
+            ->get();
 
-        }
-        else
-        {
-            return redirect('/admin/dashboard');
-        }
-
+        return view('user.calibration.internalreport', [
+            'instrument' => $instrument,
+            'reports' => $reports,
+            'model' => DB::table('modenadisable')->first(),
+        ]);
     }
 
     //display internal report data
     public function disprep(Request $req)
     {
         if(isset($_GET['val'])){
-            $instt_no = $_GET['val'];
-            $repno=$_GET['repno'];
-            $model=DB::table('modenadisable')->First();
-            $data1=DB::table('calibration_internal')->where('Instrument_no',$instt_no)->get();
-            $data2=DB::table('calibration_internal')
-            ->join('calibration_instruments','calibration_instruments.Instrument_no','=','calibration_internal.instrument_no')
-            ->select('calibration_internal.id','calibration_internal.Report_no','calibration_internal.Remarks','calibration_internal.Dateofcal','calibration_internal.Adj_made','calibration_internal.Calibrated_by','calibration_internal.M_reading','calibration_internal.Instrument_reading','calibration_internal.Error','calibration_internal.Verified_by','calibration_internal.Certificate_no','calibration_internal.Acc_error','calibration_internal.M_instru','calibration_instruments.Instrument_no','calibration_instruments.Holder','calibration_instruments.Instru_Manufacturer','calibration_instruments.Calib_procedure','calibration_instruments.Instrument_desc','calibration_instruments.Duedate','calibration_instruments.Frequency','calibration_instruments.Status','calibration_instruments.Capacity','calibration_instruments.calibration_field_rules')
-            ->where('calibration_instruments.Instrument_no',$instt_no)->where('calibration_internal.Report_no',$repno)->get();
+            $instt_no = $req->query('val');
+            $repno = $req->query('repno');
+            $instrumentId = $req->query('instrument_id');
+            abort_unless(is_string($repno) && $repno !== '', 404);
+            $model = DB::table('modenadisable')->first();
+            $calibrationRows = DB::table('calibration_internal')->where('Report_no', $repno);
+            if ($instrumentId) {
+                $calibrationRows->where('instrument_id', $instrumentId);
+            } else {
+                $calibrationRows->where('Instrument_no', $instt_no);
+            }
+            $data1 = (clone $calibrationRows)->get();
+            $data2 = DB::table('calibration_internal')
+            ->join('calibration_instruments', 'calibration_instruments.id', '=', 'calibration_internal.instrument_id')
+            ->select('calibration_internal.id','calibration_internal.instrument_id','calibration_internal.Report_no','calibration_internal.Remarks','calibration_internal.Dateofcal','calibration_internal.Adj_made','calibration_internal.Calibrated_by','calibration_internal.M_reading','calibration_internal.Instrument_reading','calibration_internal.Error','calibration_internal.Verified_by','calibration_internal.Certificate_no','calibration_internal.Acc_error','calibration_internal.M_instru','calibration_instruments.Instrument_no','calibration_instruments.Holder','calibration_instruments.Instru_Manufacturer','calibration_instruments.Calib_procedure','calibration_instruments.Instrument_desc','calibration_instruments.Duedate','calibration_instruments.Frequency','calibration_instruments.Status','calibration_instruments.Capacity','calibration_instruments.calibration_field_rules')
+            ->where('calibration_internal.Report_no', $repno)
+            ->when($instrumentId, function ($query) use ($instrumentId) {
+                $query->where('calibration_internal.instrument_id', $instrumentId);
+            }, function ($query) use ($instt_no) {
+                $query->where('calibration_internal.Instrument_no', $instt_no);
+            })->get();
+            abort_if($data2->isEmpty(), 404);
             $display_pages = ModuleBladePageDetail::where('module_name','calibration')
                 ->where('route_path','user/calibration/disprep')
                 ->where('is_display_page',true)
@@ -1312,8 +1177,7 @@ class CalibrationController extends Controller
                 })->toArray();
 
             if (!empty($pagename)) {
-                $data4 = DB::table('calibration_internal')->select($pagename)
-                    ->where('Instrument_no',$instt_no)->distinct()->first();
+                $data4 = (clone $calibrationRows)->select($pagename)->first();
             } else {
                 $data4 = null;
             }
@@ -1321,7 +1185,7 @@ class CalibrationController extends Controller
             $customFieldIndex = ModuleBladePageDetail::where('module_name','calibration')->where('sub_module','internal')
                 ->where('route_path','user/calibration/disprep')
                 ->where('is_display_page',true)->value('field_index');
-            $defaultFieldIndex = $customFieldIndex = $customFieldIndex ? array_values(json_decode($customFieldIndex, true)) : [];
+            $defaultFieldIndex = $customFieldIndex = CalibrationFormConfigurationHelper::savedOrder($customFieldIndex);
             sort($customFieldIndex,SORT_NUMERIC);
             //End Field Index
            return view('user.calibration.displayreport',compact('data4','CustomFields','customFieldIndex','defaultFieldIndex'))->with('data1',$data1)->with('data2',$data2)->with('model',$model);
@@ -1376,7 +1240,7 @@ class CalibrationController extends Controller
             $customFieldIndex = ModuleBladePageDetail::where('module_name','calibration')->where('sub_module','internal')
                 ->where('route_path','user/calibration/cal_log')
                 ->where('is_display_page',true)->value('field_index');
-            $customFieldIndex = $customFieldIndex ? array_values(json_decode($customFieldIndex, true)) : [];
+            $customFieldIndex = CalibrationFormConfigurationHelper::savedOrder($customFieldIndex);
             //End Field Index
             //Pending
             $pdf = PDF::loadView('user/calibration/pdf_view_internal',compact('data1','data2','status','CustomFields','data3','customFieldIndex'));
@@ -1426,7 +1290,7 @@ class CalibrationController extends Controller
             $customFieldIndex = ModuleBladePageDetail::where('module_name','calibration')->where('sub_module','external')
                 ->where('route_path','user/calibration/cal_logext')
                 ->where('is_display_page',true)->value('field_index');
-            $customFieldIndex = $customFieldIndex ? array_values(json_decode($customFieldIndex, true)) : [];
+            $customFieldIndex = CalibrationFormConfigurationHelper::savedOrder($customFieldIndex);
             //End Field Index
             //Pending
             $pdf = PDF::loadView('user/calibration/pdf_view',compact('data2','data3','status','data4','CustomFields','customFieldIndex'));
@@ -1442,20 +1306,27 @@ class CalibrationController extends Controller
         $model=DB::table('modenadisable')->First();
         if (isset($_GET['val'])){
             $d=$_GET['val'];
-            $repno=$_GET['repno'];
+            $repno=$req->query('repno');
+            $instrumentId = $req->query('instrument_id');
             // dd($id);
 
             // $data=DB::table('calibration_instruments') ->select('Instrument_no')->where ('id', $id)->first()->Instrument_no;
             // $d=$data;
             $data1=DB::table('calibration_internal')
-                ->join('calibration_instruments','calibration_instruments.Instrument_no','=','calibration_internal.instrument_no')
+                ->join('calibration_instruments','calibration_instruments.id','=','calibration_internal.instrument_id')
                 ->select('calibration_internal.id','calibration_internal.Report_no','calibration_internal.Remarks','calibration_internal.Acc_error','calibration_internal.M_instru',
                 'calibration_internal.Adj_made','calibration_internal.Dateofcal','calibration_internal.Certificate_no','calibration_internal.Verified_by','calibration_internal.Calibrated_by',
                 'calibration_internal.M_reading','calibration_internal.Instrument_reading','calibration_internal.Error',
                 'calibration_instruments.Instrument_no','calibration_instruments.Holder','calibration_instruments.Instrument_desc',
                 'calibration_instruments.Calib_procedure','calibration_instruments.Duedate','calibration_instruments.Frequency',
                 'calibration_instruments.Status','calibration_instruments.Capacity')
-                ->where('calibration_instruments.Instrument_no',$d)->where('calibration_internal.Report_no',$repno)->get();
+                ->where('calibration_internal.Report_no', $repno)
+                ->when($instrumentId, function ($query) use ($instrumentId) {
+                    $query->where('calibration_internal.instrument_id', $instrumentId);
+                }, function ($query) use ($d) {
+                    $query->where('calibration_internal.Instrument_no', $d);
+                })->get();
+            abort_if($data1->isEmpty(), 404);
             $display_pages = ModuleBladePageDetail::where('module_name','calibration')
                 ->where('route_path','user/calibration/disprep')
                 ->where('is_display_page',true)
@@ -1486,7 +1357,7 @@ class CalibrationController extends Controller
             $customFieldIndex = ModuleBladePageDetail::where('module_name','calibration')->where('sub_module','internal')
                 ->where('route_path','user/calibration/disprep')
                 ->where('is_display_page',true)->value('field_index');
-            $customFieldIndex = $customFieldIndex ? array_values(json_decode($customFieldIndex, true)) : [];
+            $customFieldIndex = CalibrationFormConfigurationHelper::savedOrder($customFieldIndex);
             //End Field Index
             $pdf = PDF::loadView('user/calibration/pdf_view1',compact('data1','CustomFields','data4','customFieldIndex'));
         }
@@ -1592,7 +1463,7 @@ class CalibrationController extends Controller
                     if($dat->Instrument_no==$s && $n<$m){
 
 
-                            DB::table('calibration_instruments') ->where('Instrument_no',$s)
+                            Calibration_instrument::findOrFail($dat->id)
                                        ->update(array(
                                            'Instrument_no'=>$req->id[$n],
                                            'Department'=>$req->Department[$n],
@@ -1627,55 +1498,40 @@ class CalibrationController extends Controller
 
     {
 
-        $departments = DB::table('departments')->get();
-        // $agency=DB::table('calibration_instruments')->select('Agency')->get();
-        $agency=DB::select('select distinct Agency from calibration_instruments');
+        $filters = array_filter([
+            'Department' => $req->input('department'),
+            'Status' => $req->input('Status'),
+            'Type' => $req->input('type'),
+            'Calibration agency' => $req->input('agency'),
+        ], 'is_scalar');
 
-        $data=DB::table('calibration_instruments')->where(function($query) use ($req)
-        {
-            $query
+        $query = Calibration_instrument::query()->where(function ($query) use ($req) {
+            $query->where('department', $req->input('department'))
+                ->orWhere(function ($query) use ($req) {
+                    $query->where('Status', $req->input('Status'))
+                        ->whereIn('Status', ['Calibrated', 'Near to expiry', 'Expired']);
+                })->orWhere(function ($query) use ($req) {
+                    $query->where('Agency', $req->input('agency'))->where('Agency', '!=', 'null');
+                })->orWhere(function ($query) use ($req) {
+                    $query->where('Type', $req->input('type'))->whereIn('Type', ['Internal', 'External']);
+                });
+        });
+        if (!empty($filters['Department'])) {
+            $filters['Department'] = Departments::where('id', $filters['Department'])->value('departmentname')
+                ?? $filters['Department'];
+        }
 
-                  ->where('department', '=',$req->input('department'));
-        })
-        ->orwhere(function($query1) use ($req)
-        {
-            $query1->where('Status', '!=','null')
-                   ->where('Status', '=',$req->input('Status'))
-                   ->whereIn('Status',['Calibrated','Near to expiry','Expired']);
-        })
-        ->orwhere(function($query2) use ($req)
-        {
-            $query2->where('Agency', '!=','null')
-                   ->where('Agency', '=',$req->input('agency'));
-        })
-        ->orwhere(function($query3) use ($req)
-        {
-            $query3->where('Type', '!=','null')
-                   ->where('Type', '=',$req->input('type'))
-                   ->whereIn('Type',['External','Internal']);
-        })
-                                ->paginate(100)
-                                ->setpath('');
-
-
-        $data->appends(array(
-            'department'=>$req->input('department'),
-            'Status'=>$req->input('Status'),
-            'Type'=>$req->input('type'),
-            'Agency'=>$req->input('agency'),
-        ));
-        $models=DB::table('modenadisable')->First();
-        return view('user.calibration.register')->with('model',$models)->with('data',$data)->withDepartments($departments)->withAgency($agency);
+        return $this->calibrationRegister($query, null, $filters);
     }
 
     //edit instrument details
     public function editins(){
         if(isset($_GET['val'])){
             $id=$_GET['val'];
-            $departments = DB::table('departments')->get();
+            $departments = Departments::active()->get();
             $freq = DB::table('calibration_frequency')->get();
             $reviewers = DB::table('calibrationreviewers')->pluck('email');
-            $caldetails = DB::table('calibration_instruments')->where('id',$id)->First();
+            $caldetails = Calibration_instrument::findOrFail($id);
             $dateofcal = $caldetails->dateofcal;
             // $report_no_ext = DB::table('calibration_external')->where('instrument_id',$caldetails->id)->value('Report_no');
             $report_no_ext = DB::table('calibration_external')
@@ -1710,7 +1566,7 @@ class CalibrationController extends Controller
             //Field Index
             $externalFieldIndex = ModuleBladePageDetail::where('module_name','calibration')->where('sub_module','external')->where('route_path','user/calibration/editins')
                 ->where('is_target_page',true)->value('field_index');
-            $exdefaultFieldIndex = $externalFieldIndex = $externalFieldIndex ? array_values(json_decode($externalFieldIndex, true)) : [];
+            $exdefaultFieldIndex = $externalFieldIndex = CalibrationFormConfigurationHelper::savedOrder($externalFieldIndex);
             $totalCount = count($externalFieldIndex);
             $fieldIndex = $externalFieldIndex;
             sort($fieldIndex,SORT_NUMERIC);
@@ -1724,7 +1580,7 @@ class CalibrationController extends Controller
 
             $internalFieldIndex = ModuleBladePageDetail::where('module_name','calibration')->where('sub_module','internal')->where('route_path','user/calibration/editins')
                 ->where('is_target_page',true)->value('field_index');
-            $indefaultFieldIndex = $internalFieldIndex = $internalFieldIndex ? array_values(json_decode($internalFieldIndex, true)) : [];
+            $indefaultFieldIndex = $internalFieldIndex = CalibrationFormConfigurationHelper::savedOrder($internalFieldIndex);
             $totalCount = count($internalFieldIndex);
             $fieldIndex = $internalFieldIndex;
             sort($fieldIndex,SORT_NUMERIC);
@@ -1834,8 +1690,7 @@ class CalibrationController extends Controller
             {
                 $data1  = array('Filename' =>  $cer,'Instrument_no'=>$caldetails->Instrument_no,'Type'=>trim(strtolower($caldetails->Type)),'instrument_id'=>$calid,);
                 DB::table('calibration_externalfiles')->insert($data1);
-                //  DB::table('calibration_instruments')->where('id',$calid)
-                //                                      ->update(['extfile'=>$cer]);
+                app(\App\Services\RecordClosure::class)->history($request, 'calibration', (int) $calid, 'attachment_added', [], ['Attachment' => $cer]);
 
             }
         }
@@ -1851,10 +1706,11 @@ class CalibrationController extends Controller
     {
         $models = DB::table('modenadisable')->First();
         $data = DB::table('calibration_externalfiles')->where('id',$id)->first();
-        $instrumentid = $data->id;
         if($data)
         {
+            $instrumentid = $data->instrument_id;
             DB::table('calibration_externalfiles')->where('id',$id)->delete();
+            app(\App\Services\RecordClosure::class)->history(request(), 'calibration', (int) $instrumentid, 'attachment_removed', ['Attachment' => $data->Filename], ['Attachment' => null]);
             $check = DB::table('calibration_externalfiles')->where('instrument_id',$data->instrument_id)->get();
             if($check->isEmpty())
             {
@@ -1868,9 +1724,9 @@ class CalibrationController extends Controller
         }
         else
         {
-            return redirect('/user/calibration/editins?val='.$instrumentid)
+            return redirect()->route('calibration.index')
                     ->with('model', $models)
-                    ->with('msg', 'Attachment Do not exists');
+                    ->with('msg', 'Attachment was not found');
 
         }
 
@@ -1885,7 +1741,11 @@ class CalibrationController extends Controller
     public function updateins(UpdateCalibrationRequest $request)
     {
         $id = $request->id;
-        $calibration = Calibration_instrument::find($id);
+        $calibration = Calibration_instrument::findOrFail($id);
+        $department = trim((string) $request->dept);
+        if ($department !== trim((string) $calibration->Department)) {
+            $request->validate(['dept' => ['required', \Illuminate\Validation\Rule::exists('departments', 'id')->where('is_active', 1)]]);
+        }
         if ($calibration->calibration_field_rules) {
             $dynamicFieldValidation = CalibrationFormConfigurationHelper::getCalibrationConfigurationPostMethodRules($request->type, $calibration->calibration_field_rules, 1, $id);
 
@@ -1903,25 +1763,13 @@ class CalibrationController extends Controller
             $inst_manf = $request->inst_manf;
         }
 
-        //checking status
-        $due          = $request->duedat;
-        $neartoexpiry = date('Y-m-d', strtotime($due . ' - 30 days'));
-        $today_dt     = date('Y-m-d');
+        $due = $request->duedat;
+        $status = \App\Services\CalibrationStatus::statusForDueDate($due, today('Asia/Riyadh'));
 
-        if ($due == NULL) {
-            $status = NULL;
-        } elseif ($due < $today_dt) {
-            $status = "Expired";
-        } elseif ($neartoexpiry <= $today_dt) {
-            $status = "Near to Expiry";
-        } else {
-            $status = "Calibrated";
-        }
-
-        $calibration->update([
+        $this->saveInstrumentWithImage($request, $calibration, [
             'Instrument_desc'     => $request->desc,
             'Instru_Manufacturer' => $inst_manf,
-            'Department'          => $request->dept,
+            'Department'          => $department,
             'Holder'              => $request->holder,
             'Calib_procedure'     => $request->calib_procedure,
             'Agency'              => $request->agency,
@@ -2036,14 +1884,14 @@ class CalibrationController extends Controller
     }
     public function delete(Request $request)
     {
-        $ids = $request->input('ids');
-        if (!is_array($ids) || empty($ids)) {
-            return response()->json(['message' => 'No valid IDs provided.'], 400);
-        }
-        Calibration_instrument::whereIn('id', $ids)->delete();
-        CalibrationExternal::whereIn('instrument_id', $ids)->delete();
-        CalibrationInternal::whereIn('instrument_id', $ids)->delete();
-        CalibrationExternalFile::whereIn('instrument_id', $ids)->delete();
+        abort_unless(auth('admin')->check() || \Illuminate\Support\Facades\Gate::any(['delete-calibration', 'delete-all']), 403);
+        $ids = $request->validate(['ids' => 'required|array|min:1', 'ids.*' => 'required|integer|min:1'])['ids'];
+        DB::transaction(function () use ($ids) {
+            CalibrationExternal::whereIn('instrument_id', $ids)->delete();
+            CalibrationInternal::whereIn('instrument_id', $ids)->delete();
+            CalibrationExternalFile::whereIn('instrument_id', $ids)->delete();
+            Calibration_instrument::whereIn('id', $ids)->delete();
+        });
         session()->flash('delete_success', 'Records deleted successfully.');
         return response()->json([
             'status' => 200,
@@ -2052,125 +1900,18 @@ class CalibrationController extends Controller
     }
 
     //analysis
-    public function analysis()
+    public function analysis(Request $request)
     {
-        $today_dt = date('Y-m-d');
-        $nr = date('Y-m-d',strtotime('+30 days'));
-        $total = Calibration_instrument::all()->count();
-        $expired = Calibration_instrument::where('DueDate','<',$today_dt)->get()->count();
-        $neartoexpiry = Calibration_instrument::where('DueDate','<=',$nr )
-                                               ->where('DueDate','>',$today_dt)
-                                               ->get()->count();
-        $calibrated = Calibration_instrument::where('DueDate','>',$today_dt)->where('DueDate','>',$nr )->get()->count();
-        $calib_nr = Calibration_instrument::where('DueDate','>',$today_dt)->get()->count();
-        $notcalibrated = Calibration_instrument::where('Status','=',NULL)->get()->count();
+        $filters = $request->validate(['opened_year' => 'nullable|integer|min:1900|max:9998']);
+        $year = isset($filters['opened_year']) ? (int) $filters['opened_year'] : null;
+        [$metrics, $sections, $calibrationOverview] = app(\App\Services\OperationalAnalysis::class)->calibration($year);
 
-        $totalcalibrated = $calibrated + $neartoexpiry;
-
-        $depcodes = DB::select("select code from departments order by departmentname ASC");
-        $depcode = [];
-        foreach ($depcodes as $key) {
-            array_push($depcode, $key->code);
-        }
-
-       $calibins = DB::select("select s.id,COUNT(r.Status)AS number
-                                  FROM  calibration_instruments AS r
-                                  right JOIN departments AS s
-                                  ON r.Department = s.id
-                                  and r.DueDate > '$today_dt' and r.DueDate > '$nr'
-                                  group by s.id
-                                  order by s.departmentname ASC
-                                ");
-
-
-        $nearins = DB::select("select s.id,COUNT(r.Status)AS number
-                            FROM  calibration_instruments AS r
-                            right JOIN departments AS s
-                            ON r.Department = s.id
-                            and r.DueDate <= '$nr' and r.DueDate > '$today_dt'
-                            group by s.id
-                            order by s.departmentname ASC
-                          ");
-
-       $expins = DB::select("select s.id,COUNT(r.Status)AS number
-                            FROM  calibration_instruments AS r
-                            right JOIN departments AS s
-                            ON r.Department = s.id
-                            and r.DueDate < '$today_dt'
-                            group by s.id
-                            order by s.departmentname ASC
-                          ");
-
-        $calib = [];
-        foreach ($calibins as $key) {
-            array_push($calib, $key->number);
-        }
-
-        $near = [];
-        foreach ($nearins as $key) {
-            array_push($near, $key->number);
-        }
-
-        $exp = [];
-        foreach ($expins as $key) {
-            array_push($exp, $key->number);
-        }
-
-       $intins =  DB::select("select s.id,COUNT(r.Type)AS number
-                            FROM  calibration_instruments AS r
-                            right JOIN departments AS s
-                            ON r.Department = s.id
-                            and r.Type='internal'
-                            group by s.id
-                            order by s.departmentname ASC
-                          ");
-
-      $extins =  DB::select("select s.id,COUNT(r.Type)AS number
-                            FROM  calibration_instruments AS r
-                            right JOIN departments AS s
-                            ON r.Department = s.id
-                            and r.Type='external'
-                            group by s.id
-                            order by s.departmentname ASC
-                         ");
-
-
-        $internal = [];
-        foreach ($intins as $key) {
-            array_push($internal, $key->number);
-        }
-
-        $external = [];
-        foreach ($extins as $key) {
-            array_push($external, $key->number);
-        }
-
-       if(($totalcalibrated!=0) && ($total!=0))
-       {
-         $percent=round(($totalcalibrated/$total)*100);
-       }
-       else
-       {
-         $percent=0;
-       }
-
-        $models=DB::table('modenadisable')->First();
-        return view('user.calibration.analysis')
-                                       ->with('model',$models)
-                                       ->with('total',$total)
-                                       ->with('calibrated',$calibrated)
-                                       ->with('expired',$expired)
-                                       ->with('neartoexpiry',$neartoexpiry)
-                                       ->with('totalcalibrated',$totalcalibrated)
-                                       ->with('percent',$percent)
-                                       ->with('depcode', json_encode($depcode, JSON_NUMERIC_CHECK))
-                                       ->with('calib', json_encode($calib, JSON_NUMERIC_CHECK))
-                                       ->with('exp', json_encode($exp, JSON_NUMERIC_CHECK))
-                                       ->with('near', json_encode($near, JSON_NUMERIC_CHECK))
-                                       ->with('internal', json_encode($internal, JSON_NUMERIC_CHECK))
-                                       ->with('external', json_encode($external, JSON_NUMERIC_CHECK));
-
-
+        return view('user.record-workflow.operational-analysis', [
+            'module' => 'calibration',
+            'title' => 'Calibration Overview',
+            'registerUrl' => route('calibration.index'),
+            'model' => DB::table('modenadisable')->first(),
+        ] + compact('metrics', 'sections', 'calibrationOverview'));
     }
 
     public function addexternalattachments(Request $request)
@@ -2242,6 +1983,7 @@ class CalibrationController extends Controller
                     'instrument_id'=>$record_details_id,
                 );
                 DB::table('calibration_externalfiles')->insert($data1);
+                app(\App\Services\RecordClosure::class)->history($request, 'calibration', (int) $record_details_id, 'attachment_added', [], ['Attachment' => $ext_file_name]);
             }
             return response()->json([
                 'status' => 200,
@@ -2268,16 +2010,20 @@ class CalibrationController extends Controller
             $isValidData = $inputIds && count($inputIds) && $targetStatus;
 
             if (!$isValidData) {
-                $responseData['success'] = false;
+                return response()->json(['success' => false], 422);
             }
 
-            Calibration_instrument::where(function ($query) {
+            DB::transaction(function () use ($inputIds, $targetStatus) {
+                Calibration_instrument::where(function ($query) {
                     $query->where('Type','External')
                         ->orWhere('Type','EXTERNAL')
                         ->orWhere('Type','external');
                 })
-                ->whereIn('id', $inputIds)
-                ->update(['Status' => $targetStatus]);
+                ->whereIn('id', $inputIds)->lockForUpdate()->get()
+                ->each(function ($instrument) use ($targetStatus) {
+                    $instrument->update(['Status' => $targetStatus]);
+                });
+            });
 
             $responseData['success'] = true;
         } catch (\Exception $exception) {
@@ -2295,7 +2041,7 @@ class CalibrationController extends Controller
      */
     public function getUnderCalibrationConList(Request $request)
     {
-        $departments = Departments::all();
+        $departments = Departments::active()->get();
         $data= DB::table('calibration_instruments')->orderByDesc('created_at')->get();
         $model=DB::table('modenadisable')->First();
         $mr = DB::table('calibrationreviewers')->where('email',Auth::user()->email)->get();
@@ -2393,7 +2139,7 @@ class CalibrationController extends Controller
         //Field Index
         $CustomFieldIndex = ModuleBladePageDetail::where('module_name','calibration')
             ->where('route_path','user/calibration/viewstatus')->where('is_target_page',true)->value('field_index');
-        $defaultFieldIndex = $FieldIndex = $CustomFieldIndex ? array_values(json_decode($CustomFieldIndex, true)) : [];
+        $defaultFieldIndex = $FieldIndex = CalibrationFormConfigurationHelper::savedOrder($CustomFieldIndex);
         sort($FieldIndex,SORT_NUMERIC);
         //End Field Index
         foreach ($calibrations as $index => $calibration) {
@@ -2490,6 +2236,10 @@ class CalibrationController extends Controller
             }
             if (count($calibrationExternalData)) {
                 CalibrationExternal::insert($calibrationExternalData);
+                $history = app(\App\Services\CalibrationRecordHistory::class);
+                foreach ($calibrationExternalData as $result) {
+                    $history->recordResult($request, $result['instrument_id'], 'External', $result['Report_no'], $result['Dateofcal'], $result['Duedate']);
+                }
             }
             \Illuminate\Support\Facades\DB::commit();
             $responseData['success'] = true;
@@ -2710,6 +2460,11 @@ class CalibrationController extends Controller
                     Log::info('Calibration reviewer is not found');
                 }
             }
+        } catch (\Symfony\Component\Mailer\Exception\TransportExceptionInterface $exception) {
+            Log::warning('Calibration status notification transport failed.', [
+                'transport_code' => $exception->getCode(),
+            ]);
+            session()->flash('record_notification_warning', 'The calibration status was saved, but notification email could not be sent.');
         } catch (\Exception $exception) {
             Log::info('Send mail [calibration status has been changed] is failure');
             Log::error($exception);
@@ -2739,6 +2494,9 @@ class CalibrationController extends Controller
                     ->where('id', $id)
                     ->orderByDesc('created_at')
                     ->first();
+                if (!$value) {
+                    return response()->json(['success' => false, 'message' => 'Instrument not found.']);
+                }
                 $display_pages = ModuleBladePageDetail::where('module_name','calibration')
                     ->where('route_path','user/calibration/under-list')
                     ->where('is_display_page',true)
@@ -2757,11 +2515,17 @@ class CalibrationController extends Controller
                 //Field Index
                 $CustomFieldIndex = ModuleBladePageDetail::where('module_name','calibration')->where('sub_module','external')->where('route_path','user/calibration/under-list')
                     ->where('is_display_page',true)->value('field_index');
-                $defaultFieldIndex = $externalFieldIndex = $CustomFieldIndex ? array_values(json_decode($CustomFieldIndex, true)) : [];
+                $defaultFieldIndex = $externalFieldIndex = CalibrationFormConfigurationHelper::savedOrder($CustomFieldIndex);
                 sort($externalFieldIndex,SORT_NUMERIC);
                 //End Field Index
+                $today = today();
+                app(\App\Services\CalibrationStatus::class)->present($value, $today);
+                $reviewer = DB::table('calibrationreviewers')->where('email', Auth::user()->email)->exists();
+                $workflowActions = app(\App\Services\RegisterWorkflowActions::class)->calibration(
+                    $value, $reviewer, Gate::allows('edit-calibration'), $today->toDateString()
+                );
                 $responseData['view'] = \view('user.calibration._underviewdetails', compact(
-                    'value','CustomFields','externalFieldIndex','defaultFieldIndex'
+                    'value','CustomFields','externalFieldIndex','defaultFieldIndex', 'workflowActions'
                 ))->render();
             }else{
                 $query = Calibration_instrument::with([
@@ -2778,6 +2542,9 @@ class CalibrationController extends Controller
                         strtoupper($type),
                         strtolower($type)
                     ])->orderByDesc('created_at')->first();
+                if (!$value) {
+                    return response()->json(['success' => false, 'message' => 'Instrument not found.']);
+                }
                 $display_pages = ModuleBladePageDetail::where('module_name','calibration')
                     ->where('route_path','user/calibrationmgmt')
                     ->where('is_display_page',true)
@@ -2795,11 +2562,17 @@ class CalibrationController extends Controller
                 //Field Index
                 $CustomFieldIndex = ModuleBladePageDetail::where('module_name','calibration')->where('sub_module',$typename)->where('route_path','user/calibrationmgmt')
                     ->where('is_display_page',true)->value('field_index');
-                $defaultFieldIndex = $CustomFieldIndex = $CustomFieldIndex ? array_values(json_decode($CustomFieldIndex, true)) : [];
+                $defaultFieldIndex = $CustomFieldIndex = CalibrationFormConfigurationHelper::savedOrder($CustomFieldIndex);
                 sort($CustomFieldIndex,SORT_NUMERIC);
                 //End Field Index
+                $today = today();
+                app(\App\Services\CalibrationStatus::class)->present($value, $today);
+                $reviewer = DB::table('calibrationreviewers')->where('email', Auth::user()->email)->exists();
+                $workflowActions = app(\App\Services\RegisterWorkflowActions::class)->calibration(
+                    $value, $reviewer, Gate::allows('edit-calibration'), $today->toDateString()
+                );
                 $responseData['view'] = \view('user.calibration._viewdetails', compact(
-                    'value', 'typename','CustomFields','CustomFieldIndex','defaultFieldIndex'
+                    'value', 'typename','CustomFields','CustomFieldIndex','defaultFieldIndex', 'workflowActions'
                 ))->render();
             }
             $responseData['id'] = $id;
@@ -2843,7 +2616,7 @@ class CalibrationController extends Controller
                 //Field Index
                 $externalFieldIndex = ModuleBladePageDetail::where('module_name','calibration')->where('sub_module','external')->where('route_path','user/calibration/under-list')
                     ->where('page_name','Add Attachments')->where('is_target_page',true)->value('field_index');
-                $defaultFieldIndex = $externalFieldIndex = $externalFieldIndex ? array_values(json_decode($externalFieldIndex, true)) : [];
+                $defaultFieldIndex = $externalFieldIndex = CalibrationFormConfigurationHelper::savedOrder($externalFieldIndex);
                 $totalCount = count($externalFieldIndex);
                 $fieldIndex = $externalFieldIndex;
                 sort($fieldIndex,SORT_NUMERIC);
@@ -2878,7 +2651,7 @@ class CalibrationController extends Controller
                 //Field Index
                 $externalFieldIndex = ModuleBladePageDetail::where('module_name','calibration')->where('sub_module','external')->where('route_path','user/calibrationmgmt')
                     ->where('page_name','Add Attachments')->where('is_target_page',true)->value('field_index');
-                $defaultFieldIndex = $externalFieldIndex = $externalFieldIndex ? array_values(json_decode($externalFieldIndex, true)) : [];
+                $defaultFieldIndex = $externalFieldIndex = CalibrationFormConfigurationHelper::savedOrder($externalFieldIndex);
                 $totalCount = count($externalFieldIndex);
                 $fieldIndex = $externalFieldIndex;
                 sort($fieldIndex,SORT_NUMERIC);
@@ -2922,19 +2695,17 @@ class CalibrationController extends Controller
             $isValidData = $inputIds && count($inputIds);
 
             if (!$isValidData) {
-                $responseData['success'] = false;
+                return response()->json(['success' => false], 422);
             }
 
-            Calibration_instrument::whereIn('id', $inputIds)
-                ->update([
-                    'Status' => 'Obsolete',
-                    'updated_at' => now(),
-                ]);
-            CalibrationExternal::whereIn('instrument_id', $inputIds)
-                ->update([
-                    'Status' => 'Obsolete',
-                    'updated_at' => now(),
-                ]);
+            DB::transaction(function () use ($inputIds) {
+                Calibration_instrument::whereIn('id', $inputIds)->lockForUpdate()->get()
+                    ->each(function ($instrument) {
+                        $instrument->update(['Status' => 'Obsolete']);
+                    });
+                CalibrationExternal::whereIn('instrument_id', $inputIds)
+                    ->update(['Status' => 'Obsolete', 'updated_at' => now()]);
+            });
             $responseData['success'] = true;
         } catch (\Exception $exception) {
             Log::error($exception);

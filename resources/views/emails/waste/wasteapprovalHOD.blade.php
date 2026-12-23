@@ -1,4 +1,4 @@
-@component('mail::message')
+@component('mail::message', ['workflowModule' => 'wastemanagement'])
 Module: Waste Management
 
 Dear <strong>{{$data['hodname']}}</strong>,

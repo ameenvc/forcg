@@ -1,77 +1,25 @@
 @extends('pages.datatables')
-@section('exportadd')
-<div class="input-group input-group-sm">
-    <a href="" class="btn btn-sm btn-dual" style="margin-left:0px;" onclick="return fnCovertTable('print')">
-
-        <i class="fa fa-print  fa-1x" style="color:grey"></i>
-
-    </a>
-</div>
-<div class="input-group input-group-sm">
-    <button type="button" class=" btn-sm btn-dual btn btn-default dropdown-toggle mr-0 mb-0" style="margin-left:8px; " data-toggle="dropdown">
-        <i class="fa fa-file-export fa-1x" style="color:grey;"></i>
-    </button>
-    <ul class="dropdown-menu" role="menu" style="min-width:10px;text-align:center;">
-        <li>
-            <!--change route as below-->
-            <form method="post" action="{{url('/user/convert/file/'.'tvalue3')}}" style="margin-bottom: 0px">
-                @csrf
-                <button onclick="return fnCovertTable('pdf')" style="width:60px;  font-size:10px;border:none;background-color:white;">Pdf</i></button>
-                <!--change hidden input type id as below-->
-                <input type="hidden" id="tvalue3" name="tvalue3" />
-            </form>
-        </li>
-        <li><button onclick="fnCovertTable('excel')" style="width:60px;  font-size:10px;border:none;background-color:white;">Excel</button></li>
-        <li><button onclick="fnCovertTable('word')" style="width:60px;  font-size:10px;border:none;background-color:white;">Word</button></li>
-    </ul>
-</div>
-
-<div class="input-group input-group-sm">
-    <a type="button" href="{{url('/user/maintenance/addtotal')}}" class="btn btn-sm btn-dual" style="margin-left:8px;" style="">
-        <i class="fa fa-1x fa-plus" style="color:grey;"></i>
-    </a>
-</div>
-@endsection
 @section('content')
-<!doctype html>
-<html lang="en">
-<head>
-
-    <style>
-        body {
-            overflow-y: auto;
-        }
-
-    </style>
-</head>
-
-<body>
+@include('shared.forms.assets')
+@include('shared.forms.field-feedback')
     <?php
     $data=[];
     $data1=[];
     $data3=[];
     ?>
     <input type="hidden" value="a3" id="tabselected">
-    <div class="content" style="width:100%">
-        <div class="block block-rounded" style="margin-left:-1%;">
+    <div class="content cgbod-form risk-module-page module-form-workspace">
+      <div class="assessment-connected-panel">
+        @include('user.maintenance._workspace-header', ['maintenanceTitle' => 'Testing plans', 'maintenanceSection' => 'testing', 'maintenanceContext' => $dept])
+        <div class="block block-rounded assessment-results-card">
             <div class="block-content block-content-full">
-                <div style="overflow-x:hidden;overflow-y:auto;" id="content">
-                    <table class="move" width="15%" style="margin-left:670px">
-                        <tr>
-
-                            <th>
-                                <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
-                                    <ol class="breadcrumb breadcrumb-alt" style="margin-right:-200px;margin-bottom:-250px;">
-                                        <li class="breadcrumb-item" style="margin-left:-600px;margin-top:-8px">Maintenance Management</li>
-                                        <li class="breadcrumb-item" aria-current="page" style="margin-top:-8px">
-                                            <a class="link-fx" href="">Equipment Test Plan [{{$dept}}]</a>
-                                        </li>
-                                    </ol>
-                                </nav>
-                            </th>
-                        </tr>
-                    </table>
-                    <table class="table table-bordered table-striped table-vcenter js-dataTable-full">
+                @if(count($data2))
+                    @include('shared.tables.legacy-register-export', ['exportField' => 'tvalue3'])
+                @else
+                    <p class="text-muted text-center py-3 mb-0">No records for this equipment type.</p>
+                @endif
+                <div class="module-register-scroll" id="content" @if(!count($data2)) hidden @endif>
+                    <table class="table risk-module-table table-vcenter js-dataTable-full">
 
                         <thead>
                             <tr>
@@ -117,13 +65,13 @@
                                 </td>
                                 <td class="d-none d-sm-table-cell" style="font-size:12px;">
                                     @if($value->teststatus=='Test Passed')
-                                    <span class="badge badge-success">{{$value->teststatus}}</span>
+                                    @include('shared.tables.workflow-status', ['workflowStatus' => $value->teststatus, 'workflowTone' => 'success'])
                                     @elseif($value->teststatus=='Test Due')
-                                    <span class="badge badge-danger">{{$value->teststatus}}</span>
+                                    @include('shared.tables.workflow-status', ['workflowStatus' => $value->teststatus, 'workflowTone' => 'danger'])
                                     @elseif($value->teststatus=='Test Failed')
-                                    <span class="badge badge-info">{{$value->teststatus}}</span>
+                                    @include('shared.tables.workflow-status', ['workflowStatus' => $value->teststatus, 'workflowTone' => 'active'])
                                     @elseif($value->teststatus=='Time for Test')
-                                    <span class="badge badge-warning">{{$value->teststatus}}</span>
+                                    @include('shared.tables.workflow-status', ['workflowStatus' => $value->teststatus, 'workflowTone' => 'warning'])
                                     @endif
                                 </td>
 
@@ -232,19 +180,11 @@
                 </div>
             </div>
         </div>
+      </div>
         <!-- END Dynamic Table Full -->
     </div>
     <!--</div>
         </div> -->
-
-    <script>
-        function autoResizeDiv(height) {
-            document.getElementById('content').style.height = (height) + 'px';
-        }
-        window.onresize = autoResizeDiv;
-        autoResizeDiv(window.innerHeight - 100);
-
-    </script>
     <!-- END Footer -->
 
     <!-- Apps Modal -->
@@ -320,7 +260,4 @@
     </div>
     <!-- END Apps Modal -->
     @include('exporting.formaintenance')
-
-</body>
-</html>
 @endsection

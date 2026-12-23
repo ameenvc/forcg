@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
-    <title>Setilas - CGBOD</title>
-    <meta name="description" content="Setilas - CGBOD">
+    <title>Setilas - cgbod</title>
+    <meta name="description" content="Setilas - cgbod">
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
     <style>
         @font-face {
@@ -434,7 +434,7 @@
             <tr>
                 <!-- Logo -->
                 <td style="width:20%; text-align:left;">
-                    @if($clientDetails->client_logo)
+                    @if(!empty($clientDetails->client_logo))
                         @php
                             $logoPath = public_path("storage/clientlogos/" . $clientDetails->client_logo);
                             $logoBase64 = null;
@@ -468,16 +468,16 @@
                 <!-- Export Date -->
                 <td style="width:30%; text-align:right;">
                     <span style="font-size:11px;">
-                        Exported: {{ date('d-m-Y') }}
+                        Exported: {{ now('Asia/Riyadh')->format('d-M-Y') }}
                     </span>
                 </td>
             </tr>
         </table>
     </div>
     <div class="container pdf-content">
-        <table class="heading-table">
+        <table class="heading-table" style="border-top: 4px solid #365fd1; background: #eef2ff; padding: 10px;">
             <tr>
-                <td ><label class="page-title my-2">NCR & Corrective Actions</label><span class="issue-title">{{ $corrective->title }}</span></td>
+                <td ><label class="page-title my-2">NCR &amp; Corrective Actions</label><span class="issue-title">{{ $corrective->title }}</span></td>
                 <td class="text-right" style="padding-bottom:0px;">
                     @php
                         $resp_user_image = DB::table('users')->where('email', $corrective->responsibility)->value('profile_picture');
@@ -497,125 +497,79 @@
                 </td>
             </tr>
         </table>
-        <div class="overview-status my-5">
-            <div class="block" style="width: 37%; margin-right: 10px; padding-bottom: 10px;height: auto;margin-bottom:5px;">
+        <table class="ncr-pdf-overview" width="100%" cellpadding="9"><tr>
+            <td width="48%" valign="top" style="background:#f5f7fc;">
                 <p class="p-0 m-0 block-title" style="margin-bottom: 10px;">
                     <img src="{{ public_path('images/icons/eye.png') }}">
                     <span>Overview</span>
                 </p>
                 <p class="m-0" style="margin-left: 15px; margin-bottom: 5px; font-weight: 500">
                     <span class="badge badge-red" style="margin-right: 5px;">
-                        <img src="{{ public_path('images/icons/vpn_key.png') }}" alt="issueid_icon" style="width: 16px; display: inline-block; vertical-align: middle;">
-                        <span class="ml-2" style="display: inline-block; vertical-align: middle;font-size:10px;">#{{ $corrective->issueid }}</span>
-                    </span>
+                        <img src="{{ public_path('images/icons/vpn_key.png') }}" alt="issueid_icon" style="width: 16px; display: inline-block; vertical-align: middle;"><span class="ml-2" style="display: inline-block; vertical-align: middle;font-size:10px;">#{{ $corrective->issueid }}</span></span>
                 </p>
                 @if(!($corrective->type=='-' || $corrective->type==''))
                     <p class="m-0" style="margin-left: 15px; margin-bottom: 5px; font-weight: 500">
                         <span class="badge badge-warning" style="margin-right: 5px;background-color:{{ $corrective->typ ? $corrective->typ->background_color :''}};
                             color:{{ $corrective->typ ?  $corrective->typ->text_color : ''}};">
                             <img src="{{ public_path('images/icons/type_' . ($corrective->typ ? $corrective->typ->order : '') . '.png') }}" alt="type_icon" style="width: 16px; display: inline-block; vertical-align: middle;">
-                            <span class="ml-2" style="display: inline-block; vertical-align: middle;font-size:10px;">{{ $corrective->typ ? $corrective->typ->name : '' }}</span>
-                        </span>
+                            <span class="ml-2" style="display: inline-block; vertical-align: middle;font-size:10px;">{{ $corrective->typ ? $corrective->typ->name : '' }}</span></span>
                     </p>
                 @endif
                 @if($dept)
                     <p class="m-0" style="margin-left: 15px; margin-bottom: 5px; font-weight: 500">
                         <span class="badge badge-blue" style="margin-right: 5px;">
-                            <img src="{{ public_path('images/icons/department-icon.png') }}" alt="department_icon" style="width: 16px; display: inline-block; vertical-align: middle;">
-                            <span class="ml-2" style="display: inline-block; vertical-align: middle;font-size:10px;">{{ $dept }}</span>
-                        </span>
+                            <img src="{{ public_path('images/icons/department-icon.png') }}" alt="department_icon" style="width: 16px; display: inline-block; vertical-align: middle;"><span class="ml-2" style="display: inline-block; vertical-align: middle;font-size:10px;">{{ $dept }}</span></span>
                     </p>
                 @endif
                 @if($corrective->division_id != 0)
                     <p class="m-0" style="margin-left: 15px; margin-bottom: 5px; font-weight: 500">
                         <span class="badge badge-blue" style="margin-right: 5px;">
-                            <img src="{{ public_path('images/icons/division-subdivision-icon.png') }}" alt="division_icon" style="width: 16px; display: inline-block; vertical-align: middle;">
-                            <span class="ml-2" style="display: inline-block; vertical-align: middle;font-size:10px;">{{ App\Division::where('id',$corrective->division_id)->value('name') ?? '-'}}</span>
-                        </span>
+                            <img src="{{ public_path('images/icons/division-subdivision-icon.png') }}" alt="division_icon" style="width: 16px; display: inline-block; vertical-align: middle;"><span class="ml-2" style="display: inline-block; vertical-align: middle;font-size:10px;">{{ App\Division::where('id',$corrective->division_id)->value('name') ?? '-'}}</span></span>
                     </p>
                 @endif
                 @if($corrective->area_id !=0)
                     <p class="m-0" style="margin-left: 15px; margin-bottom: 10px; font-weight: 500">
                         <span class="badge badge-blue" style="margin-right: 5px;">
-                            <img src="{{ public_path('images/icons/division-subdivision-icon.png') }}" alt="subdivision_icon" style="width: 16px; display: inline-block; vertical-align: middle;">
-                            <span class="ml-2" style="display: inline-block; vertical-align: middle;font-size:10px;">{{ App\Area::where('id',$corrective->area_id)->value('name') ?? '-'}}</span>
-                        </span>
+                            <img src="{{ public_path('images/icons/division-subdivision-icon.png') }}" alt="subdivision_icon" style="width: 16px; display: inline-block; vertical-align: middle;"><span class="ml-2" style="display: inline-block; vertical-align: middle;font-size:10px;">{{ App\Area::where('id',$corrective->area_id)->value('name') ?? '-'}}</span></span>
                     </p>
                 @endif
                 @if($cat)
                 <p class="m-0" style="margin-left: 15px; margin-bottom: 5px; font-weight: 500">
                         <span class="badge badge-flat" style="margin-right: 5px;">
-                            <img src="{{ public_path('images/icons/category-icon.png') }}" alt="category_icon" style="width: 16px; display: inline-block; vertical-align: middle;">
-                            <span class="ml-2" style="display: inline-block; vertical-align: middle;font-size:10px;">{{ $cat }}</span>
-                        </span>
+                            <img src="{{ public_path('images/icons/category-icon.png') }}" alt="category_icon" style="width: 16px; display: inline-block; vertical-align: middle;"><span class="ml-2" style="display: inline-block; vertical-align: middle;font-size:10px;">{{ $cat }}</span></span>
                     </p>
                 @endif
                 @if($corrective->source)
                     <p class="m-0" style="margin-left: 15px; margin-bottom: 5px; font-weight: 500">
                         <span class="badge badge-flat" style="margin-right: 5px;">
-                            <img src="{{ public_path('images/icons/source-icon.png') }}" alt="source_icon" style="width: 18px; display: inline-block; vertical-align: middle;">
-                            <span class="ml-2" style="display: inline-block; vertical-align: middle;font-size:10px;">{{ $corrective->source }}</span>
-                        </span>
+                            <img src="{{ public_path('images/icons/source-icon.png') }}" alt="source_icon" style="width: 18px; display: inline-block; vertical-align: middle;"><span class="ml-2" style="display: inline-block; vertical-align: middle;font-size:10px;">{{ $corrective->source }}</span></span>
                     </p>
                 @endif
                 @if($corrective->categoryDetectionStage)
                     <p class="m-0" style="margin-left: 15px; margin-bottom: 5px; font-weight: 500">
                         <span class="badge badge-warning" style="margin-right: 5px;">
-                            <img src="{{ public_path('images/icons/detection_stage_icon.png') }}" alt="source_icon" style="width: 18px; display: inline-block; vertical-align: middle;">
-                            <span class="ml-2" style="display: inline-block; vertical-align: middle;font-size:10px;">{{ $corrective->categoryDetectionStage->name }}</span>
-                        </span>
+                            <img src="{{ public_path('images/icons/detection_stage_icon.png') }}" alt="source_icon" style="width: 18px; display: inline-block; vertical-align: middle;"><span class="ml-2" style="display: inline-block; vertical-align: middle;font-size:10px;">{{ $corrective->categoryDetectionStage->name }}</span></span>
                     </p>
                 @endif
-            </div>
-            <div class="block" style="width: 61%; padding-bottom: 10px;height: 160px;">
+            </td>
+            <td width="52%" valign="top" style="background:#f5f7fc;">
                 <p class="p-0 m-0 block-title" style="margin-bottom: 5px;">
                     <img src="{{ public_path('images/icons/line-chart.png') }}">
-                    <span>Status & Timeline</span>
+                    <span>Workflow status</span>
                 </p>
-                <p class="m-0" style="margin-bottom: 20px; margin-left: 25px; font-weight: 500">
-                    Current Process Stage
-                </p>
-                <p class="m-0" style="margin-bottom: 40px; margin-left: 25px; font-weight: 500">
-                    <label class="circle has-after @if($corrective->processstage == 'Entry Under Review') bg-warning @endif">
-                        <span class="process-stage-point @if($corrective->processstage == 'Entry Under Review') span-entry-under-review-action @endif"></span>
-                    </label>
-                    <label class="circle has-after @if($corrective->processstage == 'rejected') bg-danger @endif">
-                        <span class="process-stage-point @if($corrective->processstage == 'rejected') span-rejected @endif"></span>
-                    </label>
-                    <label class="circle has-after @if($corrective->processstage == 'Awaiting actions') bg-secondary @endif">
-                        <span class="process-stage-point @if($corrective->processstage == 'Awaiting actions') span-action-awaiting @endif"></span>
-                    </label>
-                    <label class="circle has-after @if($corrective->processstage == 'Correction Proposed- RC Awaiting') bg-blue @endif">
-                        <span class="process-stage-point @if($corrective->processstage == 'Correction Proposed- RC Awaiting') span-correction-proposed-rc-awaiting-action @endif"></span>
-                    </label>
-                    <label class="circle has-after @if($corrective->processstage == 'RC Updated- Correction Awaiting') bg-blue @endif">
-                        <span class="process-stage-point @if($corrective->processstage == 'RC Updated- Correction Awaiting') span-rc-update-correction-awaiting-action @endif"></span>
-                    </label>
-                    <label class="circle has-after @if($corrective->processstage == 'Actions Proposed- Review Awaiting') bg-blue @endif">
-                        <span class="process-stage-point @if($corrective->processstage == 'Actions Proposed- Review Awaiting') span-proposed-review-awaiting-action @endif"></span>
-                    </label>
-                    <label class="circle has-after @if($corrective->processstage == 'Action Reviewed, OK') bg-success @endif">
-                        <span class="process-stage-point @if($corrective->processstage == 'Action Reviewed, OK') span-action-reviewed-ok @endif"></span>
-                    </label>
-                    <label class="circle has-after @if($corrective->processstage == 'Action Reviewed, Not OK') bg-danger @endif">
-                        <span class="process-stage-point @if($corrective->processstage == 'Action Reviewed, Not OK') span-action-reviewed-not-ok @endif"></span>
-                    </label>
-                    <label class="circle has-after @if($corrective->processstage == 'Actions Completed') bg-primary @endif">
-                        <span class="process-stage-point @if($corrective->processstage == 'Actions Completed') span-action-complete @endif"></span>
-                    </label>
-                    <label class="circle has-after @if($corrective->processstage == 'Need More Action') bg-warning @endif">
-                        <span class="process-stage-point @if($corrective->processstage == 'Need More Action') span-need-more-action @endif"></span>
-                    </label>
-                    <label class="circle @if($corrective->status == 'closed') bg-black @endif">
-                        <span class="process-stage-point @if($corrective->status == 'closed') span-close-action @endif"></span>
-                    </label>
-                </p>
-                <p class="m-0" style=" margin-left: 25px; font-weight: 500">
-                    <span class="d-inline-block" style="float: left;font-size:10px;">Recommended due date: {{ $corrective->correction_target_date ? date('d-m-Y', strtotime($corrective->correction_target_date)) : '' }}</span>
-                    <span class="d-inline-block" style="float: right;font-size:10px;margin-right:10px;">Target Date(Investigation): {{ $corrective->investigation_date ? date('d-m-Y', strtotime($corrective->investigation_date)):''}}</span>
-                </p>
-            </div>
-        </div>
+                @php
+                    [$pdfStage, $pdfStageTone] = \App\Helpers\CorrectiveStageLabel::badge(
+                        $corrective->processstage, $corrective->status, $corrective->closed, $corrective->correction_target_date
+                    );
+                    $pdfStageColor = ['active' => '#1d4ed8', 'warning' => '#92400e', 'danger' => '#991b1b', 'success' => '#166534'][$pdfStageTone] ?? '#475569';
+                @endphp
+                <div style="margin-left:25px; font-size:10px;">
+                    <p><strong>Current process stage</strong><br><strong style="color:{{ $pdfStageColor }}">{{ $pdfStage }}</strong></p>
+                    <p>Recommended due date: {{ \App\Helpers\SafetyDisplay::date($corrective->correction_target_date) }}<br>
+                        Investigation due date: {{ \App\Helpers\SafetyDisplay::date($corrective->investigation_date) }}</p>
+                </div>
+            </td>
+        </tr></table>
         @if($ncrFields)
             {!! $ncrFields !!}
         @endif
@@ -1135,13 +1089,12 @@
                                     <div>
                                         <img src="{{ public_path('images/icons/line-chart.png') }}"
                                             style="display: inline-block; vertical-align: middle; margin-right: 5px; width: 16px; height: 16px; padding: 5px; background: #2529453D; border-radius: 5px 5px 5px 5px">
-                                        <span style="display: inline-block; vertical-align: middle; font-weight: 600;">Timeline & Review</span>
+                                        <span style="display: inline-block; vertical-align: middle; font-weight: 600;">Review history</span>
                                     </div>
                                 </div>
                                 <div style="margin-top: 20px; margin-left: 50px">
                                     <div style="margin-bottom: 20px; position: relative">
                                         <span style="display: inline-block; vertical-align: middle; width: 200px; text-align: right; font-weight: 500;">Added By & Date</span>
-                                        <span class="circle circle-line-vertical has-vertical-after" style="margin-left: 50px; display: inline-block; vertical-align: middle"></span>
                                         <span style="margin-left: 50px; display: inline-block; vertical-align: middle">
                                             @if($postedBy && $postedBy->profile_picture && File::exists(public_path('/storage/profile/'. $postedBy->profile_picture)))
                                                 <img class="img-avatar mr-3" alt="{{ $postedBy->name }}"
@@ -1154,18 +1107,14 @@
                                             @endif
                                             <span style="display: inline-block; vertical-align: middle; color: grey; font-weight: 500">
                                                 <span>{{ $postedBy ? $postedBy->name : 'Not Specified' }}</span>
-                                                <br><span>on {{ $corrective->postdate ? date('d-m-Y', strtotime($corrective->postdate)) : '-' }}</span>
+                                                <br><span>on {{ \App\Helpers\SafetyDisplay::auditTimestamp($corrective->created_at ?: $corrective->postdate) }}</span>
                                             </span>
                                         </span>
                                     </div>
                                     <!-- entry review by starts -->
                                     @if($corrective->entry_reviewed_by || $corrective->processstage==='Entry Under Review')
-                                    <div style="position: relative;">
-                                        <hr style="transform: rotate(90deg); width: 50px; position: absolute; top: -20px; left: 236px">
-                                    </div>
                                     <div style="margin-bottom: 25px; position: relative">
                                         <span style="display: inline-block; vertical-align: middle; width: 200px; text-align: right;font-weight: 500;">Entry Reviewed By & Date</span>
-                                        <span class="circle circle-line-vertical has-vertical-after" style="margin-left: 50px; display: inline-block; vertical-align: middle"></span>
                                         <span style="margin-left: 50px; display: inline-block; vertical-align: middle">
                                             @if($corrective->approvedByCorrective && $corrective->approvedByCorrective->profile_picture && File::exists(public_path('/storage/profile/'.$corrective->approvedByCorrective->profile_picture)))
                                                 <img class="img-avatar mr-3" alt="{{ $corrective->approvedByCorrective->name }}"
@@ -1180,21 +1129,16 @@
                                                 <span>{{ $corrective->approvedByCorrective ? $corrective->approvedByCorrective->name : 'Pending Entry Review' }}</span>
                                                 <br>
                                                 @if($corrective->approvedByCorrective)
-                                                <span style="font-size: 12px">on {{ $corrective->entry_reviewed_by_date ? date('d-m-Y', strtotime($corrective->entry_reviewed_by_date)) : '-' }}</span>
+                                                <span style="font-size: 12px">on {{ \App\Helpers\SafetyDisplay::auditTimestamp($corrective->entry_reviewed_by_date) }}</span>
                                                 @else
-                                                <span style="font-size: 12px"></span>
                                                 @endif
                                             </span>
                                         </span>
                                     </div>
                                     @endif
                                     <!-- ends entry review -->
-                                    <div style="position: relative;">
-                                        <hr style="transform: rotate(90deg); width: 50px; position: absolute; top: -20px; left: 236px">
-                                    </div>
                                     <div style="margin-bottom: 25px; position: relative">
                                         <span style="display: inline-block; vertical-align: middle; width: 200px; text-align: right;font-weight: 500;">Action Reviewed By & Date</span>
-                                        <span class="circle circle-line-vertical has-vertical-after" style="margin-left: 50px; display: inline-block; vertical-align: middle"></span>
                                         <span style="margin-left: 50px; display: inline-block; vertical-align: middle">
                                             @if($corrective->actionReviewedByCorrective && $corrective->actionReviewedByCorrective->profile_picture && File::exists(public_path('/storage/profile/'.$corrective->actionReviewedByCorrective->profile_picture)))
                                                 <img class="img-avatar mr-3" alt="{{ $corrective->actionReviewedByCorrective->name }}"
@@ -1209,19 +1153,14 @@
                                                 <span>{{ $corrective->actionReviewedByCorrective ? $corrective->actionReviewedByCorrective->name : 'Pending Action Review' }}</span>
                                                 <br>
                                                 @if($corrective->actionReviewedByCorrective)
-                                                <span style="font-size: 12px">on {{ $corrective->action_reviewed_at ? date('d-m-Y', strtotime($corrective->action_reviewed_at)) : '-' }}</span>
+                                                <span style="font-size: 12px">on {{ \App\Helpers\SafetyDisplay::auditTimestamp($corrective->action_reviewed_at) }}</span>
                                                 @else
-                                                <span style="font-size: 12px"></span>
                                                 @endif
                                             </span>
                                         </span>
                                     </div>
-                                    <div style="position: relative;">
-                                        <hr style="transform: rotate(90deg); width: 50px; position: absolute; top: -26px; left: 236px">
-                                    </div>
                                     <div style="margin-bottom: 20px; padding-bottom: 20px">
                                         <span style="display: inline-block; vertical-align: middle; width: 200px; text-align: right; font-weight: 500;">Closure Reviewed By & Date</span>
-                                        <span class="circle circle-line-vertical" style="margin-left: 50px; display: inline-block; vertical-align: middle"></span>
                                         <span style="margin-left: 50px; display: inline-block; vertical-align: middle">
                                             @if($corrective->closedByCorrective && $corrective->closedByCorrective->profile_picture && File::exists(public_path('/storage/profile/'.$corrective->closedByCorrective->profile_picture)))
                                                 <img class="img-avatar mr-3"  alt="{{ $corrective->closedByCorrective->name }}"
@@ -1236,9 +1175,8 @@
                                                 <span>{{ $corrective->closedByCorrective ? $corrective->closedByCorrective->name : 'Pending Closure Review' }}</span>
                                                 <br>
                                                 @if($corrective->closedByCorrective)
-                                                <span style="font-size: 12px">on {{ $corrective->closed ? date('d-m-Y', strtotime($corrective->closed)) : '-' }}</span>
+                                                <span style="font-size: 12px">on {{ \App\Helpers\SafetyDisplay::auditTimestamp($corrective->closed) }}</span>
                                                 @else
-                                                <span style="font-size: 12px"></span>
                                                 @endif
                                             </span>
                                         </span>

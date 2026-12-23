@@ -8,7 +8,6 @@ use App\Departments;
 use App\User;
 use App\Mail\OpportunityStatus;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Session;
 
 class OpportunityStatusEmailHelper
@@ -36,7 +35,7 @@ class OpportunityStatusEmailHelper
             $closurereviewer = User::find($data->closurereviewer_id);
             if ($closurereviewer) {
                 try {
-                    Mail::to($closurereviewer->email)->send(new OpportunityStatus($mailData));
+                    \App\Services\ModuleMailer::sendAfterSave($closurereviewer->email, new OpportunityStatus($mailData), 'opportunity');
                 } catch (\Exception $e) {
                     Log::error('Error sending OpportunityStatus email to posted person: ' . $e->getMessage());
                 }
@@ -49,7 +48,7 @@ class OpportunityStatusEmailHelper
                 if (count($userdatas) > 0) {
                     try {
                         $mailData['enable_button'] = 0;
-                        Mail::to($userdatas)->send(new OpportunityStatus($mailData));
+                        \App\Services\ModuleMailer::sendAfterSave($userdatas, new OpportunityStatus($mailData), 'opportunity');
                     } catch (\Exception $e) {
                         Log::error('Error sending OpportunityStatus email to user added by admin in admin panel: ' . $e->getMessage());
                     }

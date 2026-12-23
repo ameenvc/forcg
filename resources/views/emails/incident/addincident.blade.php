@@ -1,4 +1,4 @@
-@component('mail::message')
+@component('mail::message', ['workflowModule' => 'incidentreport'])
 Module: Incident Reporting.
 @if($data['line1'] == '1')
 <strong>Incident report added</strong><br/>

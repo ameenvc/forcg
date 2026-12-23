@@ -22,6 +22,7 @@ class RequestEvaluation extends Mailable
     public function __construct($data)
     {
         $this->data = $data;
+        if (!empty($data['reminder'])) $this->subject = 'Reminder: Vendor evaluation pending';
     }
 
     /**

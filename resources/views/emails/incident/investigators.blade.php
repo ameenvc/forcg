@@ -1,4 +1,4 @@
-@component('mail::message')
+@component('mail::message', ['workflowModule' => 'incidentreport'])
 Module: Incident Reporting.
 
 <strong>Assigned investigaion report</strong><br/>

@@ -126,7 +126,7 @@ if(!function_exists('getModuleNames')){
             'calibration' => 'Calibration Management',
             'complaintmanagement' => 'Customer Complaint',
             'compliance' => 'Compliance Management',
-            'contextmanagement' => 'Context Management',
+            'contextmanagement' => \App\Services\ContextRegister::MODULE_NAME,
             'correctiveaction' => 'NCR & Corrective Actions',
             'customer_satisfaction' => 'Customer Satisfaction',
             'documentmanagement' => 'Document Management',

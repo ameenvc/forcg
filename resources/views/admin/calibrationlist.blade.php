@@ -100,12 +100,12 @@
 									   $dalofcal = $cal->dateofcal;
 									   $date = date('Y-m-d',strtotime($dalofcal));
 									   $dt = explode('-',$date);
-									   $caldateval = $dalofcal == null ? null :  $dt[2]."-".$dt[1]."-".$dt[0];
+									   $caldateval = \App\Helpers\Calibration\CalibrationDate::display($dalofcal);
 
 									   $duedt = $cal->Duedate;
 									   $ddate = date('Y-m-d',strtotime($duedt));
 									   $dudat = explode('-',$ddate);
-									   $dudateval = $duedt == null ? null : $dudat[2]."-".$dudat[1]."-".$dudat[0];
+									   $dudateval = \App\Helpers\Calibration\CalibrationDate::display($duedt);
 
                                        $status = $cal->Status;
                                        $status_val = $status == null ? "Not Calibrated" : $cal->Status;

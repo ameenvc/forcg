@@ -1,40 +1,27 @@
 @extends('layouts.multiselect')
+@section('record-workflow-module', 'incident')
+@section('record-workflow-title', 'Update corrective action')
 @section('content')
+@include('shared.forms.field-feedback')
            
       
    
               
-      <div class="bg-body-light">
-                    <div class="content content-full">
-                        <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center" style="height:0px;">
-                           
-                            <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
-                                <ol class="breadcrumb breadcrumb-alt">
-                                    <li class="breadcrumb-item">Incident Report</li>
-                                    <li class="breadcrumb-item" aria-current="page">
-                                        <a class="link-fx" href="">Update Report</a>
-                                    </li>
-                                    <li class="breadcrumb-item" aria-current="page">
-                                        <a class="link-fx" href="/user/incident/correactions">Back</a>
-                                    </li>
-                                </ol>
-                            </nav>
-                        </div>
-                    </div>
-                </div>
 
                 <!-- Page Content -->
                 <div class="content" style="">
                    <!-- Horizontal -->
-                    <div class="block block-rounded">                       
+                    <div class="block block-rounded record-intake-card">
                         <div class="block-content block-content-full">
                             <div class="row">                                
                                 <div class="col-lg-10">
                                     <!-- Form Horizontal - Default Style -->
                                     <?php $f=0; ?> 
-                        <form class="mb-5" action="{{route('corrupdate')}}" method="POST" enctype="multipart/form-data">
+                        <form class="record-workflow-form risk-module-form mb-5" action="{{route('corrupdate')}}" method="POST" enctype="multipart/form-data">
               
+                            @include('user.record-workflow.form-section', ['heading' => 'Corrective action update', 'description' => 'Update the action, due date, and evidence of progress.'])
                             @csrf
+                            @include('shared.forms.validation-summary')
                             @if(Session::has('msg'))
                                 <div class="alert alert-primary">
                                     <a class="close" data-dismiss="alert">×</a>
@@ -51,7 +38,7 @@
                                                 </div>	
                                                
                                                 <div class="form-group" style="display:inline-block;width:49%;">
-                                                <label class="col-sm-12 col-form-label" for="addedby"style="font-size: 13px;">Reported By</label>
+                                                <label class="col-sm-12 col-form-label" for="addedby"style="font-size: 13px;">Reported by</label>
                                                     <div class="col-sm-12">
                                                     <input type="text"style="font-size: 13px;" class="form-control" id="addedby" name="addedby" value="{{$incident->addedby}}" readonly>
                                                         </div>
@@ -61,33 +48,33 @@
                                                 $today=Carbon\Carbon::parse($today);
                                                 ?>
                                                 <div class="form-group" style="display:inline-block;width:49%;">
-                                                <label class="col-sm-12 col-form-label" for="addeddate"style="font-size: 13px;">Reporting Date</label>
+                                                <label class="col-sm-12 col-form-label" for="addeddate"style="font-size: 13px;">Reported on</label>
                                                     <div class="col-sm-12">
                                                     <input type="text"style="font-size: 13px;" class="form-control" id="addeddate" name="addeddate" value="{{$incident->addeddate}}" readonly>
                                                         </div>
                                                 </div>
                                           
                                             <div class="form-group" style="display:inline-block;width:49%;">
-                                                    <label  class="col-sm-12 col-form-label" for="riskgroup"style="font-size: 13px;">Department</label>
+                                                    <label  class="col-sm-12 col-form-label" for="incident-corrective-4"style="font-size: 13px;">Department</label>
                                                         <div class="col-sm-12">
                                                             {{-- <div class="form-group"style="color:#666666"> --}}
-                                                                {{-- <select  class="js-select2 form-control" name = "riskgroup"> --}}
+                                                                {{-- <select  class="js-select2 form-control" name = "riskgroup" id="incident-corrective-4"> --}}
                                                     <input type="text"style="font-size: 13px;" class="form-control"  name="department" value="{{$incident->department}}" readonly>
                                                             </div>
                                                         </div>
                                                
 
                                             <div class="form-group" style="display:inline-block;width:49%;">
-                                                <label class="col-sm-12 col-form-label" for="area"style="font-size: 13px;">Area</label>
+                                                <label class="col-sm-12 col-form-label" for="incident-corrective-5"style="font-size: 13px;">Area</label>
                                                     <div class="col-sm-12">
-                                                    <input type="text"style="font-size: 13px;" value="{{$incident->area}}" required class="form-control" id="area" name="area" readonly>
+                                                    <input id="incident-corrective-5" type="text"style="font-size: 13px;" value="{{$incident->area}}" required class="form-control" id="area" name="area" readonly>
                                                         </div>
                                                 </div>	
                                     
                                         <div class="form-group" style="display:inline-block;width:49%;">
-                                            <label class="col-sm-12 col-form-label" for="priority" style="font-size: 13px;">Incident Type</label>
+                                            <label class="col-sm-12 col-form-label" for="incident-corrective-6" style="font-size: 13px;">Incident type</label>
                                             <div class="col-sm-12">
-                                            <input type="text"style="font-size: 13px;" value="{{$incident->incident_type}}" required class="form-control" id="type" name="type" readonly>
+                                            <input id="incident-corrective-6" type="text"style="font-size: 13px;" value="{{$incident->incident_type}}" required class="form-control" id="type" name="type" readonly>
                                                 
                                             </div>
                                         </div>
@@ -100,10 +87,10 @@
 
                                                        
 <div class="form-group row">
-                                                    <label  class="col-sm-12 col-form-label" for="person"style="font-size: 13px;">Name of the injured / suffered person</label>
+                                                    <label  class="col-sm-12 col-form-label" for="incident-corrective-7"style="font-size: 13px;">Injured person’s name</label>
                                                         <div class="col-sm-12">
                                                             {{-- <div class="form-group"style="color:#666666"> --}}
-                                                                {{-- <select  class="js-select2 form-control" name = "riskgroup"> --}}
+                                                                {{-- <select  class="js-select2 form-control" name = "riskgroup" id="incident-corrective-7"> --}}
                                                         <input type="text"style="font-size: 13px;" readonly class="form-control" id="injper" name="injper" value="{{$incident->injuredperson}}">
                                                             </div>
                                                             <div class="col-sm-12">
@@ -112,32 +99,32 @@
                                                         </div>
 
                                             <div class="form-group" style="display:inline-block;width:49%;">
-                                                <label class="col-sm-12 col-form-label" for="hospital"style="font-size: 13px;">Name of Hospital Injured / Suffered Person attended/ Admitted</label>
+                                                <label class="col-sm-12 col-form-label" for="incident-corrective-8"style="font-size: 13px;">Hospital where the injured person was treated</label>
                                                     <div class="col-sm-12">
-                                                        <input type="text"style="font-size: 13px;" value="{{$incident->hospital}}" required class="form-control" id="hospital" name="hospital" readonly>
+                                                        <input id="incident-corrective-8" type="text"style="font-size: 13px;" value="{{$incident->hospital}}" required class="form-control" id="hospital" name="hospital" readonly>
                                                     </div>
                                             </div>
                                             
                                             
                                             <div class="form-group" style="display:inline-block;width:49%;">
-                                                <label class="col-sm-12 col-form-label" for="riskdec"style="font-size: 13px;">Date and Time of Incident</label>
+                                                <label class="col-sm-12 col-form-label" for="date" style="font-size: 13px;">Incident date</label>
                                                 <div class="col-sm-12">
-                                                 <input type="text" class="js-datepicker form-control"  id="date" name="incidentdate" data-week-start="1" data-autoclose="true" value="{{$incident->incidentdate}}" data-date-format="dd/mm/yy" placeholder="dd/mm/yy" style="font-size: 13px;" readonly>
+                                                 <input type="text" class="form-control" id="date" value="{{ \App\Helpers\SafetyDisplay::date($incident->incidentdate) }}" readonly>incidentdate}}" data-date-format="dd/mm/yy" placeholder="dd/mm/yy" style="font-size: 13px;" readonly>
                                                </div>
                                              <div class="col-sm-12">
-                                             <input type="time" class="form-control" name="time" style="font-size: 13px;" placeholder="Time" value="{{$incident->time}}" readonly>
+                                             <label for="incident-time">Incident time</label><input type="time" id="incident-time" class="form-control" name="time" style="font-size: 13px;" placeholder="Time" value="{{$incident->time}}" readonly>
                                             </div>
                                             </div>
 
                                             <div class="form-group" style="display:inline-block;width:49%;">
-                                                <label class="col-sm-12 col-form-label" for="place"style="font-size: 13px;">Place of the Incident</label>
+                                                <label class="col-sm-12 col-form-label" for="place"style="font-size: 13px;">Incident location</label>
                                                     <div class="col-sm-12">
                                                         <input type="text"style="font-size: 13px;" class="form-control" id="place" name="place" readonly value="{{$incident->incidentplace}}">
                                                     </div>
                                             </div>
 
                                             <div class="form-group" style="display:inline-block;width:49%;">
-                                                <label class="col-sm-12 col-form-label" for="employer"style="font-size: 13px;">Employer of the injured / suffered person (state if labour supply)</label>
+                                                <label class="col-sm-12 col-form-label" for="employer"style="font-size: 13px;">Injured person’s employer (include the staffing agency, if applicable)</label>
                                                     <div class="col-sm-12">
                                                         <input type="text" required style="font-size: 13px;"class="form-control" id="employer" name="employer" readonly value="{{$incident->emplyoer}}"></textarea>
                                                     </div>
@@ -151,101 +138,102 @@
                                             </div>
 
                                                 <div class="form-group" style="display:inline-block;width:49%;">
+                                                @include('user.incident._title-field', ['incident' => $incident, 'readOnly' => true])
                                                 <label class="col-sm-12 col-form-label" for="desc"style="font-size: 13px;"> Description</label>
                                                     <div class="col-sm-12">
                                                         <textarea   type="text" required style="font-size: 13px;"class="form-control" id="desc" name="desc" readonly>{{$incident->incidentdesc}}</textarea>
                                                     </div>
                                             </div>
                                             <div class="form-group" style="display:inline-block;width:49%;">
-                                                <label class="col-sm-12 col-form-label" for="action"style="font-size: 13px;"> Action Taken</label>
+                                                <label class="col-sm-12 col-form-label" for="action"style="font-size: 13px;"> Immediate actions</label>
                                                     <div class="col-sm-12">
                                                         <textarea type="text" required style="font-size: 13px;"class="form-control" id="action" name="action" readonly>{{$incident->actions}}</textarea>
                                                     </div>
                                             </div>
                                             <div class="form-group" style="display:inline-block;width:49%;">
-                                                <label class="col-sm-12 col-form-label" for="local"style="font-size: 13px;"> Reported under local regulation</label>
+                                                <label class="col-sm-12 col-form-label" for="trade"style="font-size: 13px;"> Reportable under local regulations</label>
                                             <div class="col-md-12">
                                             <input type="text" style="font-size: 13px;"class="form-control" id="trade" name="trade" readonly value="{{$incident->local_regulation}}">
                                             </div>
                                             </div>
                                          
                                             <div class="form-group" style="display:inline-block;width:49%;">
-                                                    <label  class="col-sm-12 col-form-label" for="riskgroup"style="font-size: 13px;">Evaluation of control measures</label>
+                                                    <label  class="col-sm-12 col-form-label" for="incident-corrective-17"style="font-size: 13px;">Evaluation of control measures</label>
                                                         <div class="col-sm-12">
                                                             {{-- <div class="form-group"style="color:#666666"> --}}
-                                                                {{-- <select  class="js-select2 form-control" name = "riskgroup"> --}}
+                                                                {{-- <select  class="js-select2 form-control" name = "riskgroup" id="incident-corrective-17"> --}}
                                             <input type="text" required style="font-size: 13px;"class="form-control" id="trade" name="trade" readonly value="{{$incident->eval}}">
                                                             </div>
                                                         </div>
 
                                                         <div class="form-group" style="display:inline-block;width:49%;">
-                                                    <label  class="col-sm-12 col-form-label" for="riskgroup"style="font-size: 13px;">Public reaction</label>
+                                                    <label  class="col-sm-12 col-form-label" for="incident-corrective-18"style="font-size: 13px;">Public reaction</label>
                                                         <div class="col-sm-12">
                                                             {{-- <div class="form-group"style="color:#666666"> --}}
-                                                                {{-- <select  class="js-select2 form-control" name = "riskgroup"> --}}
+                                                                {{-- <select  class="js-select2 form-control" name = "riskgroup" id="incident-corrective-18"> --}}
                                             <input type="text" required style="font-size: 13px;"class="form-control" id="trade" name="trade" readonly value="{{$incident->pubrec}}">
                                                             </div>
                                                         </div>
                                                         <div class="form-group" style="display:inline-block;width:49%;">
-                                                    <label  class="col-sm-12 col-form-label" for="riskgroup"style="font-size: 13px;">Probability of occurrence</label>
+                                                    <label  class="col-sm-12 col-form-label" for="incident-corrective-19"style="font-size: 13px;">Likelihood of occurrence</label>
                                                         <div class="col-sm-12">
                                                             {{-- <div class="form-group"style="color:#666666"> --}}
-                                                                {{-- <select  class="js-select2 form-control" name = "riskgroup"> --}}
+                                                                {{-- <select  class="js-select2 form-control" name = "riskgroup" id="incident-corrective-19"> --}}
                                             <input type="text" required style="font-size: 13px;"class="form-control" id="trade" name="trade" readonly value="{{$incident->probablity}}">
                                                           
                                                             </div>
                                                         </div>
 
                                                         <div class="form-group" style="display:inline-block;width:49%;">
-                                                    <label  class="col-sm-12 col-form-label" for="riskgroup"style="font-size: 13px;">Severity in terms of financial loss</label>
+                                                    <label  class="col-sm-12 col-form-label" for="incident-corrective-20"style="font-size: 13px;">Financial loss severity</label>
                                                         <div class="col-sm-12">
                                                             {{-- <div class="form-group"style="color:#666666"> --}}
-                                                                {{-- <select  class="js-select2 form-control" name = "riskgroup"> --}}
+                                                                {{-- <select  class="js-select2 form-control" name = "riskgroup" id="incident-corrective-20"> --}}
                                             <input type="text" required style="font-size: 13px;"class="form-control" id="trade" name="trade" readonly value="{{$incident->finloss}}">
                                                            
                                                             </div>
                                                         </div>
                                                         <div class="form-group" style="display:inline-block;width:49%;">
-                                                    <label  class="col-sm-12 col-form-label" for="riskgroup"style="font-size: 13px;">Effect on community</label>
+                                                    <label  class="col-sm-12 col-form-label" for="incident-corrective-21"style="font-size: 13px;">Effect on community</label>
                                                         <div class="col-sm-12">
                                                             {{-- <div class="form-group"style="color:#666666"> --}}
-                                                                {{-- <select  class="js-select2 form-control" name = "riskgroup"> --}}
+                                                                {{-- <select  class="js-select2 form-control" name = "riskgroup" id="incident-corrective-21"> --}}
                                             <input type="text" required style="font-size: 13px;"class="form-control" id="trade" name="trade" readonly value="{{$incident->efcom}}">
                                                             
                                                             </div>
                                                         </div>
                                                         <div class="form-group" style="display:inline-block;width:49%;">
-                                                    <label  class="col-sm-12 col-form-label" for="riskgroup"style="font-size: 13px;">Severity in terms of human trauma</label>
+                                                    <label  class="col-sm-12 col-form-label" for="incident-corrective-22"style="font-size: 13px;">Severity of harm to people</label>
                                                         <div class="col-sm-12">
                                                             {{-- <div class="form-group"style="color:#666666"> --}}
-                                                                {{-- <select  class="js-select2 form-control" name = "riskgroup"> --}}
+                                                                {{-- <select  class="js-select2 form-control" name = "riskgroup" id="incident-corrective-22"> --}}
                                                                 <input type="text" required style="font-size: 13px;"class="form-control" id="trade" name="trade" readonly value="{{$incident->humtur}}">
 
                                                             </div>
                                                         </div>
 
                                                         <div class="form-group" style="display:inline-block;width:49%;">
-                                                    <label  class="col-sm-12 col-form-label" for="riskgroup"style="font-size: 13px;">Potential For Loss</label>
+                                                    <label  class="col-sm-12 col-form-label" for="incident-corrective-23"style="font-size: 13px;">Potential for loss</label>
                                                         <div class="col-sm-12">
                                                             {{-- <div class="form-group"style="color:#666666"> --}}
-                                                                {{-- <select  class="js-select2 form-control" name = "riskgroup"> --}}
+                                                                {{-- <select  class="js-select2 form-control" name = "riskgroup" id="incident-corrective-23"> --}}
                                                                 <input type="text" required style="font-size: 13px;"class="form-control" id="trade" name="trade" readonly value="{{$incident->potloss}}">
 
                                                             </div>
                                                         </div>
                                                  
                                                     <div class="form-group" style="display:inline-block;width:49%;">
-                                                    <label  class="col-sm-12 col-form-label" for="riskgroup"style="font-size: 13px;">Severity of potential loss</label>
+                                                    <label  class="col-sm-12 col-form-label" for="incident-corrective-24"style="font-size: 13px;">Severity of potential loss</label>
                                                         <div class="col-sm-12">
                                                             {{-- <div class="form-group"style="color:#666666"> --}}
-                                                                {{-- <select  class="js-select2 form-control" name = "riskgroup"> --}}
+                                                                {{-- <select  class="js-select2 form-control" name = "riskgroup" id="incident-corrective-24"> --}}
                                             <input type="text" required style="font-size: 13px;"class="form-control" id="trade" name="trade" readonly value="{{$incident->sevpotloss}}">
                                                           
                                                             </div>
                                                         </div>
 
                                                         <div class="form-group" style="display:inline-block;width:49%;">
-                                                    <label  class="col-sm-12 col-form-label" for="riskgroup"style="font-size: 13px;">Probability of reoccurrence</label>
+                                                    <label  class="col-sm-12 col-form-label" for="trade"style="font-size: 13px;">Likelihood of recurrence</label>
                                                         <div class="col-sm-12">
                                                         <input type="text" required style="font-size: 13px;"class="form-control" id="trade" name="trade" readonly value="{{$incident->porbocc}}">
 
@@ -254,14 +242,14 @@
                                                         
                                           
                                             <div class="form-group" id="tleader" style="display:inline-block;width:49%;">
-                                                    <label  class="col-sm-12 col-form-label" for="person"style="font-size: 13px;">Team Leader</label>
+                                                    <label  class="col-sm-12 col-form-label" for="trade"style="font-size: 13px;">Investigation lead</label>
                                                         <div class="col-sm-12">  
                                             <input type="text" required style="font-size: 13px;"class="form-control" id="trade" name="trade" readonly value="{{$investigator->tleadername}}">
                                                         
                                                             </div>
                                             </div>
                                             <div class="form-group" id="tmember" style="display:inline-block;width:49%;">
-                                                    <label  class="col-sm-12 col-form-label" for="members"style="font-size: 13px;">Team Members</label>
+                                                    <label  class="col-sm-12 col-form-label" for="trade"style="font-size: 13px;">Investigation team</label>
                                                         <div class="col-sm-12">  
                                             <input type="text" required style="font-size: 13px;"class="form-control" id="trade" name="trade" readonly value="{{$investigator->tmembersnames}}">
                                                         </div>
@@ -269,132 +257,132 @@
   
                                             
                                             <div class="form-group" id="tdate" style="display:inline-block;width:49%;">
-                                                <label class="col-sm-12 col-form-label" for="targetdate"style="font-size: 13px;">Target date to complete investigation</label>
+                                                <label class="col-sm-12 col-form-label" for="targetdate"style="font-size: 13px;">Investigation due date</label>
                                                 <div class="col-sm-12">
-                                                 <input type="date" class="js-datepicker form-control"  id="targetdate" name="targetdate" data-week-start="1" data-autoclose="true" value="{{$investigator->targetdate}}" data-date-format="dd/mm/yy" placeholder="dd/mm/yy" style="font-size: 13px;" readonly>
+                                                 <input type="text" class="form-control" id="targetdate" value="{{ \App\Helpers\SafetyDisplay::date($investigator->targetdate ?? null) }}" readonly>targetdate}}" data-date-format="dd/mm/yy" placeholder="dd/mm/yy" style="font-size: 13px;" readonly>
                                                </div>
                                             </div>
 
                                             <!--Fileds filled by team leader-->
                                             <div class="form-group" style="display:inline-block;width:49%;">
                                             @if($incident->riskassessment=='yes')
-                                                <label class="col-sm-12 col-form-label" for="local"style="font-size: 13px;"> Was there a Risk Assessment?</label>
+                                                <label class="col-sm-12 col-form-label" for="incident-corrective-29"style="font-size: 13px;"> Was a risk assessment completed?</label>
                                                 <div class="col-md-12">
-                                                <input type="text"  style="font-size: 13px;"class="form-control" value="{{$incident->riskassessment}}" readonly>
+                                                <input id="incident-corrective-29" type="text"  style="font-size: 13px;"class="form-control" value="{{$incident->riskassessment}}" readonly>
                                             </div>
                                             <div class="col-sm-12">  
                                             <input type="text"  style="font-size: 13px;"class="form-control" value="{{$incident->riskassess}}" readonly>
                                              </div>
                                              @else
-                                             <label class="col-sm-12 col-form-label" for="local"style="font-size: 13px;"> Was there a Risk Assessment?</label>
+                                             <label class="col-sm-12 col-form-label" for="incident-corrective-30"style="font-size: 13px;"> Was a risk assessment completed?</label>
                                                 <div class="col-md-12">
-                                                <input type="text"  style="font-size: 13px;"class="form-control" value="{{$incident->riskassessment}}" readonly>
+                                                <input id="incident-corrective-30" type="text"  style="font-size: 13px;"class="form-control" value="{{$incident->riskassessment}}" readonly>
                                             </div>
                                              @endif
                                             </div>
                                             <div class="form-group" style="display:inline-block;width:49%;">
                                             @if($incident->toolbox=='yes')
-                                                <label class="col-sm-12 col-form-label" for="local"style="font-size: 13px;"> Was there a Pre-Task/Tool Box Briefing?</label>
+                                                <label class="col-sm-12 col-form-label" for="incident-corrective-31"style="font-size: 13px;"> Was there a pre-task or toolbox briefing?</label>
                                                 <div class="col-md-12">
-                                                <input type="text"  style="font-size: 13px;"class="form-control" value="{{$incident->toolbox}}" readonly>
+                                                <input id="incident-corrective-31" type="text"  style="font-size: 13px;"class="form-control" value="{{$incident->toolbox}}" readonly>
                                             </div>
                                             <div class="col-sm-12">  
                                             <input type="text"  style="font-size: 13px;"class="form-control" value="{{$incident->tooldate}}" readonly>
                                              </div>
                                              @else
-                                             <label class="col-sm-12 col-form-label" for="local"style="font-size: 13px;"> Was there a Risk Assessment?</label>
+                                             <label class="col-sm-12 col-form-label" for="incident-corrective-32"style="font-size: 13px;"> Was a risk assessment completed?</label>
                                                 <div class="col-md-12">
-                                                <input type="text"  style="font-size: 13px;"class="form-control" value="{{$incident->toolbox}}" readonly>
+                                                <input id="incident-corrective-32" type="text"  style="font-size: 13px;"class="form-control" value="{{$incident->toolbox}}" readonly>
                                             </div>
                                              @endif
                                             </div>
                                             <div class="form-group"  id="trd" style="display:inline-block;width:49%;">
                                             @if($incident->training=='yes')
-                                                <label class="col-sm-12 col-form-label" for="local"style="font-size: 13px;"> Was the Person Trained to do the Job?</label>
+                                                <label class="col-sm-12 col-form-label" for="incident-corrective-33"style="font-size: 13px;"> Was the worker trained for the task?</label>
                                                 <div class="col-md-12">
-                                                <input type="text"  style="font-size: 13px;"class="form-control" value="{{$incident->training}}" readonly>
+                                                <input id="incident-corrective-33" type="text"  style="font-size: 13px;"class="form-control" value="{{$incident->training}}" readonly>
                                             </div>
                                             <div class="col-sm-12">  
                                             <input type="text"  style="font-size: 13px;"class="form-control" value="{{$incident->traindate}}" readonly>
                                              </div>
                                              @else
-                                             <label class="col-sm-12 col-form-label" for="local"style="font-size: 13px;"> Was there a Risk Assessment?</label>
+                                             <label class="col-sm-12 col-form-label" for="incident-corrective-34"style="font-size: 13px;"> Was a risk assessment completed?</label>
                                                 <div class="col-md-12">
-                                                <input type="text"  style="font-size: 13px;"class="form-control" value="{{$incident->training}}" readonly >
+                                                <input id="incident-corrective-34" type="text"  style="font-size: 13px;"class="form-control" value="{{$incident->training}}" readonly >
                                             </div>
                                              @endif
                                             </div>
                                             <div class="form-group" style="display:inline-block;width:49%;"> 
                                             @if($incident->autherised=='yes')
-                                                <label class="col-sm-12 col-form-label" for="local"style="font-size: 13px;"> Was the Person Authorised to do the Works?</label>
+                                                <label class="col-sm-12 col-form-label" for="incident-corrective-35"style="font-size: 13px;"> Was the worker authorized to do the task?</label>
                                                 <div class="col-md-12">
-                                                <input type="text"  style="font-size: 13px;"class="form-control" value="{{$incident->autherised}}" readonly>
+                                                <input id="incident-corrective-35" type="text"  style="font-size: 13px;"class="form-control" value="{{$incident->autherised}}" readonly>
                                                 </div>
                                             @else
-                                            <label class="col-sm-12 col-form-label" for="local"style="font-size: 13px;"> Was the Person Authorised to do the Works?</label>
+                                            <label class="col-sm-12 col-form-label" for="incident-corrective-36"style="font-size: 13px;"> Was the worker authorized to do the task?</label>
                                             <div class="col-md-12">
-                                            <input type="text"  style="font-size: 13px;"class="form-control" value="{{$incident->autherised}}" readonly >
+                                            <input id="incident-corrective-36" type="text"  style="font-size: 13px;"class="form-control" value="{{$incident->autherised}}" readonly >
                                             </div>
                                             @endif
 
                                             </div>
 
                                             <div class="form-group" style="display:inline-block;width:49%;">
-                                                <label class="col-sm-12 col-form-label" for="activity"style="font-size: 13px;">Activity carried out at time of Incident: </label>
+                                                <label class="col-sm-12 col-form-label" for="incident-corrective-37"style="font-size: 13px;">Activity at the time of the incident: </label>
                                                     <div class="col-sm-12">
-                                                        <textarea type="text"  style="font-size: 13px;"class="form-control" readonly>{{$incident->activity}}</textarea>
+                                                        <textarea type="text"  style="font-size: 13px;"class="form-control" readonly id="incident-corrective-37">{{$incident->activity}}</textarea>
                                                     </div>
                                             </div>
                                             <div class="form-group" style="display:inline-block;width:49%;">
-                                                <label class="col-sm-12 col-form-label" for="investigatordisc"style="font-size: 13px;">Description of Incident: </label>
+                                                <label class="col-sm-12 col-form-label" for="incident-corrective-38"style="font-size: 13px;">Incident description: </label>
                                                     <div class="col-sm-12">
-                                                        <textarea type="text"  style="font-size: 13px;"class="form-control" readonly>{{$incident->investigatordisc}}</textarea>
+                                                        <textarea type="text"  style="font-size: 13px;"class="form-control" readonly id="incident-corrective-38">{{$incident->investigatordisc}}</textarea>
                                                     </div>
                                             </div>
                                             <div class="form-group" style="display:inline-block;width:49%;">
-                                                    <label  class="col-sm-12 col-form-label" for="bodypart"style="font-size: 13px;">Parts of Body affected, if any </label>
+                                                    <label  class="col-sm-12 col-form-label" for="incident-corrective-39"style="font-size: 13px;">Body parts affected, if any </label>
                                                         <div class="col-sm-12">  
-                                                    <input type="text" style="font-size: 13px;"class="form-control" value="{{$incident->bodypart}}" readonly>
+                                                    <input id="incident-corrective-39" type="text" style="font-size: 13px;"class="form-control" value="{{$incident->bodypart}}" readonly>
                                                         </div>
                                             </div>
 
                                           
                                             <div class="form-group" style="display:inline-block;width:49%;"> 
                                             @if($incident->unsafework=='yes')
-                                                <label class="col-sm-12 col-form-label" for="local"style="font-size: 13px;">Was the incident caused by an unsafe work condition?</label>
+                                                <label class="col-sm-12 col-form-label" for="incident-corrective-40"style="font-size: 13px;">Was the incident caused by an unsafe work condition?</label>
                                                 <div class="col-md-12">
-                                                <input   style="margin-right:4px;font-size: 13px;" type="text"  class="form-control" value="{{$incident->unsafework}}" readonly>
+                                                <input id="incident-corrective-40"   style="margin-right:4px;font-size: 13px;" type="text"  class="form-control" value="{{$incident->unsafework}}" readonly>
                                             </div>
                                             <div class="col-md-12">
                                             <input   style="margin-right:4px;font-size: 13px;" type="text" class="form-control"  value="{{$incident->workunsafe}}" readonly>
                                             </div>
                                             @else
-                                            <label class="col-sm-12 col-form-label" for="local"style="font-size: 13px;">Was the incident caused by an unsafe work condition? (i.e. faulty equipment, unsafe ventilation, insufficient training) </label>
+                                            <label class="col-sm-12 col-form-label" for="incident-corrective-41"style="font-size: 13px;">Was the incident caused by an unsafe work condition? (i.e. faulty equipment, unsafe ventilation, insufficient training) </label>
                                             <div class="col-md-12">
-                                                <input   style="margin-right:4px;font-size: 13px;" class="form-control" type="text"   value="{{$incident->unsafework}}" readonly>
+                                                <input id="incident-corrective-41"   style="margin-right:4px;font-size: 13px;" class="form-control" type="text"   value="{{$incident->unsafework}}" readonly>
                                             </div>
                                             @endif
                                             </div>
                                             <div class="form-group" style="display:inline-block;width:49%;"> 
                                             @if($incident->unsafework=='yes')
-                                                <label class="col-sm-12 col-form-label" for="local"style="font-size: 13px;">Was the incident caused by an unsafe act?</label>
+                                                <label class="col-sm-12 col-form-label" for="incident-corrective-42"style="font-size: 13px;">Was the incident caused by an unsafe act?</label>
                                                 <div class="col-md-12">
-                                                <input   style="margin-right:4px;font-size: 13px;" type="text" class="form-control"  value="{{$incident->unsafeact}}" readonly>
+                                                <input id="incident-corrective-42"   style="margin-right:4px;font-size: 13px;" type="text" class="form-control"  value="{{$incident->unsafeact}}" readonly>
                                             </div>
                                             <div class="col-md-12">
                                             <input   style="margin-right:4px;font-size: 13px;" type="text" class="form-control"   value="{{$incident->actunsafe}}" readonly>
                                             </div>
                                             @else
-                                            <label class="col-sm-12 col-form-label" for="local"style="font-size: 13px;">Was the incident caused by an unsafe work condition?</label>
+                                            <label class="col-sm-12 col-form-label" for="incident-corrective-43"style="font-size: 13px;">Was the incident caused by an unsafe work condition?</label>
                                             <div class="col-md-12">
-                                                <input   style="margin-right:4px;font-size: 13px;" type="text"  class="form-control" value="{{$incident->unsafeact}}" readonly>
+                                                <input id="incident-corrective-43"   style="margin-right:4px;font-size: 13px;" type="text"  class="form-control" value="{{$incident->unsafeact}}" readonly>
                                             </div>
                                             @endif
                                             </div>
                                             <div class="form-group" style="display:inline-block;width:49%;">
-                                                    <label  class="col-sm-12 col-form-label" for="ppkit"style="font-size: 13px;">What personal protective equipment was being used (if any)? </label>
+                                                    <label  class="col-sm-12 col-form-label" for="incident-corrective-44"style="font-size: 13px;">What personal protective equipment was being used (if any)? </label>
                                                         <div class="col-sm-12">  
-                                                        <input   style="margin-right:4px;font-size: 13px;" type="text" class="form-control"  value="{{$incident->ppkit}}" readonly>
+                                                        <input id="incident-corrective-44"   style="margin-right:4px;font-size: 13px;" type="text" class="form-control"  value="{{$incident->ppkit}}" readonly>
                                                             </div>
                                                             <div style="margin-left:850px;margin-top:-40px;FONT-SIZE:8px">MS.10.03</div>
                                                         </div>
@@ -408,9 +396,9 @@
                                                             }
                                                         @endphp
                                             <div class="form-group" style="display:inline-block;width:49%;">
-                                                    <label  class="col-sm-12 col-form-label" for="riskgroup"style="font-size: 13px;">How can future incident / spread be prevented</label>
+                                                    <label  class="col-sm-12 col-form-label" for="incident-corrective-45"style="font-size: 13px;">How can similar incidents be prevented?</label>
                                                         <div class="col-sm-12">
-                                                        <input  style="margin-right:4px;font-size: 13px;" type="text"class="form-control"   value="{{$reason}}" readonly>
+                                                        <input  style="margin-right:4px;font-size: 13px;" type="text"class="form-control"   value="{{$reason}}" readonly id="incident-corrective-45">
                                                             </div>
                                                             <div style="margin-left:850px;margin-top:-35px;FONT-SIZE:8px">MS.10.02</div>
                                                         </div>
@@ -421,10 +409,10 @@
                             <table class="table table-responsive table-bordered table-striped table-vcenter" id="dynamicTable" style="width:148%" >
                                 <thead style="background-color:#FFFFFF">
                                     <tr>
-                                        <th class="text-center" style="font-size:13px;width: 230px;text-transform:capitalize">SL No.</th>
-                                        <th class="text-center" style="font-size:13px;width: 230px;text-transform:capitalize">Witness Name</th>
-                                         <th class="text-center" style="font-size:13px;width: 230px;text-transform:capitalize">Witness Address/Mobile No.</th>
-                                         <th class="text-center"  style="font-size:13px;width: 150px;text-transform:capitalize">Statement Provided?</th>
+                                        <th class="text-center" style="font-size:13px;width: 230px;text-transform:capitalize">Row number</th>
+                                        <th class="text-center" style="font-size:13px;width: 230px;text-transform:capitalize">Witness name</th>
+                                         <th class="text-center" style="font-size:13px;width: 230px;text-transform:capitalize">Witness address or phone number</th>
+                                         <th class="text-center"  style="font-size:13px;width: 150px;text-transform:capitalize">Was a statement provided?</th>
                                  
                                     </tr>
                                 </thead>
@@ -449,29 +437,29 @@
                            
                                     @endif
                                     <div class="form-group" style="display:inline-block;width:49%;">
-                                                <label class="col-sm-12 col-form-label" for="investigatordisc"style="font-size: 13px;">Target Date</label>
+                                                <label class="col-sm-12 col-form-label" for="corrective-target-date"style="font-size: 13px;">Target date</label>
                                                     <div class="col-sm-12">
-                                                        <input type="text" style="font-size: 13px;"class="form-control" value="{{$incident->currective_targdate}}" readonly>
+                                                        <input type="text" class="form-control" id="corrective-target-date" value="{{ \App\Helpers\SafetyDisplay::date($incident->currective_targdate) }}" readonly>
                                                     </div>
                                             </div>
                                     <div class="form-group" style="display:inline-block;width:49%;">
-                                                <label class="col-sm-12 col-form-label" for="investigatordisc"style="font-size: 13px;">Root Cause</label>
+                                                <label class="col-sm-12 col-form-label" for="incident-corrective-47"style="font-size: 13px;">Root cause</label>
                                                     <div class="col-sm-12">
-                                                        <textarea type="text" name='root' style="font-size: 13px;"class="form-control" >{{$incident->rootcause}}</textarea>
+                                                        <textarea type="text" name='root' style="font-size: 13px;"class="form-control"  id="incident-corrective-47">{{ old('root',$incident->rootcause) }}</textarea>
                                                     </div>
                                             </div>
+                                            @include('user.record-workflow.form-section', ['heading' => 'Action and follow-up', 'description' => 'Describe the action to take and provide the information needed to track it.'])
                                             <div class="form-group" style="display:inline-block;width:49%;">
-                                                <label class="col-sm-12 col-form-label" for="investigatordisc"style="font-size: 13px;">Corrective Action </label>
+                                                <label class="col-sm-12 col-form-label" for="incident-corrective-48"style="font-size: 13px;">Corrective action </label>
                                                     <div class="col-sm-12">
-                                                        <textarea type="text" name="corrective" style="font-size: 13px;"class="form-control" >{{$incident->corrective_act}}</textarea>
+                                                        <textarea type="text" name="corrective" style="font-size: 13px;"class="form-control"  id="incident-corrective-48">{{ old('corrective',$incident->corrective_act) }}</textarea>
                                                     </div>
                                             </div>
                                             {{-- <br> --}}
                                     {{-- </div> --}}
-                                    <div class="form-group"  id="corrfiles" name="corrfiles" style="display:inline-block;width:49%;">
-                                            <label class="col-sm-12 col-form-label" for="corrfiles" style="font-size: 13px;">Attach files(avoid '#' and '&' in file names)</label>
-                                            <div class="col-sm-12"> 
-                                            <input type="file"style="font-size: 13px;" class="form-control" name="corrfiles[]"  multiple>
+                                    <div class="form-group"  style="display:inline-block;width:49%;">
+                                            <div class="col-sm-12">
+                                                @include('shared.forms.attachment-field',['attachmentId'=>'incident-evidence','attachmentName'=>'corrfiles','attachmentLabel'=>'Corrective action evidence'])
                                             </div>
                                         </div>
                                     </div>
@@ -479,9 +467,9 @@
                                     $status=['Not Started-0%','Progress-25%','Partially Completed-50%','Completed-100%'] ;
                                             ?>
                                              <div class="form-group" style="display:inline-block;width:49%;">
-                                                    <label  class="col-sm-12 col-form-label" for="number"style="font-size: 13px;">Implementation Status</label>
+                                                    <label  class="col-sm-12 col-form-label" for="incident-corrective-49"style="font-size: 13px;">Implementation status</label>
                                                         <div class="col-sm-12">
-                                                            <select class="form-control"  name = "impl_status" required style="font-size: 13px;margin-left:-34px">     
+                                                            <select class="form-control"  name = "impl_status" required style="font-size: 13px;margin-left:-34px" id="incident-corrective-49">
                                                             @foreach($status as $stu) 
                                                             @if($incident->corr_implement_status==$stu) 
                                                             <option  value="{{$stu}}" selected>{{$stu}}</option>

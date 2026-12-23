@@ -1,24 +1,10 @@
-@extends('layouts.backend')
+@extends(request()->boolean('_dialog') ? 'layouts.module-dialog' : 'layouts.backend')
 @section('content')
-<!-- Hero -->
-<div class="bg-body-light">
-    <div class="content content-full">
-        <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center" style="height:0px;">
+<div class="content safety-workspace safety-form cgbod-form">
+@include('user.safety.header', ['safetyModule' => 'hseobservation', 'safetyPage' => 'editresp', 'safetyTitle' => 'Change responsibility'])
 
-            <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
-                <ol class="breadcrumb breadcrumb-alt">
-                    <li class="breadcrumb-item">HSE Observations</li>
-                    <li class="breadcrumb-item" aria-current="page">
-                        <a class="link-fx" href="">Edit Responsibility</a>
-                    </li>
-                    <li class="breadcrumb-item" aria-current="page">
-                        <a class="link-fx" href="/user/hseobservation/issues">Back</a>
-                    </li>
-                </ol>
-            </nav>
-        </div>
-    </div>
-</div>
+<!-- Hero -->
+
 <!-- END Hero -->
 
 <!-- Page Content -->
@@ -29,7 +15,10 @@
             <div class="row">
                 <div class="col-lg-10">
                     <!-- Form Horizontal - Default Style -->
-                    <form class="mb-5" enctype="multipart/form-data" action="{{url('/user/hseobservation/submitresp')}}" method="post" files="true">
+                    <form data-safety-workflow-form class="mb-5" enctype="multipart/form-data" action="{{url('/user/hseobservation/submitresp')}}" method="post" files="true">
+                        @if(request()->boolean('_dialog'))
+                            <input type="hidden" name="_dialog" value="1">
+                        @endif
                         {{csrf_field()}}
                         <?php $rr=$data->id ?>
                         <input type="hidden" name="id" value="{{$data->id}}">
@@ -99,7 +88,7 @@
                         <div class="form-group" style="display:inline-block;width:49%">
                             <label class="col-sm-12 col-form-label" for="date" style="font-size:13px;">Due Date</label>
                             <div class="col-sm-12">
-                                <input type="date" class="js-datepicker form-control" style="font-size:13px;" id="date" name="duedate" data-week-start="1" data-autoclose="true" data-today-highlight="true" data-date-format="dd/mm/yy" placeholder="dd/mm/yy" value="{{$data->duedate}}" readonly>
+                                <input type="date" class="form-control" style="font-size:13px;" id="date" name="duedate" data-week-start="1" data-autoclose="true" data-today-highlight="true" data-date-format="dd/mm/yy" placeholder="dd/mm/yy" value="{{$data->duedate}}" readonly>
                             </div>
                         </div>
 
@@ -112,7 +101,7 @@
                         <div class="form-group" style="display:inline-block;width:49%">
                             <label class="col-sm-12 col-form-label" for="impl_status" style="font-size:13px;">Responsibility<span class="text-danger">*</span></label>
                             <div class="col-sm-12">
-                                <select class="form-control" name="resp" required="true" style="font-size:13px;">
+                                <select data-people-select class="form-control" name="resp" required="true" style="font-size:13px;">
                                     <option value=" {{$data->responsibility}}" style="font-size:13px;">{{$resname}}</option></br>
                                     @if(count($user)>0)
                                     @foreach($user as $u)
@@ -206,6 +195,7 @@
             </div>
         </div>
     </div>
+</div>
 </div>
 @endsection
 @section('js_after')

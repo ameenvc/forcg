@@ -121,3 +121,9 @@ html body #main-container .risk-workflow-page>.block { width:100%; max-width:100
 html body #main-container .risk-workflow-page>.block>.block-content { box-sizing:border-box; width:100%; padding:20px; }
 .risk-workflow-page #content,.risk-workflow-page .dataTables_wrapper,.risk-workflow-page .workflow-table-scroll { width:100%; max-width:100%; min-width:0; box-sizing:border-box; }
 @media(max-width:767px) { html body #main-container .risk-workflow-page>.block>.block-content { padding:12px; } }
+/* A standalone eye action, unaffected by Bootstrap's joined-button corner rules. */
+.risk-workflow-page #tabledata tbody>tr>td:last-child .workflow-view-button {display:inline-flex!important;align-items:center;justify-content:center;flex:0 0 32px;width:32px;height:32px;min-width:32px;min-height:32px;margin-left:6px;padding:0!important;border:1px solid #cfdaf5;border-radius:8px!important;background:#edf2ff;color:#3d60c5;text-decoration:none;vertical-align:middle}
+.risk-workflow-page #tabledata tbody>tr>td:last-child .workflow-view-button .fa {font-size:14px!important;line-height:1;margin:0!important}
+.risk-workflow-page #tabledata tbody>tr>td:last-child .workflow-view-button:hover {background:#dfe8ff;border-color:#97ace8}.risk-workflow-page #tabledata tbody>tr>td:last-child .workflow-view-button:focus-visible {outline:3px solid #9bacf3;outline-offset:3px}
+[data-risk-theme=dark] .risk-workflow-page #tabledata tbody>tr>td:last-child .workflow-view-button {background:#293b60;color:#c3d1ff;border-color:#4b608e}
+@media(pointer:coarse){.risk-workflow-page #tabledata tbody>tr>td:last-child .workflow-view-button{width:44px;height:44px;min-width:44px;min-height:44px;flex-basis:44px}}

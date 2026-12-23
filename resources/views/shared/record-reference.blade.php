@@ -1,0 +1,2 @@
+@php($displayReference=preg_replace('/^(OBJ-\d{6,})\s*\/\s*\d{4}$/','$1',(string)$reference))
+<a class="module-record-reference {{ $referenceClass??'' }}" data-record-reference href="{{ $referenceUrl }}" title="{{ $referenceTitle ?? (!empty($legacyReference) ? 'Open '.$reference.' · Previously '.$legacyReference : 'Open '.$reference) }}" aria-label="Open details for {{ $reference }}">{{ $displayReference }}</a>

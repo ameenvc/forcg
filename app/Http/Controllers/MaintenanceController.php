@@ -51,7 +51,7 @@ class MaintenanceController extends Controller
         public function addtotal()
         {
 
-            $departments = DB::table('departments')->get();
+            $departments = DB::table('departments')->where('is_active', 1)->get();
             $users = DB::table('users')->get();
             $models=DB::table('modenadisable')->First();
             return view('user.maintenance.addtotal')->with('model',$models)->with('users',$users)->withDepartments($departments);
@@ -61,8 +61,21 @@ class MaintenanceController extends Controller
         {
 
             $validator = Validator::make($req->all(), [
-
-
+                'type' => 'required|array|min:1',
+                'type.*' => 'required|distinct|in:Mechanical,Electrical,Instrumentation',
+                'quest' => 'required|in:1,2',
+                'question1' => 'required|in:1,2',
+                'question2' => 'required|in:1,2',
+                'testfreq' => 'required_if:question2,1|nullable|not_in:0',
+                'testby' => 'required_if:question2,1|nullable|not_in:0',
+                'testcondition' => 'required_if:question2,1|nullable|not_in:0',
+                'lasttestdate' => 'required_if:question2,1|nullable|date_format:Y-m-d',
+                'testschedule' => 'required_if:question2,1|nullable|date_format:Y-m-d',
+                'freq' => 'required_if:question1,1|nullable|not_in:0',
+                'pmby' => 'required_if:question1,1|nullable|not_in:0',
+                'condition' => 'required_if:question1,1|nullable|not_in:0',
+                'lastdate' => 'required_if:question1,1|nullable|date_format:Y-m-d',
+                'schedule' => 'required_if:question1,1|nullable|date_format:Y-m-d',
             ]);
 
             if ($validator->fails()) {
@@ -188,29 +201,21 @@ class MaintenanceController extends Controller
 
 
 
-                Session::flash('msg',"Equipment details added successfully");
-
-            $models=DB::table('modenadisable')->First();
-            return redirect()->back()->with('model',$models);
+                return redirect()->route('maintenance.total')->with('msg', 'Equipment details added successfully.');
             }
 
         }
         public function total()
         {
     //below is superadmin related codes
-      $maintainance=DB::table('modpageload')->where('id',1)->get();
-      if(sizeof($maintainance)==0){
-          DB::table('modpageload')->insert(['id'=>1,'maintainance'=>1]);
-      }
-
-      else{
-          $maintainance=DB::table('modpageload')->where('id',1)->First();
-          $maintainance->maintainance= $maintainance->maintainance+1;
-          DB::table('modpageload')->update(['maintainance'=> $maintainance->maintainance]);
-      }
+      app(\App\Services\PageLoadCounter::class)->record('maintainance');
       //end of superadmin codes
 
-            $data=DB::table('maintenance')->get();
+            $query = DB::table('maintenance');
+            if (request()->boolean('management_decision')) {
+                \App\Services\ManagementReviewInputs::agedDeadline($query->where('pmstatus', 'Time for PM'), 'schedule', today('Asia/Riyadh'));
+            }
+            $data = $query->get();
 
             $mrs=DB::table('representatives')->pluck('email');
             $models=DB::table('modenadisable')->First();

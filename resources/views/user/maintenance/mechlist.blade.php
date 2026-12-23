@@ -117,11 +117,11 @@
                                                            
                                         <td class="d-none d-sm-table-cell"style="font-size:12px;">
                                             @if($value->status=='PM Done')
-                                            <span class="badge badge-success">{{$value->status}}</span>
+                                            @include('shared.tables.workflow-status', ['workflowStatus' => $value->status, 'workflowTone' => 'success'])
                                            @elseif($value->status=='PM Due')
-                                            <span class="badge badge-danger">{{$value->status}}</span>
+                                            @include('shared.tables.workflow-status', ['workflowStatus' => $value->status, 'workflowTone' => 'danger'])
                                             @elseif($value->status=='Time for PM')
-                                            <span class="badge badge-warning">{{$value->status}}</span>
+                                            @include('shared.tables.workflow-status', ['workflowStatus' => $value->status, 'workflowTone' => 'warning'])
                                             @endif
                                         </td>
                                         <td class="text-center "style="font-size:10px;width: 100px;">{{ $value->schedule}}</td>
@@ -173,11 +173,11 @@
                                                                         <th>Status</th>
                                                                         <td>
                                                                             @if($value->status=='PM Done')
-                                                                            <span class="badge badge-success">{{$value->status}}</span>
+                                                                            @include('shared.tables.workflow-status', ['workflowStatus' => $value->status, 'workflowTone' => 'success'])
                                                                            @elseif($value->status=='PM Due')
-                                                                            <span class="badge badge-danger">{{$value->status}}</span>
+                                                                            @include('shared.tables.workflow-status', ['workflowStatus' => $value->status, 'workflowTone' => 'danger'])
                                                                             @elseif($value->status=='Time for PM')
-                                                                            <span class="badge badge-warning">{{$value->status}}</span>
+                                                                            @include('shared.tables.workflow-status', ['workflowStatus' => $value->status, 'workflowTone' => 'warning'])
                                                                             @endif
                                                                         </td>
                                                                     </tr>   

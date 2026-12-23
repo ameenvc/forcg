@@ -1,0 +1,11 @@
+.governance-profile-help{margin-top:8px;min-width:0}
+.governance-profile-help details{padding:12px;border:1px solid var(--doc-line);border-radius:9px;background:var(--risk-raised,#f7f9ff)}
+.governance-profile-help summary{cursor:pointer;font-size:12px;color:var(--doc-ink);font-weight:500}
+.governance-suggestion-options{display:grid;gap:10px;margin:14px 0}
+.document-workspace .governance-suggestion-options label{display:flex;align-items:flex-start;gap:9px;margin:0;font-weight:400;line-height:1.6;cursor:pointer}
+.document-workspace .governance-suggestion-options input{flex:0 0 16px;width:16px;height:16px;margin:3px 0 0;accent-color:#7562bd}
+.document-workspace .governance-profile-help .governance-sample-label{display:block;margin:16px 0 8px}
+.governance-profile-help [data-profile-add-sample]{margin-top:8px}
+.governance-profile-help summary:focus-visible,.governance-profile-help input:focus-visible{outline:2px solid #8273df;outline-offset:3px}
+.document-workspace .governance-standards{min-width:0;border:1px solid var(--doc-line);border-radius:9px;padding:12px 14px}
+.document-workspace .governance-standards legend{width:auto;padding:0 5px;font-size:12px;font-weight:500;color:var(--doc-ink)}

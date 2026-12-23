@@ -24,7 +24,6 @@
     }
   ],
   "require": {
-    "php": "^8.3",
     "azure-oss/storage-blob-laravel": "^2.2",
     "bacon/bacon-qr-code": "^2.0",
     "barryvdh/laravel-dompdf": "^3.1",
@@ -41,8 +40,10 @@
     "maatwebsite/excel": "^3.1.64",
     "mpdf/mpdf": "^8.3",
     "nesbot/carbon": "^3.8",
+    "php": "^8.3",
     "phpoffice/phpword": "^1.4",
     "pragmarx/google2fa-laravel": "^3.0",
+    "smalot/pdfparser": "^2.12",
     "staudenmeir/eloquent-json-relations": "^1.15",
     "uxweb/sweet-alert": "^2.0.5.1"
   },

@@ -1,48 +1,27 @@
 @extends('layouts.backend')
+@section('record-workflow-module', 'opportunity')
+@section('record-workflow-title', 'Edit opportunity request')
+@section('record-workflow-record', 'true')
 @section('content')
 <!doctype html>
 <html lang="en">
    <body>
         
                 <!-- Hero -->
-    <div class="bg-body-light">
-        <div class="content content-full">
-            <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center" style="height:0px;">
-               
-                <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
-                    <ol class="breadcrumb breadcrumb-alt">
-                        <li class="breadcrumb-item">Opportunity</li>
-                        
-                            <li class="breadcrumb-item" aria-current="page">
-                                <a class="link-fx" href="">Edit</a>
-                            </li>
-                            <li class="breadcrumb-item" aria-current="page">
-                                <a class="link-fx" href="{{ route('opportunity.oppindex') }}">Back</a>
-                            </li>
-                    </ol>
-                </nav>
-            </div>
-        </div>
-    </div>
-                <!-- END Hero -->
+
 
                 <!-- Page Content -->
     <div class="content"style="width:100%">
          <!-- Horizontal -->
-        <div class="block block-rounded">
+        <div class="block block-rounded record-intake-card">
                        
             <div class="block-content block-content-full">
                 <div class="row">
-            <form class="mb-5" action="{{url('/user/opportunity/editrequest')}}" method="post">
+            <form class="record-workflow-form risk-module-form" action="{{url('/user/opportunity/editrequest')}}" method="post">
+                        <p class="record-intake-hint">Update the requested changes and check the details before saving.</p>
+                        @include('shared.forms.submission-errors')
                 {{ csrf_field() }}
 			
-			@if(count($errors) >0 )
-				@foreach($errors->all() as $error)
-				<div class='alert alert-warning'>
-						{{ $error }}
-				</div>
-				@endforeach
-			@endif	
 			@if(Session::has('msg'))
 				<div class="alert alert-primary">
 					<a class="close" data-dismiss="alert">×</a>
@@ -140,9 +119,9 @@
                     @endif
                   
 				
-            <div >
+            <div class="record-intake-actions">
 				
-                <button for="submittl" type="submit" onclick=" return confirm('Do you want to proceed?')" class="btn btn-primary"style="font-size:13px;margin-left:93%;">Submit</button>
+                <button type="submit" onclick=" return confirm('Do you want to proceed?')" class="btn btn-primary">Submit</button>
                      
                     </div>
                    

@@ -3,6 +3,7 @@
 namespace App;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 
 class ContextCrs extends Model
 {
@@ -40,6 +41,26 @@ class ContextCrs extends Model
       'approved_by',
       'postedby'
     ];
+    public static function insertWithReference(array $data): int
+    {
+        return DB::transaction(function () use ($data) {
+            // Serialize reference allocation for Context and corrective-action entry points.
+            DB::table('modenadisable')->lockForUpdate()->first();
+            $prefix = 'MOC-'.now()->format('Ymd').'-';
+            $sequence = static::where('crid', 'like', $prefix.'%')->lockForUpdate()->pluck('crid')
+                ->map(function ($reference) use ($prefix) {
+                    return (int) substr($reference, strlen($prefix));
+                })->max();
+            $data['crid'] = $prefix.str_pad((int) $sequence + 1, 4, '0', STR_PAD_LEFT);
+            if (array_key_exists('category', $data)) {
+                $previous = static::where('category', $data['category'])->orderByDesc('id')->first();
+                $data['count'] = (int) ($previous->count ?? 0) + 1;
+            }
+
+            return DB::table('context_crs')->insertGetId($data);
+        }, 3);
+    }
+
     public function severity()
     {
         return $this->belongsTo('App\ContextCrsSeverity' , 'severities_id', 'id');

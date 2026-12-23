@@ -1,4 +1,6 @@
 @extends('layouts.multiselect')
+@section('record-workflow-module', 'corrective')
+@section('record-workflow-title', 'Update implementation progress')
 @section('content')
 <!doctype html>
 <html lang="en">
@@ -91,20 +93,7 @@
 
 
         <!-- Horizontal -->
-        <div class="block block-rounded" style="box-shadow: 0px 0px 15px;background-color: #ffffff;">
-            <nav aria-label="breadcrumb" style="display: flex; justify-content: space-between; background: #f6f7f9;">
-                <ol class="breadcrumb">
-                    <li class="breadcrumb-item font-w700">
-                        <a href="/user/corrective/corrissues" class="text-black">
-                            NCR & Corrective Actions
-                        </a>
-                    </li>
-                    <li class="breadcrumb-item" aria-current="page">
-                        Update Progress
-                    </li>
-                </ol>
-
-            </nav>
+        <div class="block block-rounded record-intake-card">
 
             <div class="block-content block-content-full space-y-3">
                 <nav class="d-flex flex-column flex-lg-row items-center justify-content-between gap-2">
@@ -173,7 +162,7 @@
                 <div class="row">
                     <div class="col-lg-12">
                         <!-- Form Horizontal - Default Style -->
-                        <form class="mb-5" action="{{route ('user.corrective.post_update_percentage')}}" enctype="multipart/form-data" method="post" files="true">
+                        <form class="record-workflow-form risk-module-form mb-5" action="{{route ('user.corrective.post_update_percentage')}}" enctype="multipart/form-data" method="post" files="true">
                             {{csrf_field()}}
 
                     @include('sweet::alert')
@@ -380,7 +369,7 @@
                                             @endif
                                         </td>
                                         <td class="td-class px-1">
-                                            <input type="date" name="correction_target_date" id="target_date{{ $data->id }}" value="{{ $data->correction_target_date }}" class="js-datepicker form-control" style="font-size:13px;" placeholder="dd/mm/yy" readonly/>
+                                            <input type="date" name="correction_target_date" id="target_date{{ $data->id }}" value="{{ $data->correction_target_date }}" class="form-control" style="font-size:13px;" placeholder="dd/mm/yy" readonly/>
                                         </td>
                                         <input type="hidden" name="correction_status" id="cor_status_val{{ $data->id }}" value="{{ $data->correction_status }}" />
                                         <td class="td-class px-1" id="corr_status{{ $data->id }}">{{ $data->correction_status ? $data->correction_status . '%' : 0 }}</td>
@@ -425,8 +414,7 @@
                                         <th class="text-center titleheading" style="width:240px !important;">Corrective Action</th>
                                         <th class="text-center titleheading" style="width:140px !important;">Responsibility</th>
                                         <th class="text-center titleheading" style="width:70px !important;">Target Date</th>
-                                        <th class="text-center titleheading" style="width:20px !important;">Status</th>
-                                        <th style="width:20px;"></th>
+                                        <th class="text-center titleheading corrective-progress-heading">Status</th>
                                     </tr>
                                 </thead>
 
@@ -452,15 +440,13 @@
                                         </td>
 
                                         <td class="td-class">
-                                            <input type="date" id="target_date{{ $count - 1}}{{ $data->id }}" class="js-datepicker form-control" style="font-size:13px;" data-week-start="1" data-autoclose="true" data-today-highlight="true" placeholder="dd/mm/yy" data-date-format="dd/mm/yy" value="{{ isset($target_date[$count - 1]) ? $target_date[$count - 1] : ''}}" name="target_date[]" disabled/>
+                                            <input type="date" id="target_date{{ $count - 1}}{{ $data->id }}" class="form-control" style="font-size:13px;" data-week-start="1" data-autoclose="true" data-today-highlight="true" placeholder="dd/mm/yy" data-date-format="dd/mm/yy" value="{{ isset($target_date[$count - 1]) ? $target_date[$count - 1] : ''}}" name="target_date[]" disabled/>
                                         </td>
-                                        <td class="td-class" id="status{{ $data->id }}{{ $count}}" readonly>{{ $data->percent_status && isset($percent_status[$count - 1]) ? $percent_status[$count - 1] . '%' : 0 }}</td>
-
-                                        <td>
-                                            <a href="#" class="btn btn-sm btn-alt-primary" data-toggle="dropdown" id="dropdownChangeStatus{{ $data->id }}" style="border-radius: 0;" data-placement="top" data-toggle-second="tooltip" title="Click here to update status">
-                                                <span class="allTimeTooltip" data-toggle="tooltip" data-placement="top" title="Click here to update status"><i class="fas fa-tasks" style="font-size:10px;cursor:pointer"></i></span>
+                                        <td class="corrective-progress-cell"><div class="corrective-progress-controls"><span id="status{{ $data->id }}{{ $count}}">{{ $data->percent_status && isset($percent_status[$count - 1]) ? $percent_status[$count - 1] . '%' : 0 }}</span><div class="dropdown">
+                                            <a href="#" class="btn btn-sm btn-alt-primary" data-toggle="dropdown" id="dropdownChangeStatus{{ $data->id }}-{{ $count }}" style="border-radius: 0;" data-placement="top" data-toggle-second="tooltip" title="Click here to update status">
+                                                <span class="allTimeTooltip" data-toggle="tooltip" data-placement="top" title="Click here to update status"><i class="fas fa-tasks mr-1" aria-hidden="true"></i>Update status</span>
                                             </a>
-                                            <div class="dropdown-menu font-size-sm" aria-labelledby="dropdown-dropleft-outline-dark" id="dropdownChangeStatus{{ $data->id }}">
+                                            <div class="dropdown-menu font-size-sm" aria-labelledby="dropdownChangeStatus{{ $data->id }}-{{ $count }}">
                                                 @foreach(config('constants.corrective_management.progresses') as $key => $progress)
                                                 <input type="hidden" id="selected_status{{ $data->id }}{{ $count }}" />
                                                 <a href="javascript:void(0)" class="dropdown-item change-status" data-value="{{ $key }}" style="font-size:10px;" onclick="changeStatus('{{ $data->id }}', '{{ $key }}', '{{ $count }}')">
@@ -468,7 +454,7 @@
                                                 </a>
                                                 @endforeach
                                             </div>
-                                        </td>
+                                        </div></div></td>
 
                                     </tr>
                                     @php
@@ -488,7 +474,7 @@
                             </div>
                         </div>
                         <div class="form-group col-sm-6">
-                            <label class="col-sm-12 col-form-label" for="action_file" style="font-size:13px;">Attach action related files(avoid '#' and '&' in file names)</label>
+                            <label class="col-sm-12 col-form-label" for="action_file" style="font-size:13px;">Attach action related files</label>
                             <div class="col-sm-12">
                                 <input type="file" class="form-control" id="action_file" style="font-size: 13px;" name="action_file[]" multiple>
                             </div>
@@ -496,8 +482,8 @@
                         <div class="form-group col-sm-6">
                             <label class="col-sm-12 col-form-label" style="font-size:13px;">Attached file</label>
                             <div class="col-sm-12">
-                                <button type="button" class="btn btn-primary btn-small" style="font-size:12px;width: 150px;" data-toggle="modal" data-id="{{ $data->id }}" data-target="#viewModal{{$data->id}}"><strong>Attachments&nbsp(Issues)</strong> </button>
-                                <button type="button" class="btn btn-primary btn-small" style="font-size:12px;width: 157px;" data-toggle="modal" data-id="" data-target="#viewModal"><strong>Attachments&nbsp(Actions)</strong> </button>
+                                <button type="button" class="btn btn-outline-primary record-attachment-button" data-toggle="modal" data-id="{{ $data->id }}" data-target="#viewModal{{$data->id}}">View issue attachments</button>
+                                <button type="button" class="btn btn-outline-primary record-attachment-button" data-toggle="modal" data-id="" data-target="#viewModal">View action attachments</button>
                                 <div id="viewModal{{$data->id}}" class="modal fadebd-example-modal-lg" tabindex="-1" role="dialog" aria-hidden="false">
                                     <div class="modal-dialog modal-lg">
                                         <div class="modal-content">
@@ -525,7 +511,7 @@
                                                         <tr>
                                                             <td style="font-size:10px;">{{ $sno=$sno+1}}</td>
                                                             <td style="font-size:12px;">{{ $value1}}</td>
-                                                            <td><a style="font-size:11px;" class="btn btn-success" href="{{asset("storage/issue_files/".$value1)}}" download="{{$value1}}">Download</a></td>
+                                                            <td><a style="font-size:11px;" class="btn btn-success" href="{{asset("storage/issue_files/" . rawurlencode($value1))}}" download="{{$value1}}">Download</a></td>
                                                         </tr>
                                                     </tbody>
                                                     @else
@@ -578,7 +564,7 @@
                                                 <tr>
                                                     <td style="font-size:10px; ;">{{ $n=$n+1}}</td>
                                                     <td style="font-size:12px;">{{ $value2}}</td>
-                                                    <td><a style="font-size:11px;" class="btn btn-success" href="{{asset("storage/issue_files/".$value2)}}" download="{{$value2}}">Download</a></td>
+                                                    <td><a style="font-size:11px;" class="btn btn-success" href="{{asset("storage/issue_files/" . rawurlencode($value2))}}" download="{{$value2}}">Download</a></td>
                                                 </tr>
                                             </tbody>
                                             @else
@@ -643,7 +629,7 @@
                             <div class="form-group moc-detail d-none col-sm-4">
                             <label class="col-sm-12 col-form-label" style="font-size:13px;">Review Authority <span class="text-danger">*</span></label>
                             <div class="col-sm-12">
-                                <select class="js-select2 form-control" name="reviewAuthority" id="reviewAuthority"  style="font-size:13px;width:100%;" data-placeholder="Choose Review Authority">
+                                <select data-people-select class="js-select2 form-control" name="reviewAuthority" id="reviewAuthority"  style="font-size:13px;width:100%;" data-placeholder="Choose Review Authority">
                                     <option value=""></option>
                                     @if(count($reviewers)>0)
                                     @foreach($reviewers as $reviewer)
@@ -656,7 +642,7 @@
                         <div class="form-group moc-detail d-none col-sm-4">
                             <label class="col-sm-12 col-form-label" style="font-size:13px;">Approve Authority <span class="text-danger">*</span></label>
                             <div class="col-sm-12">
-                                <select class="js-select2 form-control" name="approveAuthority" id="approveAuthority"  style="font-size:13px;width:100%;" data-placeholder="Choose Approve Authority">
+                                <select data-people-select class="js-select2 form-control" name="approveAuthority" id="approveAuthority"  style="font-size:13px;width:100%;" data-placeholder="Choose Approve Authority">
                                     <option value=""></option>
                                     @if(count($approvers)>0)
                                     @foreach($approvers as $approver)
@@ -675,8 +661,8 @@
                         </div>
                     </div>
                     <div class="row">
-                        <div class="form-group text-right col-sm-12">
-                            <button type="submit" for="submit" class="btn btn-primary" data-toggle="click-ripple" style="font-size:13px;margin-left:66%;">Update</button>
+                        <div class="record-intake-actions col-12">
+                            <button type="submit" class="btn btn-primary" data-toggle="click-ripple">Update</button>
                         </div>
                     </div>
                     </form>
@@ -806,24 +792,24 @@
                 </select>
             </td>
             <td>
-                <input type="date" class="js-datepicker form-control" style="font-size:13px;" name="target_date[]" id="target_date${counter}${id}" data-week-start="1" data-autoclose="true" data-today-highlight="true" data-date-format="dd/mm/yy" placeholder="dd/mm/yy">
+                <input type="date" class="form-control" style="font-size:13px;" name="target_date[]" id="target_date${counter}${id}" data-week-start="1" data-autoclose="true" data-today-highlight="true" data-date-format="dd/mm/yy" placeholder="dd/mm/yy">
             </td>
-            <td class="td-class" id="status${id}${counter - 1}" readonly>0</td>
+            <td class="corrective-progress-cell"><div class="corrective-progress-controls"><span id="status${id}${counter - 1}">0%</span>
 
-            <td class="text-center"><button type="button" name="remove" class="btn btn-sm btn-light" data-toggle="tooltip" title="Remove" onclick="remove_tr(${id},${counter})">
+            <button type="button" name="remove" class="btn btn-sm btn-light" data-toggle="tooltip" title="Remove" onclick="remove_tr(${id},${counter})">
                 <i class="fa fa-fw remove-tr fa-times text-danger"></i></button>
-            </td>
 
-             <td>
+
+             <div class="dropdown">
 
                  <a href="#" class="btn btn-sm btn-alt-primary" data-toggle="dropdown" id="dropdownChangeStatus${counter}${id}" style="border-radius: 0;" data-placement="top" data-toggle-second="tooltip" title="Click here to update status">
-                     <i class="fas fa-tasks" style="font-size:10px;cursor:pointer"></i>
+                     <i class="fas fa-tasks mr-1" aria-hidden="true"></i>Update status
                  </a>
-                 <div class="dropdown-menu font-size-sm" aria-labelledby="dropdown-dropleft-outline-dark" id="dropdownChangeStatus${counter}${id}">
+                 <div class="dropdown-menu font-size-sm" aria-labelledby="dropdownChangeStatus${counter}${id}">
                      ` + progress_text + `
                  </div>
 
-             </td>
+             </div></div></td>
 
         </tr>`;
 

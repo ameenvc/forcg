@@ -3,7 +3,7 @@
         color: #dc3545 !important;
     }
 </style>
-@component('mail::message')
+@component('mail::message', ['workflowModule' => 'documentmanagement'])
 Module: Document Management.
 
 <strong>Remark added by {{$data['approvedby']}}</strong><br/>
@@ -17,6 +17,9 @@ Document name: <strong>{{$data['docname']}} </strong><br>
 Document type : <strong>{{$data['type']}} </strong><br>
 Remarks : <span class="colored">{{$data['remarks']}}</span><br>
 
+
+
+@include('emails.document.shared.record-link',['documentLinkKind'=>'draft'])
 
 Thanks,<br>
 {{ config('app.name') }}

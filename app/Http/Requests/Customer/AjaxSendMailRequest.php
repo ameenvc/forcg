@@ -4,9 +4,6 @@ namespace App\Http\Requests\Customer;
 
 use App\Rules\CommaSeparatedEmailsRule;
 use Illuminate\Validation\Rule;
-use stdClass;
-use Illuminate\Validation\Validator;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Foundation\Http\FormRequest;
 
 class AjaxSendMailRequest extends FormRequest
@@ -18,7 +15,7 @@ class AjaxSendMailRequest extends FormRequest
      */
     public function authorize():bool
     {
-        return true;
+        return \Illuminate\Support\Facades\Gate::allows('customer-send-survey');
     }
 
     /**
@@ -33,26 +30,15 @@ class AjaxSendMailRequest extends FormRequest
             'id' => ['required','integer',Rule::exists('customer', 'id')->where(function ($query) {
                 return $query->where('is_deleted', false);
             })],
-            'customer_emails' => ['required', new CommaSeparatedEmailsRule()]
+            'customer_emails' => ['bail', 'required', 'string', 'max:2000', new CommaSeparatedEmailsRule()]
         ];
     }
 
-    /**
-     * Configure the validator instance.
-     *
-     * @param  Validator  $validator
-     * @return JsonResponse
-     */
-    public function withValidator(Validator $validator): JsonResponse
+    protected function prepareForValidation(): void
     {
-        $json = new stdClass();
-        if ($validator->fails()) {
-            $json->success = false;
-            $json->errors = $validator->errors();
-        } else {
-            $json->success = true;
+        $emails = $this->input('customer_emails');
+        if (is_string($emails)) {
+            $this->merge(['customer_emails' => implode(',', array_filter(array_map('trim', explode(',', $emails))))]);
         }
-
-        return response()->json($json);
     }
 }

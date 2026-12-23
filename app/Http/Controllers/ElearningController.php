@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Admin;
 use App\Course;
 use App\CourseDepartment;
 use App\CourseHeading;
@@ -18,7 +19,11 @@ use App\Http\Requests\Elearning\UpdateContentRichTextRequest;
 use App\Http\Requests\Elearning\UpdateCourseHeadingContentRequest;
 use App\Http\Requests\Elearning\UpdateCourseHeadingRequest;
 use App\Http\Requests\Elearning\UpdateCourseRequest;
+use App\MicroLesson;
 use App\ModenaDisable;
+use App\Services\CourseDelivery;
+use App\Services\H5pActivity;
+use App\User;
 use GuzzleHttp\Client;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -31,6 +36,11 @@ class ElearningController extends Controller
     public function __construct()
     {
         $this->middleware(['auth:web,admin', 'mfa']);
+        $this->middleware('can:elearning-add-content')->only([
+            'addCourse', 'updateCourse', 'publishCourse', 'unpublishCourse', 'deleteCourse',
+            'addContent', 'insertContent', 'updateContentRichText', 'deleteCourseContent',
+            'updateCourseHeading', 'updateCourseContent', 'deleteCourseHeading',
+        ]);
     }
 
     public function getVideoDuration($videoUrl)
@@ -117,40 +127,41 @@ class ElearningController extends Controller
     {
         $model = ModenaDisable::first();
         $departments = Departments::all();
-        $courses = Course::where('is_deleted', false)->where(function ($query) {
-            if (!Gate::allows('elearning-add-content')) {
-                $query->where('published', 1);
-            }
-        })->get();
+        $courses = $this->visibleCourses()->orderByDesc('id')->get();
+        $course_ids = $courses->pluck('id')->implode(',');
 
-        $icons_array = ['fab fa-html5', 'fab fa-css3', 'si si-vector', 'si si-rocket', 'si si-user-following', 'si si-target',
-            'si si-support', 'si si-social-twitter', 'si si-briefcase', 'si si-camcorder', 'si si-chemistry'];
-        $colors_array = ['bg-city', 'bg-flat', 'bg-amethyst', 'bg-smooth', 'bg-modern', 'bg-warning', 'bg-success', 'bg-info', 'bg-danger',
-            'bg-gray-dark', 'bg-primary'];
-        $random_icon = array_rand($icons_array);
-        $random_color = array_rand($colors_array);
-        $course_ids = Course::where('is_deleted', false)->pluck('id')->toArray();
-        $course_ids = implode(',', $course_ids);
+        $microlearningReady = MicroLesson::trackingReady();
+        $starterLessons = $microlearningReady
+            ? MicroLesson::published()->where('topic', 'like', 'ISO %')
+                ->orderBy('id')->limit(4)->get(['id', 'title', 'topic', 'summary', 'minutes'])
+            : collect(MicroLesson::isoStarterLessons())->map(function (array $lesson, string $slug) {
+                return (object) ($lesson + ['id' => $slug]);
+            });
 
         return view('user.elearning.courses')->with([
             'departments' => $departments,
             'courses' => $courses,
-            'random_icon' => $random_icon,
-            'random_color' => $random_color,
-            'icons_array' => $icons_array,
-            'colors_array' => $colors_array,
+            'starterLessons' => $starterLessons,
+            'microlearningReady' => $microlearningReady,
             'course_ids' => $course_ids,
             'model' => $model,
         ]);
     }
 
+    private function visibleCourses()
+    {
+        $courses = Course::where('is_deleted', false);
+        return Gate::allows('elearning-add-content') ? $courses : $courses->where('published', true);
+    }
+
     public function course(int $id)
     {
-        $course = Course::where('is_deleted', false)->with('comments.replies')->findOrFail($id);
-        $course_labels = CourseLabel::where('is_deleted', false)->where('courses_id', $id)->get();
-        $course_heading_content_users = CourseHeadingContentUser::where('user_id', Auth::user()->id)->pluck('course_heading_content_id')->toArray();
+        $course = $this->visibleCourses()->with('comments.replies')->findOrFail($id);
+        $course_labels = CourseLabel::active()->where('courses_id', $id)->get();
+        $course_heading_content_users = CourseHeadingContentUser::where('user_id', $this->learningUserId())->pluck('course_heading_content_id')->toArray();
         $course_heading_content_users = array_unique($course_heading_content_users);
-        $participants = CourseParticipant::where('course_id', $id)->whereIn('id', CourseParticipant::select(DB::raw('MAX(id) as id'))->groupBy('email')->get()->toArray())->latest()->get();
+        $latestParticipants = CourseParticipant::where('course_id', $id)->selectRaw('MAX(id)')->groupBy('email');
+        $participants = CourseParticipant::whereIn('id', $latestParticipants)->latest()->get();
         $all_course_heading_contents = CourseHeadingContent::where('is_deleted', false)->whereHas('courseHeading', function ($query) use ($id) {
             $query->where('courses_id', $id);
         })->get();
@@ -177,14 +188,14 @@ class ElearningController extends Controller
     public function addCourse(AddCourseRequest $request)
     {
         $name = $request->input('name');
-        $labels = $request->input('labels');
+        $labels = $request->input('labels') ?? '';
         $departments = $request->input('departments');
         $cover = $request->file('cover');
         $labels = explode(',', $labels);
 
         $cer = null;
         if ($request->hasFile('cover')) {
-            $new_file_name = $cover->getClientOriginalName();
+            $new_file_name = $cover->hashName();
             $destination_path = public_path('storage/elearning');
             $cover->move($destination_path, $new_file_name);
             $file = $new_file_name;
@@ -194,6 +205,7 @@ class ElearningController extends Controller
         $course = Course::create([
             'name' => $name,
             'cover_image' => $cer,
+            'published' => false,
         ]);
 
         if ($departments && count($departments)) {
@@ -219,7 +231,11 @@ class ElearningController extends Controller
         }
 
         return [
-            'data' => null,
+            'data' => [
+                'id' => $course->id,
+                'catalog_url' => route('elearning.courses') . '#course-' . $course->id,
+                'lessons_url' => route('elearning.add_content', $course->id),
+            ],
             'error' => null,
         ];
     }
@@ -296,9 +312,9 @@ class ElearningController extends Controller
         $course->save();
 
         CourseDepartment::where('courses_id', $id)->delete();
-        CourseLabel::where('courses_id', $id)->update([
-            'is_deleted' => true,
-        ]);
+        if (CourseLabel::supportsDeletionFlag()) {
+            CourseLabel::where('courses_id', $id)->update(['is_deleted' => true]);
+        }
 
         $course_heading = CourseHeading::where('is_deleted', false)->where('courses_id', $id)->first();
         if ($course_heading) {
@@ -489,8 +505,20 @@ class ElearningController extends Controller
         $course_headings_id = $course_heading_content->course_headings_id;
         $course_id = CourseHeading::where('is_deleted', false)->where('id', $course_headings_id)->value('courses_id');
 
+        abort_unless($course_id, 404);
+        $this->visibleCourses()->findOrFail($course_id);
+
+        $topicIds = app(CourseDelivery::class)->lessons($course_id)->pluck('course_heading_contents.id');
+        $current = $topicIds->search($course_heading_content->id);
+        $nextTopic = $current === false ? null : $topicIds->get($current + 1);
+        $h5pUrl = app(H5pActivity::class)->embedUrl($course_heading_content->h5p_url, request()->getHost());
+        $h5pEditor = array_key_exists('h5p_url', $course_heading_content->getAttributes()) && Gate::allows('elearning-add-content');
+
         return view('user.elearning.rich_text')->with([
             'course_heading_content' => $course_heading_content,
+            'nextTopic' => $nextTopic,
+            'h5pUrl' => $h5pUrl,
+            'h5pEditor' => $h5pEditor,
             'course_id' => $course_id,
             'model' => $model,
         ]);
@@ -573,51 +601,48 @@ class ElearningController extends Controller
 
     }
 
-    public function markReadingAsCompleted(int $id)
+    private function learningUserId(): ?int
     {
-        $course_heading_content = CourseHeadingContent::where('is_deleted', false)->where('id', $id)->first();
-        $course_heading = $course_heading_content ? $course_heading_content->course_headings_id : 0;
-        $course_id = $course_heading ? CourseHeading::where('is_deleted', false)->where('id', $course_heading)->value('courses_id') : 0;
-
-        $found = CourseHeadingContentUser::where('user_id', Auth::user()->id)->where('course_heading_content_id', $id)->first();
-
-        if (!$found) {
-            CourseHeadingContentUser::create([
-                'course_heading_content_id' => $id,
-                'user_id' => Auth::user()->id,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
+        $actor = Auth::user();
+        if ($actor instanceof Admin) {
+            $userId = User::where('email', $actor->email)->value('id');
+            return $userId === null ? null : (int) $userId;
         }
 
-        $total_completed_topics = CourseHeadingContent::where('is_deleted', false)->whereHas('courseHeadingContentUser', function ($q) use ($id) {
-            return $q->where('course_heading_content_id', $id);
-        })->count();
+        return (int) $actor->id;
+    }
 
-        $total_completed_topics = CourseHeadingContentUser::where('user_id', Auth::user()->id)->pluck('course_heading_content_id')->toArray();
-        $total_completed_topics = count(array_unique($total_completed_topics));
+    public function markReadingAsCompleted(int $id)
+    {
+        $topic = CourseHeadingContent::where('is_deleted', false)->with('courseHeading')->findOrFail($id);
+        abort_unless($topic->courseHeading, 404);
+        $courseId = (int) $topic->courseHeading->courses_id;
+        $user = Auth::user();
+        $userId = $this->learningUserId();
+        abort_unless($userId, 403, 'Use a learner account to record course progress.');
 
-        $total_topics = CourseHeadingContent::where('is_deleted', false)->whereHas('courseHeading.course', function ($q) use ($course_id) {
-            return $q->where('courses_id', $course_id);
-        })->count();
+        DB::transaction(function () use ($topic, $courseId, $user, $userId) {
+            $this->visibleCourses()->lockForUpdate()->findOrFail($courseId);
+            $completion = CourseHeadingContentUser::firstOrCreate([
+                'user_id' => $userId,
+                'course_heading_content_id' => $topic->id,
+            ]);
+            if (!$completion->wasRecentlyCreated) {
+                return;
+            }
+            $topics = app(CourseDelivery::class)->lessons($courseId)->pluck('course_heading_contents.id');
+            $done = CourseHeadingContentUser::where('user_id', $userId)
+                ->whereIn('course_heading_content_id', $topics)->distinct()->count('course_heading_content_id');
 
-        $progress_percentage = ($total_completed_topics / $total_topics) * 100;
-        $progress_percentage = round($progress_percentage, 2);
+            CourseParticipant::create([
+                'email' => $user->email,
+                'course_id' => $courseId,
+                'duration' => $topic->duration,
+                'progress_percentage' => $topics->isEmpty() ? 0 : (int) round($done * 100 / $topics->count()),
+            ]);
+        }, 3);
 
-        CourseParticipant::create([
-            'email' => Auth::user()->email,
-            'course_id' => $course_id,
-            'duration' => $course_heading_content->duration,
-            'progress_percentage' => $progress_percentage,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        return [
-            'data' => null,
-            'error' => null,
-        ];
-
+        return ['data' => null, 'error' => null];
     }
 
     public function addReview(AddCourseReviewRequest $request)

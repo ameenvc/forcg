@@ -1,4 +1,4 @@
-@component('mail::message')
+@component('mail::message', ['workflowModule' => 'wastemanagement'])
 Module: Waste Management
 
   Waste Transfer Request with Request Number:<strong> {{$data['request_no']}}</strong> is updated and waiting for your approval <br/>

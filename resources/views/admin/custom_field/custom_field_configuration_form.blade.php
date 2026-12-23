@@ -1,3 +1,9 @@
+<style>
+    #field_name_error {
+        color: #e56767;
+        font-size: 0.65rem;
+    }
+</style>
 <div class="row">
     <div class="col-lg-6 col-md-12 col-sm-12">
         <!-- Form Horizontal - Default Style -->
@@ -12,7 +18,9 @@
                         <select class="form-control js-select2" name="modulename" id="modulename" required="true" style="font-size: 13px;width:100%;" data-placeholder="Select a Module to begin">
                             <option value="" selected disabled>Select a Module to begin</option>
                             @foreach($modulenames as $modulename)
-                            <option value="{{$modulename}}">{{$modules[$modulename]}}</option>
+                                @if (isset($modules[$modulename]))
+                                    <option value="{{$modulename}}">{{$modules[$modulename]}}</option>
+                                @endif
                             @endforeach
                         </select>
                     </div>
@@ -31,6 +39,7 @@
                     <label class="col-sm-12 col-form-label" for="Field Name" style="font-size: 13px;">Field Name <span class="text-danger">*</span></label>
                     <div class="col-sm-12">
                         <input type="text" name="fieldname" id="fieldname" placeholder="Enter field label" class="form-control" required="true" style="font-size: 13px;width:100%;" value="{{old('fieldname')}}">
+                        <span id="field_name_error"></span>
                     </div>
                 </div>
                 <div class="form-group col-sm-6">
@@ -50,7 +59,7 @@
                         <input type="text" name="fieldplaceholder" id="fieldplaceholder" placeholder="Enter Placeholder" class="form-control" style="font-size: 13px;width:100%;" value="{{old('fieldplaceholder')}}">
                     </div>
                 </div>
-                
+
                 <div class="form-group col-sm-6" id="dynamicFieldContainer">
                     <label class="col-sm-12 col-form-label" for="Is this field mandatory?" style="font-size: 13px;">Is this field mandatory? <span class="text-danger">*</span></label>
                     <div class="custom-control custom-switch col-sm-12" style="padding-left: 14px !important;">
@@ -65,7 +74,7 @@
                     </div>
                 </div>
             </div>
-            <div class="row" id="pageContainer">   
+            <div class="row" id="pageContainer">
                 <div class="form-group col-sm-12">
                     <label class="col-sm-12 col-form-label" for="Target Pages" style="font-size: 13px;">Target Pages <span class="text-danger">*</span></label>
                     <div class="col-sm-12">
@@ -74,7 +83,7 @@
                 <div class="form-group col-sm-12">
                     <label class="col-sm-12 col-form-label" for="Display Pages" style="font-size: 13px;">Display Pages</label>
                     <div class="col-sm-12">
-                        
+
                     </div>
                 </div>
             </div>
@@ -86,7 +95,7 @@
                 </div>
                 <div class="form-group col-sm-8">
                     <div class="col-sm-12">
-                        <button type="submit" for="submit" class="btn btn-primary" style="font-size:13px;width:100%;">Create Custom Field</button>
+                        <button type="submit" data-page-type="Create" for="submit" class="btn btn-primary submit-button" style="font-size:13px;width:100%;">Create Custom Field</button>
                     </div>
                 </div>
             </div>
@@ -101,3 +110,6 @@
         </div>
     </div>
 </div>
+<script>
+
+</script>

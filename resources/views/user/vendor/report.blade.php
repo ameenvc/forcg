@@ -34,6 +34,7 @@
 </div>
 @endsection
 @section('content')
+@include('user.vendor.workspace-header', ['vendorTitle' => 'Vendor reports'])
 <!doctype html>
 <html lang="en">
 <head>
@@ -49,7 +50,7 @@
     <input type="hidden" value="a1" id="tabselected">
                 <!-- Page Content -->
 
-                 <div class="content" style="width:100%;">
+                 <div class="content risk-module-page" style="width:100%;">
                     <!-- Dynamic Table Full -->
                     <div class="block block-rounded" style="margin-left:-1%;">
                     {{-- <div class="block-header">
@@ -112,12 +113,15 @@
                                         <td class="text-center " style="font-size:10px;">{{ $value->vendor_group }}</td>
                                         <td class="text-center" style="font-size:10px;">{{ $value->Yoe }}</td>
                                         <td class="text-center " style="font-size:10px;">{{ $value->vendor_type }}</td>
-                                        <td class="text-center" style="font-size:10px;">{{ $value->eval }}</td>
+                                        <td class="text-center" style="font-size:10px;">{{ \App\Services\VendorWorkflow::evaluationFrequencyLabel($value->eval) }}</td>
                                         <td class="text-center " style="font-size:10px;">{{ $value->scope }}</td>
                                         <td class="text-center" style="font-size:10px;">{{ $value->address }}</td>
                                         <td class="text-center " style="font-size:10px;">{{ $value->location }}</td>
                                         <td class="text-center" style="font-size:10px;">{{ $value->contact }}</td>
-                                        <td class="text-center "style="font-size:10px;width: 50px;"><a href="{{ url('/user/vendor/viewreport?val='.$rr)}}" >View</a></td>
+                                        <td class="text-center "style="font-size:10px;width: 50px;"><a class="btn register-view-button" href="{{ url('/user/vendor/viewreport?val='.$rr) }}"
+                                                aria-label="View report for {{ $value->vendor_name }}" title="View report">
+                                                <i class="far fa-eye" aria-hidden="true"></i>
+                                            </a></td>
 
                                     </tr>
                                     @endforeach

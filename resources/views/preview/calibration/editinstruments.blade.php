@@ -1,31 +1,52 @@
+<style>
+    .hide {
+        display: none;
+    }
+</style>
+@php
+    $calibrationFields = App\Models\CalibrationField::get()->keyBy('field_name');
+@endphp
 <table class="table table-bordered table-striped">
     <thead></thead>
     <tbody class="sortable-field">
-        <tr data-index="{{array_shift($field_index)}}">
-            <td>
-                <i class="drag-handle fa fa-grip-vertical"></i>
-            </td>
-            <td>
-                <label class="col-form-label" style="font-size:12px;" for="type">Instrument Number</label>
-            </td>
-            <td>
-                <input type="text" class="form-control" style="font-size:12px;" value="xyz" disabled>
-            </td>
-        </tr>
-
-        <tr data-index="{{array_shift($field_index)}}">
-            <td>
-                <i class="drag-handle fa fa-grip-vertical"></i>
-            </td>
-            <td class="col-sm-4">
-                <label class="col-form-label" style="font-size:12px;" for="type">Manufacturer name</label>
-            </td>
-            <td class="col-sm-8">
-                <span style="font-size:13px;">
+        @if ($calibrationFields['Instrument_no']->enable_field)
+            <tr data-index="{{array_shift($field_index)}}">
+                <td>
+                    <i class="drag-handle fa fa-grip-vertical"></i>
+                </td>
+                <td style="width: 40%">
+                    <label class="col-form-label" style="font-size:12px;" for="type">{{$calibrationFields['Instrument_no']->field_display_label}}</label>
+                </td>
+                <td>
                     <input type="text" class="form-control" style="font-size:12px;" value="xyz" disabled>
-                </span>
-            </td>
-        </tr>
+                </td>
+            </tr>
+        @else
+            @php
+                array_shift($field_index)
+            @endphp
+        @endif
+
+        @if ($calibrationFields['Instru_Manufacturer']->enable_field)
+            <tr data-index="{{array_shift($field_index)}}">
+                <td>
+                    <i class="drag-handle fa fa-grip-vertical"></i>
+                </td>
+                <td class="col-sm-4">
+                    <label class="col-form-label" style="font-size:12px;" for="type">{{$calibrationFields['Instru_Manufacturer']->field_display_label}}</label>
+                </td>
+                <td class="col-sm-8">
+                    <span style="font-size:13px;">
+                        <input type="text" class="form-control" style="font-size:12px;" value="xyz" disabled>
+                    </span>
+                </td>
+            </tr>
+        @else
+            @php
+                array_shift($field_index)
+            @endphp
+        @endif
+
         <tr data-index="{{array_shift($field_index)}}">
             <td>
                 <i class="drag-handle fa fa-grip-vertical"></i>
@@ -43,18 +64,25 @@
                 </select>
             </td>
         </tr>
-        <tr data-index="{{array_shift($field_index)}}">
-            <td>
-                <i class="drag-handle fa fa-grip-vertical"></i>
-            </td>
-            <td class="col-sm-4">
-                <label class="col-form-label" style="font-size:12px;" for="type">Description</label>
-            </td>
+        @if ($calibrationFields['Instru_Manufacturer']->enable_field)
+            <tr data-index="{{array_shift($field_index)}}" >
+                <td>
+                    <i class="drag-handle fa fa-grip-vertical"></i>
+                </td>
+                <td class="col-sm-4">
+                    <label class="col-form-label" style="font-size:12px;" for="type">{{$calibrationFields['Instrument_desc']->field_display_label}}</label>
+                </td>
 
-            <td class="col-sm-8">
-                <textarea name="desc" class="form-control" style="font-size:12px;" disabled>xyz</textarea>
-            </td>
-        </tr>
+                <td class="col-sm-8">
+                    <textarea name="desc" class="form-control" style="font-size:12px;" disabled>xyz</textarea>
+                </td>
+            </tr>
+        @else
+            @php
+                array_shift($field_index)
+            @endphp
+        @endif
+
 
         <tr data-index="{{array_shift($field_index)}}">
             <td>
@@ -70,29 +98,60 @@
             </td>
         </tr>
 
-        <tr data-index="{{array_shift($field_index)}}">
-            <td>
-                <i class="drag-handle fa fa-grip-vertical"></i>
-            </td>
-            <td class="col-sm-4">
-                <label class=" col-form-label" style="font-size:12px;" for="type">Holder</label>
-            </td>
-            <td class="col-sm-8">
-                <input type="text" class="form-control" style="font-size:12px;" value="xyz" disabled>
-            </td>
-        </tr>
+        @if ($calibrationFields['Holder']->enable_field)
+            <tr data-index="{{array_shift($field_index)}}" class="{{ !$calibrationFields['Holder']->enable_field ? 'hide' : ''}}">
+                <td>
+                    <i class="drag-handle fa fa-grip-vertical"></i>
+                </td>
+                <td class="col-sm-4">
+                    <label class=" col-form-label" style="font-size:12px;" for="type">{{$calibrationFields['Holder']->field_display_label}}</label>
+                </td>
+                <td class="col-sm-8">
+                    <input type="text" class="form-control" style="font-size:12px;" value="xyz" disabled>
+                </td>
+            </tr>
+        @else
+            @php
+                array_shift($field_index)
+            @endphp
+        @endif
 
-        <tr data-index="{{array_shift($field_index)}}">
-            <td>
-                <i class="drag-handle fa fa-grip-vertical"></i>
-            </td>
-            <td class="col-sm-4">
-                <label class=" col-form-label" style="font-size:12px;" for="type">Range</label>
-            </td>
-            <td class="col-sm-8">
-                <input type="text" class="form-control" style="font-size:12px;" value="0-10" disabled>
-            </td>
-        </tr>
+        @if ($calibrationFields['Holder']->enable_field)
+            <tr data-index="{{array_shift($field_index)}}">
+                <td>
+                    <i class="drag-handle fa fa-grip-vertical"></i>
+                </td>
+                <td class="col-sm-4">
+                    <label class=" col-form-label" style="font-size:12px;" for="type">{{$calibrationFields['Holder']->field_display_label}}</label>
+                </td>
+                <td class="col-sm-8">
+                    <input type="text" class="form-control" style="font-size:12px;" value="xyz" disabled>
+                </td>
+            </tr>
+        @else
+            @php
+                array_shift($field_index)
+            @endphp
+        @endif
+
+        @if ($calibrationFields['Capacity']->enable_field)
+            <tr data-index="{{array_shift($field_index)}}">
+                <td>
+                    <i class="drag-handle fa fa-grip-vertical"></i>
+                </td>
+                <td class="col-sm-4">
+                    <label class=" col-form-label" style="font-size:12px;" for="type">{{$calibrationFields['Capacity']->field_display_label}}</label>
+                </td>
+                <td class="col-sm-8">
+                    <input type="text" class="form-control" style="font-size:12px;" value="0-10" disabled>
+                </td>
+            </tr>
+        @else
+            @php
+                array_shift($field_index)
+            @endphp
+        @endif
+
         <tr data-index="{{array_shift($field_index)}}">
             <td>
                 <i class="drag-handle fa fa-grip-vertical"></i>
@@ -104,17 +163,24 @@
                 <input type="text" class="form-control" style="font-size:12px;" value="0" disabled>
             </td>
         </tr>
-        <tr data-index="{{array_shift($field_index)}}">
-            <td>
-                <i class="drag-handle fa fa-grip-vertical"></i>
-            </td>
-            <td class="col-sm-4">
-                <label class=" col-form-label" style="font-size:12px;" for="type">Calibration Procedure</label>
-            </td>
-            <td class="col-sm-8">
-                <textarea type="text" class="form-control" style="font-size:12px;" disabled>xyz</textarea>
-            </td>
-        </tr>
+        @if ($calibrationFields['Calib_procedure']->enable_field)
+            <tr data-index="{{array_shift($field_index)}}">
+                <td>
+                    <i class="drag-handle fa fa-grip-vertical"></i>
+                </td>
+                <td class="col-sm-4">
+                    <label class=" col-form-label" style="font-size:12px;" for="type">{{$calibrationFields['Calib_procedure']->field_display_label}}</label>
+                </td>
+                <td class="col-sm-8">
+                    <textarea type="text" class="form-control" style="font-size:12px;" disabled>xyz</textarea>
+                </td>
+            </tr>
+        @else
+            @php
+                array_shift($field_index)
+            @endphp
+        @endif
+
 
         <tr data-index="{{array_shift($field_index)}}">
             <td>
@@ -152,17 +218,24 @@
             </td>
         </tr>
 
-        <tr data-index="{{array_shift($field_index)}}">
-            <td>
-                <i class="drag-handle fa fa-grip-vertical"></i>
-            </td>
-            <td class="col-sm-4">
-                <label class=" col-form-label" style="font-size:12px;" for="type">Agency</label>
-            </td>
-            <td class="col-sm-8">
-                <input type="text" class="form-control" style="font-size:12px;" value="xyz" disabled>
-            </td>
-        </tr>
+        @if ($calibrationFields['Agency']->enable_field)
+            <tr data-index="{{array_shift($field_index)}}">
+                <td>
+                    <i class="drag-handle fa fa-grip-vertical"></i>
+                </td>
+                <td class="col-sm-4">
+                    <label class=" col-form-label" style="font-size:12px;" for="type">{{$calibrationFields['Agency']->field_display_label}}</label>
+                </td>
+                <td class="col-sm-8">
+                    <input type="text" class="form-control" style="font-size:12px;" value="xyz" disabled>
+                </td>
+            </tr>
+        @else
+            @php
+                array_shift($field_index)
+            @endphp
+        @endif
+
 
         <tr data-index="{{array_shift($field_index)}}">
             <td>
@@ -197,7 +270,7 @@
                 <label class="col-form-label" style="font-size:12px;" for="type">Date of First Use</label>
             </td>
             <td class="col-sm-8">
-                <input type="date" class="form-control" style="font-size:12px;" placeholder="dd-mm-yyyy" disabled>
+                <input type="date" data-date-display="d-M-Y" class="form-control" style="font-size:12px;" placeholder="dd-mm-yyyy" disabled>
             </td>
         </tr>
         <tr data-index="{{array_shift($field_index)}}">
@@ -208,7 +281,7 @@
                 <label class="col-form-label" style="font-size:12px;" for="type">Date of Calibration</label>
             </td>
             <td class="col-sm-8">
-                <input type="date" class="form-control" style="font-size:12px;" placeholder="dd-mm-yyyy" disabled>
+                <input type="date" data-date-display="d-M-Y" class="form-control" style="font-size:12px;" placeholder="dd-mm-yyyy" disabled>
             </td>
         </tr>
         <tr data-index="{{array_shift($field_index)}}">
@@ -219,7 +292,7 @@
                 <label class="col-form-label" style="font-size:12px;" for="type">Due Date</label>
             </td>
             <td class="col-sm-8">
-                <input type="date" class="form-control" style="font-size:12px;" placeholder="dd-mm-yyyy" disabled>
+                <input type="date" data-date-display="d-M-Y" class="form-control" style="font-size:12px;" placeholder="dd-mm-yyyy" disabled>
             </td>
         </tr>
         {!!$fields!!}

@@ -40,6 +40,27 @@ class Masterdoc extends Model
         'reviewedat' => "date:d-m-Y h:i:s A",
     ];
     protected $appends = ["created_at", "updated_at", "changedate", "removedate", "reviewedat"];
+    public function approvedRevision(): array
+    {
+        $changesApproved = $this->ch_approved === 'YES';
+        return [
+            'number' => $changesApproved && $this->nrevnumber !== null && $this->nrevnumber !== '' ? $this->nrevnumber : $this->revnumber,
+            'date' => $changesApproved && $this->nrevdate && $this->nrevdate !== 'NULL' ? $this->nrevdate : $this->erevdate,
+        ];
+    }
+
+    public function requestReasonLabel(): string
+    {
+        if (strpos((string) $this->status, 'Change Request') === 0) {
+            return 'Reason for Change Request';
+        }
+        if (strpos((string) $this->status, 'Removal Request') === 0) {
+            return 'Reason for Removal Request';
+        }
+
+        return 'Reason';
+    }
+
     public function getCreatedAtAttribute($date)
     {
         if($date != null) {

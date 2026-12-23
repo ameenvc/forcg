@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
-    <title>Setilas - CGBOD</title>
-    <meta name="description" content="Setilas - CGBOD">
+    <title>{{ app(\App\Services\ExportBranding::class)->resolve()['name'] }}</title>
+    <meta name="description" content="{{ app(\App\Services\ExportBranding::class)->resolve()['name'] }}">
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
     <style>
         @font-face {
@@ -328,6 +328,7 @@
     </style>
 </head>
 <body>
+@include('exporting.brand-header')
     <div class="container">
         <table class="heading-table">
             <tr>
@@ -628,5 +629,6 @@
             </div>
         </div>
     </div>
+@if($mitigation->closure_review_notes ?? null)<section><h2>Effectiveness review &amp; evidence</h2><p style="white-space:pre-wrap">{{ $mitigation->closure_review_notes }}</p></section>@endif
 </body>
 </html>

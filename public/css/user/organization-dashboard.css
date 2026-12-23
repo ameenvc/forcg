@@ -11,3 +11,21 @@ html[data-risk-theme=dark] .od-page{--od-panel:#19273b;--od-soft:#22334c;--od-in
 .od-department-name .od-score-reason{font-size:10px;color:var(--od-muted);line-height:1.6;margin-top:5px}.od-ranking-reasons{padding-left:18px;margin:0 0 14px;font-size:11px;line-height:1.7;color:var(--od-muted)}
 
 .od-score-trace{border:1px solid var(--od-line);border-radius:10px;background:var(--od-soft);padding:16px;margin:14px 0}.od-page .od-score-trace h3{font-size:13px!important}.od-score-contribution{display:flex;justify-content:space-between;flex-wrap:wrap;gap:7px;padding:10px 0;border-bottom:1px solid var(--od-line);font-size:11px}.od-score-contribution span{color:var(--od-muted)}.od-score-source{padding-top:10px;margin-top:10px;border-top:1px solid var(--od-line);font-size:11px}.od-score-source p{margin:5px 0!important}
+.od-license-section{margin-top:24px}.od-license-counts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:20px}.od-license-count{padding:15px;border:1px solid var(--od-line);background:var(--od-soft);border-radius:10px}.od-license-count span{display:block;font-size:11px;color:var(--od-muted)}.od-license-count strong{display:block;font-size:26px;margin-top:9px;color:var(--od-ink)}.od-license-expired strong{color:var(--od-danger)}.od-license-within_30 strong{color:#92621c}.od-license-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:22px;padding-top:16px;border-top:1px solid var(--od-line)}.od-license-heading>span{font-size:10px;color:var(--od-muted)}.od-license-row{display:flex;align-items:center;gap:16px;border-bottom:1px solid var(--od-line);padding:17px 0}.od-license-row:last-child{border-bottom:0}.od-license-copy{flex:1;min-width:0}.od-license-reference{display:block;font-size:10px;color:var(--od-muted);margin-bottom:6px;overflow-wrap:anywhere}.od-license-copy h3{overflow-wrap:anywhere}.od-license-copy p{font-size:11px;margin-top:7px}.od-license-copy summary{font-size:10px;color:var(--od-blue);cursor:pointer;margin-top:7px}.od-license-expiry{display:flex;flex-direction:column;align-items:flex-end;gap:6px;font-size:12px;flex:none}.od-license-expiry small{color:var(--od-muted);font-size:10px}.od-license-status{font-size:10px;padding:4px 7px;border-radius:6px;background:var(--od-soft);color:var(--od-muted)}.od-license-status-expired{color:var(--od-danger)}.od-license-status-within_30{color:#92621c}html[data-risk-theme=dark] .od-license-within_30 strong,html[data-risk-theme=dark] .od-license-status-within_30{color:#efcc8e}@media(max-width:850px){.od-license-counts{grid-template-columns:repeat(2,minmax(0,1fr))}.od-license-row{flex-wrap:wrap}.od-license-copy{flex-basis:calc(100% - 180px)}.od-license-row>.od-register-link{margin-left:auto}}@media(max-width:540px){.od-license-section>.od-panel-heading,.od-license-heading{flex-wrap:wrap}.od-license-copy{flex-basis:100%}.od-license-expiry{align-items:flex-start}.od-license-row>.od-register-link{margin-left:0}.od-license-heading>span{line-height:1.6}.od-license-count{padding:12px}.od-license-count span{font-size:10px}}
+
+.od-license-copy p{overflow-wrap:anywhere}
+
+.od-champion-card{padding:14px}
+.od-champion-card .od-champion-heading{align-items:flex-start;gap:8px;margin-bottom:8px}
+.od-champion-heading h2{margin:0 0 2px}
+.od-champion-heading small,.od-champion-empty{color:var(--od-muted)}
+.od-champion-heading a{white-space:nowrap;font-size:11px;padding-top:3px}
+.od-champion-list{list-style:none;padding:0;margin:0}
+.od-champion-list li{display:grid;gap:3px;padding:8px 0;border-top:1px solid var(--od-line)}
+.od-champion-list li:last-child{padding-bottom:0}
+.od-champion-category{font-size:12px;line-height:1.35}
+.od-champion-empty{font-size:11px}
+.od-streak-count{display:grid;justify-items:end;flex:none;gap:3px;font-size:11px;white-space:nowrap}
+.od-streak-flames{display:flex;gap:3px;color:var(--od-muted);font-size:10px}
+.od-streak-flames i:not(.is-active){opacity:.45}
+.od-streak-flames .is-active{color:#c65315}

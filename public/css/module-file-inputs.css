@@ -1,0 +1,10 @@
+/* Keep native upload semantics, keyboard access, file names and validation. */
+html body #main-container :is(.risk-module-page,.objective-workspace,.audit-workspace) input[type=file]{display:block;width:100%;max-width:100%;min-height:44px;height:auto!important;padding:5px!important;border:1px solid var(--risk-border,#dce3f0);border-radius:8px!important;background:var(--risk-panel,#fff)!important;color:var(--risk-text,#293d61)!important;font:inherit;font-size:12px!important;line-height:30px;box-sizing:border-box;overflow:hidden}
+html body #main-container :is(.risk-module-page,.objective-workspace,.audit-workspace) input[type=file]::file-selector-button{margin:0 12px 0 0;padding:7px 13px;border:1px solid var(--risk-border,#dce3f0);border-radius:6px;background:var(--risk-soft,#eef2ff);color:var(--risk-link,#365fd1);font:inherit;font-weight:500;line-height:18px;cursor:pointer;transition:border-color .15s,background .15s}
+html body #main-container :is(.risk-module-page,.objective-workspace,.audit-workspace) input[type=file]:hover::file-selector-button{border-color:#899de5;background:var(--risk-panel,#e8edff)}
+html body #main-container :is(.risk-module-page,.objective-workspace,.audit-workspace) input[type=file]:focus-visible{outline:2px solid #6679df;outline-offset:2px}
+html body #main-container :is(.risk-module-page,.objective-workspace,.audit-workspace) input[type=file]:disabled{opacity:.6;cursor:not-allowed}
+html body #main-container :is(.risk-module-page,.objective-workspace,.audit-workspace) input[type=file]:disabled::file-selector-button{cursor:not-allowed}
+html[data-risk-theme=dark] body #main-container :is(.risk-module-page,.objective-workspace,.audit-workspace) input[type=file]{background:#1c293d!important;color:#d5e1fa!important;border-color:#42516c}
+html[data-risk-theme=dark] body #main-container :is(.risk-module-page,.objective-workspace,.audit-workspace) input[type=file]::file-selector-button{background:#2b3b59;color:#bdceff;border-color:#4c6089}
+@media(max-width:767px){html body #main-container :is(.risk-module-page,.objective-workspace,.audit-workspace) input[type=file]::file-selector-button{min-height:44px}}

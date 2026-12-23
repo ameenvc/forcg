@@ -1,4 +1,7 @@
 @extends('layouts.multiselect')
+@section('record-workflow-module', 'complaint')
+@section('record-workflow-title', 'Add customer')
+@section('record-workflow-record', 'true')
 @section('content')
 <style>
     .font-15{
@@ -26,24 +29,13 @@
         $isAdminResult = $isAdmin ? true : false;
     @endphp
     <!-- Horizontal -->
-    <div class="block block-rounded" style="box-shadow: 0px 0px 15px;background-color: #ffffff;">
-        <nav aria-label="breadcrumb" style="display: flex; justify-content: space-between; background: #f6f7f9;">
-            <ol class="breadcrumb">
-                <li class="breadcrumb-item font-w700">
-                    <a href="/user/complaintmgmt" class="text-black">
-                        Customer Complaint
-                    </a>
-                </li>
-                <li class="breadcrumb-item" aria-current="page">
-                    Add Customer
-                </li>
-            </ol>
-        </nav>
+    <div class="block block-rounded record-intake-card">
         <div class="block-content block-content-full">
             <div class="row">
                 <div class="col-lg-12">
-                    <form class="mb-5" action="{{url('/user/complaint/insertcustomer')}}" method="post" enctype="multipart/form-data">
+                    <form class="record-workflow-form risk-module-form mb-5" action="{{url('/user/complaint/insertcustomer')}}" method="post" enctype="multipart/form-data">
                         {{csrf_field()}}
+                        @if(request('from') === 'customer-satisfaction')<input type="hidden" name="from" value="customer-satisfaction">@endif
                         @if(count($errors) >0 )
                         @foreach($errors->all() as $error)
                         <div class='alert alert-warning'>
@@ -118,9 +110,9 @@
                                 </div>
                             </div>
                             <div class="form-group col-sm-4">
-                                <label class="col-sm-12 col-form-label" for="pin" style="font-size: 13px;">Customer Code <span class="text-danger">*</span></label>
+                                <label class="col-sm-12 col-form-label" for="pin" style="font-size: 13px;">Customer Code</label>
                                 <div class="col-sm-12">
-                                    <input type="text" style="font-size: 13px;" placeholder="Enter Code" class="form-control" id="pin" name="pin" value="{{ old('pin') }}" required/>
+                                    <input type="text" style="font-size: 13px;" placeholder="Enter Code" class="form-control" id="pin" name="pin" value="{{ old('pin') }}"/>
                                 </div>
                             </div>
                             <div class="form-group col-sm-4">
@@ -141,8 +133,8 @@
                                     <input type="text" style="font-size: 13px;" class="form-control" id="customer_survey" name="customer_survey" value="{{ old('customer_survey') }}" />
                                 </div>
                             </div>
-                            <div class="col-sm-12 text-right pr-5">
-                                <button type="submit" id="submit_btn" class="btn btn-primary" onclick="return confirm('Are you sure to submit the request?')" style="font-size:13px;">Add</button>
+                            <div class="record-intake-actions col-12">
+                                <button type="submit" id="submit_btn" class="btn btn-primary" onclick="return confirm('Are you sure to submit the request?')">Add</button>
                             </div>
                         </div>
                     </form>

@@ -1,80 +1,22 @@
-@extends('pages.datatables')
-@section('exportadd')
-<!--<div class="input-group input-group-sm">
-    <a type="button" href="{{url('/user/internalaudit/addaudit')}}" class="btn btn-sm btn-dual" style="margin-left:0px;" style="">
-        <i class="fa fa-1x fa-plus" style="color:grey;"></i>
-    </a>
-</div>-->
-@endsection
+@extends('layouts.backend')
+
 @section('content')
-<!doctype html>
-<html lang="en">
-<head>
-    <style>
-        body {
-            overflow-y: hidden;
-        }
-
-    </style>
-
-<body>
-    <!-- END Hero -->
-
-    <!-- page content -->
-    <div class="content" style="width:100%">
-
-        <!-- Dynamic Table Full -->
-        <div class="block block-rounded">
-            <div class="block-content block-content-full">
-                <div id="content">
-                    <div class="row gutters-tiny py-3 px-3">
-                        @if(count($years)>0)
-                        <?php
-                          for($i=0;$i<count($years);$i++) 
-                          {
-                        ?>
-                         @if($years[$i]>0)
-                        <div class="col-2">                  
-                            <a class="block block-rounded block-link-shadow bg-body" href="/user/waste/transferschedule/{{$years[$i]}}">
-                                <div class="block-content text-center" style="height:130px">
-                                    <i class="far fa-folder-open fa-2x text-primary"></i>
-                                    <p class="font-w600 font-size-sm mt-2 mb-3">
-                                        <br>{{$years[$i]}}
-                                    </p>
-                                </div>
-                            </a>            
-                        </div>
-                        @endif
-                    <?php } ?>
-                    @else
-                    <div class="col-md-12" style="font-size:16px;color:red;margin-left:600px;">No details to display</div>
-                    @endif
-
-                </div>
-
-            </div>
-            <!--</div>-->
-
-        </div>
+<div class="content assessment-results risk-module-page">
+    <div class="assessment-connected-panel">
+        @include('user.waste._workspace-header', ['wasteTitle' => 'Waste transfer requests', 'wasteSection' => 'transfers'])
+        @include('shared.tables.register-directory', [
+            'directoryColumn' => 'Request year',
+            'directoryItems' => collect($years)->filter(function ($year) { return $year > 0; })->unique()->sortDesc(),
+            'directoryPath' => '/user/waste/transferschedule',
+            'directoryEmptyTitle' => 'No waste transfer requests yet',
+            'directoryEmptyDetail' => 'To start a transfer request, select a waste item in the register and choose Transfer Request.',
+            'directoryActionUrl' => route('waste.register'),
+            'directoryActionLabel' => 'Open waste register',
+        ])
     </div>
-    <!-- end of page content -->
-    <!-- Footer -->
-    <script>
-         function autoResizeDiv(height) {
-            document.getElementById('content').style.height = (height) + 'px';
-        }
-        window.onresize = autoResizeDiv;
-        autoResizeDiv(window.innerHeight - 240);
-    </script>
+</div>
 
-    <!-- END Footer -->
-
-    <!-- END Footer -->
-
-    <!-- Apps Modal -->
-    <!-- Opens from the modal toggle button in the header -->
-    <!-- END Apps Modal -->
-    <div class="modal fade" id="one-modal-apps" tabindex="-1" role="dialog" aria-labelledby="one-modal-apps" aria-hidden="true">
+<div class="modal fade" id="one-modal-apps" tabindex="-1" role="dialog" aria-labelledby="one-modal-apps" aria-hidden="true">
         <div class="modal-dialog modal-sm" role="document">
             <div class="modal-content">
                 <div class="block block-rounded block-themed block-transparent mb-0">
@@ -140,7 +82,7 @@
                         </div>
                     </div>
                 </div>
-</body>
-
-</html>
+            </div>
+        </div>
+    </div>
 @endsection

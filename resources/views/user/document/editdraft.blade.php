@@ -1,31 +1,9 @@
 @extends('layouts.backend')
-@section('exportadd')
-<div class="input-group input-group-sm">
-    <a href="" class="btn btn-sm btn-dual" style="margin-left:0px;" onclick="return fnCovertTable('print')">
-        <i class="fa fa-print  fa-1x" style="color:grey"></i>
-    </a>
-</div>
-<div class="input-group input-group-sm">
-    <button type="button" class=" btn-sm btn-dual btn btn-default dropdown-toggle mr-0 mb-0" style="margin-left:8px; " data-toggle="dropdown">
-        <i class="fa fa-file-export fa-1x" style="color:grey;"></i>
-    </button>
-    <ul class="dropdown-menu" role="menu" style="min-width:10px;text-align:center;">
-        <li>
-            <!--change route as below-->
-            <form method="post" action="{{url('/user/convert/file/'.'tvalue3')}}" style="margin-bottom: 0px">
-                @csrf
-                <button onclick="return fnCovertTable('pdf')" style="width:60px;  font-size:10px;border:none;background-color:white;">Pdf</i></button>
-                <!--change hidden input type id as below-->
-                <input type="hidden" id="tvalue3" name="tvalue3" />
-            </form>
-        </li>
-        <li><button onclick="fnCovertTable('excel')" style="width:60px;  font-size:10px;border:none;background-color:white;">Excel</button></li>
-        <li><button onclick="fnCovertTable('word')" style="width:60px;  font-size:10px;border:none;background-color:white;">Word</button></li>
 
-    </ul>
-</div>
-@endsection
 @section('content')
+<div class="content risk-module-page document-workspace" data-document-page="editdraft">
+@include('user.document.shared.header',['documentTitle'=>'Edit draft'])
+
 <!doctype html>
 <html lang="en">
 
@@ -44,7 +22,8 @@
 	        margin-bottom: 0;
         }
     </style>
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+    <script src="{{ asset('js/document-editor-typography.js') }}?v={{ sha1_file(public_path('js/document-editor-typography.js')) }}"></script>
     <script src="{{ asset('js/plugins/ckeditor5-classic/build/ckeditor.js') }}"></script>
     <script src="https://ckeditor.com/apps/ckfinder/3.5.0/ckfinder.js"></script>
     <!-- Page JS Helpers (CKEditor 5 plugins) -->
@@ -60,7 +39,7 @@
         }
         function createEditor(containerId) {
         $(document).ready(function() {
-            $(containerId).summernote({
+            initDocumentRichText($(containerId), {
                 height: 400,
                 dialogsInBody: true
             });
@@ -97,23 +76,6 @@
                 <h3 class="block-title text-center" style="font-size:1.1em;color: #3366CC;word-wrap: break-word;padding-left:10%;padding-right:10%;">{{$docname->document_name}}  </h3>
                 <div class="block-options" >
                     <div class="input-group input-group-sm" style="font-size:1em;">
-                        <button type="button" class=" btn-sm btn btn-alt-primary dropdown-toggle" data-toggle="dropdown">
-                            <i class="fa fa-file-export fa-1x" style="color: #3366CC;"></i>
-                        </button>
-                        <ul class="dropdown-menu" role="menu" style="min-width:10px;text-align:center;">
-                            <li>
-                                <!--change route as below-->
-                                <form method="post" action="{{url('/user/convert/file/'.'tvalue3')}}" style="margin-bottom: 0px">
-                                    @csrf
-                                    <button onclick="return fnCovertTable('pdf')"
-                                        style="width:60px;  font-size:10px;border:none;background-color:white;">Pdf</i></button>
-                                    <!--change hidden input type id as below-->
-                                    <input type="hidden" id="tvalue3" name="tvalue3" />
-                                </form>
-                            </li>
-                            <li><button onclick="fnCovertTable('word')" style="width:60px;  font-size:10px;border:none;background-color:white;">Word</button></li>
-                        </ul>
-                        &nbsp;&nbsp;
                         <button type="button" class="btn-block-option" data-toggle="block-option" data-action="fullscreen_toggle"></button>
                     </div>
                     
@@ -262,7 +224,7 @@
                                         
                                             $('#dynamic_field{{$i}}').append(newField);
                                             $(document).ready(function() {
-                                                    $('#rich_text'+j).summernote({
+                                                    initDocumentRichText($('#rich_text'+j), {
                                                         height: 200,
                                                         dialogsInBody: true
                                                     });
@@ -457,11 +419,11 @@
                             </div>
                             <div class="col-6">
                                 <!-- Payments -->
-                                <a class="block block-rounded block-link-shadow bg-body mb-2" href="{{ route('doc.explorer')}}">
+                                <a class="block block-rounded block-link-shadow bg-body mb-2" href="{{ route('doc.files')}}">
                                     <div class="block-content text-center">
                                         <i class="fa fa-folder-open fa-2x text-primary"></i>
                                         <p class="font-w600 font-size-sm mt-2 mb-3">
-                                            Explorer
+                                            Document files
                                         </p>
                                     </div>
                                 </a>
@@ -501,4 +463,6 @@
 </body>
 
 </html>
+
+</div>
 @endsection

@@ -119,7 +119,7 @@
                             <div class="form-group" style="display:inline-block;width:49%;">
                                 <label class="col-sm-12 col-form-label" for="periods" style="font-size:13px;">Date Of Training</label>
                                 <div class="col-sm-12">
-                                    <input type="date" class="js-datepicker form-control" id="periods" name="periods" value="{{ old('periods')}}" data-week-start="1" data-autoclose="true" data-today-highlight="true" data-date-format="dd/mm/yy" placeholder="dd/mm/yy" style="font-size: 13px;">
+                                    <input type="date" class="form-control" id="periods" name="periods" value="{{ old('periods')}}" data-week-start="1" data-autoclose="true" data-today-highlight="true" data-date-format="dd/mm/yy" placeholder="dd/mm/yy" style="font-size: 13px;">
                                 </div>
                             </div>
 
@@ -247,7 +247,7 @@
         <!-- END Apps Modal -->
 
 </body>
-<script src="http://ajax.googleapis.com/ajax/libs/jquery/1.10.1/jquery.min.js"></script>
+<script src="{{ asset('js/jquery.min.js') }}"></script>
 <script type="text/javascript">
     $(document).ready(function() {
         let in_out = "{{ old('in_out')}}";

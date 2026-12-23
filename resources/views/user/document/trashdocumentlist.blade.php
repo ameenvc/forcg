@@ -1,31 +1,14 @@
 @extends('pages.datatables')
-@section('exportadd')
-<div class="input-group input-group-sm">
-    <a href="" class="btn btn-sm btn-dual" style="margin-left:0px;" onclick="return fnCovertTable('print')">
-        <i class="fa fa-print  fa-1x" style="color:grey"></i>
-    </a>
-</div>
-<div class="input-group input-group-sm">
-    <button type="button" class=" btn-sm btn-dual btn btn-default dropdown-toggle mr-0 mb-0" style="margin-left:8px; " data-toggle="dropdown">
-        <i class="fa fa-file-export fa-1x" style="color:grey;"></i>
-    </button>
-    <ul class="dropdown-menu" role="menu" style="min-width:10px;text-align:center;">
-        <li>
-            <!--change route as below-->
-            <form method="post" action="{{url('/user/convert/file/'.'tvalue3')}}" style="margin-bottom: 0px">
-                @csrf
-                <button onclick="return fnCovertTable('pdf')" style="width:60px;  font-size:10px;border:none;background-color:white;">Pdf</i></button>
-                <!--change hidden input type id as below-->
-                <input type="hidden" id="tvalue3" name="tvalue3" />
-            </form>
-        </li>
-        <li><button onclick="fnCovertTable('excel')" style="width:60px;  font-size:10px;border:none;background-color:white;">Excel</button></li>
-        <li><button onclick="fnCovertTable('word')" style="width:60px;  font-size:10px;border:none;background-color:white;">Word</button></li>
 
-    </ul>
-</div>
-@endsection
 @section('content')
+<div class="content risk-module-page document-workspace" data-document-page="trashdocumentlist">
+@include('user.document.shared.header',['documentTitle'=>'Document trash'])
+@php
+ $libraryDocumentIds=\Illuminate\Support\Facades\Schema::hasTable('governance_generations')?\Illuminate\Support\Facades\DB::table('governance_generations')->whereNotNull('hub_id')->pluck('hub_id')->map(function($id){return (int)$id;})->all():[];
+ if(\Illuminate\Support\Facades\Schema::hasTable('document_content_imports'))$libraryDocumentIds=array_values(array_unique(array_merge($libraryDocumentIds,\Illuminate\Support\Facades\DB::table('document_content_imports')->whereNotNull('hub_id')->pluck('hub_id')->map(function($id){return (int)$id;})->all())));
+@endphp
+
+
 @php
 $data=$data1=[];
 @endphp
@@ -95,7 +78,7 @@ $data=$data1=[];
                                     <span class="font-size-sm">{{ $data->revision }}</span>
                                 </td>
                                 <td class=" d-md-table-cell text-center" style="font-size: 13px;">
-                                    <span class="text-center">{{ $data->date }}</span>
+                                    <span class="text-center">{{ \App\Helpers\DocumentDate::display($data->date) }}</span>
                                 </td>
                                 @php
                                 $owner = \App\Departments::where('id',$data->owner)->first();
@@ -119,11 +102,13 @@ $data=$data1=[];
                                                 @php
                                                 $email = Auth::user()->email;
                                                 $docAccess = \App\Doccontroller::where('email', $email)->first();
-                                                $is_privileged = $docAccess?true:false;
+                                                $is_privileged = app(\App\Services\DocumentWorkspace::class)->canDelete(Auth::user());
                                                 @endphp
                                                 @if($is_privileged)
                                                 <a href="#" class="dropdown-item" style="font-size:10px;" onclick="restore('{{$data->id}}')"><i class="fa fa-1x fa-redo" style="color:grey;"></i>&nbsp;&nbsp;Restore</a>
+                                                @if(!in_array((int)$data->id,$libraryDocumentIds,true))
                                                 <a href="#" style="font-size:10px" class="dropdown-item" onclick="deletedoc('{{$data->id}}')"><i class="fas fa-1x fa-trash" style="color:red;"></i>&nbsp;&nbsp;Delete</a>
+                                                @endif
                                                 @else
                                                 <a href="#" class="dropdown-item" style="font-size:10px;pointer-events:none;color:#999;text-decoration:none;"><i class="fa fa-1x fa-redo" style="color:grey;"></i>&nbsp;&nbsp;Restore</a>
                                                 <a href="#" style="font-size:10px;pointer-events:none;color:#999;text-decoration:none;" class="dropdown-item"><i class="fas fa-1x fa-trash" style="color:red;"></i>&nbsp;&nbsp;Delete</a>
@@ -133,7 +118,7 @@ $data=$data1=[];
                                                 <i class="far fa-eye text-center " style="font-size:10px;cursor:pointer"></i>
                                             </a>
                                         </div>
-                                        <div id="viewModal{{$data->id}}" class="modal fadebd-example-modal-lg" tabindex="-1" role="dialog" aria-hidden="false">
+                                        <div id="viewModal{{$data->id}}" class="modal fade" tabindex="-1" role="dialog" aria-hidden="false">
                                             <div class="modal-dialog modal-lg">
                                                 <div class="modal-content">
                                                     <div class="modal-header">
@@ -164,7 +149,7 @@ $data=$data1=[];
 
                                                         <tr>
                                                             <th>Date</th>
-                                                            <td>{{ $data->date}}</td>
+                                                            <td>{{ \App\Helpers\DocumentDate::display($data->date) }}</td>
                                                         </tr>
 
                                                         <tr>
@@ -267,11 +252,11 @@ $data=$data1=[];
                         </div>
                         <div class="col-6">
                             <!-- Payments -->
-                            <a class="block block-rounded block-link-shadow bg-body mb-2" href="{{ route('doc.explorer')}}">
+                            <a class="block block-rounded block-link-shadow bg-body mb-2" href="{{ route('doc.files')}}">
                                 <div class="block-content text-center">
                                     <i class="fa fa-folder-open fa-2x text-primary"></i>
                                     <p class="font-w600 font-size-sm mt-2 mb-3">
-                                        Explorer
+                                        Document files
                                     </p>
                                 </div>
                             </a>
@@ -359,4 +344,6 @@ $data=$data1=[];
         }
     }
 </script>
+
+</div>
 @endsection

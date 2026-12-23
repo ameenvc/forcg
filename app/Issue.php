@@ -53,6 +53,13 @@ class Issue extends Model
          'division_id',
          'area_id'
     ];
+    /** Stable audit NCR identity; the stored issueid remains the searchable legacy reference. */
+    public function getAuditReferenceAttribute()
+    {
+        return $this->category === 'Internal Audit' && $this->getKey()
+            ? 'NCR-'.str_pad((string)$this->getKey(),6,'0',STR_PAD_LEFT)
+            : $this->issueid;
+    }
     protected $casts = ['created_at' => 'datetime', 'updated_at' => 'datetime'];
     public function postedBy()
     {

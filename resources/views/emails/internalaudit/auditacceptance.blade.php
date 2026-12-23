@@ -1,4 +1,4 @@
-@component('mail::message')
+@component('mail::message', ['workflowModule' => 'auditmanagement'])
 Module: Audit Management.
 
 The scheduled audit confirmed.
@@ -7,4 +7,6 @@ The scheduled audit is confirmed by the process owner of the department : <stron
 
 Thanks,<br>
 {{ config('app.name') }}
+
+@include('emails.internalaudit.schedule-link')
 @endcomponent

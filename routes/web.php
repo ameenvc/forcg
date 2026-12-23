@@ -5,6 +5,8 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\CustomFieldController;
+use Illuminate\Support\Facades\Mail;
+use App\Mail\TestEmail;
 
 /*
 |--------------------------------------------------------------------------
@@ -31,6 +33,8 @@ Route::get('/', function () {
     return redirect('/user/home');
 })->name('getlogin');
 
+
+
 Route::match(['get', 'post'], '/user/login', 'Auth\LoginController@login')->name('auth.login');
 // Route::view('/login','auth.login');
 ROute::view('user/register', 'auth.register');
@@ -52,6 +56,7 @@ Route::post('/2fa/verify', function (Request $request)  {
     return redirect($redirectUrl);
 })->name('2fa.verify')->middleware(['auth:web,admin', '2fa']);
 
+
 //register new user
 // Check if employee ID is unique
 Route::get('/check-employee-id', 'Auth\RegisterController@checkEmployeeId');
@@ -71,10 +76,24 @@ Route::post('/admin/enable-disable-module','AdminController@submitEnableModulePa
 
 //success login of user/admin/superadmin
 Route::get('/admin/home', 'AdminController@index')->name('admin.successlogin');
+Route::get('/admin/data-integrations', 'DataIntegrationsController@index')->name('admin.data-integrations');
+Route::post('/admin/data-integrations/vendors/preview', 'DataIntegrationsController@previewVendors')
+    ->middleware('throttle:3,1')->name('admin.data-integrations.vendors.preview');
+Route::get('/admin/data-integrations/templates/{destination}', 'DataIntegrationsController@template')
+    ->where('destination', 'employees|customers|vendors')->name('admin.data-integrations.template');
 Route::get('/user/dashboard', 'UserController@userdashboardindex')->name('user.successlogin');
 Route::get('/user/home', 'UserController@index')->name('user');
+Route::get('/user/modules', 'UserController@modules')->name('user.modules');
+Route::get('/user/audit-readiness', 'AuditReadinessController@index')->name('audit.readiness.index');
+Route::post('/user/audit-readiness', 'AuditReadinessController@store')->name('audit.readiness.store');
+Route::get('/user/audit-readiness/{id}', 'AuditReadinessController@show')->where('id', '[0-9]+')->name('audit.readiness.show');
+Route::post('/user/audit-readiness/{id}', 'AuditReadinessController@update')->where('id', '[0-9]+')->name('audit.readiness.update');
+Route::get('/user/audit-readiness/{id}/system-status', 'AuditReadinessController@systemStatus')->where('id', '[0-9]+')->middleware('throttle:12,1')->name('audit.readiness.system-status');
+Route::redirect('/user/audit-management/readiness', '/user/audit-readiness');
+Route::get('/user/audit-management/readiness/{id}', 'AuditReadinessController@legacyShow')->where('id', '[0-9]+');
+
 Route::get('/user/score', 'UserController@scoring')->name('user.score');
-Route::get('/user/score/evidence', 'EsgEvidenceController@index');
+Route::get('/user/score/evidence', 'EsgEvidenceController@index')->name('esg.evidence.index');
 Route::post('/user/score/evidence', 'EsgEvidenceController@store');
 Route::get('/user/score/evidence/template', 'EsgEvidenceController@template');
 Route::post('/user/score/evidence/import', 'EsgEvidenceController@import');
@@ -88,25 +107,28 @@ Route::get('/superadmin/home', 'SuperAdminController@index')->name('superadmin.s
 Route::get('user/logout', 'UserController@logout')->name('user.logout');
 Route::get('admin/logout', 'AdminController@logout')->name('admin.logout');
 Route::get('superadmin/logout', 'SuperAdminController@logout')->name('superadmin.logout');
-Route::get('profile/edit', 'ProfileController@edit')->name('profile.edit');
+Route::get('profile/edit', 'ProfileController@legacyProfile')->name('profile.edit');
 Route::post('profile/update', 'ProfileController@update')->name('profile.update');
+Route::post('profile/linkedin/connect', 'LinkedinConnectionController@connect')->name('profile.linkedin.connect');
+Route::get('profile/linkedin/callback', 'LinkedinConnectionController@callback')->name('profile.linkedin.callback');
+Route::post('profile/linkedin/disconnect', 'LinkedinConnectionController@disconnect')->name('profile.linkedin.disconnect');
+Route::post('profile/linkedin/publish', 'LinkedinConnectionController@publish')->name('profile.linkedin.publish');
 Route::get('profile/remove-avatar', 'ProfileController@removeAvatar')->name('profile.removeAvatar');
 
 //Profile pic updation
-Route::get('user/profile', 'UserController@profile')->name('user.profile');
+Route::get('user/profile', 'ProfileController@userProfile')->name('user.profile');
 Route::post('/user/updateProfile', 'UserController@updateProfile');
 Route::get('user/profile/remove-avatar/{id}', 'UserController@remove_avatar')->name('user.remove.avatar');
-Route::get('admin/update_profile', 'AdminController@profile')->name('admin.profile');
+Route::get('admin/update_profile', 'ProfileController@adminProfile')->name('admin.profile');
 Route::post('/admin/updateProfile', 'AdminController@updateProfile');
 Route::get('admin/profile/remove-avatar/{id}', 'AdminController@remove_avatar')->name('admin.remove.avatar');
 //My Board
+Route::get('/user/module-notifications', [App\Http\Controllers\UserController::class,'moduleNotifications'])
+    ->middleware(['auth:web,admin','mfa','throttle:20,1'])->name('user.module-notifications');
 Route::get('user/my-board',[App\Http\Controllers\UserController::class,'myBoard'])->name('user.my-board');
 
 //for admin to login as user using user privilege button
-Route::get('/admin/user', function () {
-    $models = DB::table('modenadisable')->First();
-    return view('user.userhome')->with('model', $models);
-})->name('adminuser')->middleware('auth:admin');
+Route::get('/admin/user', 'UserController@modules')->name('adminuser')->middleware('auth:admin');
 
 //Auth::routes(['verify' => true]);
 Auth::routes();
@@ -118,6 +140,8 @@ Route::get('check-session', 'Auth\AuthController@checkSession');
 Route::get('/home', 'HomeController@index')->name('home');
 
 //Super admin Routes
+Route::post('/superadmin/module/emergency-trial', 'EmergencyTrialController@setMode')
+    ->middleware('auth:superadmin')->name('superadmin.emergency.trial');
 Route::get('/superadmin/module/enabledisable', 'SuperAdminController@enadismoduleview')->name('superadmin.edmodules')->middleware('auth:superadmin');
 Route::get('/superadmin/custom-fields', 'SuperAdminController@showCustomFieldPage')->name('superadmin.custom_fields');
 Route::post('/superadmin/custom-fields-update', 'SuperAdminController@updateCustomFieldEnadisable')->name('superadmin.custom_fields_enadisable');
@@ -246,7 +270,7 @@ Route::get('/admin/areas/getAreasOfDepartment/{id}', 'AdminController@getAreasOf
 //---------------------- End: Area --------------------------------------------------//
 
 //---------------------- Standard -------------------------------------------------------//
-Route::get('/admin/standards', 'AdminController@indexStandards')->name('admin.standards');
+Route::get('/admin/standards', 'StandardsRegisterController@index')->name('admin.standards');
 // Route::get('/admin/standards/ajaxLocationDepartments/{id}', 'AdminController@ajaxLocationDepartments')->name('admin.standards.ajaxLocationDepartments');
 // Route::get('/admin/standards/ajaxLocationDivisions/{id}', 'AdminController@ajaxLocationDivisions')->name('admin.standards.ajaxLocationDivisions');
 // Route::get('/admin/standards/ajaxLocationAreas/{id}', 'AdminController@ajaxLocationAreas')->name('admin.standards.ajaxLocationAreas');
@@ -456,6 +480,7 @@ Route::post('/admin/updatePlant','AdminController@updatePlant');
 Route::post('/admin/deletePlant','AdminController@deletePlant');
 //CONTEXT MODULE RELATED
 Route::get('/admin/viewPurpose', 'AdminController@viewPurpose');
+Route::get('/admin/change-log/settings', 'AdminController@changeLogSettings')->name('admin.change-log.settings');
 Route::post('/admin/addPurpose', 'AdminController@addPurpose');
 Route::get('/admin/editPurpose', 'AdminController@editPurpose');
 Route::post('/admin/updatePurpose', 'AdminController@updatePurpose');
@@ -543,7 +568,13 @@ Route::post('/admin/addwasteDisposalMethod', 'AdminController@addwasteDisposalMe
 
 //vendor routes for admin
 Route::get('/admin/vendorEvaluationDetails', 'AdminController@vendorEval');
+Route::get('/admin/vendor/import-template', 'AdminController@vendorImportTemplate')->name('admin.vendor.import-template');
+Route::get('/user/vendor/import/template', 'AdminController@vendorImportTemplate')->name('vendor.register-import.template');
 Route::post('/admin/vendor/excel-upload', 'AdminController@vendorExcelUpload')->name('admin.vendor.excel_upload');
+Route::post('/admin/vendor/import-preview', 'AdminController@vendorImportPreview')->name('admin.vendor.import-preview');
+Route::get('/user/vendor/import', 'AdminController@vendorRegisterImport')->name('vendor.register-import');
+Route::post('/user/vendor/import/preview', 'AdminController@vendorImportPreview')->name('vendor.register-import.preview');
+Route::post('/user/vendor/import', 'AdminController@vendorExcelUpload')->name('vendor.register-import.save');
 Route::get('/admin/vendorEvaluationResult', 'AdminController@vendorResult');
 Route::get('/admin/editres', 'AdminController@editres');
 Route::post('/admin/updateres', 'AdminController@updateRes');
@@ -568,6 +599,7 @@ Route::post('/reset/password/confirm', config('tenancy.enabled') ? 'Saas\TenantP
 
 //for converting to pdf
 Route::post('/user/convert/file/{tvalue}', 'UserController@convertpdf');
+Route::post('/user/exports/spreadsheet', 'BrandedExportController@spreadsheet')->name('exports.spreadsheet');
 //admin routes
 //employees details
 //Route::get('/admin/employeedetails', 'AdminController@employeedetails');
@@ -682,7 +714,7 @@ Route::group(['prefix' => '/admin/system-management', 'as' => 'admin.systemManag
 //Customer satisfaction module (admin panel)
 Route::group(['prefix' => '/admin/customer-satisfaction', 'as' => 'admin.customer.'], function () {
     Route::get('evaluationDetails', 'AdminController@customerEvaluationDetails')->name('evaluationDetails');
-    Route::get('deleteQstn/{id}', 'AdminController@deleteCustomerQstn')->name('deleteQstn');
+    Route::delete('deleteQstn/{id}', 'AdminController@deleteCustomerQstn')->name('deleteQstn');
     Route::get('editQstn/{id}', 'AdminController@editCustomerQstn')->name('editQstn');
     Route::post('updateQstn', 'AdminController@updateCustomerQstn')->name('updateQstn');
     Route::get('addQstn/{type}', 'AdminController@addCustomerQstn')->name('addQstn');
@@ -715,6 +747,7 @@ Route::group(['prefix' => '/admin/complaint', 'as' => 'admin.complaint.'], funct
 Route::group(['prefix' => '/admin/custom_field', 'as' => 'admin.custom_field.'], function () {
     Route::get('/custom-field-configuration', [CustomFieldController::class, 'index'])->name('custom_field_configuration');
     Route::get('/get-target-display-page', [CustomFieldController::class, 'getTargetDisplayPage'])->name('get_target_display_page');
+    Route::post('/validate-field-name', [CustomFieldController::class, 'validateFieldName'])->name('validate_field_name');
     Route::post('/custom-fields', [CustomFieldController::class, 'store']);
     Route::get('/custom-fields-edit/{id}', [CustomFieldController::class, 'edit']);
     Route::post('/custom-fields/update', [CustomFieldController::class, 'update']);
@@ -765,7 +798,99 @@ Route::post('/public/nearmiss/report/employeeid-verification','ApprovalControlle
  * Module Routes Lists Start --------------------- USER PANEL - Modules------------------------------------------------------------------------------------
  *
  */
-Route::middleware(['track.activity'])->group(function () {
+Route::middleware(['track.activity','module.workflow'])->group(function () {
+    Route::get('/user/audit-management/findings/{id}/examples','AuditNcrAssistantController@examples')->name('audit.ncr.examples');
+    Route::post('/user/audit-management/findings/{id}/suggest','AuditNcrAssistantController@suggest')->middleware('throttle:10,1')->name('audit.ncr.suggest');
+    Route::post('/user/audit-management/findings/{id}/files','AuditCatalogController@findingFiles')->name('audit.finding.files');
+    Route::get('/user/audit-management/findings/export','AuditCatalogController@findingsExport')->name('audit.findings.export');
+    Route::get('/user/audit-management/checklists/{id}/import','AuditCatalogController@checkpointImport')->name('audit.checkpoint.import');
+    Route::post('/user/audit-management/checklists/{id}/import/preview','AuditCatalogController@checkpointPreview')->middleware('throttle:10,1')->name('audit.checkpoint.preview');
+    Route::get('/user/audit-management/checklists/{id}/import/review/{token}','AuditCatalogController@checkpointImportReview')->where('token','[a-fA-F0-9-]{36}')->name('audit.checkpoint.review');
+    Route::post('/user/audit-management/checklists/{id}/import/apply','AuditCatalogController@checkpointImportApply')->name('audit.checkpoint.apply');
+    Route::get('/user/audit-management/checklists/create','AuditCatalogController@checklistCreate')->name('audit.checklist.create');
+    Route::post('/user/audit-management/checklists','AuditCatalogController@checklistStore')->name('audit.checklist.store');
+    Route::get('/user/audit-management/checklists/{id}/{operation}','AuditCatalogController@checklistAction')->where('operation','approve|rename|add_section|remove|cancel_removal')->name('audit.checklist.action');
+    Route::post('/user/audit-management/checklists/{id}/{operation}','AuditCatalogController@checklistApply')->where('operation','approve|rename|add_section|remove|cancel_removal');
+    Route::get('/user/audit-management','AuditModuleController@index')->name('audit.workspace');
+    Route::get('/user/audit-management/my-audits','AuditExecutionController@mine')->name('audit.mine');
+    Route::post('/user/audit-management/{id}/begin','AuditExecutionController@begin')->where('id','[0-9]+')->name('audit.begin');
+    Route::post('/user/audit-management/checklist-records/{id}/answers','AuditExecutionController@save')->where('id','[0-9]+')->name('audit.worksheet.save');
+    Route::get('/user/audit-management/{id}/work','AuditExecutionController@work')->where('id','[0-9]+')->name('audit.work');
+    Route::get('/user/audit-management/export','AuditModuleController@export')->name('audit.export');
+    Route::get('/user/audit-management/program','AuditProgramController@create')->name('audit.program.create');
+    Route::post('/user/audit-management/program','AuditProgramController@preview')->name('audit.program.preview');
+    Route::post('/user/audit-management/program/schedules','AuditProgramController@store')->name('audit.program.store');
+    Route::get('/user/audit-management/schedule','AuditModuleController@create')->name('audit.schedule.create');
+    Route::post('/user/audit-management/schedules','AuditModuleController@store')->name('audit.schedule.store');
+    Route::get('/user/audit-management/overview','AuditModuleController@analysis')->name('audit.analysis');
+    Route::get('/user/audit-management/overview/rating','AuditModuleController@overviewRating')->name('audit.analysis.rating');
+    Route::get('/user/audit-management/analysis','AuditModuleController@redirectAnalysis');
+    Route::post('/user/audit-management/focus/suggest','AuditFocusController@suggest')->name('audit.focus.suggest');
+    Route::post('/user/audit-management/assist','AuditModuleController@assist')->name('audit.assist');
+    Route::get('/user/audit-management/schedules/{id}','AuditModuleController@show')->name('audit.record');
+    Route::get('/user/audit-management/schedules/{id}/edit','AuditModuleController@edit')->name('audit.schedule.edit');
+    Route::post('/user/audit-management/schedules/{id}','AuditModuleController@update')->name('audit.schedule.update');
+    Route::get('/user/audit-management/schedules/{id}/pdf','AuditDocumentController@schedulePdf')->name('audit.schedule.pdf');
+
+    Route::prefix('user/energy-performance')->name('energy.')->group(function(){
+        Route::get('/', 'EnergyController@index')->name('index');
+        Route::get('/create', 'EnergyController@create')->name('create');
+        Route::post('/draft', 'EnergyController@draftEnpi')->middleware('throttle:12,1')->name('draft.enpi');
+        Route::post('/{id}/baselines/draft', 'EnergyController@draftBaseline')->where('id','[0-9]+')->middleware('throttle:12,1')->name('draft.baseline');
+        Route::post('/', 'EnergyController@store')->name('store');
+        Route::get('/analysis', 'EnergyController@analysis')->name('analysis');
+        Route::get('/export', 'EnergyController@export')->name('export');
+        Route::get('/integrations', 'EnergyController@integrations')->name('integrations');
+        Route::get('/{id}', 'EnergyController@show')->where('id','[0-9]+')->name('show');
+        Route::get('/{id}/edit', 'EnergyController@editEnpi')->where('id','[0-9]+')->name('edit');
+        Route::post('/{id}', 'EnergyController@update')->where('id','[0-9]+')->name('update');
+        Route::post('/{id}/archive', 'EnergyController@archive')->where('id','[0-9]+')->name('archive');
+        Route::post('/{id}/baselines', 'EnergyController@baseline')->where('id','[0-9]+')->name('baseline');
+        Route::post('/{id}/baselines/{baseline}/decision', 'EnergyController@baselineDecision')->where(['id'=>'[0-9]+','baseline'=>'[0-9]+'])->name('baseline.decision');
+        Route::post('/{id}/readings', 'EnergyController@reading')->where('id','[0-9]+')->name('reading');
+        Route::post('/{id}/readings/{reading}/decision', 'EnergyController@verify')->where(['id'=>'[0-9]+','reading'=>'[0-9]+'])->name('reading.decision');
+        Route::post('/{id}/devices', 'EnergyController@devices')->where('id','[0-9]+')->name('devices');
+        Route::post('/{id}/devices/{device}/revoke', 'EnergyController@revoke')->where(['id'=>'[0-9]+','device'=>'[0-9]+'])->name('devices.revoke');
+    });
+
+    Route::get('/user/mishal','MishalController@index')->name('mishal.index');
+    Route::get('/user/mishal/wording', 'MishalController@wording')->name('mishal.wording');
+    Route::post('/user/mishal/wording', 'MishalController@suggestWording')->name('mishal.wording.suggest');
+    Route::post('/user/mishal/wording/{id}', 'MishalController@decideWording')->where('id', '[0-9]+')->name('mishal.wording.decide');
+    Route::get('/user/mishal/context','MishalController@context')->name('mishal.context');
+    Route::get('/user/mishal/matches','MishalController@matches')->name('mishal.matches');
+    Route::post('/user/mishal/chat','MishalController@chat')->name('mishal.chat');
+    Route::post('/user/mishal/actions','MishalActionController@store')->name('mishal.actions');
+    Route::get('/user/mishal/actions/{id}','MishalActionController@show');
+    Route::patch('/user/mishal/actions/{id}','MishalActionController@update');
+    Route::post('/user/mishal/actions/{id}/confirm','MishalActionController@confirm');
+    Route::post('/user/mishal/actions/{id}/cancel','MishalActionController@cancel');
+
+    Route::get('/user/registers/{module}/data','ModuleRegisterController@data')->name('module.register.data');
+    Route::get('/user/registers/{module}/export','ModuleRegisterController@export')->name('module.register.export');
+
+    Route::prefix('user/risk-controls')->name('risk.controls.')->group(function(){
+        Route::get('/', 'RiskControlController@index')->name('index');
+        Route::get('/create', 'RiskControlController@create')->name('create');
+        Route::post('/', 'RiskControlController@store')->name('store');
+        Route::get('/{id}', 'RiskControlController@show')->where('id','[0-9]+')->name('show');
+        Route::get('/{id}/edit', 'RiskControlController@edit')->where('id','[0-9]+')->name('edit');
+        Route::put('/{id}', 'RiskControlController@update')->where('id','[0-9]+')->name('update');
+        Route::post('/{id}/tests', 'RiskControlController@record')->where('id','[0-9]+')->name('record');
+        Route::get('/{id}/tests/{testId}', 'RiskControlController@test')->where(['id'=>'[0-9]+','testId'=>'[0-9]+'])->name('test');
+        Route::post('/{id}/tests/{testId}/review', 'RiskControlController@review')->where(['id'=>'[0-9]+','testId'=>'[0-9]+'])->name('review');
+    });
+
+    Route::prefix('user/risk-indicators')->name('risk.kri.')->group(function(){
+        Route::get('/', 'RiskKriController@index')->name('index');
+        Route::get('/create', 'RiskKriController@create')->name('create');
+        Route::post('/', 'RiskKriController@store')->name('store');
+        Route::get('/{id}', 'RiskKriController@show')->where('id','[0-9]+')->name('show');
+        Route::get('/{id}/edit', 'RiskKriController@edit')->where('id','[0-9]+')->name('edit');
+        Route::put('/{id}', 'RiskKriController@update')->where('id','[0-9]+')->name('update');
+        Route::post('/{id}/readings', 'RiskKriController@reading')->where('id','[0-9]+')->name('reading');
+    });
+
     //risk
     Route::get('/user/risks/ai/organization', 'RiskAiOrganizationController@index')->name('risk.ai.organization');
     Route::post('/user/risks/ai/organization/profile', 'RiskAiOrganizationController@saveProfile')->name('risk.ai.organization.profile');
@@ -773,8 +898,24 @@ Route::middleware(['track.activity'])->group(function () {
     Route::post('/user/risks/ai/organization/notes/{id}/withdraw', 'RiskAiOrganizationController@withdrawNote')->name('risk.ai.organization.withdraw');
     Route::post('/user/risks/ai/feedback', 'RiskAiOrganizationController@feedback')->name('risk.ai.feedback');
     Route::post('/user/risks/ai/feedback/{id}/review', 'RiskAiOrganizationController@reviewFeedback')->name('risk.ai.feedback.review');
+    Route::post('/user/ohsrisk/support', 'RiskAiController@ohsSupport')->name('ohsrisk.support');
+    Route::get('/user/assessments/illustration-sheets/{sheet}', 'AssessmentPhotoController@illustrationSheet')
+        ->name('assessment.illustration.sheet');
+    Route::get('/user/assessments/{module}/{assessment}/items/{item}/photo', 'AssessmentPhotoController@show')
+        ->where(['module' => 'risk|aspect', 'assessment' => '[0-9]+', 'item' => '[0-9]+'])->name('assessment.photo.show');
+    Route::post('/user/assessments/{module}/{assessment}/items/{item}/photo', 'AssessmentPhotoController@store')
+        ->where(['module' => 'risk|aspect', 'assessment' => '[0-9]+', 'item' => '[0-9]+'])->middleware('throttle:12,1')->name('assessment.photo.store');
+    Route::post('/user/assessments/{module}/{assessment}/items/{item}/illustration', 'AssessmentPhotoController@selectIllustration')
+        ->where(['module' => 'risk|aspect', 'assessment' => '[0-9]+', 'item' => '[0-9]+'])->name('assessment.illustration.store');
+    Route::post('/user/assessments/{module}/{assessment}/items/{item}/followup', 'AssessmentFollowupController@save')
+        ->where(['module' => 'ohs|aspects', 'assessment' => '[0-9]+', 'item' => '[0-9]+'])->name('assessment.followup.save');
+    Route::post('/user/assessments/aspects/{assessment}/items/{item}/obligation', 'AssessmentFollowupController@saveObligation')
+        ->where(['assessment' => '[0-9]+', 'item' => '[0-9]+'])->name('assessment.obligation.save');
+    Route::post('/user/assessments/ai/illustration', 'RiskAiController@illustrationSuggestions')->name('assessment.illustration.suggest');
+    Route::post('/user/assessments/ai/draft', 'RiskAiController@assessmentDraft')->name('assessment.ai.draft');
     Route::post('/user/risks/ai/draft', 'RiskAiController@draft')->name('risk.ai.draft');
     Route::get('/user/riskmgmt', 'RiskController@regrisk')->name('risk.index');
+    Route::get('/user/riskmgmt/my-risks', 'RiskController@regrisk')->name('risk.mine');
     Route::get('/user/riskmgmt/{id}/detail', 'RiskController@regriskDetail')->name('risk.detail');
     Route::get('/user/riskmgmt/{id}/detail_pdf', 'RiskController@regriskDetailPdf')->name('risk.detail.pdf');
     Route::group(['prefix' => '/user/risks', 'as' => 'risk.'], function () {
@@ -804,7 +945,10 @@ Route::middleware(['track.activity'])->group(function () {
         Route::get('/closed', 'RiskController@closed')->name('closed');
         Route::get('/reopenrisk', 'RiskController@reopenrisk')->name('reopenrisk');
         Route::post('/reopenrisk', 'RiskController@reopen')->name('reponrisk_post');
-        Route::get('/delete', 'RiskController@delete')->name('deleterisk');
+        Route::get('/delete', 'ModuleConfirmationController@risk');
+        Route::post('/delete', 'RiskController@delete')->name('deleterisk');
+        Route::get('/archived', 'RiskController@archivedRecords')->name('archived');
+        Route::post('/archived/{id}/restore', 'RiskController@restoreArchived')->where('id', '[0-9]+')->name('restore-archived');
         Route::get('/editreq', 'RiskController@editreq')->name('editrisk');
         Route::post('/editrequest', 'RiskController@editrequest')->name('editrequest');
         Route::get('useredit/{id}', 'RiskController@useredit')->name('usereditrisk');
@@ -866,6 +1010,8 @@ Route::middleware(['track.activity'])->group(function () {
     Route::get('/user/calibrationmgmt', 'CalibrationController@index')->name('calibration.index');
     Route::get('/user/calibration/statuslist/{status?}', 'CalibrationController@statusviewlist')->name('calibration.viewlist');
     Route::get('/user/calibration/addinstruments', 'CalibrationController@addinstruments')->name('calibration.add.instruments')->middleware('protect.addInstrument');
+    Route::get('/user/calibration/import', 'CalibrationController@importForm')->name('calibration.import')->middleware('protect.addInstrument');
+    Route::post('/user/calibration/import', 'CalibrationController@importInstruments')->name('calibration.import.store')->middleware('protect.addInstrument');
     Route::post('/user/calibration/storeinstruments', 'CalibrationController@storeinstruments')->name('calibration.instruments.store')->middleware('protect.addInstrument');
     //Route::get('/user/calibration/addinstruments', 'CalibrationController@add');
     //Route::post('/user/calibration/insert', 'CalibrationController@insertInstruments');
@@ -933,6 +1079,8 @@ Route::middleware(['track.activity'])->group(function () {
     Route::get('/user/enviaspects/editenvi', 'EnviaspectsController@editenvi')->name('editenvi');
     //List
     Route::get('/user/enviaspects/listofaspects/{department}', 'EnviaspectsController@regenviaspects')->name('enviaspects.dep');
+    Route::get('/user/enviaspects/assessments/{assessmentId}', 'EnviaspectsController@assessmentRecord')
+        ->where('assessmentId', '[1-9][0-9]*')->name('enviaspects.assessment');
     Route::get('/user/enviaspects/all/{type?}', 'EnviaspectsController@allAspects')->name('enviaspects.all');
 
     Route::get('/user/enviaspects/listofaspects1/{location}', 'EnviaspectsController@regenviaspects1');
@@ -959,18 +1107,37 @@ Route::middleware(['track.activity'])->group(function () {
     //DELETE  Edited: Team_bngl
     Route::get('/user/enviaspects/deleteaspect', 'EnviaspectsController@deleteaspect');
     Route::post('/user/enviaspects/deleteaspect/confirm/', 'EnviaspectsController@deleteaspectconf')->name('aspect.delete');
-    Route::get('/user/enviaspects/deleteactivity', 'EnviaspectsController@deleteactivity')->name('delete.activity');
+    Route::post('/user/enviaspects/deleteactivity', 'EnviaspectsController@deleteactivity')->name('enviaspects.archive');
 
     //Analysis
     Route::get('/user/enviaspects/analysis', 'EnviaspectsController@analysis');
     Route::any('user/enviaspects/search', 'EnviaspectsController@search');
 
     //delete button in register
-    Route::get('user/enviaspects/delete', 'EnviaspectsController@delete')->name('deleteenviaspects');
+    Route::post('user/enviaspects/delete', 'EnviaspectsController@delete')->name('deleteenviaspects');
+
+    Route::post('/user/objectives/ai/assist', 'ObjectiveAiController@assist')->name('objectives.ai.assist');
+
+    Route::get('/user/objectives/{id}/cycle', 'ObjectiveCycleController@edit')->name('objectives.cycle.edit');
+    Route::post('/user/objectives/{id}/cycle', 'ObjectiveCycleController@update')->name('objectives.cycle.update');
+    Route::get('/user/objectives/analysis', 'ObjectiveInsightsController@show')->name('objectives.analysis');
+    Route::get('/user/objectives/departments', 'ObjectiveInsightsController@departments')->name('objectives.departments');
+    Route::get('/user/objectives/strategy', 'StrategicObjectiveController@index')->name('objectives.strategy');
+    Route::get('/user/objectives/strategy/{id}', 'StrategicObjectiveController@show')->where('id','[0-9]+')->name('objectives.strategy.show');
+    Route::get('/user/objectives/strategy/{id}/link', 'StrategicObjectiveController@linkForm')->where('id','[0-9]+')->name('objectives.strategy.link');
+    Route::post('/user/objectives/strategy/{id}/link', 'StrategicObjectiveController@link')->where('id','[0-9]+')->name('objectives.strategy.link.save');
+    Route::post('/user/objectives/strategy/{id?}', 'StrategicObjectiveController@save')->where('id','[0-9]+')->name('objectives.strategy.save');
+    Route::get('/user/objectives/all', 'ObjectiveInsightsController@show')->name('objectives.portfolio');
 
     //Objectives
 
     //Add
+    Route::get('/user/module-drafts/{module}/{key}', 'ModuleDraftController@show')->where('module','risk|objectives|ohsrisk|enviaspects|complaint|corrective');
+    Route::put('/user/module-drafts/{module}/{key}', 'ModuleDraftController@save')->where('module','risk|objectives|ohsrisk|enviaspects|complaint|corrective');
+    Route::delete('/user/module-drafts/{module}/{key}', 'ModuleDraftController@destroy')->where('module','risk|objectives|ohsrisk|enviaspects|complaint|corrective');
+    Route::get('/user/form-examples/{module}', 'FormExampleController@index')->where('module','risk|objectives')->name('form-examples.index');
+    Route::get('/user/form-examples/{module}/{id}', 'FormExampleController@show')->where(['module'=>'risk|objectives','id'=>'[0-9]+'])->name('form-examples.show');
+    Route::get('/user/objectives/{id}/draft-template', 'ObjectiveFormController@template')->where('id','[0-9]+')->name('objectives.draft-template');
     Route::get('/user/objectives/addobjectives', 'ObjectivesController@addobjectives');
     Route::post('/user/objectives/submit', 'ObjectivesController@Insertobjectives');
 
@@ -992,7 +1159,8 @@ Route::middleware(['track.activity'])->group(function () {
     Route::get('/user/objectives/editobjective/{type?}', 'ObjectivesController@editobjective');
     Route::post('/user/objectives/updateobjective/{type?}', 'ObjectivesController@updateobjective');
     //delete quarters
-    Route::get('/user/objectives/deletequarters/{id}', 'ObjectivesController@deletequarters')->name('objective.deletequarters');
+    Route::get('/user/objectives/deletequarters/{id}', 'ModuleConfirmationController@periods');
+    Route::post('/user/objectives/deletequarters/{id}', 'ObjectivesController@deletequarters')->name('objective.deletequarters');
     //change responsible person
     Route::get('/user/objectives/changeresponsibleperson/{id}/{type?}', 'ObjectivesController@changeresponsibleperson')->name('objective.changeresponsibleperson');
     Route::post('/user/objectives/updateresponsibleperson/{type?}', 'ObjectivesController@updateresponsibleperson')->name('objective.updateresponsibleperson');
@@ -1007,7 +1175,8 @@ Route::middleware(['track.activity'])->group(function () {
     //delete
     Route::get('user/objective/{id}/detail', 'ObjectivesController@detail')->name('user.objective.detail');
     Route::get('user/objective/{id}/exportPdf', 'ObjectivesController@exportPdf')->name('user.objective.exportPdf');
-    Route::get('user/objectives/delete', 'ObjectivesController@delete')->name('deleteobjectives');
+    Route::get('user/objectives/delete', 'ModuleConfirmationController@objective');
+    Route::post('user/objectives/delete', 'ObjectivesController@delete')->name('deleteobjectives');
 
     //edit
     //edit issues
@@ -1032,6 +1201,9 @@ Route::middleware(['track.activity'])->group(function () {
     //display the suggestions
     Route::post('/user/objectives/displayobjectivegroupnameajax', 'ObjectivesController@displayobjectivegroupnameajax')->name('objectives.displayobjectivegroupnameajax');
     Route::post('/user/objectives/displayobjectivegroupdetailsajax', 'ObjectivesController@displayobjectivegroupdetailsajax')->name('objectives.displayobjectivegroupdetailsajax');
+    Route::post('/user/register-ai/{module}', 'RiskAiController@workflowRegisterReview')
+        ->where('module', 'opportunity|corrective|complaint|incident|emergency|calibration')->name('workflow.register-ai');
+
     //opportunity
     Route::group(['prefix' => '/user/opportunity', 'as' => 'opportunity.'], function () {
         Route::get('/accomplished', 'OpportunityController@accomplished')->name('oppaccomplished');
@@ -1058,6 +1230,7 @@ Route::middleware(['track.activity'])->group(function () {
         Route::post('/editrequest', 'OpportunityController@editrequest')->name('editopportunity_post');
         Route::get('editopport/{id}', 'OpportunityController@editopport')->name('usereditopp');
         Route::post('updateopport', 'OpportunityController@submitopport')->name('usereditopp_post');
+        Route::get('/my-work', 'OpportunityController@myWork')->name('mywork');
         Route::get('/{type?}', 'OpportunityController@register')->name('oppindex');
         //edit responsibility
         Route::get('/changeresponsib/{id}', 'OpportunityController@editresp')->name('changeoppresponsibility');
@@ -1070,57 +1243,67 @@ Route::middleware(['track.activity'])->group(function () {
 
     //--ACTION SYSTEM
 
-    Route::get('/user/auditmgmt/{type?}', 'ActionController@viewlist')->name('action.viewlist');
-    Route::get('/user/actionsystem/closedissues/{year}', 'ActionController@closedissues');
-    Route::get('/user/actionsystem/folders', 'ActionController@yearfolder');
+    Route::get('/user/auditmgmt/{type?}', 'AuditCatalogController@findings')->name('action.viewlist');
+    Route::get('/user/actionsystem/closedissues/{year}', 'AuditCatalogController@closedFindings');
+    Route::get('/user/actionsystem/folders', 'AuditCatalogController@closedFindings');
     // Route::get('user/actionsystem/getsubfolder/{dept}','ActionController@departmentssubfolder');
     Route::any('/user/actionsystem/view', 'ActionController@view');
-    Route::get('/user/actionsystem/allclosedissue', 'ActionController@allclosedissue');
+    Route::get('/user/actionsystem/allclosedissue', 'AuditCatalogController@closedFindings');
     Route::any('/user/actionsystem/view2', 'ActionController@view2');
-    Route::get('/user/actionsystem/reopen', 'ActionController@reopen');
-    Route::post('/user/actionsystem/reopen', 'ActionController@reopenissue');
-    Route::get('/user/actionsystem/reviewstatus', 'ActionController@reviewstatus');
-    Route::post('/user/actionsystem/reviewed_ok', 'ActionController@actionreviewed_ok')->name('user.audit.approved');
-    Route::get('/user/actionsystem/reviewed_notok', 'ActionController@notok_remarks');
-    Route::post('user/actionsystem/reviewed_notok', 'ActionController@notok_addremarks');
-    Route::get('/user/actionsystem/closure', 'ActionController@closure');
-    Route::post('/user/actionsystem/closurereview', 'ActionController@closurereview')->name('user.actionsystem.closurereview');
-    Route::get('/user/actionsystem/changes', 'ActionController@changes');
-    Route::post('user/actionsystem/suggestchanges', 'ActionController@suggestchanges')->name('actionsystem.suggestchanges');
+    Route::get('/user/actionsystem/reopen', 'AuditFindingWorkflowController@form')->defaults('finding_task','reopen');
+    Route::post('/user/actionsystem/reopen', 'AuditFindingWorkflowController@save')->defaults('finding_task','reopen');
+    Route::get('/user/actionsystem/reviewstatus', 'AuditFindingWorkflowController@form')->defaults('finding_task','review');
+    Route::post('/user/actionsystem/reviewed_ok', 'AuditFindingWorkflowController@save')->name('user.audit.approved')->defaults('finding_task','review');
+    Route::get('/user/actionsystem/reviewed_notok', 'AuditFindingWorkflowController@form')->defaults('finding_task','review');
+    Route::post('user/actionsystem/reviewed_notok', 'AuditFindingWorkflowController@save')->defaults('finding_task','review');
+    Route::get('/user/actionsystem/closure', 'AuditFindingWorkflowController@form')->defaults('finding_task','closure');
+    Route::post('/user/actionsystem/closurereview', 'AuditFindingWorkflowController@save')->name('user.actionsystem.closurereview')->defaults('finding_task','closure');
+    Route::get('/user/actionsystem/changes', 'AuditFindingWorkflowController@form')->defaults('finding_task','closure');
+    Route::post('user/actionsystem/suggestchanges', 'AuditFindingWorkflowController@save')->name('actionsystem.suggestchanges')->defaults('finding_task','closure');
     //Route::get('/user/actionsystem/closed', 'ActionController@closed');
-    Route::get('/user/actionsystem/addissue', 'ActionController@addissue');
-    Route::post('/user/actionsystem/insert', 'ActionController@insertissue');
-    Route::get('/user/actionsystem/resubmit', 'ActionController@resubmit');
-    Route::post('/user/actionsystem/resubmit', 'ActionController@resubmitissue');
-    Route::get('/user/actionsystem/openissue', 'ActionController@openissue');
-    Route::get('/user/actionsystem/editopen', 'ActionController@editopen');
-    Route::get('/user/actionsystem/{id}/detailopen', 'ActionController@detailopen')->name('user.actionsystem.detailopen');
-    Route::get('/user/actionsystem/{id}/detailopen-pdf', 'ActionController@exportPDFdetailopen')->name('user.actionsystem.exportPDF.detailopen');
+    Route::get('/user/actionsystem/addissue', 'AuditCatalogController@findingCreate');
+    Route::post('/user/actionsystem/insert', 'ActionController@insertobservations');
+    Route::get('/user/actionsystem/resubmit', 'AuditFindingWorkflowController@form')->defaults('finding_task','respond');
+    Route::post('/user/actionsystem/resubmit', 'AuditFindingWorkflowController@save')->defaults('finding_task','respond');
+    Route::get('/user/actionsystem/openissue', 'AuditCatalogController@myFindings');
+    Route::get('/user/actionsystem/editopen', 'AuditFindingWorkflowController@form')->defaults('finding_task','respond');
+    Route::post('/user/audit-management/analysis/word','AuditDocumentController@analysisWord')->middleware('throttle:12,1')->name('audit.analysis.word');
+    Route::get('/user/audit-management/documents/{kind}/{format}','AuditDocumentController@download')->where('format','pdf|word|csv')->name('audit.document');
+    Route::get('/user/actionsystem/{id}/detailopen', 'AuditCatalogController@findingShow')->name('user.actionsystem.detailopen');
+    Route::get('/user/actionsystem/{id}/detailopen-pdf', 'AuditDocumentController@findingPdf')->name('user.actionsystem.exportPDF.detailopen');
     Route::post('user/actionsystem/displayrootcorrectiveajax', 'ActionController@displayrootcorrectiveajax')->name('audit.displayrootcorrectiveajax');
-    Route::post('/user/actionsystem/updateopen', 'ActionController@updateopen')->name('user.actionsystem.updateopenissue');
-    Route::get('/user/actionsystem/editrespondedissue', 'ActionController@editrespondedissue');
-    Route::post('/user/actionsystem/updaterespondedissue', 'ActionController@updaterespondedissue')->name('user.actionsystem.updaterespondedissue');
+    Route::post('/user/actionsystem/updateopen', 'AuditFindingWorkflowController@save')->name('user.actionsystem.updateopenissue')->defaults('finding_task','respond');
+    Route::get('/user/actionsystem/editrespondedissue', 'AuditFindingWorkflowController@form')->defaults('finding_task','respond');
+    Route::post('/user/actionsystem/updaterespondedissue', 'AuditFindingWorkflowController@save')->name('user.actionsystem.updaterespondedissue')->defaults('finding_task','respond');
     Route::get('/user/actionsystem/closedissue', 'ActionController@closedissue');
-    Route::get('/user/actionsystem/analysis', 'ActionController@analysis');
+    Route::get('/user/actionsystem/analysis', 'AuditCatalogController@findingAnalysis');
     Route::any('user/actionsystem/search', 'ActionController@search');
     Route::any('user/actionsystem/raised_search', 'ActionController@raised_search');
     Route::any('user/actionsystem/open_search', 'ActionController@open_search');
     Route::any('user/actionsystem/closed_search', 'ActionController@closed_search');
-    Route::get('/user/actionsystem/hundred', 'ActionController@hundred');
-    Route::get('/user/actionsystem/five', 'ActionController@five');
-    Route::get('/user/actionsystem/two', 'ActionController@two');
-    Route::get('/user/actionsystem/zero', 'ActionController@zero');
-    Route::get('user/actionsystem/delete', 'ActionController@delete')->name('deleteaction');
-    Route::get('user/actionsystem/editreq', 'ActionController@editreq')->name('editaction');
-    Route::post('/user/actionsystem/editrequest', 'ActionController@editrequest');
+    Route::post('/user/audit-management/findings/manage-selected', 'AuditFindingWorkflowController@manageSelected')->name('audit.finding.manage-selected');
+    Route::get('/user/audit-management/findings/{id}/{finding_task}','AuditFindingWorkflowController@form')->where('finding_task','respond|progress|review|hod|closure|assign|edit|reopen|archive|restore')->name('audit.finding.task');
+    Route::post('/user/audit-management/findings/{id}/{finding_task}','AuditFindingWorkflowController@save')->where('finding_task','respond|progress|review|hod|closure|assign|edit|reopen|archive|restore')->name('audit.finding.task.save');
+    Route::get('/user/actionsystem/hundred', 'AuditWorkflowController@confirm')->defaults('operation','progress100');
+    Route::post('/user/actionsystem/hundred', 'AuditWorkflowController@execute')->defaults('operation','progress100');
+    Route::get('/user/actionsystem/five', 'AuditWorkflowController@confirm')->defaults('operation','progress50');
+    Route::post('/user/actionsystem/five', 'AuditWorkflowController@execute')->defaults('operation','progress50');
+    Route::get('/user/actionsystem/two', 'AuditWorkflowController@confirm')->defaults('operation','progress25');
+    Route::post('/user/actionsystem/two', 'AuditWorkflowController@execute')->defaults('operation','progress25');
+    Route::get('/user/actionsystem/zero', 'AuditWorkflowController@confirm')->defaults('operation','progress0');
+    Route::post('/user/actionsystem/zero', 'AuditWorkflowController@execute')->defaults('operation','progress0');
+    Route::get('/user/actionsystem/delete', 'AuditWorkflowController@confirm')->defaults('operation','delete_finding')->name('deleteaction');
+    Route::post('/user/actionsystem/delete', 'AuditWorkflowController@execute')->defaults('operation','delete_finding');
+    Route::get('user/actionsystem/editreq', 'AuditFindingWorkflowController@form')->name('editaction')->defaults('finding_task','edit');
+    Route::post('/user/actionsystem/editrequest', 'AuditFindingWorkflowController@save')->defaults('finding_task','edit');
     Route::get('/user/actionsystem/addauditobservation', 'ActionController@addauditobservation');
     Route::post('/user/actionsystem/insertobservations', 'ActionController@insertobservations');
-    Route::get('/user/actionsystem/{id}/hod-review-form', 'ActionController@showHodReviewForm')->name('user.actionsystem.hodreviewform');
-    Route::post('/user/actionsystem/{id}/hod-review-submit', 'ActionController@submitHodReview')->name('user.actionsystem.hodreviewsubmit');
+    Route::get('/user/actionsystem/{id}/hod-review-form', 'AuditFindingWorkflowController@form')->name('user.actionsystem.hodreviewform')->defaults('finding_task','hod');
+    Route::post('/user/actionsystem/{id}/hod-review-submit', 'AuditFindingWorkflowController@save')->name('user.actionsystem.hodreviewsubmit')->defaults('finding_task','hod');
     //edit responsibility
-    Route::get('/user/actionsystem/editresp', 'ActionController@editresp');
-    Route::post('/user/actionsystem/submitresp', 'ActionController@submittresp');
-    Route::get('/user/internalaudit/summary', 'ActionController@summary');
+    Route::get('/user/actionsystem/editresp', 'AuditFindingWorkflowController@form')->defaults('finding_task','assign');
+    Route::post('/user/actionsystem/submitresp', 'AuditFindingWorkflowController@save')->defaults('finding_task','assign');
+    Route::get('/user/internalaudit/summary', 'AuditCatalogController@findingAnalysis');
     //export detail page report in custimized template
     Route::get('/user/actionsystem/export-audit-template/{id}','ActionController@exportauditreporttemplate')->name('user.actionsystem.exportreporttemplate.detailopen');
     //------------register table columns activation starts(making table dynamic)-----------//
@@ -1241,9 +1424,11 @@ Route::middleware(['track.activity'])->group(function () {
     Route::any('user/corrective/open_search', 'CorrectiveController@open_search');
     Route::any('user/corrective/closed_search', 'CorrectiveController@closed_search');
     // //Analysis
-    Route::get('/user/corrective/analysis', 'CorrectiveController@analysis');
+    Route::get('/user/corrective/analysis', 'CorrectiveController@workflowAnalysis');
+    Route::post('/user/corrective/analysis/review', 'CorrectiveController@workflowAnalysis')->middleware('throttle:8,1')->name('corrective.overview.review');
     //delete
     Route::get('user/corrective/delete', 'CorrectiveController@delete')->name('deletecorr');
+    Route::post('/user/corrective/delete-selected', 'CorrectiveController@deleteSelected')->name('corrective.delete-selected');
     //edit responsibility
     Route::get('/user/corrective/editresp', 'CorrectiveController@editresp');
     Route::post('/user/corrective/submitresp', 'CorrectiveController@submittresp');
@@ -1259,6 +1444,7 @@ Route::middleware(['track.activity'])->group(function () {
     Route::get('/user/compliance/getAttachment/{id}', 'ComplianceController@getAttachment')->name('compliance.getAttachment');
 
     //compliance_add
+    Route::post('/user/compliance/ai/discover', 'ComplianceAiController@discover')->name('compliance.ai.discover');
     Route::get('/user/compliance/add', 'ComplianceController@add');
     Route::post('/user/compliance/submit', 'ComplianceController@Insert');
     Route::get('/user/compliance/get-legal-documents/{authority_id}', 'ComplianceController@getLegalDocuments');
@@ -1323,6 +1509,8 @@ Route::middleware(['track.activity'])->group(function () {
     Route::post('user/compliance/updatelicensepermit','ComplianceController@updateLicensePermit')->name('user.compliance.updatelicensepermit');
     Route::get('user/compliance/renewlicensepermit/{id}','ComplianceController@renewLicensePermit')->name('user.compliance.renewlicensepermit');
     Route::post('user/compliance/renewedlicensepermit','ComplianceController@renewedLicensePermit')->name('user.compliance.renewedlicensepermit');
+    Route::post('user/compliance/analysis-document/{format}', 'ComplianceWorkspaceController@analysisDocument')->name('compliance.analysis.document');
+    Route::post('user/compliance/documents/{kind}/{format}', 'ComplianceWorkspaceController@document')->name('compliance.document');
     //Periodical Review
     //Route::get('user/compliance/periodicalreview/{id}', 'ComplianceController@showPeriodicalReview');
     //Route::post('/user/compliance/periodicalreview', 'ComplianceController@periodicalReview');
@@ -1336,7 +1524,9 @@ Route::middleware(['track.activity'])->group(function () {
     Route::get('/user/ohsrisk/list/{department}/{area}/{type?}', 'OhsRiskController@list');
     Route::get('/user/ohsrisk/list2/{location}', 'OhsRiskController@list2');
     Route::any('user/ohsrisk/filtr', 'OhsRiskController@filtr');
-    Route::get('/user/ohsrisk/masterlist/{type?}', 'OhsRiskController@masterlist');
+    Route::get('/user/ohsrisk/assessments/{assessmentId}', 'OhsRiskController@assessmentRecord')
+        ->where('assessmentId', '[1-9][0-9]*')->name('ohsrisk.assessment');
+    Route::get('/user/ohsrisk/masterlist/{type?}', 'OhsRiskController@masterlist')->name('ohsrisk.register');
     Route::any('/user/ohsrisk/masterfiltr', 'OhsRiskController@masterfiltr');
     Route::get('/user/ohsrisk/addmore/{type?}', 'OhsRiskController@addmore');
     Route::post('user/ohsrisk/submitmore', 'OhsRiskController@insertmore');
@@ -1355,20 +1545,42 @@ Route::middleware(['track.activity'])->group(function () {
     //Route::any('user/ohsrisk/mastersearch', 'OhsRiskController@mastersearch');
     //Route::get('/user/ohsrisk/deleterisk', 'OhsRiskController@deleterisk');
     //Route::post('/user/ohsrisk/deleterisk/confirm/', 'OhsRiskController@deleteriskconf')->name('risk.delete');
-    Route::get('/user/ohsrisk/deleteactivity', 'OhsRiskController@deleteactivity')->name('delete.activity');
+    Route::post('/user/ohsrisk/deleteactivity', 'OhsRiskController@deleteactivity')->name('ohsrisk.archive');
     Route::get('/user/ohsrisk/analysis', 'OhsRiskController@analysis');
-    Route::get('user/ohsrisk/deleteohs', 'OhsRiskController@deleteohs')->name('deleteohs');
+    Route::post('user/ohsrisk/deleteohs', 'OhsRiskController@deleteohs')->name('deleteohs');
     Route::get('user/ohsrisk/editreq_ohs/{type?}', 'OhsRiskController@editreq_ohs')->name('editohs');
     Route::post('/user/ohsrisk/editrequest_ohs', 'OhsRiskController@editrequest_ohs');
     Route::get('/user/ohsrisk/folder/{type?}', 'OhsRiskController@folder')->name('ohsrisk.folder');
     //Route::post('/user/ohsrisk/createfolder', 'OhsRiskController@createfolder');
     Route::get('user/ohsrisk/subfolder/{dept}/{type?}', 'OhsRiskController@subfolder');
+    Route::get('user/ohsrisk/organization-register/{department}/{division}/{subdivision?}', 'OhsRiskController@organizationRegister')->where(['department'=>'[0-9]+','division'=>'[0-9]+','subdivision'=>'[0-9]+'])->name('ohsrisk.organization');
     Route::get('user/ohsrisk/divisionsubfolder/{dept}/{type?}', 'OhsRiskController@divisionSubFolder');
-    Route::get('user/ohsrisk/divsionsubdivisionfolder/{id}/{dept}/{type?}', 'OhsriskController@subDivisionSubFolder');
+    Route::get('user/ohsrisk/divsionsubdivisionfolder/{id}/{dept}/{type?}', 'OhsRiskController@subDivisionSubFolder');
 
     //Document management Routes
+    Route::get('/user/doc/request/{id}/attachment/{index}','DocumentLibraryController@requestAttachment')->where('index','[0-9]+')->name('doc.request.attachment');
+    Route::get('/user/doc/master/{id}/issued-file', 'DocumentLibraryController@issuedFile')->where('id', '[0-9]+')->name('doc.master.issued-file');
+    Route::get('/user/doc/master/{id}/attachment/{index}','DocumentLibraryController@attachment')->where('index','[0-9]+')->name('doc.master.attachment');
+    Route::post('/user/doc/master/bulk-delete/prepare','DocumentBulkController@prepare')->name('doc.master.bulk-delete.prepare');
+    Route::post('/user/doc/master/bulk-delete','DocumentBulkController@delete')->name('doc.master.bulk-delete');
+    Route::post('/user/doc/library/folder-colours/read','DocumentFolderColourController@index')->name('doc.folder-colours.read');
+    Route::post('/user/doc/library/folder-colours','DocumentFolderColourController@store')->name('doc.folder-colours.store');
+    Route::get('/user/doc/files','DocumentLibraryController@workspace')->name('doc.files');
+    Route::post('/user/doc/library/usage','DocumentLibraryController@usage')->middleware('throttle:12,1')->name('doc.library.usage');
+    Route::post('/user/doc/library/view','DocumentLibraryController@viewFile')->name('doc.library.view');
+    Route::get('/user/doc/master/{id}/files/{file}/view','DocumentLibraryController@viewLinked')->name('doc.master.file.view');
+    Route::get('/user/doc/master/{id}/files','DocumentLibraryController@index')->name('doc.master.files');
+    Route::post('/user/doc/master/{id}/files','DocumentLibraryController@attach')->name('doc.master.files.attach');
+    Route::delete('/user/doc/master/{id}/files/{file}','DocumentLibraryController@unlink')->name('doc.master.file.unlink');
+    Route::get('/user/doc/master/{id}/files/{file}/download','DocumentLibraryController@download')->name('doc.master.file.download');
+    Route::get('/user/doc/master/{id}/files/{file}/preview','DocumentLibraryController@preview')->name('doc.master.file.preview');
+    Route::post('/user/doc/register-export', 'DocumentWorkspaceController@registerExport')->middleware('throttle:12,1')->name('doc.register.export');
+    Route::get('/user/doc/governance-image/{filename}', 'DocumentWorkspaceController@image')->name('doc.governance-image');
+    Route::get('/user/doc/records/{kind}/{id}', 'DocumentWorkspaceController@show')->where('kind','master|request|hub|draft')->where('id','[0-9]+')->name('doc.record');
+    Route::get('/user/doc/records/{kind}/{id}/export/{format}', 'DocumentWorkspaceController@export')->where('kind','master|request|hub|draft')->where('id','[0-9]+')->where('format','pdf|word|excel|print')->name('doc.record.export');
 
     Route::get('/user/docmgmt', 'DocumentController@view')->name('doc.home');
+    Route::post('/user/docmgmt/pins', 'DocumentController@saveMasterListPins')->name('doc.master-pins.save');
     Route::group(['prefix' => '/user/doc', 'as' => 'doc.'], function () {
         //Route::get('/test', 'DocumentController@test')->name('test');
         //Route::get('/laravel-timestamps', 'DocumentController@addTimestampsInMasterdocs');
@@ -1381,7 +1593,7 @@ Route::middleware(['track.activity'])->group(function () {
         Route::post('/adddcr', 'DocumentController@adddcr')->name('adddcr');
         //open
         Route::get('/open/{id}', 'DocumentController@open')->name('open');
-        Route::post('/approve', 'DocumentController@approve')->name('approve');
+        Route::post('/approve', 'DocumentController@hodreview')->name('approve');
         Route::get('/disapprove/{id}', 'DocumentController@disapprove')->name('disapprove');
         Route::get('/ok/{id}', 'DocumentController@ok')->name('ok');
         Route::get('/notok/{id}', 'DocumentController@notok')->name('notok');
@@ -1451,8 +1663,8 @@ Route::middleware(['track.activity'])->group(function () {
         Route::post('/update-views/{id}', 'DocumentController@updateViews')->name('updateViews');
         Route::get('add-content/{id}', 'DocumentController@addContent')->name('add_content');
         Route::post('insert-content', 'DocumentController@insertContent')->name('insert_content');
-        Route::get('documentuploadcontent/{id}', 'DocumentController@documentuploadcontent')->name('documentuploadcontent');
-        Route::post('insertdocumentexcelcontent', 'DocumentController@insertdocumentexcelcontent')->name('insertdocumentexcelcontent');
+        Route::get('documentuploadcontent/{id}', 'DocumentContentImportController@published')->name('documentuploadcontent');
+        Route::post('insertdocumentexcelcontent', 'DocumentContentImportController@legacyPublished')->name('insertdocumentexcelcontent');
         Route::post('/update-content-text', 'DocumentController@updateContentText')->name('update_content_text');
         Route::post('/delete-content', 'DocumentController@deleteContent')->name('delete_content');
         Route::post('/trash-document','DocumentController@trashdocument')->name('trashdocument');
@@ -1467,7 +1679,7 @@ Route::middleware(['track.activity'])->group(function () {
         //-------read request governancehub----------//
         Route::post('/governancehubreaderequest','DocumentController@governancehubreaderequest')->name('document.governancehub.readrequest');
         //------------------procedures export-----------------------//
-        Route::get('/exportdocumentreportpdf/{id}', 'DocumentController@exportdocumentreportpdf')->name('exportdocumentreportpdf');
+        Route::get('/exportdocumentreportpdf/{id}', 'DocumentWorkspaceController@legacyHubPdf')->name('exportdocumentreportpdf');
         Route::get('/check-pdf-download-status', 'DocumentController@checkPdfDownloadStatus')->name('checkPdfDownloadStatus');
         //----------------------procedure search------------------------------------//
         Route::get('/search/procedures/{id}', 'DocumentController@searchprocedures')->name('searchprocedures');
@@ -1489,8 +1701,8 @@ Route::middleware(['track.activity'])->group(function () {
         Route::post('insert-content-draft', 'DocumentController@insertContentDraft')->name('insert_content_draft');
         Route::post('/update-draft-content-text', 'DocumentController@updateDraftContentText')->name('update_draft_content_text');
         Route::post('/delete-draft-content', 'DocumentController@deleteDraftContent')->name('delete_draft_content');
-        Route::get('draftuploadcontent/{id}', 'DocumentController@draftuploadcontent')->name('draftuploadcontent');
-        Route::post('insertdraftexcelcontent', 'DocumentController@insertdraftexcelcontent')->name('insertdraftexcelcontent');
+        Route::get('draftuploadcontent/{id}', 'DocumentContentImportController@show')->name('draftuploadcontent');
+        Route::post('insertdraftexcelcontent', 'DocumentContentImportController@legacyUpload')->name('insertdraftexcelcontent');
         //---------------select draft reviewers and approvers----------------------//
         Route::post('/selectdraftreviewers','DocumentController@selectdraftreviewers')->name('selectdraftreviewers');
         Route::post('/insert-reviewer-approver', 'DocumentController@storereviewerapprover')->name('storereviewerapprover');
@@ -1536,7 +1748,7 @@ Route::middleware(['track.activity'])->group(function () {
         Route::post('/restore-draft','DocumentController@restoredraft')->name('restoredraft');
         Route::post('/delete-draft','DocumentController@deletedraft')->name('deletedraft');
         //------------------procedures-draft export-----------------------//
-        Route::get('/exportdocumentdraftreportpdf/{id}', 'DocumentController@exportdocumentdraftreportpdf')->name('exportdocumentdraftreportpdf');
+        Route::get('/exportdocumentdraftreportpdf/{id}', 'DocumentWorkspaceController@legacyDraftPdf')->name('exportdocumentdraftreportpdf');
 
     });
     Route::group(['prefix' => '/user/governancehub/comment', 'as' => 'documentcomment.'], function () {
@@ -1557,41 +1769,46 @@ Route::middleware(['track.activity'])->group(function () {
 
     //Route::get('/test', 'CorrectiveController@test');
 
-    Route::get('/user/internalaudit/home', 'InternalauditController@index');
+    Route::get('/user/internalaudit/home', 'AuditModuleController@index');
 
     //add audit
-    Route::get('/user/internalaudit/addaudit', 'InternalauditController@addaudit');
-    Route::get('/user/internalaudit/viewaudit/{id}', 'InternalauditController@viewAudit')->name('user.viewAudit');
+    Route::get('/user/internalaudit/addaudit', 'AuditModuleController@create');
+    Route::get('/user/internalaudit/viewaudit/{id}', 'AuditCatalogController@auditorShow')->name('user.viewAudit');
     Route::post('/user/internalaudit/selectdeptdivisiondetails', 'InternalauditController@selectdeptdivisiondetails')->name('user.selectdeptdivisiondetails');
     Route::post('/user/internalaudit/selectdivisionareadetails', 'InternalauditController@selectdivisionareadetails')->name('user.selectdivisionareadetails');
     Route::post('/user/internalaudit/selectareachecklistdetails', 'InternalauditController@selectareachecklistdetails')->name('user.selectareachecklistdetails');
-    Route::post('/user/internalaudit/submit', 'InternalauditController@insertaudit');
+    Route::post('/user/internalaudit/submit', 'AuditModuleController@storeLegacy');
     Route::get('/user/internalaudit/notification', 'InternalauditController@notification');
     // audit schedule
-    Route::get('/user/internalaudit/auditschedule/{year}', 'InternalauditController@auditschedule')->name('user.internalaudit.auditschedule');
-    Route::get('/user/auditschedule', 'InternalauditController@folder')->name('user.auditschedule');
+    Route::get('/user/internalaudit/auditschedule/{year?}', 'AuditModuleController@legacySchedule')->name('user.internalaudit.auditschedule');
+    Route::get('/user/auditschedule', 'AuditModuleController@index')->name('user.auditschedule');
 
-    Route::any('user/internalaudit/filterschedule', 'InternalauditController@filterschedule');
+    Route::any('user/internalaudit/filterschedule', 'AuditModuleController@legacySchedule');
 
-    Route::get('/user/internalaudit/editschedule', 'InternalauditController@editschedule');
-    Route::post('/user/internalaudit/editschedule', 'InternalauditController@updateschedule');
+    Route::get('/user/internalaudit/editschedule', 'AuditModuleController@legacyEdit');
+    Route::post('/user/internalaudit/editschedule', 'AuditModuleController@legacyUpdate');
 
     Route::get('/user/internalaudit/editauditor', 'InternalauditController@editauditor');
     Route::post('/user/internalaudit/editauditor', 'InternalauditController@updateauditor');
-    Route::get('/user/internalaudit/deletefile', 'InternalauditController@deletefile');
+    Route::get('/user/internalaudit/deletefile', 'AuditWorkflowController@confirm')->defaults('operation','delete_certificate');
+    Route::post('/user/internalaudit/deletefile', 'AuditWorkflowController@execute')->defaults('operation','delete_certificate');
 
-    Route::get('/user/internalaudit/accept', 'InternalauditController@accept');
-    Route::get('/user/internalaudit/propose', 'InternalauditController@propose');
+    Route::get('/user/internalaudit/accept', 'AuditWorkflowController@confirm')->defaults('operation','accept');
+    Route::post('/user/internalaudit/accept', 'AuditWorkflowController@execute')->defaults('operation','accept');
+    Route::get('/user/internalaudit/propose', 'AuditWorkflowController@confirm')->defaults('operation','request_changes');
+    Route::post('/user/internalaudit/propose', 'AuditWorkflowController@execute')->defaults('operation','request_changes');
 
     // Route::get('user/internalaudit/disapprove','RiskController@disapprove');
-    Route::post('user/internalaudit/reason', 'InternalauditController@reason')->name('reason');
+    Route::post('user/internalaudit/reason', 'AuditWorkflowController@execute')->defaults('operation','request_changes')->name('reason');
 
-    Route::get('/user/internalaudit/update', 'InternalauditController@adds');
-    Route::post('/user/internalaudit/update', 'InternalauditController@update');
+    Route::get('/user/internalaudit/update', 'AuditModuleController@legacyEdit');
+    Route::post('/user/internalaudit/update', 'AuditModuleController@legacyUpdate');
 
-    Route::get('/user/internalaudit/complete', 'InternalauditController@complete');
+    Route::get('/user/internalaudit/complete', 'AuditWorkflowController@confirm')->defaults('operation','complete');
+    Route::post('/user/internalaudit/complete', 'AuditWorkflowController@execute')->defaults('operation','complete');
 
-    Route::get('/user/internalaudit/archive', 'InternalauditController@archive');
+    Route::get('/user/internalaudit/archive', 'AuditWorkflowController@confirm')->defaults('operation','archive');
+    Route::post('/user/internalaudit/archive', 'AuditWorkflowController@execute')->defaults('operation','archive');
 
     // auditors list
     Route::get('/user/internalaudit/auditorslist', 'InternalauditController@auditorslist')
@@ -1606,9 +1823,10 @@ Route::middleware(['track.activity'])->group(function () {
     //audit log
     Route::get('/user/internalaudit/auditlog', 'InternalauditController@auditlog');
     //closedaudits
-    Route::get('/user/internalaudit/closedaudits', 'InternalauditController@closedaudits');
+    Route::get('/user/internalaudit/closedaudits', 'AuditModuleController@closed');
 
-    Route::get('/user/internalaudit/close', 'InternalauditController@close');
+    Route::get('/user/internalaudit/close', 'AuditWorkflowController@confirm')->defaults('operation','close');
+    Route::post('/user/internalaudit/close', 'AuditWorkflowController@execute')->defaults('operation','close');
 
     Route::get('/user/internalaudit/addobservations', 'InternalauditController@addss');
     Route::post('/user/internalaudit/addobservations', 'InternalauditController@addobservations');
@@ -1617,15 +1835,15 @@ Route::middleware(['track.activity'])->group(function () {
 
     // Route::get('/user/internalaudit/observations','InternalauditController@observations');
 
-    Route::any('user/internalaudit/filtr', 'InternalauditController@filtr');
-    Route::get('/user/internalaudit/filtring', 'InternalauditController@filtring');
+    Route::any('user/internalaudit/filtr', 'AuditModuleController@legacySchedule');
+    Route::get('/user/internalaudit/filtring', 'AuditModuleController@legacySchedule');
     // Route::get('/url/internalaudit/observations','InternalauditController@observationview');
 
     //completedaudits
-    Route::get('/user/internalaudit/completedaudits', 'InternalauditController@completedaudits');
+    Route::get('/user/internalaudit/completedaudits', 'AuditModuleController@closed');
 
     //analysis
-    Route::get('/user/internalaudit/analysis', 'InternalauditController@analysis');
+    Route::get('/user/internalaudit/analysis', 'AuditModuleController@analysis');
 
     // //filter analysis
     Route::any('/user/internalaudit/analysisfilter', 'InternalauditController@analysisfilter');
@@ -1641,31 +1859,34 @@ Route::middleware(['track.activity'])->group(function () {
     // Route::get('/user/internalaudit/document','InternalauditController@document')->name('document');
 
     //delete
-    Route::get('user/internalaudit/deleteaudit', 'InternalauditController@deleteaudit')->name('deleteaudit');
+    Route::get('/user/internalaudit/deleteaudit', 'AuditWorkflowController@confirm')->defaults('operation','delete')->name('deleteaudit');
+    Route::post('/user/internalaudit/deleteaudit', 'AuditWorkflowController@execute')->defaults('operation','delete');
     //delete
-    Route::get('user/internalaudit/deleteauditor', 'InternalauditController@deleteauditor')->name('deleteauditor');
+    Route::get('user/internalaudit/deleteauditor', 'AuditWorkflowController@confirm')->defaults('operation','delete_auditor')->name('deleteauditor');
+    Route::post('user/internalaudit/deleteauditor', 'AuditWorkflowController@execute')->defaults('operation','delete_auditor');
 
     //edit request
     Route::get('user/internalaudit/editreq', 'InternalauditController@editreq')->name('editschedule');
     Route::post('/user/internalaudit/editrequest', 'InternalauditController@editrequest');
 
     //checklist
-    Route::get('user/checklistlibrary', 'InternalauditController@checklistlibrary');
+    Route::get('user/checklistlibrary', 'AuditCatalogController@library')->name('audit.checklists');
     Route::post('/user/internalaudit/addchecklist', 'InternalauditController@addchecklist')->name('addchecklist');
     Route::post('/user/internalaudit/selectchecklistaddercategory', 'InternalauditController@selectchecklistaddercategory')->name('selectchecklistaddercategory');
-    Route::get('/user/internalaudit/mainchecklistapprove/{id}', 'InternalauditController@mainchecklistapprove')->name('mainchecklistapprove');
+    Route::get('/user/internalaudit/mainchecklistapprove/{id}', 'AuditCatalogController@legacyChecklistAction')->name('mainchecklistapprove')->defaults('checklist_operation','approve');
     Route::post('/user/internalaudit/editchecklistname', 'InternalauditController@editchecklistname')->name('editchecklistname');
     Route::get('/user/internalaudit/deletechecklistname/{id}', 'InternalauditController@deletechecklistname')->name('deletechecklistname');
     Route::post('/user/internalaudit/confirmdeletechecklistname', 'InternalauditController@confirmdeletechecklistname')->name('confirmdeletechecklistname');
-    Route::get('/user/internalaudit/approvechecklistremoval/{id}', 'InternalauditController@approvechecklistremoval')->name('approvechecklistremoval');
-    Route::get('/user/internalaudit/cancelchecklistremoval/{id}', 'InternalauditController@cancelchecklistremoval')->name('cancelchecklistremoval');
+    Route::get('/user/internalaudit/approvechecklistremoval/{id}', 'AuditCatalogController@legacyChecklistAction')->name('approvechecklistremoval')->defaults('checklist_operation','remove');
+    Route::get('/user/internalaudit/cancelchecklistremoval/{id}', 'AuditCatalogController@legacyChecklistAction')->name('cancelchecklistremoval')->defaults('checklist_operation','cancel_removal');
     Route::get('/user/internalaudit/addchecklistsuggestions/{id}', 'InternalauditController@addchecklistsuggestions')->name('addchecklistsuggestions');
     Route::post('/user/internalaudit/storechecklistimprovements', 'InternalauditController@storechecklistimprovements')->name('storechecklistimprovements');
-    Route::get('/user/internalaudit/checklistdetails/{id}', 'InternalauditController@checklistdetails');
+    Route::get('/user/internalaudit/checklistdetails/{id}', 'AuditCatalogController@checklistShow')->name('audit.checklist.detail');
     Route::post('/user/internalaudit/addchecklisttitle', 'InternalauditController@addchecklisttitle')->name('addchecklisttitle');
     Route::get('/user/internalaudit/editchecklisttitle/{id}', 'InternalauditController@editchecklisttitle')->name('editchecklisttitle');
     Route::post('/user/internalaudit/updatechecklisttitle', 'InternalauditController@updatechecklisttitle')->name('updatechecklisttitle');
-    Route::get('/user/internalaudit/deletechecklisttitle/{id}', 'InternalauditController@deletechecklisttitle')->name('deletechecklisttitle');
+    Route::get('/user/internalaudit/deletechecklisttitle/{id}', 'AuditCatalogController@checkpointRemoval')->name('deletechecklisttitle')->defaults('removal_kind','section');
+    Route::post('/user/internalaudit/deletechecklisttitle/{id}','AuditCatalogController@checkpointRemoval')->defaults('removal_kind','section');
     Route::post('/user/internalaudit/ajaxaddchecklistpoint', 'InternalauditController@ajaxaddchecklistpoint')->name('ajaxaddchecklistpoint');
     Route::get('/user/internalaudit/addchecklistpoint/{id}', 'InternalauditController@addchecklistpoint')->name('addchecklistpoint');
     Route::post('/user/internalaudit/insertchecklistpoint', 'InternalauditController@insertchecklistpoint')->name('insertchecklistpoint');
@@ -1675,31 +1896,36 @@ Route::middleware(['track.activity'])->group(function () {
     Route::post('user/internalaudit/checklistitemsverified/submit', 'InternalauditController@insertchecklistitemsverified')->name('insertchecklistpointitemsverified');
     Route::get('user/internalaudit/checklistpointsedit/{id}', 'InternalauditController@checklistpointsedit')->name('checklistpointsedit');
     Route::post('user/internalaudit/checklistpointsedit/submit', 'InternalauditController@checklistpointsupdate')->name('checklistpointsupdate');
-    Route::get('user/internalaudit/checklistpointsdelete/{id}', 'InternalauditController@checklistpointsdelete')->name('checklistpointsdelete');
+    Route::get('user/internalaudit/checklistpointsdelete/{id}', 'AuditCatalogController@checkpointRemoval')->name('checklistpointsdelete')->defaults('removal_kind','point');
+    Route::post('/user/internalaudit/checklistpointsdelete/{id}','AuditCatalogController@checkpointRemoval')->defaults('removal_kind','point');
     Route::get('user/internalaudit/checklistexcelupload/{id}', 'InternalauditController@checklistexcelupload')->name('checklistexcelupload');
     Route::post('user/internalaudit/insertchecklistexcelupload', 'InternalauditController@insertchecklistexcelupload')->name('insertchecklistexceldatas');
     // Route::get('/user/internalaudit/checklistnewrecord/{id}', 'InternalauditController@checklistnewrecord')->name('checklistnewrecord');
-    Route::get('/user/internalaudit/checklistnewrecord/{id}', 'InternalauditController@checklistnewrecordregister')->name('checklistnewrecord');
+    Route::get('/user/internalaudit/checklistnewrecord/{id}', 'AuditCatalogController@checklistRecords')->name('checklistnewrecord');
     Route::get('/user/internalaudit/createchecknewrecord/{id}/{auditid}', 'InternalauditController@createchecknewrecord')->name('createchecknewrecord');
     Route::post('/user/internalaudit/insertchecklistnewrecord', 'InternalauditController@insertchecklistnewrecord')->name('insertchecklistnewrecord');
     Route::post('/user/internalaudit/addchecklistnewrecordattachments', 'InternalauditController@addchecklistnewrecordattachments')->name('addchecklistnewrecordattachments');
     Route::get('/user/internalaudit/deletechecklistnewrecordattachments/{id}', 'InternalauditController@deletechecklistnewrecordattachments')->name('deletechecklistnewrecordattachments');
     Route::get('/user/internalaudit/ajax/deletechecklistnewrecordattachments/{id}', 'InternalauditController@ajaxdeletechecklistnewrecordattachments')->name('ajaxdeletechecklistnewrecordattachments');
-    Route::get('/user/internalaudit/checklistnewrecordsdisplay/{id}', 'InternalauditController@checklistnewrecordsdisplay')->name('checklistnewrecordsdisplay');
-    Route::get('/user/internalaudit/savechecklistreportpdf', 'InternalauditController@savechecklistreportpdf')->name('savechecklistreportpdf');
-    Route::get('/user/internalaudit/checklistnewrecordsedit/{id}', 'InternalauditController@checklistnewrecordsedit')->name('checklistnewrecordsedit');
+    Route::get('/user/internalaudit/checklistnewrecordsdisplay/{id}', 'AuditCatalogController@checklistRecord')->name('checklistnewrecordsdisplay');
+    Route::get('/user/internalaudit/savechecklistreportpdf', 'AuditDocumentController@recordPdf')->name('savechecklistreportpdf');
+    Route::get('/user/internalaudit/checklistnewrecordsedit/{id}', 'AuditExecutionController@edit')->name('checklistnewrecordsedit');
     Route::post('/user/internalaudit/updatechecklistnewrecords', 'InternalauditController@updatechecklistnewrecords')->name('updatechecklistnewrecords');
     Route::get('/user/internalaudit/deletechecklistnewrecords', 'InternalauditController@deletechecklistnewrecords')->name('deletechecklistnewrecords');
     Route::get('/user/internalaudit/viewdeletedchecklistrecords/{id}/{checklistid}', 'InternalauditController@viewdeletedchecklistrecords')->name('viewdeletedchecklistrecords');
     Route::get('/user/internalaudit/movechecklistnewrecords', 'InternalauditController@movechecklistnewrecords')->name('movechecklistnewrecords');
     Route::get('/user/internalaudit/deletechecklistnewrecordsfr', 'InternalauditController@deletechecklistnewrecordsfr')->name('deletechecklistnewrecordsfr');
-    Route::get('/user/internalaudit/linkchecklist/{id}', 'InternalauditController@linkauditchecklist')->name('user.internalaudit.linkchecklist');
-    Route::post('/user/internalaudit/linkchecklist/store', 'InternalauditController@storelinkchecklist')->name('user.internalaudit.store.linkchecklist');
-    Route::get('/user/internalaudit/linkchecklist/delete/{checklistid}/{auditid}', 'InternalauditController@deletelinkchecklist')->name('user.internalaudit.delete.linkchecklist');
-    Route::get('/user/internalaudit/reschedule/{id}', 'InternalauditController@reschedule')->name('user.internalaudit.reschedule');
-    Route::post('/user/internalaudit/reschedule/{id}', 'InternalauditController@rescheduleRecord')->name('user.internalaudit.rescheduleRecord');
+    Route::post('/user/audit-management/checklists/{checklistId}/start-record','AuditExecutionController@startFromLibrary')->name('audit.execution.library-start');
+    Route::post('/user/audit-management/{id}/checklists/{checklistId}/record','AuditExecutionController@start')->name('audit.execution.start');
+    Route::post('/user/audit-management/{id}/checklists/{checklistId}/unlink','AuditExecutionController@unlink')->name('audit.execution.unlink');
+    Route::get('/user/internalaudit/linkchecklist/{id}', 'AuditExecutionController@show')->name('user.internalaudit.linkchecklist');
+    Route::post('/user/internalaudit/linkchecklist/store', 'AuditExecutionController@link')->name('user.internalaudit.store.linkchecklist');
+    Route::get('/user/internalaudit/linkchecklist/delete/{checklistid}/{auditid}', 'AuditExecutionController@legacyUnlink')->name('user.internalaudit.delete.linkchecklist');
+    Route::get('/user/internalaudit/reschedule/{id}', 'AuditWorkflowController@confirm')->defaults('operation','reschedule')->name('user.internalaudit.reschedule');
+    Route::post('/user/internalaudit/reschedule/{id}', 'AuditWorkflowController@execute')->defaults('operation','reschedule')->name('user.internalaudit.rescheduleRecord');
 
     /**--user routes for Management Review Module starts--*/
+    Route::get('user/management', 'ManagementReviewController@brief')->name('management.brief');
     Route::get('user/management/meetings', 'ManagementReviewController@meetings')->name('management.meetings');
     //add management review schedule
     Route::get('user/management/addmanagementreview', 'ManagementReviewController@addmanagementreview')->name('management.addmanagementreview');
@@ -1711,23 +1937,41 @@ Route::middleware(['track.activity'])->group(function () {
     Route::post('user/management/cancelmeetingreason', 'ManagementReviewController@cancelmeetingreason')->name('cancelmeetingreason');
     //record minutes
     Route::get('user/management/recordminutes/{id}', 'ManagementReviewController@recordminutes')->name('management.recordminutes');
+    Route::get('user/management/my-agenda-reviews', 'ManagementReviewController@myAgendaReviews')->name('management.agenda.reviews');
+    Route::post('user/management/meetings/{id}/agenda-reviews', 'ManagementReviewController@requestAgendaReview')->name('management.agenda.review.request');
+    Route::post('user/management/meetings/{id}/agenda-reviews/{reviewId}/confirm', 'ManagementReviewController@confirmAgendaReview')->name('management.agenda.review.confirm');
+    Route::post('user/management/meetings/{id}/agenda-items', 'ManagementReviewController@addReviewAgendaItem')->name('management.agenda.add');
+    Route::post('user/management/meetings/{id}/decisions/{decision}', 'ManagementReviewController@saveReviewDecision')->name('management.decision.save');
+    Route::post('user/management/meetings/{id}/decisions/{decision}/complete', 'ManagementReviewController@completeReviewFollowUp')->name('management.decision.complete');
     Route::post('user/management/addminutesajax', 'ManagementReviewController@addminutesajax')->name('management.addminutesajax');
     Route::post('user/management/getminutenotesajax', 'ManagementReviewController@getminutenotesajax')->name('management.getminutenotesajax');
     Route::post('user/management/displayminutenotesajax', 'ManagementReviewController@displayminutenotesajax')->name('management.displayminutenotesajax');
     //delete
-    Route::get('user/management/deletemanagementreviewmeeting', 'ManagementReviewController@deletemanagementreviewmeeting')->name('management.deletereviewmeeting');
+    Route::post('user/management/deletemanagementreviewmeeting', 'ManagementReviewController@deletemanagementreviewmeeting')->name('management.deletereviewmeeting');
     //action plans
     Route::get('user/management/addcorrective/{id}', 'ManagementReviewController@addcorrective')->name('management.addcorrective');
     Route::post('user/management/insertcorrective', 'ManagementReviewController@insertcorrective')->name('management.insertcorrective');
     //Change Schedule
     Route::post('user/management/updateschedule', 'ManagementReviewController@updateschedule')->name('management.updateschedule');
     //Close
-    Route::get('user/management/meetingcompleted/{id}', 'ManagementReviewController@meetingcompleted')->name('management.meetingcompleted');
+    Route::post('user/management/meetingcompleted/{id}', 'ManagementReviewController@meetingcompleted')->name('management.meetingcompleted');
     //Analysis
+    Route::post('user/management/meetings/{id}/iso-conclusion', 'ManagementReviewController@saveIsoConclusion')->where('id', '[0-9]+')->name('management.iso-conclusion.save');
+    Route::post('user/management/effectiveness/{kind}/{id}', 'ManagementReviewController@recordEffectiveness')->where(['kind' => 'direct|meeting', 'id' => '[0-9]+'])->name('management.effectiveness.save');
+    Route::post('user/management/direct-reviews', 'ManagementReviewController@saveDirectReview')->name('management.direct-review.save');
+    Route::post('user/management/direct-reviews/{id}/complete', 'ManagementReviewController@completeDirectAction')->name('management.direct-review.complete');
+    Route::get('user/management/actions', 'ManagementReviewController@followUpActions')->name('management.actions');
+    Route::get('user/management/champions', 'ManagementReviewController@champions')->name('management.champions');
+    Route::post('user/management/champions/awards', 'ManagementReviewController@quarterlyAwardsAutomatic')->name('management.champions.nominate');
+    Route::post('user/management/champions/awards/shortlist', 'ManagementReviewController@quarterlyAwardsAutomatic')->name('management.champions.shortlist');
+    Route::post('user/management/champions/awards/{id}/confirm', 'ManagementReviewController@quarterlyAwardsAutomatic')->where('id', '[0-9]+')->name('management.champions.confirm');
     Route::get('user/management/analysis', 'ManagementReviewController@analysis')->name('management.analysis');
     /**--user routes for Management Review Module ends--*/
 
     /**-------User routes for Emergency Response Module starts-----------*/
+    Route::get('/user/emergencyresponse/trial', 'EmergencyTrialController@show')->middleware(['auth:web,admin','mfa'])->name('emergency.trial');
+    Route::post('/user/emergencyresponse/trial/request', 'EmergencyTrialController@requestAccess')
+        ->middleware(['auth:web','mfa','throttle:5,1'])->name('emergency.trial.request');
     Route::get('user/emergencyresponse/register/{msg?}', 'EmergencyResponseController@register')->name('emergency.register');
     //---------------------Add emergency response----------------------//
     Route::get('user/emergencyresponse/addemergencyresponse', 'EmergencyResponseController@addemergencyresponse')->name('emergency.addemergencyresponse');
@@ -1751,6 +1995,13 @@ Route::middleware(['track.activity'])->group(function () {
     /**----------User routes for Emergency Response Module ends-----------*/
 
     //user routes for incident report
+    Route::get('/user/operational/{module}/analysis', 'OperationalRecordsController@analysis')
+        ->where('module', 'incident|emergency')->name('operational.analysis');
+    Route::get('/user/operational/calibration/records/{id}/photo', 'OperationalRecordsController@instrumentPhoto')
+        ->where('id', '[0-9]+')->name('calibration.instrument.photo');
+    Route::get('/user/operational/{module}/records/{id}', 'OperationalRecordsController@detail')
+        ->where(['module' => 'incident|emergency|calibration', 'id' => '[0-9]+'])->name('operational.detail');
+
     Route::get('/user/incidents/register', 'IncidentReportController@index')->name('incidentregister');
     Route::get('/user/report/add', 'IncidentReportController@addreport');
     Route::post('/user/incident/submit', 'IncidentReportController@addreportconfirm')->name('incidentConfirm');
@@ -1766,7 +2017,9 @@ Route::middleware(['track.activity'])->group(function () {
     Route::post('/user/incident/filtr', 'IncidentReportController@filter');
     Route::post('/user/incidents/updatedIncidentReport', 'IncidentReportController@updatedIncidentReport')->name('updatedReport');
     Route::post('/user/incidents/secondupdatedIncidentReport', 'IncidentReportController@updatedSecondIncidentReport')->name('updatedSecondReport');
-    Route::get('/user/incidents/deleteIncidentReport', 'IncidentReportController@deleteIncidentReport')->name('deleteIncidentReport');
+    Route::get('/user/incidents/archived', 'IncidentReportController@archivedRecords')->name('incident.archived-records');
+    Route::post('/user/incidents/records/{id}/manage', 'IncidentReportController@manageRecord')->where('id', '[0-9]+')->name('incident.manage-record');
+    Route::post('/user/incidents/deleteIncidentReport', 'IncidentReportController@deleteIncidentReport')->name('deleteIncidentReport');
     Route::post('/user/update/reviewed/incident/report', 'IncidentReportController@updatedReviewedReport')->name('updatereviewedincidentreport');
     Route::post('/user/reviewed/investigation/report', 'IncidentReportController@reviewedApprovedInvestigation')->name('Investigationreview');
     Route::get('/user/review/approve/investigation/report/{id}/{dummy}', 'IncidentReportController@ApproveInvestigationreport');
@@ -1779,7 +2032,7 @@ Route::middleware(['track.activity'])->group(function () {
     //Route::post('/user/incident/corr/update', 'IncidentReportController@corrupdate')->name('corrupdate');
     Route::get('/mr/edit/incident/report', 'IncidentReportController@mrEditIncident')->name('editincident');
     Route::post('/user/incident/edited', 'IncidentReportController@mrEditedIncident');
-    Route::get('/user/incident/addcorrective/{id}/{dummy}', 'IncidentReportController@correctiveaction');
+    Route::get('/user/incident/addcorrective/{id}/{dummy}', 'IncidentReportController@correctiveaction')->name('incident.corrective.create');
     Route::post('/user/incident/corrected', 'IncidentReportController@correctedAction')->name('incidentCorrected');
     Route::get('/user/incident/corrective/{id}', 'IncidentReportController@viewcorrective');
 
@@ -1808,17 +2061,68 @@ Route::middleware(['track.activity'])->group(function () {
 
     //CONTEXT MANAGEMENT
 
+    Route::group(['prefix' => '/user/change-log', 'as' => 'change-log.'], function () {
+        Route::get('/', 'ChangeLogController@changelogreg')->name('index');
+        Route::get('/analysis', 'ChangeLogController@changeAnalysis')->name('analysis');
+        Route::get('/records/{id}', 'ChangeLogController@showRecord')->where('id', '[0-9]+')->name('record');
+        Route::get('/records/{id}/show', 'ChangeLogController@show')->where('id', '[0-9]+')->name('legacy-preview');
+        Route::get('/export/{format}', 'ChangeLogController@exportRegister')->where('format', 'pdf|word|excel|print')->name('export');
+        Route::get('/records/{id}/attachment', 'ChangeLogController@attachment')->where('id', '[0-9]+')->name('attachment');
+        Route::delete('/records/{id}/attachment', 'ChangeLogController@removeAttachment')->where('id', '[0-9]+')->name('attachment.remove');
+        Route::get('/create', 'ChangeLogController@changelog')->name('create');
+        Route::post('/create', 'ChangeLogController@insertrequest');
+        Route::get('/edit', 'ChangeLogController@editreq_cr')->name('edit');
+        Route::post('/edit', 'ChangeLogController@editrequest_cr');
+        Route::post('/delete', 'ChangeLogController@deletecr')->name('delete');
+        Route::get('/review', 'ChangeLogController@adds')->name('review');
+        Route::post('/review', 'ChangeLogController@updatechangereq');
+        Route::get('/approve', 'ChangeLogController@addsapprove')->name('approve');
+        Route::post('/approve', 'ChangeLogController@updateapprove');
+        Route::get('/closure/{id}', 'ChangeLogController@closurereview')->where('id', '[0-9]+')->name('closure');
+        Route::get('/follow-up/{id}', 'ChangeLogController@needMoreAction')->where('id', '[0-9]+')->name('follow-up');
+        Route::post('/follow-up', 'ChangeLogController@closure')->name('request-follow-up');
+        Route::post('/closed/{id}', 'ChangeLogController@closed')->where('id', '[0-9]+')->name('closed');
+        foreach (['zero', 'two', 'five', 'hundred'] as $progress) {
+            Route::post('/progress/'.$progress.'/{id}', 'ChangeLogController@'.$progress)->where('id', '[0-9]+')->name($progress);
+        }
+        Route::get('/link/health-and-safety/{id}/{crid}', 'ChangeLogController@addohsrisk')->where('id', '[0-9]+')->name('link.ohs');
+        Route::post('/link/health-and-safety', 'ChangeLogController@insertchlogohsrisk')->name('link.ohs.store');
+        Route::get('/link/environment/{id}/{crid}', 'ChangeLogController@addenvaspect')->where('id', '[0-9]+')->name('link.environment');
+        Route::post('/link/environment', 'ChangeLogController@insertchlogenvaspt')->name('link.environment.store');
+    });
+
+    Route::get('/user/context', 'ContextController@issuereg')->name('user.context.overview');
+
     //Issue Register
     Route::get('/user/contextmgmt', 'ContextController@issuereg')->name('user.context.index');
-    Route::get('/user/context/interestparty', 'ContextController@interestparty');
-    Route::get('/user/context/changelogreg', 'ContextController@changelogreg')->name('user.context.changelogreg');
-    Route::get('/user/context/closure/{id}', 'ContextController@closurereview')->name('closreviewcontext');
-    Route::post('/user/context/closure_post', 'ContextController@closure')->name('closreviewcontext_post');
-    Route::get('/user/context/closed/{id}', 'ContextController@closed')->name('user.context.closed');
-    Route::get('/user/context/needMoreAction/{id}', 'ContextController@needMoreAction')->name('user.context.needMoreAction');
+    Route::get('/user/context/interestparty', 'ContextController@interestparty')->name('user.context.parties');
+    Route::get('/user/context/changelogreg', 'ChangeLogController@changelogreg')->name('user.context.changelogreg');
+    Route::get('/user/context/closure/{id}', 'ChangeLogController@closurereview')->name('closreviewcontext');
+    Route::post('/user/context/closure_post', 'ChangeLogController@closure')->name('closreviewcontext_post');
+    Route::get('/user/context/closed/{id}', 'ChangeLogController@legacyAction')->where('id', '[0-9]+');
+    Route::get('/user/context/{progress}/{id}', 'ChangeLogController@legacyProgress')
+        ->where(['progress' => 'hundred|five|two|zero', 'id' => '[0-9]+']);
+    Route::post('/user/context/closed/{id}', 'ChangeLogController@closed')->name('user.context.closed');
+    Route::get('/user/context/needMoreAction/{id}', 'ChangeLogController@needMoreAction')->name('user.context.needMoreAction');
 
     Route::any('/user/context/view', 'ContextController@view')->name('user.view');
-    Route::get('/user/context/changelog/{id}/show','ContextController@show');
+    Route::get('/user/context/changelog/{id}/show','ChangeLogController@show');
+    Route::get('/user/context/analysis', 'ContextController@analysis')->name('user.context.analysis');
+    Route::get('/user/context/issues/{id}/links', 'ContextController@issueLinksForm')
+        ->where('id', '[0-9]+')->name('user.context.issue-links');
+    Route::post('/user/context/issues/{id}/links', 'ContextController@saveIssueLinks')
+        ->where('id', '[0-9]+')->name('user.context.save-issue-links');
+    Route::get('/user/context/review-record/{subject}/{id}', 'ContextController@reviewRecord')
+        ->where(['subject' => 'issues|requirements', 'id' => '[0-9]+'])->name('user.context.review-record');
+    Route::post('/user/context/review-record/{subject}/{id}', 'ContextController@saveRecordReview')
+        ->where(['subject' => 'issues|requirements', 'id' => '[0-9]+'])->name('user.context.save-record-review');
+    Route::get('/user/context/records/{kind}/{id}', 'ContextController@record')
+        ->where(['kind' => 'issues|parties|changes', 'id' => '[0-9]+'])->name('user.context.record');
+    Route::get('/user/context/export/{kind}/{format}', 'ContextController@export')
+        ->where(['kind' => 'issues|parties|changes', 'format' => 'pdf|word|excel|print'])->name('user.context.export');
+    Route::get('/user/context/changelog/{id}/attachment', 'ChangeLogController@attachment')->name('user.context.attachment');
+    Route::delete('/user/context/changelog/{id}/attachment', 'ChangeLogController@removeAttachment')->name('user.context.attachment.remove');
+
     //Addissue
     Route::get('/user/context/addissue', 'ContextController@addissue');
     Route::post('/user/context/insertissue', 'ContextController@insertissue');
@@ -1828,18 +2132,19 @@ Route::middleware(['track.activity'])->group(function () {
     Route::get('/user/context/addmoreparty', 'ContextController@addmoreparty');
     Route::post('/user/context/insertmoreparty', 'ContextController@insertmoreparty');
     //ChangeLog
-    Route::get('/user/context/changelog', 'ContextController@changelog');
-    Route::post('/user/context/insertrequest', 'ContextController@insertrequest');
+    Route::get('/user/context/changelog', 'ChangeLogController@changelog');
+    Route::post('/user/context/insertrequest', 'ChangeLogController@insertrequest');
     //Review
-    Route::get('/user/context/review', 'ContextController@adds');
-    Route::post('/user/context/review', 'ContextController@updatechangereq');
+    Route::get('/user/context/review', 'ChangeLogController@adds');
+    Route::post('/user/context/review', 'ChangeLogController@updatechangereq');
     //Approval
-    Route::get('user/context/approve', 'ContextController@addsapprove');
-    Route::post('user/context/approve', 'ContextController@updateapprove');
+    Route::get('user/context/approve', 'ChangeLogController@addsapprove');
+    Route::post('user/context/approve', 'ChangeLogController@updateapprove');
     //delete
-    Route::get('user/context/delete', 'ContextController@delete')->name('deleteissue');
-    Route::get('user/context/deleteparty', 'ContextController@deleteparty')->name('deleteparty');
-    Route::get('user/context/deletecr', 'ContextController@deletecr')->name('deletecr');
+    Route::post('user/context/delete', 'ContextController@delete')->name('deleteissue');
+    Route::post('user/context/issues/bulk-delete', 'ContextController@deleteSelectedIssues')->name('user.context.issues.bulk-delete');
+    Route::post('user/context/deleteparty', 'ContextController@deleteparty')->name('deleteparty');
+    Route::post('user/context/deletecr', 'ChangeLogController@deletecr')->name('deletecr');
     //edit issues
     Route::get('user/context/editreq_issues', 'ContextController@editreq_issues')->name('editissues');
     Route::post('/user/context/editrequest_issues', 'ContextController@editrequest_issues');
@@ -1847,20 +2152,20 @@ Route::middleware(['track.activity'])->group(function () {
     Route::get('user/context/editreq_party', 'ContextController@editreq_party')->name('editparty');
     Route::post('/user/context/editrequest_party', 'ContextController@editrequest_party');
     //edit cr
-    Route::get('user/context/editreq_cr', 'ContextController@editreq_cr')->name('editcr');
-    Route::post('/user/context/editrequest_cr', 'ContextController@editrequest_cr');
+    Route::get('user/context/editreq_cr', 'ChangeLogController@editreq_cr')->name('editcr');
+    Route::post('/user/context/editrequest_cr', 'ChangeLogController@editrequest_cr');
 
-    Route::get('user/context/hundred/{id}', 'ContextController@hundred')->name('user.context.hundred');
-    Route::get('user/context/five/{id}', 'ContextController@five')->name('user.context.five');
-    Route::get('user/context/two/{id}', 'ContextController@two')->name('user.context.two');
-    Route::get('user/context/zero/{id}', 'ContextController@zero')->name('user.context.zero');
-    Route::post('user/context/closure', 'ContextController@closure')->name('user.context.closure_post');
+    Route::post('user/context/hundred/{id}', 'ChangeLogController@hundred')->name('user.context.hundred');
+    Route::post('user/context/five/{id}', 'ChangeLogController@five')->name('user.context.five');
+    Route::post('user/context/two/{id}', 'ChangeLogController@two')->name('user.context.two');
+    Route::post('user/context/zero/{id}', 'ChangeLogController@zero')->name('user.context.zero');
+    Route::post('user/context/closure', 'ChangeLogController@closure')->name('user.context.closure_post');
     //changelog add ohs
-    Route::get('/user/context/changelog/addohsrisk/{id}/{crid}', 'ContextController@addohsrisk');
-    Route::post('user/context/changelog/ohsrisk/submit', 'ContextController@insertchlogohsrisk');
+    Route::get('/user/context/changelog/addohsrisk/{id}/{crid}', 'ChangeLogController@addohsrisk')->name('user.context.link.ohs');
+    Route::post('user/context/changelog/ohsrisk/submit', 'ChangeLogController@insertchlogohsrisk');
     //changelog add envaspect
-    Route::get('/user/context/changelog/addenvaspect/{id}/{crid}', 'ContextController@addenvaspect');
-    Route::post('/user/context/changelog/envaspect/insert', 'ContextController@insertchlogenvaspt');
+    Route::get('/user/context/changelog/addenvaspect/{id}/{crid}', 'ChangeLogController@addenvaspect')->name('user.context.link.environment');
+    Route::post('/user/context/changelog/envaspect/insert', 'ChangeLogController@insertchlogenvaspt');
 
     //waste management
     //add waste
@@ -1927,6 +2232,8 @@ Route::middleware(['track.activity'])->group(function () {
         Route::get('/editvendor', 'VendorController@editvendor');
         Route::post('/edit', 'VendorController@updatevendor');
 
+        Route::get('/approvals', 'VendorController@approvalQueue')->name('approvals');
+
         //review vendor
         Route::get('/reviewvendor/{id}', 'VendorController@reviewVendor')->name('reviewvendor');
         Route::post('/review', 'VendorController@review')->name('review');
@@ -1934,6 +2241,7 @@ Route::middleware(['track.activity'])->group(function () {
         //approve vendor
         Route::get('/approvevendor/{id}', 'VendorController@approvevendor')->name('approvevendor');
         Route::post('/approve', 'VendorController@approve')->name('approve');
+        Route::post('/records/{id}/return', 'VendorController@returnForChanges')->where('id', '[0-9]+')->name('return');
 
         //ajax
         Route::post('/ajax-score', 'VendorController@ajaxEvalProc')->name('ajax_score');
@@ -1951,7 +2259,20 @@ Route::middleware(['track.activity'])->group(function () {
         Route::get('/reevaluate1', 'VendorController@addp');
 
         //delete  by mr
-        Route::get('/delete', 'VendorController@delete')->name('deletevendor');
+        Route::redirect('/delete', '/user/vendormgmt')->name('deletevendor');
+        Route::get('/archived', 'VendorController@archived')->name('archived');
+        Route::get('/automation', 'VendorAutomationController@index')->name('automation.index');
+        Route::post('/records/{id}/qualifications', 'VendorAutomationController@qualification')->where('id', '[0-9]+')->name('automation.qualification');
+        Route::get('/procurement', 'VendorProcurementController@index')->name('procurement.import');
+        Route::post('/procurement', 'VendorProcurementController@import')->name('procurement.save');
+        Route::get('/procurement/template', 'VendorProcurementController@template')->name('procurement.template');
+        Route::get('/records/{id}/scorecard', 'VendorProcurementController@scorecard')->where('id', '[0-9]+')->name('procurement.scorecard');
+        Route::post('/records/{id}/scorecard/risks', 'VendorProcurementController@linkRisk')->where('id', '[0-9]+')->name('procurement.link-risk');
+        Route::post('/records/{id}/scorecard/review', 'VendorProcurementController@review')->where('id', '[0-9]+')->middleware('throttle:8,1')->name('procurement.review');
+        Route::get('/records/{id}', 'VendorController@detail')->where('id', '[0-9]+')->name('detail');
+        Route::get('/records/{id}/quick-view', 'VendorController@quickView')->where('id', '[0-9]+')->name('quick-view');
+        Route::post('/records/{id}/external-identity', 'VendorController@saveExternalIdentity')->where('id', '[0-9]+')->name('external-identity');
+        Route::post('/records/{id}/archive', 'VendorController@manageArchive')->where('id', '[0-9]+')->name('manage-archive');
         //edit by mr
         Route::get('/editv', 'VendorController@editv')->name('editv');
         Route::post('/editven', 'VendorController@editven');
@@ -1973,6 +2294,14 @@ Route::middleware(['track.activity'])->group(function () {
 
         //to select proc by vendor evaluator
         Route::get('/analysis', 'VendorController@analysis')->name('analysis');
+        Route::get('/export-register', 'VendorController@exportRegister')->name('export-register');
+        Route::get('/my-evaluations', 'VendorController@evaluationQueue')->name('my-evaluations');
+        Route::get('/evaluations/approval-queue', 'VendorCycleController@approvalQueue')->name('cycle.approval-queue');
+        Route::get('/evaluations/evidence/{evidenceId}', 'VendorCycleController@downloadEvidence')->where('evidenceId', '[0-9]+')->name('cycle.evidence');
+        Route::get('/evaluation-cycles/{cycleId}/decision', 'VendorCycleController@review')->where('cycleId', '[0-9]+')->name('cycle.review');
+        Route::post('/evaluation-cycles/{cycleId}/decision', 'VendorCycleController@decide')->where('cycleId', '[0-9]+')->name('cycle.decide');
+        Route::get('/evaluation-cycles/{cycleId}/{role}', 'VendorCycleController@show')->where('cycleId', '[0-9]+')->name('cycle.show');
+        Route::post('/evaluation-cycles/{cycleId}/{role}', 'VendorCycleController@save')->where('cycleId', '[0-9]+')->name('cycle.save');
 
         // Request Evaluation
         Route::post('/request-evaluation', 'VendorController@requestEvaluation')->name('request.evaluation');
@@ -1983,6 +2312,8 @@ Route::middleware(['track.activity'])->group(function () {
     //add job
     Route::get('/user/hr/addjob', 'HrController@addjob');
     Route::post('/user/hr/jobsubmit', 'HrController@insertjob');
+    Route::get('/user/hr/jobs/{job}/edit', 'HrController@editJob')->where('job', '[0-9]+')->name('hr.jobs.edit');
+    Route::patch('/user/hr/jobs/{job}', 'HrController@updateJob')->where('job', '[0-9]+')->name('hr.jobs.update');
     //add training
     Route::get('/user/hr/addtraining', 'HrController@addtraining');
     Route::post('/user/hr/trainingsubmit', 'HrController@inserttraining');
@@ -2012,12 +2343,12 @@ Route::middleware(['track.activity'])->group(function () {
     Route::get('/user/hrtmgmt', 'HrController@tregister');
     Route::get('/user/employeelist', 'HrController@employeelist');
     //delete training by mr
-    Route::get('/user/hr/deletetraining', 'HrController@deletetraining')->name('deletetraining');
+    Route::delete('/user/hr/deletetraining', 'HrController@deletetraining')->name('deletetraining');
     //edit training by mr
     Route::get('/user/hr/editt', 'HrController@edittraining_mr')->name('editt');
     Route::post('/user/hr/editmrtraining', 'HrController@editmrtraining');
     //delete job by mr
-    Route::get('/user/hr/deletejob', 'HrController@deletejob')->name('deletejob');
+    Route::delete('/user/hr/deletejob', 'HrController@deletejob')->name('deletejob');
     //edit job by mr
     Route::get('/user/hr/editj', 'HrController@editjob_mr')->name('editj');
     Route::post('/user/hr/editmrjob', 'HrController@editmrjob');
@@ -2028,6 +2359,7 @@ Route::middleware(['track.activity'])->group(function () {
     Route::get('/user/complaintmgmt', 'ComplaintController@register')->name('user.compliancemgmt');
     Route::get('/user/complaint/list', 'ComplaintController@list');
     Route::get('/user/complaint/my', 'ComplaintController@my');
+    Route::get('/user/complaint/analysis', 'ComplaintController@workflowAnalysis');
     Route::get('/user/complaint/closedc', 'ComplaintController@closedc');
     Route::get('/user/complaint/add', 'ComplaintController@add');
     Route::post('/user/complaint/insertcomplaint', 'ComplaintController@insertcomplaint');
@@ -2116,14 +2448,13 @@ Route::middleware(['track.activity'])->group(function () {
     //ohs_analysis
     Route::get('/user/ohsrisk/analysis', 'OhsRiskController@analysis');
     Route::get('/user/compliance/companalysis', 'ComplianceController@analysis');
-    Route::get('/user/actionsystem/analysis', 'ActionController@analysis');
+    Route::get('/user/actionsystem/analysis', 'AuditCatalogController@findingAnalysis');
     //Route::get('/user/audit/saveVal', 'ActionController@saveValues');
     //analysis
-    Route::get('/user/internalaudit/analysis', 'InternalauditController@analysis');
+    Route::get('/user/internalaudit/analysis', 'AuditModuleController@analysis');
     // //filter analysis
     Route::any('/user/internalaudit/analysisfilter', 'InternalauditController@analysisfilter');
 
-    Route::get('/user/corrective/analysis', 'CorrectiveController@analysis');
     Route::get("/user/enviaspects/analysis", 'EnviaspectsController@analysisshow');
 
     //maintenance module
@@ -2153,6 +2484,11 @@ Route::middleware(['track.activity'])->group(function () {
     //--HSE OBSERVATIONS SYSTEM
 
     Route::group(['prefix' => '/user/hseobservation', 'as' => 'hseobservation.'], function () {
+        Route::post('/export/{format}', 'SafetyRegisterExportController@download')->where('format', 'pdf|excel|word|print')->defaults('module', 'hseobservation')->name('export');
+        Route::get('/records/{id}', 'HseObservationController@detail')->where('id', '[0-9]+')->name('detail');
+        Route::get('/attachments/{name}', 'HseObservationController@downloadAttachment')->name('attachment.download');
+        Route::post('/records/{id}/action-draft', 'RiskAiController@hseActionDraft')->where('id', '[0-9]+')->name('action-draft');
+        Route::post('/ai-review', 'RiskAiController@safetyRegisterReview')->defaults('module', 'hseobservation')->name('ai-review');
         Route::get('/issues/{type?}', 'HseObservationController@viewlist')->name('index');
         Route::get('/reopen/{id}', 'HseObservationController@reopen')->name('reopen');
         Route::post('/reopen', 'HseObservationController@reopenissue')->name('reopenissue');
@@ -2163,6 +2499,7 @@ Route::middleware(['track.activity'])->group(function () {
         Route::get('/closure/{id}', 'HseObservationController@closure')->name('closure');
         Route::get('/changes', 'HseObservationController@changes')->name('changes');
         Route::post('/suggestchanges', 'HseObservationController@suggestchanges')->name('suggestchanges');
+        Route::post('/records/{id}/close', 'HseObservationController@closed')->where('id', '[0-9]+')->name('close-record');
         Route::get('/closed', 'HseObservationController@closed')->name('closed');
         Route::get('/addissue', 'HseObservationController@addissue')->name('addissue');
         Route::post('/insert', 'HseObservationController@insertissue')->name('insertissue');
@@ -2174,6 +2511,7 @@ Route::middleware(['track.activity'])->group(function () {
         Route::get('/closedissue', 'HseObservationController@closedissue')->name('closedissue');
         Route::get('/{id}/closedissue-detail', 'HseObservationController@showClosedIssueDetail')->name('show.closed.issue');
         Route::get('/analysis', 'HseObservationController@analysis')->name('analysis');
+        Route::post('/analysis/review', 'HseObservationController@analysis')->middleware('throttle:8,1')->name('overview.review');
         Route::get('/hundred', 'HseObservationController@hundred')->name('hundred');
         Route::get('/five', 'HseObservationController@five')->name('five');
         Route::get('/two', 'HseObservationController@two')->name('two');
@@ -2227,6 +2565,9 @@ Route::middleware(['track.activity'])->group(function () {
 
     //Near Miss
     Route::group(['prefix' => '/user/nearmiss', 'as' => 'nearmiss.'], function () {
+        Route::post('/export/{format}', 'SafetyRegisterExportController@download')->where('format', 'pdf|excel|word|print')->defaults('module', 'nearmiss')->name('export');
+        Route::get('/records/{id}', 'NearmissController@detail')->where('id', '[0-9]+')->name('detail');
+        Route::post('/ai-review', 'RiskAiController@safetyRegisterReview')->defaults('module', 'nearmiss')->name('ai-review');
         //Route::get('/test', 'NearmissController@test')->name('test');
         Route::post('/ajax-get-info', 'NearmissController@ajaxForgivingDepartmentAndPosition')->name('ajax_get_info');
         //Route::get('/viewactivity-change', 'NearmissController@viewActivityDateChanges');
@@ -2254,6 +2595,7 @@ Route::middleware(['track.activity'])->group(function () {
         Route::post('/updaterespondedissue', 'NearmissController@updaterespondedissue')->name('updaterespondedissue');
         Route::get('/closedissue', 'NearmissController@closedissue')->name('closedissue');
         Route::get('/analysis', 'NearmissController@analysis')->name('analysis');
+        Route::post('/analysis/review', 'NearmissController@analysis')->middleware('throttle:8,1')->name('overview.review');
         Route::post('/ajaxanalysis', 'NearmissController@ajaxAnalysis')->name('ajax_analysis');
         Route::get('/hundred/{id}', 'NearmissController@hundred')->name('hundred');
         Route::get('/five/{id}', 'NearmissController@five')->name('five');
@@ -2301,10 +2643,14 @@ Route::middleware(['track.activity'])->group(function () {
     Route::group(['prefix' => '/user/customer', 'as' => 'customer.'], function () {
         Route::get('showQstn/{id}/{type?}', 'CustomerSatisfactionController@showQuestions')->name('showQstn');
         Route::get('history/{id}', 'CustomerSatisfactionController@history')->name('history');
+        Route::get('survey-attachment/{id}/{type}/{field}/{index}', 'CustomerSatisfactionController@surveyAttachment')->where(['id' => '[0-9]+', 'field' => '[0-9]+', 'index' => '[0-9]+'])->name('survey-attachment');
+        Route::get('history/{id}/{response}/attachment/{field}/{index}', 'CustomerSatisfactionController@historyAttachment')->where(['id' => '[0-9]+', 'response' => '[0-9]+', 'field' => '[0-9]+', 'index' => '[0-9]+'])->name('history-attachment');
+        Route::get('analysis', 'CustomerSatisfactionController@analysis')->name('analysis');
         Route::post('ajaxEvaluation', 'CustomerSatisfactionController@ajaxEvaluation')->name('ajax_evaluation');
         Route::get('ajax-get-customer', 'CustomerSatisfactionController@ajaxGetCustomerDetails')->name('ajax_get_customer_details');
         Route::post('ajax-short-url', 'CustomerSatisfactionController@ajaxShortUrl')->name('ajax_short_url');
         Route::post('ajax-send-mail', 'CustomerSatisfactionController@ajaxSendMail')->name('ajax_send_mail');
+        Route::get('import-template', 'CustomerSatisfactionController@importTemplate')->name('import_template');
         Route::post('excel-upload', 'CustomerSatisfactionController@excelUpload')->name('excel_upload');
     });
 
@@ -2313,6 +2659,22 @@ Route::middleware(['track.activity'])->group(function () {
     });
 
     Route::group(['prefix' => '/user/elearning', 'as' => 'elearning.'], function () {
+        Route::get('assigned-learning', 'CourseDeliveryController@index')->name('micro.assigned');
+        Route::get('due-lesson', 'CourseDeliveryController@due')->name('micro.due');
+        Route::post('assignments/{id}/snooze', 'CourseDeliveryController@snooze')->name('micro.snooze');
+        Route::get('course/{id}/delivery', 'CourseDeliveryController@manage')->name('delivery.manage');
+        Route::post('course/{id}/delivery', 'CourseDeliveryController@assign')->name('delivery.assign');
+        Route::delete('course/{id}/delivery/{assignment}', 'CourseDeliveryController@remove')->name('delivery.remove');
+        Route::post('topic/{id}/h5p', 'CourseDeliveryController@saveActivity')->name('delivery.h5p');
+        Route::get('my-learning', 'MicrolearningController@index')->name('micro.index');
+        Route::get('micro-starters/{slug}', 'MicrolearningController@preview')->where('slug', 'iso-[0-9]+')->name('micro.preview');
+        Route::get('micro-lessons/{id}', 'MicrolearningController@show')->where('id', '[0-9]+')->name('micro.show');
+        Route::post('micro-lessons/{id}/bookmark', 'MicrolearningController@bookmark')->where('id', '[0-9]+')->name('micro.bookmark');
+        Route::post('micro-lessons/{id}/answer', 'MicrolearningController@answer')->where('id', '[0-9]+')->name('micro.answer');
+        Route::get('micro-author', 'MicrolearningController@author')->name('micro.author');
+        Route::get('micro-author/edit/{id?}', 'MicrolearningController@edit')->where('id', '[0-9]+')->name('micro.edit');
+        Route::post('micro-author/save/{id?}', 'MicrolearningController@save')->where('id', '[0-9]+')->name('micro.save');
+        Route::post('micro-author/{id}/publish', 'MicrolearningController@publish')->where('id', '[0-9]+')->name('micro.publish');
         Route::get('courses', 'ElearningController@courses')->name('courses');
         Route::get('course/{id}', 'ElearningController@course')->name('course');
         Route::get('publish/{id}', 'ElearningController@publishCourse')->name('publish');
@@ -2329,7 +2691,7 @@ Route::middleware(['track.activity'])->group(function () {
         Route::post('update-content', 'ElearningController@updateCourseContent')->name('update_course_content');
         Route::post('update-content-rich-text', 'ElearningController@updateContentRichText')->name('update_conent_rich_text');
         Route::get('add-like/{id}','ElearningController@addLike')->name('add_like');
-        Route::get('mark-as-completed/{id}', 'ElearningController@markReadingAsCompleted')->name('mark_reading_as_completed');
+        Route::post('mark-as-completed/{id}', 'ElearningController@markReadingAsCompleted')->name('mark_reading_as_completed');
         Route::post('review', 'ElearningController@addReview')->name('review');
     });
 
@@ -2340,3 +2702,35 @@ Route::middleware(['track.activity'])->group(function () {
     });
 });
 //***************************************************  Module Routes Lists - END ****************************************************************************************************************** */
+
+Route::post('/admin/standards/catalogue', 'StandardsRegisterController@importCatalogue')->name('admin.standards.catalogue');
+Route::post('/admin/standards/applicability/save', 'StandardsRegisterController@saveApplicability')->name('admin.standards.applicability.save');
+Route::post('/admin/standards/applicability', 'StandardsRegisterController@updateApplicability')->name('admin.standards.applicability');
+Route::post('/admin/standards/register', 'StandardsRegisterController@save')->name('admin.standards.save');
+
+Route::get('/user/doc/standard-library', 'GovernanceDocumentationController@index')->name('doc.standard-library');
+Route::post('/user/doc/standard-library/profile', 'OrganizationProfileController@save')->name('doc.standard-library.profile');
+Route::post('/user/doc/standard-library/generate', 'GovernanceDocumentationController@generate')->name('doc.standard-library.generate');
+Route::get('/user/standards/choices', 'StandardChoicesController@index')->name('standards.choices');
+
+Route::get('/admin/organization/profile', 'OrganizationProfileController@index')->name('admin.organization-profile');
+Route::post('/admin/organization/profile', 'OrganizationProfileController@save')->name('admin.organization-profile.save');
+Route::get('/user/doc/samples/{key}', 'GovernanceDocumentationController@sample')->where('key','[a-z0-9-]+')->name('doc.sample');
+Route::get('/user/doc/samples/{key}/export/{format}', 'GovernanceDocumentationController@sampleExport')->where('key','[a-z0-9-]+')->where('format','pdf|word|excel|print')->name('doc.sample.export');
+Route::post('/user/doc/samples/trash', 'GovernanceDocumentationController@trash')->name('doc.sample.trash');
+Route::post('/user/doc/samples/restore', 'GovernanceDocumentationController@restore')->name('doc.sample.restore');
+Route::post('/user/doc/procedure-ai/suggest', 'GovernanceProcedureAiController@suggest')->name('doc.procedure-ai.suggest');
+Route::post('/user/doc/procedure-ai/apply', 'GovernanceProcedureAiController@apply')->name('doc.procedure-ai.apply');
+
+Route::post('/user/doc/content-import/{id}', 'DocumentContentImportController@upload')->where('id','[0-9]+')->name('doc.import.upload');
+Route::post('/user/doc/content-import/change/{id}', 'DocumentContentImportController@changeDraft')->where('id','[0-9]+')->name('doc.import.change');
+Route::get('/user/doc/content-import/review/{id}', 'DocumentContentImportController@review')->name('doc.import.review');
+Route::post('/user/doc/content-import/apply/{id}', 'DocumentContentImportController@apply')->name('doc.import.apply');
+Route::get('/user/doc/content-import/download/{id}', 'DocumentContentImportController@download')->name('doc.import.download');
+Route::get('/user/doc/content-import/preview/{id}', 'DocumentContentImportController@preview')->name('doc.import.preview');
+
+Route::get('/admin/energy-access','EnergyAdminController@index')->name('energy.admin');
+Route::post('/admin/energy-access','EnergyAdminController@save')->name('energy.admin.save');
+
+Route::post('/user/sidebar-preferences','SidebarPreferencesController@update')->name('sidebar.preferences');
+Route::post('/user/sidebar-preferences/visit','SidebarPreferencesController@visit')->middleware('throttle:60,1')->name('sidebar.visit');

@@ -1,4 +1,4 @@
-@component('mail::message')
+@component('mail::message', ['workflowModule' => 'auditmanagement'])
 Module: Audit Management
 
 Dear {{ $data['name'] }},<br/>
@@ -10,9 +10,7 @@ Type : {{ $data['type'] }}<br>
 Department : {{ $data['department'] }}<br>
 Due Date : {{ $data['duedate'] }}<br>
 
-@component('mail::button', ['url' => $data['app_url'] . 'user/auditmgmt'])
-Review Action
-@endcomponent
+@include('emails.shared.record-link',['notificationModule'=>'finding'])
 
 Thanks & Regards,<br>
 {{ config('app.name') }}

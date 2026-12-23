@@ -47,6 +47,11 @@ class HseIssue extends Model
         'Dayfreq',
         'area','created_at','updated_at'
     ];
+    public function getRegisterReferenceAttribute(): string
+    {
+        return sprintf('HSE-%06d', $this->getKey());
+    }
+
     public function postedBy()
     {
         return $this->hasOne('App\User' , 'employeeid', 'postedby');

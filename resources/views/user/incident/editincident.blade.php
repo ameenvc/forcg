@@ -1,36 +1,20 @@
 @extends('layouts.backend')
+@section('record-workflow-module', 'incident')
+@section('record-workflow-title', 'Edit incident')
 
 @section('content')
-<div class="bg-body-light">
-    <div class="content content-full">
-        <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center"
-            style="height:0px;">
-
-            <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
-                <ol class="breadcrumb breadcrumb-alt">
-                    <li class="breadcrumb-item">Incident Report</li>
-                    <li class="breadcrumb-item" aria-current="page">
-                        <a class="link-fx" href="">Edit</a>
-                    </li>
-                    <li class="breadcrumb-item" aria-current="page">
-                        <a class="link-fx" href="/user/incidents/register">Back</a>
-                    </li>
-                </ol>
-            </nav>
-        </div>
-    </div>
-</div>
 
 <!-- Page Content -->
 <div class="content" style="">
     <!-- Horizontal -->
-    <div class="block block-rounded">
+    <div class="block block-rounded record-intake-card">
         <div class="block-content block-content-full">
             <div class="row">
                 <div class="col-lg-12">
                     <!-- Form Horizontal - Default Style -->
                     <?php $f=0; ?>
-                    <form class="mb-5" action="{{url('/user/incident/edited')}}" method="post">
+                    <form class="record-workflow-form risk-module-form mb-5" action="{{url('/user/incident/edited')}}" method="post">
+                        @include('user.record-workflow.form-section', ['heading' => 'Report details', 'description' => 'Check the report reference and update the incident information.'])
                         {{ csrf_field() }}
 
                         @if(Session::has('editmsg'))
@@ -50,6 +34,7 @@
                                 <tr>
                                     <th class="text-center"
                                         style="font-size:13px;width: 50px;text-transform:capitalize">Report ID</th>
+                                    <th scope="col">Incident title</th>
                                     <th class="text-center"
                                         style="font-size:13px;width: 50px;text-transform:capitalize">Department</th>
                                     <th class="text-center"
@@ -61,13 +46,13 @@
                                         style="font-size:13px;width: 50px;text-transform:capitalize">Employee ID of
                                         injured<br />/suffered person</th>
                                     <th class="text-center"
-                                        style="font-size:13px;width: 50px;text-transform:capitalize">Name of Hospital
+                                        style="font-size:13px;width: 50px;text-transform:capitalize">Hospital name
                                     </th>
                                     <th class="text-center"
-                                        style="font-size:13px;width: 50px;text-transform:capitalize">Date of Incident
+                                        style="font-size:13px;width: 50px;text-transform:capitalize">Incident date
                                     </th>
                                     <th class="text-center"
-                                        style="font-size:13px;width: 50px;text-transform:capitalize">Time of Incident
+                                        style="font-size:13px;width: 50px;text-transform:capitalize">Incident time
                                     </th>
                                     <th class="text-center"
                                         style="font-size:13px;width: 50px;text-transform:capitalize">Place of the
@@ -81,7 +66,7 @@
                                     <th class="text-center"
                                         style="font-size:13px;width: 50px;text-transform:capitalize">Description</th>
                                     <th class="text-center"
-                                        style="font-size:13px;width: 50px;text-transform:capitalize">Action Taken</th>
+                                        style="font-size:13px;width: 50px;text-transform:capitalize">Immediate actions</th>
                                     <th class="text-center"
                                         style="font-size:13px;width: 50px;text-transform:capitalize">Reportable under
                                         Local Regulations?</th>
@@ -101,6 +86,11 @@
                                              $incdate = DateTime::createFromFormat('d/m/Y', $incident->incidentdate);
                                              $incdate=$incdate->format('Y-m-d');
                                             ?>
+                                    <td>
+                                        <input type="text" class="form-control" name="title[]" required maxlength="120"
+                                               aria-label="Incident title for {{ $incident->report_no }}"
+                                               value="{{ old('title.'.$loop->index, $incident->title ?? \App\Services\IncidentTitles::fromReport($incident)) }}">
+                                    </td>
                                     <td>
                                         <select class="form-control" name="department[]" style="font-size: 13px;width:100%;" id="">
                                             @foreach($departments as $dept)
@@ -130,7 +120,7 @@
                                             required class="form-control" id="hospital" name="hospital[]">
                                     </td>
                                     <td>
-                                        <input type="date" class="js-datepicker form-control" id="date"
+                                        <input type="date" class="form-control" id="date"
                                             name="incidentdate[]" data-week-start="1" data-autoclose="true"
                                             value="{{$incdate}}" data-date-format="dd/mm/yy" placeholder="dd/mm/yy"
                                             style="font-size: 13px;">

@@ -65,11 +65,21 @@ class SuperAdminController extends Controller
     public function enadismoduleview()
     {
         $modules = DB::table('modenadisable')->First();
-        return view('superadmin/enabledisable')->with('module', $modules);
+        $trial = app(\App\Services\EmergencyResponseTrial::class);
+        $emergencyTrial = $trial->ready() ? DB::table(\App\Services\EmergencyResponseTrial::SETTINGS)->where('id', 1)->first() : null;
+        return view('superadmin/enabledisable')->with('module', $modules)->with('emergencyTrial', $emergencyTrial)
+            ->with('energyModuleReady', \Illuminate\Support\Facades\Schema::hasColumn('modenadisable', 'energyperformance') && \Illuminate\Support\Facades\Schema::hasTable('energy_enpis'));
     }
     //function for enable desable modules
     public function enadisconfirm(Request $request)
     {
+        if ($request->has('energyperformance') && (!\Illuminate\Support\Facades\Schema::hasColumn('modenadisable', 'energyperformance') || !\Illuminate\Support\Facades\Schema::hasTable('energy_enpis'))) {
+            return back()->withErrors(['energyperformance' => 'Apply the Energy Management database migration before enabling this module.'])->withInput();
+        }
+        if(\Illuminate\Support\Facades\Schema::hasColumn('modenadisable','energyperformance'))DB::table('modenadisable')->where('id',1)->update(['energyperformance'=>$request->has('energyperformance')?1:0]);
+        if (\Illuminate\Support\Facades\Schema::hasColumn('modenadisable', 'change_log')) {
+            DB::table('modenadisable')->where('id', 1)->update(['change_log' => $request->has('change_log')]);
+        }
         if ($request->has('obj')) {
             DB::table('modenadisable')->where('id', 1)->update(['objectives' => 1]);
         } else {
@@ -515,8 +525,8 @@ class SuperAdminController extends Controller
         $chart2->minimalist(true);
         $chart1->title("Bar Chart");
         $chart2->title("Pie Chart");
-        $chart1->labels(['NCR & Corrective Actions', 'Enterprise Risk', 'Objectives', 'Opportunity', 'Compliance', 'Enviaspects', 'Audit Management', 'OHS Risk', 'Document Management', 'Context Management', 'Customer Complaint', 'Vendor Management', 'Incident Report', 'Hse Observation', 'HR', 'Maintenance', 'Calibration', 'Occupational Health', 'Waste Management']);
-        $chart2->labels(['NCR & Corrective Actions', 'Enterprise Risk', 'Objectives', 'Opportunity', 'Compliance', 'Enviaspects', 'Audit Management', 'OHS Risk', 'Document Management', 'Context Management', 'Customer Complaint', 'Vendor Management', 'Incident Report', 'Hse Observation', 'HR', 'Maintenance', 'Calibration', 'Occupational Health', 'Waste Management']);
+        $chart1->labels(['NCR & Corrective Actions', 'Enterprise Risk', 'Objectives', 'Opportunity', 'Compliance', 'Enviaspects', 'Audit Management', 'OHS Risk', 'Document Management', \App\Services\ContextRegister::MODULE_NAME, 'Customer Complaint', 'Vendor Management', 'Incident Report', 'Hse Observation', 'HR', 'Maintenance', 'Calibration', 'Occupational Health', 'Waste Management']);
+        $chart2->labels(['NCR & Corrective Actions', 'Enterprise Risk', 'Objectives', 'Opportunity', 'Compliance', 'Enviaspects', 'Audit Management', 'OHS Risk', 'Document Management', \App\Services\ContextRegister::MODULE_NAME, 'Customer Complaint', 'Vendor Management', 'Incident Report', 'Hse Observation', 'HR', 'Maintenance', 'Calibration', 'Occupational Health', 'Waste Management']);
         $modules = [];
         $modpageload = DB::table('modpageload')->where('id', 1)->get();
         if (count($modpageload) > 0) {
@@ -682,6 +692,10 @@ class SuperAdminController extends Controller
             DB::table('doccontrollers')->insert($data);
 
             //inserting values to modenadisable table
+            if(\Illuminate\Support\Facades\Schema::hasColumn('modenadisable','energyperformance'))DB::table('modenadisable')->where('id',1)->update(['energyperformance'=>$req->has('energyperformance')?1:0]);
+            if (\Illuminate\Support\Facades\Schema::hasColumn('modenadisable', 'change_log')) {
+                DB::table('modenadisable')->where('id', 1)->update(['change_log' => $req->has('change_log')]);
+            }
             if ($req->has('obj')) {
                 DB::table('modenadisable')->where('id', 1)->update(['objectives' => 1]);
             } else {
@@ -1074,6 +1088,10 @@ class SuperAdminController extends Controller
         mysqli_close($con);
 
         DB::table('companysize')->where('id', 1)->update(['compsize' => 0, 'loginsperperson' => 1, 'name' => "", 'email' => '']);
+        if(\Illuminate\Support\Facades\Schema::hasColumn('modenadisable','energyperformance'))DB::table('modenadisable')->where('id',1)->update(['energyperformance'=>0]);
+        if (\Illuminate\Support\Facades\Schema::hasColumn('modenadisable', 'change_log')) {
+            DB::table('modenadisable')->where('id', 1)->update(['change_log' => 0]);
+        }
         DB::table('modenadisable')->where('id', 1)->update(['objectives' => 0, 'auditmanagement' => 0, 'compliance' => 0, 'riskmanagement' => 0, 'opportunity' => 0, 'documentmanagement' => 0, 'enviaspects' => 0, 'ohsrisk' => 0, 'correctiveaction' => 0, 'auditschedulelogs' => 0, 'complaintmanagement' => 0, 'contextmanagement' => 0]);
     }
 

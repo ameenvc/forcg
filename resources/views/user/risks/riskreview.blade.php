@@ -2,8 +2,6 @@
 @section('content')
 @include('shared.forms.risk-assets')
 
-
-
     <style>
         .text-counter {
             font-size: 12px;
@@ -30,8 +28,8 @@
     <div class="content risk-form-page risk-form-shell risk-module-page">
     @include('shared.forms.risk-page-header', ['formTitle' => 'Periodic risk review', 'formDescription' => 'Review current exposure and controls, then record the updated assessment.'])
         <!-- Horizontal -->
-        <div class="block block-rounded" style="box-shadow: 0px 0px 15px;background-color: #ffffff;">
-
+        @include('shared.forms.submission-errors')
+        <div class="block block-rounded">
 
             <div class="block-content block-content-full">
                 <div class="row">
@@ -63,7 +61,7 @@
                                                     data-division="{{ $dat->division ? $dat->division->id : '' }}"
                                                     data-area="{{ $dat->area ? $dat->area->id : ''}}"
                                                     placeholder="Department"
-                                                    onchange="chooseDivision($(this).val())">
+                                                   >
                                                     <option value="">Choose Department</option>
                                                     @if (count($departments) > 0)
                                                         @foreach ($departments as $value)
@@ -78,11 +76,11 @@
                                         <div class="form-group col-sm-4 d-none" id="division">
                                             <label class="col-sm-12 col-form-label text-sm">Division</label>
                                             <div class="col-sm-12">
-                                                <select class="form-control js-select2 col-sm-12 text-sm {{ $dat->division ? 'selectedDivision' : '' }}"
+                                                <select disabled class="form-control js-select2 col-sm-12 text-sm {{ $dat->division ? 'selectedDivision' : '' }}"
                                                     style="width: 99%"
                                                     id="division_select"
-                                                    name="division" required="true"
-                                                    placeholder="Division" onchange="chooseArea($(this).val())">
+                                                    name="division"
+                                                    placeholder="Division">
                                                     <option value="0">Choose Division</option></br>
                                                 </select>
                                             </div>
@@ -94,7 +92,7 @@
                                                     style="width: 99%"
                                                     id="area_select"
                                                     name="area"
-                                                    required="true" placeholder="Sub Division">
+                                                    placeholder="Sub Division" disabled>
                                                     <option value="0">Choose Sub Division</option></br>
                                                 </select>
                                             </div>
@@ -102,7 +100,7 @@
                                         <div class="form-group col-sm-4">
                                             <label class="col-sm-12 col-form-label text-sm" for="riskgroup">Risk Group<span class="text-danger">*</span></label>
                                             <div class="col-sm-12">
-                                                <select class="form-control riskgroup-selection js-select2 text-sm" name="riskgroup" id="riskgroup" required="true" style="width:100%;" onchange="getriskdetails(this.value)">
+                                                <select class="form-control riskgroup-selection js-select2 text-sm" name="riskgroup" id="riskgroup" required="true" style="width:100%;">
                                                     @if(count($rskgrp)> 0 )
                                                     <option value="">Choose Risk Group</option>
                                                     @foreach($rskgrp as $value)
@@ -112,6 +110,24 @@
                                                     </option>
                                                     @endforeach
                                                     @endif
+                                                </select>
+                                            </div>
+                                        </div>
+<div data-risk-context-source class="form-group col-sm-4">
+                                            <label class="col-sm-12 col-form-label text-sm"
+                                                for="riskscr">Risk Source</label>
+                                            <div class="col-sm-12">
+                                                <select class="form-control js-select2 text-sm" id="riskscr" name="riskscr"
+
+                                                    placeholder="Choose Risk Source">
+                                                    <option value="">Choose Risk Source</option>
+                                                    <option value="Internal"
+                                                        {{ $dat->riskscr == 'Internal' ? 'selected' : '' }}>Internal</option>
+                                                    <option value="External"
+                                                        {{ $dat->riskscr == 'External' ? 'selected' : '' }}>External</option>
+                                                    <option value="Internal/External"
+                                                        {{ $dat->riskscr == 'Internal/External' ? 'selected' : '' }}>
+                                                        Internal/External</option>
                                                 </select>
                                             </div>
                                         </div>
@@ -152,10 +168,10 @@
                                         <!-- Existing controls -->
                                         <div class="form-group col-sm-12">
                                             <label class="col-sm-12 col-form-label text-sm"
-                                                for="existing_controls">Existing Controls<span class="text-danger">*</span></label>
+                                                for="existing_controls">Existing Controls</label>
                                             <div class="col-sm-12">
                                                 <textarea rows="5"
-                                                    required
+
                                                     type="text"
                                                     data-max-character="65435"
                                                     class="form-control text-sm" id="existing_controls" name="existing_controls"
@@ -166,24 +182,7 @@
                                     </div>
                                     <div class="row">
                                         <div class="col-12 rf-section-heading rf-section-break"><h2>Assessment & responsibility</h2><p>Confirm the response, assessment, and responsible people.</p></div>
-<div class="form-group col-sm-4">
-                                            <label class="col-sm-12 col-form-label text-sm"
-                                                for="riskscr">Risk Source<span class="text-danger">*</span></label>
-                                            <div class="col-sm-12">
-                                                <select required class="form-control js-select2 text-sm" id="riskscr" name="riskscr"
-                                                    required="true"
-                                                    placeholder="Choose Risk Source">
-                                                    <option value="">Choose Risk Source</option>
-                                                    <option value="Internal"
-                                                        {{ $dat->riskscr == 'Internal' ? 'selected' : '' }}>Internal</option>
-                                                    <option value="External"
-                                                        {{ $dat->riskscr == 'External' ? 'selected' : '' }}>External</option>
-                                                    <option value="Internal/External"
-                                                        {{ $dat->riskscr == 'Internal/External' ? 'selected' : '' }}>
-                                                        Internal/External</option>
-                                                </select>
-                                            </div>
-                                        </div>
+
                                         <div class="form-group col-sm-4">
                                             <label class="col-sm-12 col-form-label text-sm"
                                                 for="Riskrs">Risk Response Strategy<span class="text-danger">*</span></label>
@@ -216,10 +215,10 @@
                                         </div>
                                     </div>
                                     <div class="row">
-                                        <div class="col-sm-4">
+                                        <div class="form-group col-sm-4">
                                             <label class="col-sm-12 col-form-label" style="font-size:13px;" for="impact">Impact<span class="text-danger">*</span></label>
                                             <div class="col-sm-12">
-                                                <input type="hidden" name="impa" id="impact" value="">
+                                                <input type="hidden" name="impa" id="impact" value="{{ old('impa', $dat->impa) }}">
                                                 @if(count($hml)> 0 )
                                                     @foreach($hml as $value)
                                                         @php
@@ -240,10 +239,10 @@
                                                 <div id="impact-error" class="text-danger" style="display:none;font-size:12px;">Please select an impact.</div>
                                             </div>
                                         </div>
-                                        <div class="col-sm-4">
+                                        <div class="form-group col-sm-4">
                                             <label class="col-sm-12 col-form-label" style="font-size:13px;" for="likelihood">Likelihood<span class="text-danger">*</span></label>
                                             <div class="col-sm-12">
-                                                <input type="hidden" name="like" id="likelihood" value="">
+                                                <input type="hidden" name="like" id="likelihood" value="{{ old('like', $dat->like) }}">
                                                 @if(count($hml)> 0 )
                                                 @foreach($hml as $value)
                                                     @php
@@ -266,7 +265,8 @@
                                         </div>
                                     </div>
 
-                                    <div class="form-group">
+                                    @include('user.risks.review-schedule-field')
+                        <div class="form-group">
                                         <input type="hidden" name="posted" value="{{ $dat->Rid }}">
                                     </div>
                                     <div class="row">
@@ -286,83 +286,17 @@
         </div>
     </div>
     <!-- END Horizontal -->
-    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.4.1/jquery.min.js"></script>
-    <script>
+
+    <!-- Apps Modal -->
+    <!-- Opens from the modal toggle button in the header -->
+    @include('shared.forms.risk-navigation-modal')
+    <!-- END Apps Modal -->
+
+@endsection
+
+@section('js_after')
+<script>
         let CSRF_TOKEN = $('meta[name="csrf-token"]').attr('content');
-        function chooseDivision(id) {
-            $('#division_select').val(0); //whenever department changes division val is set to 0
-            $('#area_select').val(0); //whenever division changes subdivision val is set to 0
-            $('#division').addClass('d-none');
-            $('#area').addClass('d-none');
-            let the_url = '{{ route('admin.departmentDivisions.getDivisions', ':id') }}';
-            the_url = the_url.replace(':id', id);
-            let option_text = "";
-            $.ajax({
-                headers: {
-                    'X-CSRF-TOKEN': CSRF_TOKEN
-                },
-                method: 'get',
-                url: the_url,
-                success: function(resp) {
-                    if (resp.data.length) {
-                        $('#division').removeClass('d-none');
-                        $('#division').css('display', 'inline-block');
-                        var divisionID = $('#riskarea').data('division'); //fetching division id from the data, which is use to set selection to selected
-                        console.log('divid:'+divisionID)
-                        for (var i = 0; i < resp.data.length; i++) {
-                            option_text += `<option value="${resp.data[i].id}"${resp.data[i].id == divisionID ? 'selected' : ''}>${resp.data[i].name}</option>`
-                        }
-                        $('#division_select').empty().append('<option value="0">Choose Division</option></br>' +
-                            option_text);
-                    }
-                },
-                error: function(result) {
-                    console.log(result);
-                }
-            });
-
-        }
-        $('.selectedRiskArea').first().trigger('change');
-
-        function chooseArea(id) {
-            $('#area_select').val(0); // whenever division changes sub divisions value is set to 0
-            var newId;
-            if(id != 0){
-                newId = id;
-            } else {
-                newId = $('#riskarea').data('division'); // fetching division id from data, helpful during initial loading
-            }
-            console.log('newId'+newId)
-            $('#area').addClass('d-none');
-            let the_url = '{{ route("admin.departmentDivisions.getAreasOfADivision", ':id') }}';
-            the_url = the_url.replace(':id', newId);
-            let option_text = "";
-            $.ajax({
-                headers: {
-                    'X-CSRF-TOKEN': CSRF_TOKEN
-                },
-                method: 'get',
-                url: the_url,
-                success: function(resp) {
-                    console.log(resp)
-                    if (resp.data.length) {
-                        $('#area').removeClass('d-none');
-                        $('#area').css('display', 'inline-block');
-                        var areaID = $('#riskarea').data('area'); // fetching sub division id from data, which is use to set selection to selected
-
-                        for (var i = 0; i < resp.data.length; i++) {
-                            option_text += `<option value="${resp.data[i].id}" ${resp.data[i].id == areaID ? 'selected' : ''}>${resp.data[i].name}</option>`
-                        }
-                        console.log(option_text)
-                        $('#area_select').empty().append('<option value="0">Choose Sub Division</option></br>' + option_text);
-                    }
-                },
-                error: function(result) {
-                    console.log(result);
-                }
-            });
-        }
-        $('.selectedDivision').first().trigger('change');
 
         const textAreaBehavior = function(element) {
             const charCount = element.val().replace(/\r(?!\n)|\n(?!\r)/g, "\r\n").length;
@@ -472,88 +406,6 @@
                 $('#moderatel').removeClass('btn-alt-warning').css('background-color','').css('border','');
             }
         });
-        $('.clickedimpact').first().trigger('click');
-        $('.clickedlikelihood').first().trigger('click');
 
     </script>
-
-
-
-
-    <!-- Apps Modal -->
-    <!-- Opens from the modal toggle button in the header -->
-    <div class="risk-module-form modal fade" id="one-modal-apps" tabindex="-1" role="dialog" aria-labelledby="one-modal-apps"
-        aria-hidden="true">
-        <div class="modal-dialog modal-sm" role="document">
-            <div class="modal-content">
-                <div class="block block-rounded block-themed block-transparent mb-0">
-                    <div class="block-header bg-primary-dark">
-                        <h3 class="block-title">Options</h3>
-                        <div class="block-options">
-                            <button type="button" class="btn-block-option" data-dismiss="modal" aria-label="Close">
-                                <i class="si si-close"></i>
-                            </button>
-                        </div>
-                    </div>
-                    <div class="block-content block-content-full">
-                        <div class="row gutters-tiny">
-                            {{-- <div class="col-6">
-                                        <!-- CRM -->
-                                        <a class="block block-rounded block-link-shadow bg-body" href="/user/risks/addrisk">
-                                            <div class="block-content text-center">
-                                                <i class="fas fa-plus-circle fa-2x text-primary"></i>
-                                                <p class="font-w600 font-size-sm mt-2 mb-3">
-                                                Add Risk
-                                                </p>
-                                            </div>
-                                        </a>
-                                        <!-- END CRM -->
-                                    </div> --}}
-                            <div class="col-6">
-                                <!-- Products -->
-                                <a class="block block-rounded block-link-shadow bg-body" href="/user/riskmgmt">
-                                    <div class="block-content text-center">
-                                        <i class="far fa-list-alt fa-2x text-primary"></i>
-                                        <p class="font-w600 font-size-sm mt-2 mb-3">
-                                            Register
-                                        </p>
-                                    </div>
-                                </a>
-                                <!-- END Products -->
-                            </div>
-                            <div class="col-6">
-                                <!-- Sales -->
-                                <a class="block block-rounded block-link-shadow bg-body mb-0"
-                                    href="/user/risks/closedrisks">
-                                    <div class="block-content text-center">
-                                        <i class="fas fa-check-circle fa-2x text-primary"></i>
-                                        <p class="font-w600 font-size-sm mt-2 mb-3">
-                                            Closed Risks
-                                        </p>
-                                    </div>
-                                </a>
-                                <!-- END Sales -->
-                            </div>
-                            <div class="col-6">
-                                <!-- Payments -->
-                                <a class="block block-rounded block-link-shadow bg-body mb-0" href="/user/risks/analysis">
-                                    <div class="block-content text-center">
-                                        <i class="fas fa-chart-bar fa-2x text-primary"></i>
-                                        <p class="font-w600 font-size-sm mt-2 mb-3">
-                                            Analysis
-                                        </p>
-                                    </div>
-                                </a>
-                                <!-- END Payments -->
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-    <!-- END Apps Modal -->
-
-
-
 @endsection

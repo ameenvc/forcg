@@ -88,6 +88,7 @@
         let pdfvalue;
         let current_user_name = document.getElementById('current_user_name').value;
         if (type == "excel") {
+            if(window.CGBODExportBranding){window.CGBODExportBranding.excel(document.getElementById('exportSection').innerHTML);return false;}
             const section = document.getElementById("exportSection");
             const filename = `ohs_risk_${current_user_name}.xls`;
             const html = `
@@ -116,6 +117,7 @@
             URL.revokeObjectURL(url);
             return false;
         }else if (type == "word") {
+            if(window.CGBODExportBranding){window.CGBODExportBranding.word(document.getElementById('exportSection').innerHTML);return false;}
             const section = document.getElementById("exportSection");
             const filename = `ohs_risk_${current_user_name}.doc`;
             const html = `

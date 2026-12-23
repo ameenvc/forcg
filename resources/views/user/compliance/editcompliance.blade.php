@@ -1,30 +1,13 @@
 @extends('layouts.backend')
 @section('content')
-<!doctype html>
-<html lang="en">
+<div class="content risk-module-page compliance-workspace" data-compliance-page="legal">
 
-<!-- Hero -->
-<div class="bg-body-light">
-    <div class="content content-full">
-        <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center" style="height:0px;">
 
-            <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
-                <ol class="breadcrumb breadcrumb-alt">
-                    <li class="breadcrumb-item">Compliance Management</li>
-                    <li class="breadcrumb-item" aria-current="page">
-                        <a class="link-fx" href="">Edit</a>
-                    </li>
-                    <li class="breadcrumb-item" aria-current="page">
-                        <a class="link-fx" href="/user/compliancemgmt">Back</a>
-                    </li>
-                </ol>
-            </nav>
-        </div>
-    </div>
-</div>
-<!-- END Hero -->
+
+
 
 <!-- Page Content -->
+@include('user.compliance.shared.header', ['complianceTab'=>'legal','complianceTitle'=>'Edit legal requirement','complianceSubtitle'=>'Update the recorded requirement and supporting details.','complianceForm'=>true])
 <div class="content">
 
 
@@ -44,6 +27,7 @@
                     @endif
                     <!-- Form Horizontal - Default Style -->
                     <form class="mb-5" action="{{url('/user/compliance/editcompliance')}}" method="post" files="true">
+<h2 class="compliance-form-section-title">Record details</h2>
                         {{csrf_field()}}
                         @if(count($data)>0)
                         @foreach($data as $dat)
@@ -112,7 +96,7 @@
                         <div class="form-group" style="display:inline-block;width:49%;">
                             <label class="col-sm-12 col-form-label" for="responsibility" style="font-size:13px;">Responsibility</label>
                             <div class="col-sm-12">
-                                <select class="form-control" name = "responsibility" required="true" style="font-size:13px;" id="responsibility">
+                                <select data-people-select class="form-control" name = "responsibility" required="true" style="font-size:13px;" id="responsibility">
                                     <option value=" {{$dat->responsibility}}"> {{$dat->responsibility }}</option></br>
                                     @if(count($users)> 0 )
                                         @foreach($users as $value)
@@ -190,7 +174,7 @@
         </div>
     </div>
 
-    </body>
+
 
     <script type="text/javascript">
         $(document).ready(function() {
@@ -199,5 +183,7 @@
 
     </script>
 
-</html>
+
+
+</div>
 @endsection

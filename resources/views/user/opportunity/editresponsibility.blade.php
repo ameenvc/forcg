@@ -1,4 +1,7 @@
-@extends('layouts.multiselect')
+@extends(request()->boolean('_dialog') ? 'layouts.module-dialog' : 'layouts.multiselect')
+@section('record-workflow-module', 'opportunity')
+@section('record-workflow-title', 'Change responsibility')
+@section('record-workflow-record', 'true')
 @section('content')
 <style>
     .breadcrumb>li+li:before {
@@ -18,24 +21,17 @@
 <!-- Page Content -->
 <div class="content">
     <!-- Horizontal -->
-    <div class="block block-rounded" style="box-shadow: 0px 0px 15px;background-color: #ffffff;">
-        <nav aria-label="breadcrumb" style="display: flex; justify-content: space-between; background: #f6f7f9;">
-            <ol class="breadcrumb">
-                <li class="breadcrumb-item font-w700">
-                    <a href="{{ route('opportunity.oppindex') }}" class="text-black">
-                        Opportunity
-                    </a>
-                </li>
-                <li class="breadcrumb-item" aria-current="page">
-                    Edit Responsibility
-                </li>
-            </ol>
-        </nav>
+    <div class="block block-rounded record-intake-card">
         <div class="block-content block-content-full">
             <div class="row">
                 <div class="col-lg-12">
                     <!-- Form Horizontal - Default Style -->
-                    <form class="mb-5" enctype="multipart/form-data" action="{{route('opportunity.submitoppresponsibility')}}" method="post" files="true">
+                    <form class="record-workflow-form risk-module-form" enctype="multipart/form-data" action="{{route('opportunity.submitoppresponsibility')}}" method="post" files="true">
+                        @if(request()->boolean('_dialog'))
+                            <input type="hidden" name="_dialog" value="1">
+                        @endif
+                        <p class="record-intake-hint">Choose who will own the opportunity and review the current assignments.</p>
+                        @include('shared.forms.submission-errors')
                         {{csrf_field()}}
 
                         <input type="hidden" name="id" value="{{$data->id}}">
@@ -78,7 +74,7 @@
                             <div class="form-group col-sm-4">
                                 <label class="col-sm-12 col-form-label" for="department" style="font-size:13px;">Responsible Department<span class="text-danger">*</span></label>
                                 <div class="col-sm-12">
-                                    <select class="form-control js-select2" name="department" id="department" style="font-size:13px;width:100%;" required="true" placeholder="Choose a Department" onchange="chooseDivision($(this).val(), $('#division_val').val())">
+                                    <select class="form-control js-select2" name="department" id="department" style="font-size:13px;width:100%;" required="true" placeholder="Choose a Department" onchange="chooseDivision($(this).val())">
                                         @if(count($departments)>0)
                                         @foreach($departments as $dep)
                                         <option value="{{$dep->id}}" style="font-size:13px;" <?php if($data->department==$dep->id) {?> selected <?php } ?>> {{$dep->departmentname}}</option>
@@ -90,29 +86,29 @@
                             <input type="hidden" id="division_val" value="{{ $data->division_id }}" />
                             <input type="hidden" id="area_val" value="{{ $data->area_id }}" />
 
-                            <div class="form-group col-sm-4" id="division">
-                                <label class="col-sm-12 col-form-label" style="font-size:13px;" for="division">Division</label>
+                            <div class="form-group col-sm-4 d-none" id="division">
+                                <label class="col-sm-12 col-form-label" style="font-size:13px;" for="division">Responsible Division</label>
                                 <div class="col-sm-12">
-                                    <select class="form-control js-select2" id="division_select" name="division" style="font-size: 13px;width:100%;" placeholder="Division" onchange="chooseArea($(this).val(), $('#area_val').val())">
-                                        <option value="0" disabled>Choose Division</option></br>
+                                    <select class="form-control js-select2" id="division_select" name="division" style="font-size: 13px;width:100%;" placeholder="Division" onchange="chooseArea($(this).val())">
+                                        <option value="0" disabled>Choose Responsible Division</option></br>
                                     </select>
                                 </div>
                             </div>
 
-                            <div class="form-group col-sm-4" id="area">
-                                <label class="col-sm-12 col-form-label" style="font-size:13px;" for="area">Sub Division</label>
+                            <div class="form-group col-sm-4 d-none" id="area">
+                                <label class="col-sm-12 col-form-label" style="font-size:13px;" for="area">Responsible Sub Division</label>
                                 <div class="col-sm-12" id="action_number" name="action">
                                     <select class="form-control js-select2" id="area_select" name="area" style="font-size: 13px;width:100%;" placeholder="Sub Division">
-                                        <option value="0" disabled>Choose Sub Division</option></br>
+                                        <option value="0" disabled>Choose Responsible Sub Division</option></br>
                                     </select>
                                 </div>
                             </div>
                         </div>
                         <div class="row">
                             <div class="form-group col-sm-6">
-                                <label class="col-sm-12 col-form-label" for="person" style="font-size:13px;">Responsible Person<span class="text-danger">*</span></label>
+                                <label class="col-sm-12 col-form-label" for="responsible_person" style="font-size:13px;">Responsible Person<span class="text-danger">*</span></label>
                                 <div class="col-sm-12">
-                                    <select class="form-control js-select2" name="responsible_person" required="true" style="font-size:13px;width:100%;" data-placeholder="Choose responsibility">
+                                    <select data-people-select class="form-control js-select2" id="responsible_person" name="responsible_person" required="true" style="font-size:13px;width:100%;" data-placeholder="Choose responsibility">
                                         <option value="" selected disabled>Choose responsibility</option>
                                         @if(count($users)>0)
                                             @foreach($users as $user)
@@ -123,7 +119,7 @@
                                 </div>
                             </div>
                             <div class="form-group col-sm-6">
-                                <label class="col-sm-12 col-form-label" for="title" style="font-size:13px;">Target Date</label>
+                                <label class="col-sm-12 col-form-label" for="targetdate" style="font-size:13px;">Target Date</label>
                                 <div class="col-sm-12">
                                     <input type="text" class="form-control" id="targetdate" style="font-size:13px;" name="targetdate" value="{{date('d-m-Y',strtotime($data->tardate))}}" readonly>
                                 </div>
@@ -132,10 +128,11 @@
                                 <label class="col-sm-12 col-form-label" style="font-size:13px;" for="opportunityapprover_id">Opportunity Approver<span class="text-danger">*</span></label>
                                 <div class="col-sm-12">
                                     <div class="form-group" style="color:#666666">
-                                        <select {{ $data->status == 'Review Pending' || $data->status == 'Disapproved' ? '' : 'disabled'  }} class="js-select2 form-select w-100" style="font-size: 13px;width:100%;" id="opportunityapprover_id" name="opportunityapprover_id" required="true">
+                                        <select {{ $data->status == 'Review Pending' || $data->status == 'Disapproved' ? '' : 'disabled'  }} class="js-select2 form-control" style="font-size: 13px;width:100%;" id="opportunityapprover_id" name="opportunityapprover_id" required="true">
                                             <option value="" selected disabled>Select Approver</option>
                                             @if(count($opportunityapprovers)> 0 )
                                                 @foreach($opportunityapprovers as $opportunityapprover)
+                                                    @continue(!$opportunityapprover->user)
                                                     <option value="{{$opportunityapprover->user->id}}" {{ $data->opportunityapprover_id == $opportunityapprover->user->id ? 'selected' : '' }}> {{ $opportunityapprover->user->name }}</option></br>
                                                 @endforeach
                                             @endif
@@ -148,10 +145,11 @@
                                 <label class="col-sm-12 col-form-label" style="font-size:13px;" for="closurereviewer_id">Closure Reviewer<span class="text-danger">*</span></label>
                                 <div class="col-sm-12">
                                     <div class="form-group" style="color:#666666">
-                                        <select class="js-select2 form-select w-100" style="font-size: 13px;width:100%;" id="closurereviewer_id" name="closurereviewer_id" required="true">
+                                        <select data-people-select class="js-select2 form-control" style="font-size: 13px;width:100%;" id="closurereviewer_id" name="closurereviewer_id" required="true">
                                             <option value="" selected disabled>Select Reviewer</option>
                                             @if(count($closurereviewers)> 0 )
                                                 @foreach($closurereviewers as $closurereviewer)
+                                                    @continue(!$closurereviewer->user)
                                                     <option value="{{$closurereviewer->user->id}}" {{ $data->closurereviewer_id == $closurereviewer->user->id ? 'selected' : '' }}> {{ $closurereviewer->user->name }}</option></br>
                                                 @endforeach
                                             @endif
@@ -271,127 +269,152 @@
         </div>
     </div>
 </div>
-<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.4.1/jquery.min.js"></script>
+
 <script>
     let CSRF_TOKEN = $('meta[name="csrf-token"]').attr('content');
-    let department = '{{ $data->department }}';
-    let area_id = '{{$data->area_id}}';
-    let show_area = 0;
-    let area_data = [];
-    let area_selector = $('#area');
-    let area_select_selector = $('#area_select');
-    let division_selector = $('#division');
-    let division_select_selector = $('#division_select');
-    let division_select = '';
-    area_select_selector.val(area_id);
-    area_selector.removeClass('d-none').addClass('d-inline-block');
-    chooseDivision($('#department').val(), $('#division_val').val());
 
-    function chooseDivision(id, division_id) {
-        division_select_selector.empty();
-        let get_areas_url = '{{ route("admin.departmentAreas.getAreas", ":id") }}';
-        get_areas_url = get_areas_url.replace(':id', id);
-        $.ajax({
-            headers: {
-                'X-CSRF-TOKEN': CSRF_TOKEN
-            }
-            , method: 'get'
-            , url: get_areas_url
-            , async: false
-            , success: function(resp) {
-                show_area = resp.data.length;
-                area_data = resp.data;
-            }
-            , error: function(err) {
-                console.log(err);
-            }
-        });
+    const areaSelector = $('#area');
+    const areaSelect = $('#area_select');
+    const divisionSelector = $('#division');
+    const divisionSelect = $('#division_select');
 
-        let the_url = '{{ route("admin.departmentDivisions.getDivisions", ":id") }}';
-        the_url = the_url.replace(':id', id);
-        let option_text = "";
-        let option_text1 = "";
-        $.ajax({
-            headers: {
-                'X-CSRF-TOKEN': CSRF_TOKEN
-            }
-            , method: 'get'
-            , url: the_url
-            , async: false
-            , success: function(resp) {
-                if (!resp.data.length) {
-                    division_selector.removeClass('d-inline-block').addClass('d-none');
-                    area_selector.removeClass('d-inline-block').addClass('d-none');
-                    area_select_selector.val(0);
-                    division_select_selector.val(0);
-                } else {
-                    if (show_area) {
-                        area_selector.removeClass('d-none');
-                        area_selector.addClass('d-inline-block');
-                        for (var i = 0; i < area_data.length; i++) {
-                            let if_selected = area_data[i].id === Number(area_id) ? 'selected' : '';
-                            option_text1 += `<option value="${area_data[i].id}" ${if_selected}>${area_data[i].name}</option>`
-                        }
-                        area_select_selector.empty().append('<option value="0">Choose Sub Division</option></br>' + option_text1);
+    let divisionRequestId = 0;
+    let subdivisionRequestId = 0;
 
-                    } else {
-                        area_selector.removeClass('d-inline-block');
-                        area_selector.addClass('d-none');
-                        area_select_selector.val(0);
-                    }
-
-                    division_selector.removeClass('d-none').addClass('d-inline-block');
-                    for (var i = 0; i < resp.data.length; i++) {
-                        let if_selected = resp.data[i].id == Number(division_id) ? 'selected' : '';
-                        //if (id != department) if_selected = '';
-                        option_text += `<option value="${resp.data[i].id}" ${if_selected}>${resp.data[i].name}</option>`
-                    }
-                    division_select_selector.empty().append(`<option value="0">Choose Division</option></br>` + option_text);
-                    division_select = division_select_selector.val();
-                }
-
-            }
-            , error: function(err) {
-                console.log(err);
-            }
-        });
-
+    function hideArea() {
+        areaSelector.removeClass('d-inline-block').addClass('d-none');
+        areaSelect.empty().append(
+            $('<option>', { value: '0', text: 'Choose Sub Division' })
+        );
     }
 
+    function chooseDivision(departmentId, preferredDivisionId, preferredAreaId) {
+        const currentDivisionRequest = ++divisionRequestId;
+        ++subdivisionRequestId;
 
-    chooseArea(division_select, $('#area_val').val());
+        hideArea();
+        divisionSelector.removeClass('d-inline-block').addClass('d-none');
+        divisionSelect.empty().append(
+            $('<option>', { value: '0', text: 'Choose Division' })
+        );
 
-    function chooseArea(id, area_id) {
-        let the_url = '{{ route("admin.departmentDivisions.getAreasOfADivision", ":id") }}';
-        the_url = the_url.replace(':id', id);
-        let option_text = "";
+        if (!departmentId || String(departmentId) === '0') {
+            return;
+        }
+
+        let divisionsUrl = '{{ route("admin.departmentDivisions.getDivisions", ":id") }}';
+        divisionsUrl = divisionsUrl.replace(':id', encodeURIComponent(departmentId));
+
         $.ajax({
-            headers: {
-                'X-CSRF-TOKEN': CSRF_TOKEN
+            headers: { 'X-CSRF-TOKEN': CSRF_TOKEN },
+            method: 'get',
+            url: divisionsUrl
+        }).done(function (resp) {
+            if (currentDivisionRequest !== divisionRequestId) {
+                return;
             }
-            , method: 'get'
-            , url: the_url
-            , success: function(resp) {
-                if (!resp.data.length) {
-                    area_selector.removeClass('d-inline-block');
-                    area_selector.addClass('d-none');
-                    area_select_selector.val(0);
-                } else {
-                    area_selector.removeClass('d-none');
-                    area_selector.addClass('d-inline-block');
-                    for (var i = 0; i < resp.data.length; i++) {
-                        let if_selected = resp.data[i].id === Number(area_id) ? 'selected' : '';
-                        option_text += `<option value="${resp.data[i].id}" ${if_selected}>${resp.data[i].name}</option>`
-                    }
-                    area_select_selector.empty().append('<option value="0">Choose Sub Division</option></br>' + option_text);
-                    let area_select = area_select_selector.val();
-                }
+
+            if (!resp || !Array.isArray(resp.data)) {
+                console.error('Invalid response while loading divisions:', resp);
+                return;
             }
-            , error: function(err) {
-                console.log(err);
+
+            if (resp.data.length === 0) {
+                return;
+            }
+
+            resp.data.forEach(function (division) {
+                divisionSelect.append(
+                    $('<option>', { value: division.id, text: division.name })
+                );
+            });
+
+            divisionSelector.removeClass('d-none').addClass('d-inline-block');
+
+            const savedDivisionId = String(preferredDivisionId || '0');
+            const hasSavedDivision = savedDivisionId !== '0' &&
+                resp.data.some(function (division) {
+                    return String(division.id) === savedDivisionId;
+                });
+
+            if (hasSavedDivision) {
+                divisionSelect.val(savedDivisionId);
+                chooseArea(savedDivisionId, preferredAreaId);
+            }
+        }).fail(function (xhr, status, error) {
+            if (currentDivisionRequest === divisionRequestId) {
+                console.error('Error loading divisions:', status, error);
             }
         });
     }
 
+    function chooseArea(divisionId, preferredAreaId) {
+        const currentSubdivisionRequest = ++subdivisionRequestId;
+        hideArea();
+
+        if (!divisionId || String(divisionId) === '0') {
+            return;
+        }
+
+        let subdivisionsUrl =
+            '{{ route("admin.departmentDivisions.getAreasOfADivision", ":id") }}';
+        subdivisionsUrl = subdivisionsUrl.replace(
+            ':id',
+            encodeURIComponent(divisionId)
+        );
+
+        $.ajax({
+            headers: { 'X-CSRF-TOKEN': CSRF_TOKEN },
+            method: 'get',
+            url: subdivisionsUrl
+        }).done(function (resp) {
+            if (currentSubdivisionRequest !== subdivisionRequestId ||
+                String(divisionSelect.val()) !== String(divisionId)) {
+                return;
+            }
+
+            if (!resp || !Array.isArray(resp.data)) {
+                console.error('Invalid response while loading subdivisions:', resp);
+                return;
+            }
+
+            if (resp.data.length === 0) {
+                return;
+            }
+
+            resp.data.forEach(function (subdivision) {
+                areaSelect.append(
+                    $('<option>', { value: subdivision.id, text: subdivision.name })
+                );
+            });
+
+            areaSelector.removeClass('d-none').addClass('d-inline-block');
+
+            const savedAreaId = String(preferredAreaId || '0');
+            const hasSavedArea = savedAreaId !== '0' &&
+                resp.data.some(function (subdivision) {
+                    return String(subdivision.id) === savedAreaId;
+                });
+
+            if (hasSavedArea) {
+                areaSelect.val(savedAreaId);
+            }
+        }).fail(function (xhr, status, error) {
+            if (currentSubdivisionRequest === subdivisionRequestId) {
+                console.error('Error loading subdivisions:', status, error);
+            }
+        });
+    }
+
+    $(function () {
+        const savedDivisionId = $('#division_val').val();
+        const savedAreaId = $('#area_val').val();
+
+        chooseDivision(
+            $('#department').val(),
+            savedDivisionId,
+            savedAreaId
+        );
+    });
 </script>
 @endsection

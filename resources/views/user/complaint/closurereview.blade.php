@@ -1,4 +1,6 @@
 @extends('layouts.backend')
+@section('record-workflow-module', 'complaint')
+@section('record-workflow-title', 'Review complaint closure')
 @section('content')
 <style>
     .td-class{
@@ -72,88 +74,22 @@
         $isAdminResult = $isAdmin ? true : false;
     @endphp
     <!-- Horizontal -->
-    <div class="block block-rounded" style="box-shadow: 0px 0px 15px;background-color: #ffffff;">
-        <nav aria-label="breadcrumb" style="display: flex; justify-content: space-between; background: #f6f7f9;">
-            <ol class="breadcrumb">
-                <li class="breadcrumb-item font-w700">
-                    <a href="/user/complaintmgmt" class="text-black">
-                        Customer Complaint
-                    </a>
-                </li>
-                <li class="breadcrumb-item" aria-current="page">
-                    Closure Review
-                </li>
-            </ol>
-        </nav>
-        <div class="block-content block-content-full space-y-3">
-            <nav class="d-flex flex-column custom-flex-row flex-lg-row items-center justify-content-between gap-2">
-                <a href="javascript:void(0)" class="btn btn-lg btn-alt-secondary bg-transparent w-100 text-start fs-sm d-flex align-items-center justify-content-between gap-3">
-                    <div class="flex-grow-0 rounded-circle bg-primary text-white d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
-                        <i class="fa fa-fw fa-check"></i>
-                    </div>
-                    <div class="flex-grow-1 text-left ml-2">
-                        <div class="font-15">Add Complaint</div>
-                        <div class="fw-normal">Fill all required</div>
-                    </div>
-                </a>
-                <a href="javascript:void(0)" class="btn btn-lg btn-alt-secondary bg-transparent w-100 text-start fs-sm d-flex align-items-center justify-content-between gap-3">
-                    <div class="flex-grow-0 rounded-circle bg-primary text-white d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
-                        <i class="fa fa-fw fa-check"></i>
-                    </div>
-                    <div class="flex-grow-1 text-left ml-2">
-                        <div class="font-15">Entry Review</div>
-                        <div class="fw-normal">Complaint Register</div>
-                    </div>
-                </a>
-                <a href="javascript:void(0)" class="btn btn-lg btn-alt-secondary bg-transparent w-100 text-start fs-sm d-flex align-items-center justify-content-between gap-3">
-                    <div class="flex-grow-0 rounded-circle bg-primary text-white d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
-                        <i class="fa fa-fw fa-check"></i>
-                    </div>
-                    <div class="flex-grow-1 text-left ml-2">
-                        <div class="font-15">Propose Action</div>
-                        <div class="fw-normal">My Complaints</div>
-                    </div>
-                </a>
-                <a href="javascript:void(0)" class="btn btn-lg btn-alt-secondary bg-transparent w-100 text-start fs-sm d-flex align-items-center justify-content-between gap-3">
-                    <div class="flex-grow-0 rounded-circle bg-primary text-white d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
-                        <i class="fa fa-fw fa-check"></i>
-                    </div>
-                    <div class="flex-grow-1 text-left ml-2">
-                        <div class="font-15">Review Action</div>
-                        <div class="fw-normal">Complaint Register</div>
-                    </div>
-                </a>
-                <a href="javascript:void(0)" class="btn btn-lg btn-alt-secondary bg-transparent w-100 text-start fs-sm d-flex align-items-center justify-content-between gap-3">
-                    <div class="flex-grow-0 rounded-circle bg-primary text-white d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
-                        <i class="fa fa-fw fa-check"></i>
-                    </div>
-                    <div class="flex-grow-1 text-left ml-2">
-                        <div class="font-15">Update Progress</div>
-                        <div class="fw-normal">My Complaints</div>
-                    </div>
-                </a>
-                <a href="javascript:void(0)" class="btn btn-lg btn-alt-secondary bg-transparent w-100 text-start fs-sm d-flex align-items-center justify-content-between gap-3">
-                    <div class="flex-grow-0 rounded-circle border border-3 border-primary d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
-                        6
-                    </div>
-                    <div class="flex-grow-1 text-left ml-2">
-                        <div class="font-15">Closure Review</div>
-                        <div class="fw-normal">Complaint Register</div>
-                    </div>
-                </a>
-
-
-            </nav>
-        </div>
+    <div class="block block-rounded record-intake-card">
         <div class="block-content block-content-full">
             <div class="row">
                 <div class="col-lg-12">
-                    <form class="mb-5" method="post" enctype="multipart/form-data">
+                    <form class="record-workflow-form risk-module-form mb-5" method="post" enctype="multipart/form-data">
+                            @include('shared.forms.section-heading', [
+                                'number' => '01',
+                                'headingId' => 'record-review-form-heading',
+                                'title' => "Review implementation",
+                                'description' => "Check the saved progress before recording effectiveness and the customer response below.",
+                            ])
 
                         {{csrf_field()}}
                         <?php
                             $activeComplaintTemplateId = $data->complaint_template_id;
-                            $complaintTemplateSectionFields = json_decode($data->complaint_template_section_field_rules, true);
+                            $complaintTemplateSectionFields = \App\Helpers\Complaint\ComplaintFormConfigurationHelper::savedFields($data->complaint_template_section_field_rules);
                         ?>
 
 
@@ -346,7 +282,7 @@
                                                     <th class="text-center" style="font-size:11px;width:12%;">Responsibility</th>
                                                     <th class="text-center" style="font-size:11px;width:8%;">Target Date</th>
                                                     <th style="font-size:11px;width:2%;">Status</th>
-                                                    <th style="font-size:11px;width:1%;"></th>
+                                                    <th scope="col"><span class="sr-only">Row actions</span></th>
                                                 </tr>
                                             </thead>
                                             <tbody id="dynamictable">
@@ -398,7 +334,7 @@
                                                         </div>
 
                                                         <div class="col-sm-12 mt-2">
-                                                            <select class="form-control responsibility" id="responsibility{{$num}}" name="responsibility[]" style="font-size: 13px;width:100%;">
+                                                            <select data-people-select class="form-control responsibility" id="responsibility{{$num}}" name="responsibility[]" style="font-size: 13px;width:100%;">
                                                                 <option value="" selected>Select Responsible Person</option>
                                                                 @if(count($user)> 0 )
                                                                 @foreach($user as $use)
@@ -412,7 +348,7 @@
                                                     <td class="td-class">
                                                         <input type="date" value="{{$corr_tardate[$row]}}" class="form-control" style="font-size:12px;" readonly>
                                                     </td>
-                                                    <input type="hidden" class=".status_values" name="status[]" id="status_val{{ $num }}" value="{{ $per_status[$row] }}" />
+                                                    <input type="hidden" class="status_values" name="status[]" id="status_val{{ $num }}" value="{{ $per_status[$row] }}" />
                                                     <td class="td-class text-center" id="status{{$num}}" readonly>{{ $per_status[$row] ? $per_status[$row] . '%' : 0 }}</td>
 
                                                     <td>
@@ -471,10 +407,10 @@
                                 <label class="col-sm-12 col-form-label" style="font-size:13px;">Attached Files</label>
                                 <div class="col-sm-12">
                                     @if(count($files)>0)
-                                    <a data-toggle="modal"  data-target="#viewModal"  data-id="{{ $data->id }}" class="btn btn-secondary text-white btn-small col-sm-12" style="font-size:11px;width: 180px;"><strong>View Complaint Files</strong></a>
+                                    <a data-toggle="modal"  data-target="#viewModal"  data-id="{{ $data->id }}" class="btn btn-outline-primary d-inline-flex align-items-center justify-content-center text-center"><strong>View complaint files</strong></a>
                                     @endif
-                                    <a class="btn btn-secondary btn-small text-white" style="font-size:11px;width: 180px;" data-toggle="modal" data-id="{{ $data->id }}" data-target="#viewModal10"><strong>View Attachments(Issues)</strong> </a>
-                                    <div id="viewModal10" class="modal fadebd-example-modal-lg" tabindex="-1" role="dialog" aria-hidden="false">
+                                    <a class="btn btn-outline-primary d-inline-flex align-items-center justify-content-center text-center" data-toggle="modal" data-id="{{ $data->id }}" data-target="#viewModal10"><strong>View issue attachments</strong> </a>
+                                    <div id="viewModal10" class="modal fade" tabindex="-1" role="dialog" aria-hidden="false">
                                         <div class="modal-dialog modal-lg">
                                             <div class="modal-content">
                                                 <div class="modal-header">
@@ -500,7 +436,7 @@
                                                                 <td style="font-size:10px;">{{$sno=$sno+1}}</td>
                                                                 <td style="font-size:13px;">{{ $value1->issue_file}}</td>
                                                                 <td style="font-size:11px;">
-                                                                    <a style="font-size:11px;" class="btn btn-success" href="{{asset("storage/complaint/".$value1->issue_file)}}" download="{{$value1->issue_file}}">Download</a>
+                                                                    <a style="font-size:11px;" class="btn btn-success" href="{{asset("storage/complaint/" . rawurlencode($value1->issue_file))}}" download="{{$value1->issue_file}}">Download</a>
                                                                     @if(Gate::allows('delete-complaint') || Gate::allows('delete-all') || in_array(Auth::user()->email,$issue_reviewers) || $data->addedby==Auth::user()->employeeid)
                                                                     <button class="btn btn-secondary remove-issue-attachment" data-fileid="{{ $value1->id }}" style="font-size:11px;">Remove</button>
                                                                     @endif
@@ -520,8 +456,8 @@
                                             </div>
                                         </div>
                                     </div>
-                                    <a class="btn btn-secondary btn-small text-white" style="font-size:11px;width: 180px;" data-toggle="modal" data-id="{{ $data->id }}" data-target="#viewModal5"><strong>View Attachments(Action)</strong> </a>
-                                    <div id="viewModal5" class="modal fadebd-example-modal-lg" tabindex="-1" role="dialog" aria-hidden="false">
+                                    <a class="btn btn-outline-primary d-inline-flex align-items-center justify-content-center text-center" data-toggle="modal" data-id="{{ $data->id }}" data-target="#viewModal5"><strong>View action attachments</strong> </a>
+                                    <div id="viewModal5" class="modal fade" tabindex="-1" role="dialog" aria-hidden="false">
                                         <div class="modal-dialog modal-lg">
                                             <div class="modal-content">
                                                 <div class="modal-header">
@@ -547,7 +483,7 @@
                                                                 <td style="font-size:10px;">{{$sno=$sno+1}}</td>
                                                                 <td style="font-size:13px;">{{ $value1->action_file}}</td>
                                                                 <td style="font-size:11px;">
-                                                                    <a style="font-size:11px;" class="btn btn-success" href="{{asset("storage/complaint/".$value1->action_file)}}" download="{{$value1->action_file}}">Download</a>
+                                                                    <a style="font-size:11px;" class="btn btn-success" href="{{asset("storage/complaint/" . rawurlencode($value1->action_file))}}" download="{{$value1->action_file}}">Download</a>
                                                                     @if(Gate::allows('delete-complaint') || Gate::allows('delete-all') || in_array(Auth::user()->email,$issue_reviewers) || $data->addedby==Auth::user()->employeeid)
                                                                     <button class="btn btn-secondary remove-action-attachment" data-fileid="{{ $value1->id }}" style="font-size:11px;">Remove</button>
                                                                     @endif
@@ -578,13 +514,17 @@
                             </div>
 
                         </div>
-                        <div class="col-sm-12 text-right" id="closecomplaint">
-                            <a class='btn btn-small btn-danger' id="needmoreaction" onclick="needMoreAction('{{$data->id}}')" style="font-size:13px;background-color:#d1293d;">Need More Action</a>
-                            <a class="btn btn-primary btn-small" id="closecomplaint" onclick="issueAuth()" style="font-size: 13px;background-color:#25499c;">Close Complaint</a>
+                        @include('user.record-workflow.closure-evidence', ['closureComplaint' => true])
+                        <div class="col-12" id="closecomplaint">
+                            <div class="record-intake-actions workflow-decision" role="group" aria-label="Closure review">
+                                <span class="workflow-decision-title">Closure review</span>
+                                <a class="btn workflow-decision-button workflow-decision-button--secondary" id="needmoreaction" onclick="needMoreAction('{{$data->id}}')">Request more action</a>
+                                <a class="btn workflow-decision-button workflow-decision-button--primary" id="closecomplaint" onclick="issueAuth()">Close complaint</a>
+                            </div>
                         </div>
                     </form>
                     <!-- Button trigger modal -->
-                    <div id="viewModal" class="modal fadebd-example-modal-lg" tabindex="-1" role="dialog" aria-hidden="false">
+                    <div id="viewModal" class="modal fade" tabindex="-1" role="dialog" aria-hidden="false">
                         <div class="modal-dialog modal-lg">
                             <div class="modal-content">
                                 <div class="modal-header">
@@ -608,7 +548,7 @@
                                                     <td style="font-size:10px; ;">{{ $o=$o+1}}</td>
                                                     <td style="font-size:13px;">{{ $f->files}}</td>
                                                     <td style="font-size:11px;">
-                                                        <a style="font-size:11px;" class="btn btn-success" href="{{asset('storage/complaint/'.$f->files)}}" download="{{$f->files}}">Download</a>
+                                                        <a style="font-size:11px;" class="btn btn-success" href="{{asset('storage/complaint/' . rawurlencode($f->files))}}" download="{{$f->files}}">Download</a>
                                                         @if(Gate::allows('delete-complaint') || Gate::allows('delete-all') || in_array(Auth::user()->email,$issue_reviewers) || $data->addedby==Auth::user()->employeeid)
                                                         <button class="btn btn-secondary remove-attachment" data-fileid="{{ $f->sno }}" style="font-size:11px;" title="Delete">Remove</button>
                                                         @endif
@@ -977,9 +917,21 @@
         return arr;
     }
     function issueAuth(){
+        const evidence = document.querySelector('[data-record-closure-evidence]');
+        const sent = evidence.querySelector('[name="customer_outcome"]').value !== 'not_sent';
+        evidence.querySelector('[name="customer_channel"]').required = sent;
+        evidence.querySelector('[name="customer_response_date"]').required = sent;
+        const invalid = [...evidence.querySelectorAll('[name]')].find(field => !field.checkValidity());
+        if (invalid) { invalid.reportValidity(); return; }
         $('#investigationModal').modal('show');
     }
     function closeComplaint() {
+        const fields = [...document.querySelectorAll('[data-record-closure-evidence] [name]')];
+        const invalid = fields.find(field => !field.checkValidity());
+        if (invalid) { invalid.reportValidity(); return; }
+        const closureEvidence = Object.fromEntries(fields.map(field => [field.name, field.value]));
+        const followUp = closureEvidence.effectiveness === 'ineffective' || closureEvidence.customer_outcome === 'disputed';
+
         if (!isClicked) {
             $('#success_investigation').removeClass('d-none');
             setTimeout(function () {
@@ -1005,7 +957,7 @@
         var uploadSuccess = $('#uploadSuccess');
         let selected_url = "{{url('/user/complaint/closed')}}";
         let url = "{{url('/user/complaintmgmt')}}";
-        let other_status = Array.from(document.getElementsByClassName('.status_values'));
+        let other_status = Array.from(document.getElementsByClassName('status_values'));
         let status_sum = 0;
         other_status.forEach(element => {
             status_sum+=parseInt(element.value);
@@ -1013,7 +965,7 @@
         let correction_status = $("#cor_status_val").val();
         status_sum += parseInt(correction_status);
         status_sum = status_sum/(other_status.length+1);
-        if (status_sum < 100) {
+        if (status_sum < 100 && !followUp) {
             Swal.fire({
                 text: "All actions should be updated to 100% to close the issue."
                 , icon: "error"
@@ -1023,7 +975,7 @@
                 , cancelButtonText: "Close"
             , });
         } else {
-            attchments();
+            if (!followUp) attchments();
             let rootcause_arr = getvalues("rootcause");
             let correctiveaction_arr = getvalues("corrective_action");
             let dept_arr = getvalues("department");
@@ -1047,6 +999,7 @@
                 data: {
                     _token: CSRF_TOKEN,
                     id : id,
+                    ...closureEvidence,
                     rootcause: rootcause_arr,
                     correctiveaction: correctiveaction_arr,
                     department: dept_arr,
@@ -1095,7 +1048,8 @@
                 error: function(jqXHR, textStatus, errorThrown) {
                     uploadSuccess.addClass('d-none');
                     uploadFailed.addClass('d-none');
-                    uploadFailed.empty().prepend('Some server errors happened, we are trying to fix them soon.'+'<a class="close" data-dismiss="alert">×</a>').removeClass('d-none');
+                    const errors = Object.values(jqXHR.responseJSON?.errors || {}).flat();
+                    uploadFailed.text(errors[0] || jqXHR.responseJSON?.message || 'Closure could not be saved.').removeClass('d-none');
                 },
                 complete: function() {
                     Swal.close();
@@ -1111,7 +1065,7 @@
 
     }
     function needMoreAction(id) {
-        let other_status = Array.from(document.getElementsByClassName('.status_values'));
+        let other_status = Array.from(document.getElementsByClassName('status_values'));
         let status_sum = 0;
         let status_array = [];
         let correction_status = $("#cor_status_val").val();
@@ -1137,7 +1091,7 @@
                 cancelButtonText: "Close"
             });
         } else {
-            window.location.replace(the_url);
+            if (!window.openModuleTask?.(the_url)) window.location.replace(the_url);
         }
     }
 </script>

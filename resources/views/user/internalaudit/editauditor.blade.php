@@ -1,12 +1,15 @@
 @extends('layouts.backend')
 @section('content')
-<!doctype html>
-<html lang="en">
-    <body>
+<div class="content risk-module-page audit-workspace risk-form-page" data-audit-legacy="editauditor">
+@include('user.audit.shared.legacy',['auditLegacyView'=>'user.internalaudit.editauditor'])
+<div class="audit-legacy-content">
+
+
+
     <!-- Hero -->
     <div class="bg-body-light">
         <div class="content content-full">
-            <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center" style="height:0px;">
+            <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center">
                 <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
                     <ol class="breadcrumb breadcrumb-alt">
                         <li class="breadcrumb-item">Audit Management</li>
@@ -26,11 +29,11 @@
     <!-- Page Content -->
     <div class="content">
         <!-- Horizontal -->
-        <div class="block block-rounded" style="box-shadow: 0 0 15px;background-color: #ffffff;">
+        <div class="block block-rounded">
             <div class="block-content block-content-full">
                 <div class="row">
                     <div class="col-lg-10">
-                        <form class="mb-5" action="{{url('/user/internalaudit/editauditor')}}" enctype="multipart/form-data"  method="post" >
+                        <form data-draft-module="audit" class="risk-module-form mb-5" action="{{url('/user/internalaudit/editauditor')}}" enctype="multipart/form-data"  method="post" >
                             {{ csrf_field() }}
 				            @if(count($errors) >0 )
 					            @foreach($errors->all() as $error)
@@ -43,11 +46,11 @@
 				            @if(count($data)>0)
                                 @foreach($data as $dat)
 
-                        <div class="form-group" style="display:inline-block;width:33%;">
-                            <label class="col-sm-12 col-form-label" for="auditorsemail"style="font-size: 13px;">Name of Auditor<span class="text-danger">*</span></label>
+                        <div class="form-group">
+                            <label class="col-sm-12 col-form-label" for="auditorsemail">Name of Auditor<span class="text-danger">*</span></label>
                             <div class="col-sm-12">
-                                <div class="form-group"style="color:#666666">
-                                    <select class="js-select2 form-control"style="font-size: 13px;" id="auditorsemail" name="auditorsemail" style="width: 100%;" data-placeholder="Choose one..">
+                                <div class="form-group">
+                                    <select data-people-select class="js-select2 form-control" id="auditorsemail" name="auditorsemail" data-placeholder="Choose one..">
                                         @if(count($users) > 0 )
                                             @if(!$users->where('email', $dat->email)->count())
                                                 <option selected="" disabled>Choose Auditor</option>
@@ -63,55 +66,55 @@
                                 </div>
                             </div>
                         </div>
-                        <div class="form-group" style="display:inline-block;width:33%;">
-                            <label class="col-sm-12 col-form-label" for="experience" style="font-size: 13px;">
+                        <div class="form-group">
+                            <label class="col-sm-12 col-form-label" for="experience">
                                 Total Audit Experience
                             </label>
                             <div class="col-sm-12">
-                                <input type="text" style="font-size: 13px;"
+                                <input type="text"
                                        value="{{ old('experience', $dat->experience) }}"
                                        class="form-control" id="experience"
                                        name="experience">
                             </div>
                         </div>
 
-                        <div class="form-group" style="display:inline-block;width:33%;">
-                            <label class="col-sm-12 col-form-label" for="overall_experience" style="font-size: 13px;">
+                        <div class="form-group">
+                            <label class="col-sm-12 col-form-label" for="overall_experience">
                                 Overall Experience
                             </label>
                             <div class="col-sm-12">
-                                <input type="text" style="font-size: 13px;"
+                                <input type="text"
                                        value="{{ old('overall_experience', $dat->overall_experience) }}"
                                        class="form-control" id="overall_experience"
                                        name="overall_experience">
                             </div>
                         </div>
-                        <div class="form-group" style="display:inline-block;width:99%;">
-                            <label class="col-sm-12 col-form-label" for="certifications_licensing" style="font-size: 13px;">
+                        <div class="form-group">
+                            <label class="col-sm-12 col-form-label" for="certifications_licensing">
                                 Certifications and Licensing(List all audit Certificates)<span class="text-danger">*</span>
                             </label>
                             <div class="col-sm-12">
-                                <textarea style="font-size: 13px;"
+                                <textarea
                                           class="form-control" id="certifications_licensing"
                                           name="certifications_licensing">{{ old('certifications_licensing', $dat->certifications_licensing) }}</textarea>
                             </div>
                         </div>
 
-                        <div class="form-group" style="display:inline-block;width:99%;">
-                            <label class="col-sm-12 col-form-label" for="specialization_area" style="font-size: 13px;">
+                        <div class="form-group">
+                            <label class="col-sm-12 col-form-label" for="specialization_area">
                                 Area of Specialization
                             </label>
                             <div class="col-sm-12">
-                                <textarea style="font-size: 13px;"
+                                <textarea
                                       class="form-control" id="specialization_area"
                                       name="specialization_area">{{ old('specialization_area', $dat->specialization_area) }}</textarea>
                             </div>
                         </div>
 
                         <div class="form-group">
-                            <label class="col-sm-12 col-form-label" for="download" style="font-size: 13px;">Attached Certificates</label>
+                            <label class="col-sm-12 col-form-label" for="download">Attached Certificates</label>
                             <div class="col-sm-12">
-                                <button type="button" class="btn btn-secondary btn-small" style="font-size:13px;width: 150px;" data-toggle="modal" data-id="{{ $dat->id }}" data-target="#viewModal{{$dat->id}}"><strong>Attachments</strong> </button>
+                                <button type="button" class="btn btn-secondary btn-small" data-toggle="modal" data-id="{{ $dat->id }}" data-target="#viewModal{{$dat->id}}"><strong>Attachments</strong> </button>
                                 <div id="viewModal{{$dat->id}}" class="modal fadebd-example-modal-lg" tabindex="-1" role="dialog" aria-hidden="false">
                                     <div class="modal-dialog modal-lg">
                                         <div class="modal-content">
@@ -119,7 +122,7 @@
                                                 <h3 class="modal-title">Attachments</h3>
                                             </div>
 
-                                            <table class="table table-responsive table-hover table-bordered table-striped" style="font-size:100%;font-family: Arial, Helvetica, sans-serif">
+                                            <table class="table table-responsive table-hover table-bordered table-striped">
                                                 <div class="row justify-content-center">
                                                     <thead>
                                                         <tr class="table-secondary">
@@ -137,10 +140,10 @@
                                                             <?php $id = property_exists($value1, 'Sno') ? $value1->Sno : $value1->sno ?>
                                                             <tbody>
                                                                 <tr>
-                                                                    <td style="font-size:13px;width: ;">{{ $no=$no+1}}</td>
-                                                                    <td style="font-size:13px;width: 100%;">{{ $value1->certificate }}</td>
-                                                                    <td><a style="margin-left:70px;font-size:12px;width: 80px;" class="btn btn-success"  href="{{asset("storage/images/".$value1->certificate)}}" download="{{$value1->certificate}}" >Download</a></td>
-                                                                    <td style="font-size:12px;"><a href="{{url('/user/internalaudit/deletefile?val='.$id)}}" onclick="return confirm('The attachment will be deleted permanently,Press OK to continue')" class="btn btn-primary" style="font-size:13px;">Delete</a></td>
+                                                                    <td>{{ $no=$no+1}}</td>
+                                                                    <td>{{ $value1->certificate }}</td>
+                                                                    <td><a class="btn btn-success"  href="{{asset("storage/images/" . rawurlencode($value1->certificate))}}" download="{{$value1->certificate}}" >Download</a></td>
+                                                                    <td><a href="{{url('/user/internalaudit/deletefile?val='.$id)}}" onclick="return confirm('The attachment will be deleted permanently,Press OK to continue')" class="btn btn-primary">Delete</a></td>
                                                                 </tr>
                                                             </tbody>
                                                             @endif
@@ -154,24 +157,24 @@
                                                 </div>
                                             </table>
                                             <div class="modal-footer">
-                                                    <button type="button" class="btn btn-dark"style="font-size:13px;" data-dismiss="modal">Close</button>
+                                                    <button type="button" class="btn btn-dark" data-dismiss="modal">Close</button>
                                             </div>
                                         </div>
                                     </div>
                                 </div>
                             </div>
                         </div>
-                        <div class="form-group" style="display:inline-block;width:71%;margin-top:-25px;">
-                            <label class="col-sm-12 col-form-label" for="file" style="font-size: 13px;">Attach certificates(avoid '#' and '&' in file names) </label>
+                        <div class="form-group">
+                            <label class="col-sm-12 col-form-label" for="file">Attach certificates </label>
                             <div class="col-sm-12">
-                                <input type="file"style="font-size: 13px;" class="form-control" name="file[]" multiple>
+                                <input type="file" class="form-control" name="file[]" multiple>
                             </div>
                         </div>
 					@endforeach
 				 @endif
                 <input type="hidden" name="id" value="{{ $dat->id}}">
                 <div>
-                    <button type="submit" for="submit" class="btn btn-primary"style="font-size:13px; margin-left:60.5%;" data-toggle="click-ripple" onclick="return confirm('Are you sure to submit the request?')">SUBMIT</button>
+                    <button type="submit" for="submit" class="btn btn-primary" data-toggle="click-ripple" onclick="return confirm('Are you sure to submit the request?')">SUBMIT</button>
                 </div>
         </form>
 
@@ -180,9 +183,9 @@
 
 </div>
 </div>
-</main>
-</body>
-</html>
+
+
+
 <div class="modal fade" id="one-modal-apps" tabindex="-1" role="dialog" aria-labelledby="one-modal-apps" aria-hidden="true">
                 <div class="modal-dialog modal-sm" role="document">
                     <div class="modal-content">
@@ -267,6 +270,8 @@
 <!-- END Apps Modal -->
 
 
-</body>
-</html>
+
+
+</div>
+</div>
 @endsection

@@ -102,7 +102,11 @@ class TwoFactorController extends Controller
             $user->save();
             Log::info('valid saved');
             $request->session()->put(config('google2fa.session_var'), true);
-            return response()->json(['status' => 1, 'message' => 'MFA setup is complete. Enter the 6-digit verification code from your authenticator app to complete your sign-in.']);
+            return response()->json([
+                'status' => 1,
+                'message' => 'MFA setup is complete. Enter the 6-digit verification code from your authenticator app to complete your sign-in.',
+                'redirect' => $request->session()->pull('context.mfa_destination'),
+            ]);
         }
 
         return response()->json(['status' => 0, 'message' => 'Invalid OTP. Please try again.']);

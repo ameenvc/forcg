@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
-    <title>Setilas - CGBOD</title>
-    <meta name="description" content="Setilas - CGBOD">
+    <title>{{ app(\App\Services\ExportBranding::class)->resolve()['name'] }}</title>
+    <meta name="description" content="{{ app(\App\Services\ExportBranding::class)->resolve()['name'] }}">
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
     <style>
         @font-face {
@@ -340,6 +340,7 @@
     </style>
 </head>
 <body>
+@include('exporting.brand-header')
     <div class="container">
         <table class="heading-table">
             <tr>
@@ -386,10 +387,7 @@
                 </p>
                 <p class="m-0" style="margin-left: 25px; margin-bottom: 10px; font-weight: 500">
                     <!-- <span class="badge badge-blue" style="margin-right: 5px">{{ $dept }}</span> -->
-                    <span class="badge" style="color:{{ $switch ? $type->text_color : '#25499c'}};
-                             background-color:{{ $switch ? $type->background_color : '#d9e2f6'}}">
-                        {{ $switch ? $type->name : '' }}
-                    </span>
+                    @include('user.audit.shared.type-badge',['badgeType'=>$type??null])
                 </p>
             </div>
             <div class="block" style="width: 50%;">

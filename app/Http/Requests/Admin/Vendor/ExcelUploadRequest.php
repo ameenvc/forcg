@@ -3,7 +3,7 @@
 namespace App\Http\Requests\Admin\Vendor;
 
 use Illuminate\Foundation\Http\FormRequest;
-use App\ModenaDisable;
+use Illuminate\Support\Facades\Gate;
 
 class ExcelUploadRequest extends FormRequest
 {
@@ -14,7 +14,8 @@ class ExcelUploadRequest extends FormRequest
      */
     public function authorize()
     {
-        return true;
+        return auth('admin')->check() || (!$this->routeIs('admin.vendor.*')
+            && Gate::any(['vendor-all-pages', 'enable-all']));
     }
 
     /**
@@ -25,16 +26,7 @@ class ExcelUploadRequest extends FormRequest
     public function rules()
     {
         return [
-            'excel_data' => 'required|mimes:xls,xlsx',
+            'excel_data' => 'required|file|mimes:xls,xlsx|max:2048',
         ];
-    }
-
-    public function withValidator($validator)
-    {
-        if ($validator->fails()) {
-            $models = ModenaDisable::First();
-            return redirect()->back()->withErrors($validator->errors())->withInput()->with('model', $models);
-        }
-
     }
 }

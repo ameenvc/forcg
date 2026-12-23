@@ -12,8 +12,8 @@
     </label>
     <div class="col-sm-12">
         @foreach($sectionData as $groupName => $pages)
-            @php 
-                $groupId = Str::slug($sectionTitle . '-' . $groupName); 
+            @php
+                $groupId = Str::slug($sectionTitle . '-' . $groupName);
                 $inputName = $sectionTitle === 'Target Pages' ? 'target_pages[]' : 'display_pages[]';
                 $currentPage = $sectionTitle === 'Target Pages' ? $target??null : $display??null;
             @endphp
@@ -51,7 +51,15 @@
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
 <script>
     $(document).ready(function() {
-        var savedOrders = {};
+        let savedOrders = $('#all_field_orders_input').val();
+
+        try {
+            savedOrders = savedOrders ? JSON.parse(savedOrders) : [];
+        } catch (error) {
+            console.error('Invalid JSON:', error);
+            savedOrders = [];
+        }
+
         $('.toggle-group-btn').on('click', function () {
             const icon = $(this).find('i');
             const targetId = $(this).data('target');
@@ -91,7 +99,7 @@
                     $fieldname = $('#fieldname').val();
                     $fieldtype = $('#fieldtype').val();
                     $fieldplaceholder = $('#fieldplaceholder').val();
-                    $mandatory = $('#example-switch-custom1').is(':checked') ? 0 : 1;
+                    $mandatory = $('#example-radios-inline2').is(':checked') ? 0 : 1;
                     $dropdown_options = $('.dropdown_option').map(function() {
                         return $(this).val();
                     }).get();
@@ -107,7 +115,7 @@
                     $fieldname = $('#fieldnameedit').val();
                     $fieldtype = $('#fieldtypeedit').val();
                     $fieldplaceholder = $('#fieldplaceholderedit').val();
-                    $mandatory = $('#example-switch-custom1').is(':checked') ? 0 : 1;
+                    $mandatory = $('#example-radios-inline2').is(':checked') ? 0 : 1;
                     $dropdown_options = $('.dropdown_option_edit').map(function() {
                         return $(this).val();
                     }).get();
@@ -157,15 +165,205 @@
             }
         });
         $('form').on('submit', function () {
-            $('#all_field_orders_input').val(JSON.stringify(savedOrders));
+            // if (savedOrders) {
+            //     $('#all_field_orders_input').val(JSON.stringify(savedOrders));
+            // }
         });
+        // function initSortable(savedOrder) {
+        //     document.querySelectorAll('.sortable-field').forEach(container => {
+        //         let lastOrder = [];
+        //         let hasChanged = false;
+        //         let isDragging = false;
+        //         let id = $('#modulepageid').val();
+        //         new Sortable(container, {
+        //             animation: 150,
+        //             ghostClass: 'dragging',
+        //             handle: '.drag-handle',
+        //             scroll: true,
+        //             scrollSensitivity: 30,
+        //             scrollSpeed: 10,
+        //             bubbleScroll: true,
+        //             forceFallback: true,
+
+        //             onStart: function () {
+        //                 isDragging = true;
+        //                 // Save the order BEFORE dragging starts
+        //                 // Save the exact order before dragging
+        //                 lastOrder = Array.from( container.children ).map(function (element) {
+        //                     return element.getAttribute('data-index');
+        //                 });
+        //             },
+
+        //             onEnd: function () {
+        //                 isDragging = false;
+        //                 let newOrder = [];
+        //                 $('.sortable-field').children().each(function () {
+        //                     newOrder.push($(this).data('index'));
+        //                 });
+
+        //                 // Mark changed if order is different
+        //                 if (JSON.stringify(newOrder) !== JSON.stringify(lastOrder)) {
+        //                     hasChanged = true;
+        //                 }
+        //             }
+        //         });
+
+        //         // Detect mouse leave after dragging is finished
+        //         $(container).on('mouseleave', function () {
+        //             if (!hasChanged || isDragging) return;
+        //             // Delay to avoid false triggers during auto-scroll
+        //             setTimeout(() => {
+        //                 if (isDragging || !hasChanged) return;
+
+        //                 let newOrder = [];
+
+        //                 $('.sortable-field').children('[data-index]').each(function () {
+        //                     newOrder.push(String($(this).data('index')));
+        //                 });
+
+        //                 Swal.fire({
+        //                     title: 'Save Changes?',
+        //                     text: "Do you want to save the new field order?",
+        //                     icon: 'question',
+        //                     showCancelButton: true,
+        //                     confirmButtonText: 'Yes, save it!',
+        //                     cancelButtonText: 'No, discard',
+        //                 }).then((result) => {
+        //                     if (result.isConfirmed) {
+        //                         savedOrders[id] = newOrder;
+        //                         $('#all_field_orders_input').val(JSON.stringify(savedOrders));
+        //                         if($('#is_edit_page').val()=='false'){
+        //                             Swal.fire('Note', 'Your changes will be saved after successful field creation.', 'info');
+        //                         }else{
+        //                             Swal.fire('Note', 'Your changes will be saved after successful field update.', 'info');
+        //                         }
+        //                         isDragging = false;
+        //                         hasChanged = false;
+        //                     }else {
+        //                         // If user cancels, reset the last order
+        //                         // Restore EXACT original order
+        //                         lastOrder.forEach(function (index) {
+        //                             let element = container.querySelector( '[data-index="' + index + '"]' );
+        //                             if (element) { container.appendChild(element); }
+        //                         });
+
+        //                         hasChanged = false;
+        //                         isDragging = false;
+        //                     }
+        //                 });
+        //             }, 500); // 0.5-second delay to ignore false leaves during scroll
+        //         });
+        //     });
+        //     var $container = $('.sortable-field');
+        //     var $allFields = $container.children('.form-group');
+
+        //     if($allFields.length==0){
+        //         $allFields = $container.children('.field-group');
+        //     }
+
+        //     if ($allFields.length==0) {
+        //         $allFields = $container.children('.th-class');
+        //     }
+
+        //     if($allFields.length==0){
+        //         $allFields = $container.children('tr');
+        //     }
+        //     // Map of index to element
+        //     var fieldMap = {};
+        //     $allFields.each(function () {
+        //         var index = $(this).data('index');
+        //         if (index !== undefined) {
+        //             fieldMap[index] = $(this);
+        //         }
+        //     });
+        //     // Remove all fields from container
+        //     $allFields.detach();
+        //     // Append elements in saved order
+        //     if (Array.isArray(savedOrder)) {
+        //         savedOrder.forEach(function (index) {
+        //             if (fieldMap[index]) {
+        //                 $container.append(fieldMap[index]);
+        //                 delete fieldMap[index];
+        //             }
+        //         });
+        //     }
+        //     // Append remaining fields (not in savedOrder)
+        //     $.each(fieldMap, function (index, $el) {
+        //         $container.append($el);
+        //     });
+
+        // }
         function initSortable(savedOrder) {
-            document.querySelectorAll('.sortable-field').forEach(container => {
+            document.querySelectorAll('.sortable-field').forEach(function (container) {
+            /*
+            * ---------------------------------------------------------
+            * Prevent duplicate Sortable instances
+            * ---------------------------------------------------------
+            */
+            if (container._sortableInstance) {
+                container._sortableInstance.destroy();
+                container._sortableInstance = null;
+            }
+
+            /*
+            * Remove previously attached mouseleave event
+            */
+            $(container).off('mouseleave.sortable');
                 let lastOrder = [];
                 let hasChanged = false;
                 let isDragging = false;
+
                 let id = $('#modulepageid').val();
-                new Sortable(container, {
+                /*
+                * ---------------------------------------------------------
+                * FIRST: Apply saved order
+                * ---------------------------------------------------------
+                *
+                * Only operate on THIS container.
+                */
+
+                let $allFields = $(container).children();
+
+                /*
+                * Create map using data-index
+                */
+                let fieldMap = {};
+                $allFields.each(function () {
+                    let index = $(this).attr('data-index');
+                    if (index !== undefined) {
+                        fieldMap[String(index)] = this;
+                    }
+                });
+
+
+                /*
+                * Re-arrange according to saved order
+                */
+                if (Array.isArray(savedOrder) && savedOrder.length > 0) {
+                    savedOrder.forEach(function (index) {
+                        index = String(index);
+                        if (fieldMap[index]) {
+                            container.appendChild(fieldMap[index]);
+                            delete fieldMap[index];
+                        }
+                    });
+                }
+
+                /*
+                * Append fields which are not present
+                * in savedOrder.
+                */
+                Object.keys(fieldMap).forEach(function (index) {
+                    container.appendChild(fieldMap[index]);
+                });
+
+                /*
+                * ---------------------------------------------------------
+                * CREATE SORTABLE
+                * ---------------------------------------------------------
+                */
+
+                let sortable = new Sortable(container, {
                     animation: 150,
                     ghostClass: 'dragging',
                     handle: '.drag-handle',
@@ -174,94 +372,210 @@
                     scrollSpeed: 10,
                     bubbleScroll: true,
                     forceFallback: true,
+                    /*
+                    * -----------------------------------------------------
+                    * DRAG START
+                    * -----------------------------------------------------
+                    */
 
                     onStart: function () {
                         isDragging = true;
+                        hasChanged = false;
+                        /*
+                        * IMPORTANT:
+                        *
+                        * Save the ACTUAL DOM elements.
+                        *
+                        * Do NOT save only data-index.
+                        *
+                        * This allows us to restore the exact
+                        * original position.
+                        */
+
+                        lastOrder = Array.from(container.children);
+
+                        console.log(
+                            'Original order:',
+                            lastOrder.map(function (element) {
+                                return $(element).attr('data-index');
+                            })
+                        );
                     },
+
+                    /*
+                    * -----------------------------------------------------
+                    * DRAG END
+                    * -----------------------------------------------------
+                    */
 
                     onEnd: function () {
                         isDragging = false;
-                        let newOrder = [];
-                        $('.sortable-field').children().each(function () {
-                            newOrder.push($(this).data('index'));
+                        /*
+                        * Get order ONLY from current container.
+                        */
+
+                        let newOrder = Array.from(container.children).map(
+                            function (element) {
+                                return String(
+                                    $(element).attr('data-index')
+                                );
+                            }
+                        );
+
+                        /*
+                        * Get original order.
+                        */
+
+                        let oldOrder = lastOrder.map(function (element) {
+                            return String(
+                                $(element).attr('data-index')
+                            );
                         });
 
-                        // Mark changed if order is different
-                        if (JSON.stringify(newOrder) !== JSON.stringify(lastOrder)) {
+                        console.log('Old order:', oldOrder);
+                        console.log('New order:', newOrder);
+                        /*
+                        * Check whether order changed.
+                        */
+
+                        if (
+                            JSON.stringify(newOrder) !==
+                            JSON.stringify(oldOrder)
+                        ) {
                             hasChanged = true;
+                        } else {
+                            hasChanged = false;
                         }
                     }
                 });
 
-                // Detect mouse leave after dragging is finished
-                $(container).on('mouseleave', function () {
-                    if (!hasChanged || isDragging) return;                    
-                    // Delay to avoid false triggers during auto-scroll
-                    setTimeout(() => {
-                        if (isDragging || !hasChanged) return;
+                /*
+                * Store Sortable instance on container.
+                *
+                * This prevents duplicate initialization
+                * when Preview is clicked again.
+                */
+                container._sortableInstance = sortable;
 
-                        let newOrder = [];
-                        
-                        $('.sortable-field').children('[data-index]').each(function () {
-                            newOrder.push(String($(this).data('index')));
-                        });
-                        
-                        Swal.fire({
-                            title: 'Save Changes?',
-                            text: "Do you want to save the new field order?",
-                            icon: 'question',
-                            showCancelButton: true,
-                            confirmButtonText: 'Yes, save it!',
-                            cancelButtonText: 'No, discard',
-                        }).then((result) => {
-                            if (result.isConfirmed) {
-                                savedOrders[id] = newOrder;
-                                if($('#is_edit_page').val()=='false'){
-                                    Swal.fire('Note', 'Your changes will be saved after successful field creation.', 'info');
-                                }else{
-                                    Swal.fire('Note', 'Your changes will be saved after successful field update.', 'info');
-                                }
-                                isDragging = false;
-                                hasChanged = false;
-                            }else {
-                                // If user cancels, reset the last order
-                                lastOrder = [];
-                                hasChanged = false;
-                                isDragging = false;
+
+                /*
+                * ---------------------------------------------------------
+                * MOUSE LEAVE
+                * ---------------------------------------------------------
+                */
+
+                $(container).on(
+                    'mouseleave.sortable',
+                    function () {
+
+                        /*
+                        * Nothing changed
+                        */
+                        if (!hasChanged || isDragging) {
+                            return;
+                        }
+
+                        /*
+                        * Delay to prevent false trigger
+                        * during auto scrolling.
+                        */
+
+                        setTimeout(function () {
+
+                            /*
+                            * User started dragging again
+                            */
+                            if (isDragging || !hasChanged) {
+                                return;
                             }
-                        });
-                    }, 500); // 0.5-second delay to ignore false leaves during scroll
-                });
-            });
-            var $container = $('.sortable-field');
-            var $allFields = $container.children('.form-group');
-            if($allFields.length==0){
-                $allFields = $container.children('tr');
-            }
-            // Map of index to element
-            var fieldMap = {};
-            $allFields.each(function () {
-                var index = $(this).data('index');
-                if (index !== undefined) {
-                    fieldMap[index] = $(this);
-                }
-            });
-            // Remove all fields from container
-            $allFields.detach();
-            // Append elements in saved order
-            if (Array.isArray(savedOrder)) {
-                savedOrder.forEach(function (index) {
-                    if (fieldMap[index]) {
-                        $container.append(fieldMap[index]);
-                        delete fieldMap[index];
-                    }
-                });
-            }
-            // Append remaining fields (not in savedOrder)
-            $.each(fieldMap, function (index, $el) {
-                $container.append($el);
-            });
 
+                            /*
+                            * Get current order from THIS container only.
+                            */
+
+                            let newOrder =
+                                Array.from(container.children).map(
+                                    function (element) {
+                                        return String(
+                                            $(element).attr('data-index')
+                                        );
+                                    }
+                                );
+
+                            Swal.fire({
+                                title: 'Save Changes?',
+                                text: 'Do you want to save the new field order?',
+                                icon: 'question',
+                                showCancelButton: true,
+                                confirmButtonText: 'Yes, save it!',
+                                cancelButtonText: 'No, discard'
+                            }).then(function (result) {
+                                /*
+                                * =================================================
+                                * YES - SAVE
+                                * =================================================
+                                */
+                                if (result.isConfirmed) {
+                                    savedOrders[id] = newOrder;
+                                    $('#all_field_orders_input').val(
+                                        JSON.stringify(savedOrders)
+                                    );
+                                    if (
+                                        $('#is_edit_page').val() == 'false'
+                                    ) {
+                                        Swal.fire(
+                                            'Note',
+                                            'Your changes will be saved after successful field creation.',
+                                            'info'
+                                        );
+                                    } else {
+                                        Swal.fire(
+                                            'Note',
+                                            'Your changes will be saved after successful field update.',
+                                            'info'
+                                        );
+                                    }
+
+                                    /*
+                                    * Reset state
+                                    */
+
+                                    hasChanged = false;
+                                    isDragging = false;
+                                    lastOrder = [];
+                                }
+                                /*
+                                * =================================================
+                                * NO - RESTORE
+                                * =================================================
+                                */
+                                else {
+                                    /*
+                                    * IMPORTANT:
+                                    *
+                                    * Restore the actual DOM elements
+                                    * in the exact order they had when
+                                    * dragging started.
+                                    */
+                                    lastOrder.forEach(function (element) {
+                                        if (element && element.parentNode === container) {
+                                            container.appendChild(element);
+                                        }
+                                    });
+
+                                    /*
+                                    * Reset state
+                                    */
+
+                                    hasChanged = false;
+                                    isDragging = false;
+                                    lastOrder = [];
+                                }
+                            });
+                        }, 500);
+                    }
+                );
+            });
         }
     });
 </script>

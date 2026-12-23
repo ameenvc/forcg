@@ -2,11 +2,11 @@
     <div class="modal-dialog modal-lg">
         <div class="modal-content">
             <div class="modal-header">
-                <h2 class="modal-title">Detailed View</h2>
+                <h2 class="modal-title">Auditor details</h2>
             </div>
             <table class="table table-striped">
                 <tr>
-                    <th style="width:250px">Auditors id</th>
+                    <th>Auditors id</th>
                     <td>{{ $value->id }}</td>
                 </tr>
                 <tr>
@@ -34,7 +34,6 @@
                     <td>
                         <button type="button"
                                 class="btn btn-secondary btn-small"
-                                style="font-size:13px;width: 150px;"
                                 data-toggle="modal"
                                 data-target="#viewModal{{ $value->id }}">
                             <strong>View Attachments</strong>
@@ -43,7 +42,7 @@
                 </tr>
             </table>
             <div class="modal-footer">
-                <button type="button" class="btn btn-primary" style="font-size:11px;" data-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary" data-dismiss="modal">Close</button>
             </div>
         </div>
     </div>
@@ -56,7 +55,7 @@
                 <h3 class="modal-title">Attachments</h3>
             </div>
             <div class="modal-body">
-                <table class="table table-hover table-bordered table-striped" style="font-size:100%;font-family: Arial, Helvetica, sans-serif">
+                <table class="table table-hover table-bordered table-striped">
                     <thead>
                     <tr class="table-secondary">
                         <th>S.No</th>
@@ -74,15 +73,14 @@
                                 <td>{{ $index + 1 }}</td>
                                 <td>{{ $file->certificate }}</td>
                                 <td class="text-center">
-                                    <a href="{{ asset("storage/images/" . $file->certificate)}}" download="{{ $file->certificate }}"
+                                    <a href="{{ asset("storage/images/" . rawurlencode($file->certificate))}}" download="{{ $file->certificate }}"
                                        class="btn btn-sm btn-alt-dark"
-                                       data-toggle="tooltip" style="font-size:11px;"
+                                       data-toggle="tooltip"
                                        title="Click here to download"> <i class="fa fa-download"></i>
                                     </a>
                                     <a href="{{ url('/user/internalaudit/deletefile?val='. $fId) }}"
                                        class="btn btn-sm btn-alt-dark"
                                        onclick="return confirm('The attachment will be deleted permanently. Press OK to continue')"
-                                       style="font-size:11px;"
                                        data-toggle="tooltip" title="Remove"><i class="fa fa-fw fa-times text-danger"></i>
                                     </a>
                                 </td>

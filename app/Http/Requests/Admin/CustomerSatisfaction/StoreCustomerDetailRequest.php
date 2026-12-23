@@ -27,8 +27,8 @@ class StoreCustomerDetailRequest extends FormRequest
     {
         return [
             'qstn' => ['required', 'string', 'max:1000'],
-            //'type' => ['required', 'string', 'in:0,product,service,project'],
-            'score' => ['nullable', 'integer'],
+            'type' => ['required', 'in:product,service,project'],
+            'score' => ['required', 'integer', 'in:5,10,15'],
         ];
     }
 

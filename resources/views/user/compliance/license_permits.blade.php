@@ -1,30 +1,6 @@
 @extends('pages.datatables')
-@section('exportadd')
-<div class="input-group input-group-sm">
-    <a href="" class="btn btn-sm btn-dual" style="margin-left:0px;" onclick="return fnCovertTable('print')">
-        <i class="fa fa-print  fa-1x" style="color:grey"></i>
-    </a>
-</div>
-<div class="input-group input-group-sm">
-    <button type="button" class=" btn-sm btn-dual btn btn-default dropdown-toggle mr-0 mb-0" style="margin-left:8px; " data-toggle="dropdown">
-        <i class="fa fa-file-export fa-1x" style="color:grey;"></i>
-    </button>
-    <ul class="dropdown-menu" role="menu" style="min-width:10px;text-align:center;">
-        <li>
-            <!--change route as below-->
-            <form method="post" action="{{url('/user/convert/file/'.'tvalue1')}}" style="margin-bottom: 0px">
-                @csrf
-                <button onclick="return fnCovertTable('pdf')" style="width:60px;  font-size:10px;border:none;background-color:white;">Pdf</i></button>
-                <!--change hidden input type id as below-->
-                <input type="hidden" id="tvalue1" name="tvalue1" />
-            </form>
-        </li>
-        <li><button onclick="fnCovertTable('excel')" style="width:60px;  font-size:10px;border:none;background-color:white;">Excel</button></li>
-        <li><button onclick="fnCovertTable('word')" style="width:60px;  font-size:10px;border:none;background-color:white;">Word</button></li>
-    </ul>
-</div>
-@endsection
 @section('content')
+<div class="content risk-module-page compliance-workspace compliance-register-page" data-compliance-page="licenses">
 <style>
     @media screen and (max-width: 1800px) {
         .top-right {
@@ -32,7 +8,7 @@
             top: -10px;
             margin-left:34px !important;
         }
-        
+
       }
         @media screen and (max-width: 1400px) {
         .top-right {
@@ -132,84 +108,78 @@
         color: #999;
         text-decoration: none;
     }
-    
+
 </style>
 <link rel="stylesheet" href="{{ asset('css/register_stage.css') }}">
-<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="{{ asset('js/jquery.min.js') }}"></script>
 <script src="{{ asset('js/plugins/summernote/summernote-bs4.min.js') }}"></script>
 <?php
     $data1=[];
     $data2=[];
     ?>
 <input type="hidden" value="a1" id="tabselected">
+@include('user.compliance.shared.header', ['complianceTab'=>'licenses','complianceTitle'=>'Licences & permits','complianceSubtitle'=>'Review validity, responsible people and renewal requirements.','complianceForm'=>false])
 <div class="content" style="width:100%;">
     <div class="block block-rounded" >
 
         <div class="block-content block-content-full">
-            <div class="scrollable table-responsive" id="content">
-                <table class="move" width="15%" style="margin-left:670px">
-                    <tr>
-                        <th>
-                            <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
-                                <ol class="breadcrumb breadcrumb-alt" style="margin-right:-200px;margin-bottom:-250px;">
-                                    <li class="breadcrumb-item" style="margin-left:-600px;margin-top:-4px">Compliance Management</li>
-                                    <li class="breadcrumb-item" aria-current="page" style="margin-top:-4px">
-                                        <a class="link-fx" href="">License/Permits</a>
-                                    </li>
-                                </ol>
-                            </nav>
-                        </th>
-                    </tr>
-                </table>
-                @if(Session::has('msg'))
-                <div class="alert alert-primary">
-                    <a class="close" data-dismiss="alert" style="cursor: pointer">×</a>
-                    {!!Session::get('msg')!!}
-                </div>
-                @endif
-                <table class="table table-bordered table-striped table-vcenter js-dataTable-full" id="tabledata">
+@if($renewalFilter??null)
+<div class="compliance-record-filter"><strong>{{ ['expired'=>'Expired by expiry date','due30'=>'Due within 30 days','due90'=>'Due within 90 days','missing'=>'Missing / invalid expiry date'][$renewalFilter] }}</strong><span>{{ number_format($data->count()) }} records · As of {{ $renewalAsOf->format('d M Y') }}.</span><a href="{{ route('user.compliance.viewlicensepermit') }}">Clear renewal filter</a></div>
+@endif
+<p class="compliance-section-intro">Licences and permits linked to your legal requirements. Add a licence or permit from its legal record Actions menu.</p>
+            @component('user.compliance.shared.register-toolbar',['registerKind'=>'licenses'])
+<nav class="compliance-status-tabs" aria-label="Filter licences and permits by status">
+@foreach([''=>'All licences & permits','Active'=>'Active','Near to expiry'=>'Near to expiry','Expired'=>'Expired'] as $value=>$label)
+<a data-tone="{{ ['Active'=>'success','Near to expiry'=>'warning','Expired'=>'danger'][$value]??'neutral' }}" href="{{ $value?route('user.compliance.viewlicensepermit',['type'=>$value]):route('user.compliance.viewlicensepermit') }}" @if((request()->route('type')??'')===$value)aria-current="page"@endif>{{ $label }} <span>{{ $value?($licenseCounts[$value]??0):array_sum($licenseCounts??[]) }}</span></a>
+@endforeach
+</nav>
+@endcomponent
+<div class="scrollable table-responsive" id="content">
+
+
+                <table class="table table-bordered table-striped table-vcenter js-dataTable-full" id="tabledata" data-length-menu="[10,25,50,100]">
 
                     <thead style="position: sticky; top: 0;z-index:5;background-color:#ffffff;">
                         <tr>
-                            <td class="text-center" style="font-size:10px;width:5%;text-transform:capitalize;">
+                            <th scope="col" class="text-center" style="font-size:10px;width:5%;text-transform:capitalize;">
                                 <span style="position:relative;top:2px;font-weight:600;">Slno</span>
-                            </td>
-                            <td class="text-center" style="font-size:10px;width:5%;text-transform:capitalize;">
+                            </th>
+                            <th scope="col" class="text-center" style="font-size:10px;width:5%;text-transform:capitalize;">
                                 <span style="position:relative;top:2px;font-weight:600;">ID</span>
-                            </td>
-                            <td class="text-center" style="font-size:10px;width:20%;text-transform:capitalize;">
+                            </th>
+                            <th scope="col" class="text-center" style="font-size:10px;width:20%;text-transform:capitalize;">
                                 <span style="position:relative;top:2px;font-weight:600;">License/Permit Name</span>
-                            </td>
-                            <td class="text-center" style="font-size:10px;width:10%;text-transform:capitalize;">
+                            </th>
+                            <th scope="col" class="text-center" style="font-size:10px;width:10%;text-transform:capitalize;">
                                 <span style="position:relative;top:2px;font-weight:600;">License Number</span>
-                            </td>
-                            <td class="text-center" style="font-size:10px;text-transform:capitalize;width:5%;">
-                                <i class="far fa-user" style="font-size:14px;">
-                            </td>
-                            <td class="text-center" style="width:25%;text-transform:capitalize;font-size:10px;"><span style="position:relative;top:2px;font-weight:600;">Responsible Person</span></td>
-                            <td class="text-center" style="width:10%;text-transform:capitalize;font-size:10px;"><span style="position:relative;top:2px;font-weight:600;">Expiry Date</span></td>
-                            <td class="text-center" style="width:10%;text-transform:capitalize;font-size:10px;"><span style="position:relative;top:2px;font-weight:600;">Status</span></td>
-                            <td class="text-center" style="font-size:10px;width:5%;text-transform:capitalize;">
+                            </th>
+                            <th scope="col" class="text-center" style="font-size:10px;text-transform:capitalize;width:5%;">
+                                Owner
+                            </th>
+                            <th scope="col" class="text-center" style="width:25%;text-transform:capitalize;font-size:10px;"><span style="position:relative;top:2px;font-weight:600;">Responsible Person</span></th>
+                            <th scope="col" class="text-center" style="width:10%;text-transform:capitalize;font-size:10px;"><span style="position:relative;top:2px;font-weight:600;">Expiry Date</span></th>
+                            <th scope="col" class="text-center" style="width:10%;text-transform:capitalize;font-size:10px;"><span style="position:relative;top:2px;font-weight:600;">Status</span></th>
+                            <th scope="col" class="text-center" style="font-size:10px;width:5%;text-transform:capitalize;">
                                 <span style="position:relative;top:2px;font-weight:600;">Actions</span>
-                            </td>
+                            </th>
                         </tr>
                     </thead>
                     <tbody>
                     <?php $no=0; $today = Date("Y-m-d"); ?>
                     @foreach($data as $d)
-                    <tr>
+                    <tr data-compliance-id="{{ $d->id }}">
                         <td class="text-center" style="font-size:10px;">{{++$no}}</td>
                         <td class="text-center" style="font-size:10px;">{{ $d->compliance_auth_id }}</td>
-                        <td class="text-center" style="font-size:10px;">{{ $d->name }}</td>
+                        <td class="compliance-table-title text-center" style="font-size:10px;">{{ $d->name }}</td>
                         <td class="text-center" style="font-size:10px;">{{ $d->licensenumber }}</td>
                         <td>
                             @php
                                 $responsibles = explode(',',$d->responsible);
-                                $first_responsible = App\User::where('id',$responsibles[0])->first();
+                                $first_responsible = $licencePeople->get((int) $responsibles[0]);
                             @endphp
                             <div class="main-img-aud-container">
                                 @if($first_responsible)
-                                    <img src="{{($first_responsible->profile_picture && File::exists(public_path('/storage/profile/'.$first_responsible->profile_picture))) ? asset('storage/profile/'.$first_responsible->profile_picture) : asset('/images/avatar10.jpg')}}" class="avatar" title="{{$first_responsible->name}}"/>
+                                    <img src="{{($first_responsible->profile_picture && File::exists(public_path('/storage/profile/'.$first_responsible->profile_picture))) ? asset('storage/profile/'.$first_responsible->profile_picture) : asset('/images/avatar10.jpg')}}" class="avatar" title="{{$first_responsible->name}}"/> @include('shared.people.badges', ['badgeEmployeeId' => $first_responsible->id])
                                     @if(count($responsibles) > 1)
                                     <div class="top-right">
                                         <div class="avatar-dropdown">
@@ -217,12 +187,12 @@
                                             <div class="avatar-dropdown-content">
                                                 @foreach($responsibles as $responsible_arr)
                                                     @if($responsible_arr!=$first_responsible->id)
-                                                        @php $responsible_lists = App\User::where('id',$responsible_arr)->first(); @endphp
+                                                        @php $responsible_lists = $licencePeople->get((int) $responsible_arr); @endphp
                                                         @if($responsible_lists)
                                                             <a href="#">
                                                                 <div class="row">
                                                                     <div class="col-md-3">
-                                                                        <img style="margin-bottom:5px;" src="{{($responsible_lists->profile_picture && File::exists(public_path('/storage/profile/'.$responsible_lists->profile_picture))) ? asset('storage/profile/'.$responsible_lists->profile_picture) : asset('/images/avatar10.jpg')}}" class="avatar" title="{{$responsible_lists->name}}"/>
+                                                                        <img style="margin-bottom:5px;" src="{{($responsible_lists->profile_picture && File::exists(public_path('/storage/profile/'.$responsible_lists->profile_picture))) ? asset('storage/profile/'.$responsible_lists->profile_picture) : asset('/images/avatar10.jpg')}}" class="avatar" title="{{$responsible_lists->name}}"/> @include('shared.people.badges', ['badgeEmployeeId' => $responsible_lists->id])
                                                                     </div>
                                                                     <div class="col-md-9 text-left">
                                                                         <span style="top: 50%;position: absolute;vertical-align:middle;margin-top:-1em;">{{ucfirst($responsible_lists->name)}}</span>
@@ -242,33 +212,39 @@
                         <td style="font-size:10px;" class="text-center">
                             @php
                                 $responsibles = explode(',',$d->responsible);
-                            @endphp 
+                            @endphp
                             @foreach($responsibles as $res)
-                                @php $r = App\User::where('id',$res)->value('name'); @endphp
+                                @php $r = optional($licencePeople->get((int) $res))->name; @endphp
                             <em class="text-muted " style="font-size:10px;">{{ $r ? ucwords($r) : '' }},</em>
                             @endforeach
                         </td>
                         <td style="font-size:10px;" class="text-center">
-                            <em class="text-muted " style="font-size:10px;">{{ date('d-m-Y',strtotime($d->expirydate)) }}</em>
+                            @php
+                                $expiry = $expiryDetails[$d->id] ?? null;
+                            @endphp
+                            <em class="text-muted" style="font-size:10px;">{{ optional($expiry['date'] ?? null)->format('d-m-Y') ?? 'No valid expiry date' }}</em>
                         </td>
                         <td style="font-size:13px;" class="text-center">
-                            @if($d->status == 'Expired')
+                            @if(($renewalFilter ?? null) && $expiry)
+                                <span class="status {{ $expiry['days'] === null ? 'status-gray' : ($expiry['days'] < 0 ? 'status-red' : 'status-warning') }}">{{ $expiry['label'] }}</span>
+                            @elseif($d->status == 'Expired')
                             <span class="status status-red">Expired</span>
                             @elseif($d->status == 'Active')
                             <span class="status status-blue">Active</span>
-                            @else
+                            @elseif($d->status === 'Near to expiry')
                             <span class="status status-warning">Near to expiry</span>
+                            @else
+                            <span class="status status-gray">{{ $d->status?:'Not recorded' }}</span>
                             @endif
                         </td>
-                        <div class="dropdown font-size-sm">
-                            <td>
+                        <td>
                                 <div class="btn-group m-auto d-flex justify-content-center">
                                     <a href="#" class="btn btn-sm btn-alt-primary" data-toggle="dropdown" data-placement="top" title="Actions" id="drop{{$d->id}}">
                                         <i class="fa fa-fw fa-ellipsis-v" style="font-size:12px;cursor:pointer"></i>
                                     </a>
-                                    @php $addby = App\User::where('id',$d->postedby)->value('email'); @endphp
+                                    @php $addby = optional($licencePeople->get((int) $d->postedby))->email; @endphp
                                     <div class="dropdown-menu font-size-sm" aria-labelledby="dropdown-dropleft-outline-dark" id="dropdownMenu{{ $d->id }}">
-                                        @if(Gate::allows('edit-compliance') || in_array(Auth::user()->email, $coordinatorsArray) || Auth::user()->email === $addby)         
+                                        @if(Gate::allows('edit-compliance') || in_array(Auth::user()->email, $coordinatorsArray) || Auth::user()->email === $addby)
                                         <a href="{{route('user.compliance.editlicensepermit',['id' => $d->id])}}" class="dropdown-item" style="font-size:10px;">
                                             <i class="fa fa-1x fa-edit" style="color:grey;font-size:10px;"></i><span class="ml-1">Edit</span>
                                         </a>
@@ -290,217 +266,18 @@
                                             <i class="fa fa-1x fa-sync" style="color:grey;font-size:10px;"></i><span class="ml-1">Renew License</span>
                                         </a>
                                     </div>
-                                    <a href="#" class="btn btn-sm btn-alt-primary" data-id="{{ $d->id }}" data-toggle="tooltip" data-placement="top" title="View" onclick="ViewBtn({{$d->id}})">
+                                    <a href="#" class="btn btn-sm btn-alt-primary" data-id="{{ $d->id }}" data-toggle="tooltip" data-placement="top" title="View" onclick="event.preventDefault(); ViewBtn({{$d->id}})">
                                         <i class="far fa-eye text-center " style="font-size:10px;cursor:pointer"></i>
                                     </a>
                                     <!-- Button trigger modal -->
                                     <button type="button" class="btn btn-sm btn-alt-primary" data-toggle="tooltip" data-target="#exampleModal{{$d->id}}" data-placement="top" title="View Attachments" onclick="ViewBtn1({{$d->id}})"><i class="fas fa-paperclip" style="font-size:10px;cursor:pointer"></i></button>
                                     <!-- Modal -->
-                                    <div class="modal fade" id="exampleModal{{$d->id}}" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
-                                        <div class="modal-dialog modal-md">
-                                            <div class="modal-content">
-                                                <div class="modal-header">
-                                                    <h3 class="modal-title">Attachment</h3>
-                                                    <a class="close" data-dismiss="modal" style="cursor: pointer">×</a>
-                                                </div>
-                                                <table class="table table-responsive table-hover table-bordered table-striped" style="font-size:100%;font-family: Arial, Helvetica, sans-serif">
-                                                    <div class="row justify-content-center">
-                                                        <thead>
-                                                            <tr class="table-secondary">
-                                                                <th>S.No</th>
-                                                                <th>Attachment</th>
-                                                                <th></th>
-                                                            </tr>
-                                                        </thead>
-                                                        <?php $o=0; ?>
-                                                        @if($d->file!='')
-                                                            <tbody>
-                                                                @php $files = explode(',',$d->file); @endphp
-                                                                @foreach($files as $f)
-                                                                <tr>
-                                                                    <td style="font-size:10px; ;">{{ $o=$o+1}}</td>
-                                                                    <td style="font-size:15px;width: 100%;">{{ $f}}</td>
-                                                                    <td>
-                                                                        <a style="margin-left:70px;font-size:11px;" class="btn btn-sm btn-outline-primary border-0" href="{{asset('storage/compliance_files/'.$f)}}" download="{{$f}}"><i class="fa fa-download" aria-hidden="true"></i></a>
-                                                                    </td>
-                                                                </tr>
-                                                                @endforeach
-                                                            </tbody>
-                                                        @else
-                                                        <div class="row justify-content-center">
-                                                            <h2>No Files</h2>
-                                                        </div>
-                                                        @endif
-                                                    </div>
-                                                </table>
-                                                <div class="modal-footer">
-                                                    <button type="button" class="btn btn-dark btn-sm" data-dismiss="modal">Close</button>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div> 
+                                    <div class="modal fade risk-quick-view" id="exampleModal{{ $d->id }}" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="licence-files-{{ $d->id }}"><div class="modal-dialog modal-lg"><div class="modal-content"><header class="modal-header"><h2 class="modal-title" id="licence-files-{{ $d->id }}">Attachments · {{ $d->name }}</h2><button type="button" class="close" data-dismiss="modal" aria-label="Close attachments">×</button></header><div class="modal-body rq-body">@include('user.compliance.shared.licence-files',['licence'=>$d,'removable'=>false])</div><footer class="modal-footer rq-footer"><button type="button" class="btn rq-button" data-dismiss="modal">Close</button></footer></div></div></div>
                                 </div>
-                                <div id="viewModal{{$d->id}}" class="modal fadebd-example-modal-lg scrollable" tabindex="-1" role="dialog" aria-hidden="false">
-                                    <div class="modal-dialog modal-lg">
-                                        <div class="modal-content">
-
-                                            <div class="modal-header">
-                                                <h2 class="modal-title">Detailed View</h2>
-                                            </div>
-                                            <div class="table-responsive">
-                                            <table class="table table-striped">
-                                                <tr>
-                                                    <th style="width:70px">ID</th>
-                                                    <td>{{ $d->compliance_auth_id }}</td>
-                                                </tr>
-                                                <tr>
-                                                    <th style="width:70px">License/Permit Name</th>
-                                                    <td>{{ $d->name }}</td>
-                                                </tr>
-                                                <tr>
-                                                    <th>License Number</th>
-                                                    <td>{{ $d->licensenumber }}</td>
-                                                </tr>
-                                                <tr>
-                                                    <th>Responsible Person</th>
-                                                    <td>
-                                                        @php $responsibles = explode(',',$d->responsible); @endphp
-                                                        @foreach($responsibles as $res)
-                                                        @php $r = App\User::where('id',$res)->value('name'); @endphp
-                                                        {{ $r ? ucwords($r) : '' }},
-                                                        @endforeach
-                                                    </td>
-                                                </tr>
-                                                <tr>
-                                                    <th>Expiry Date</th>
-                                                    <td>{{ date('d-m-Y',strtotime($d->expirydate))}}</td>
-                                                </tr>
-                                                <tr>
-                                                    <th>Effective Date</th>
-                                                    <td>{{ $d->effectivedate ? date('d-m-Y',strtotime($d->effectivedate)):''}}</td>
-                                                </tr>
-                                                <tr>
-                                                    <th>Status</th>
-                                                    <td>
-                                                        @if($d->status == 'Expired')
-                                                        <span class="status status-red">Expired</span>
-                                                        @elseif($d->status == 'Active')
-                                                        <span class="status status-blue">Active</span>
-                                                        @else
-                                                        <span class="status status-warning">Near to expiry</span>
-                                                        @endif
-                                                    </td>
-                                                </tr>
-                                                <tr>
-                                                    <th>Renewal Notification Interval</th>
-                                                    <td>{{$d->frequency}}</td>
-                                                </tr>
-                                                <tr>
-                                                    <th>Renewal Requirements</th>
-                                                    <td>
-                                                        {!! $d->renewal_requirements !!}
-                                                    </td>
-                                                </tr>
-
-                                                <tr>
-                                                    <th>Associated Regulations</th>
-                                                    <td>
-                                                        {!! $d->associated_regulations !!}
-                                                    </td>
-                                                </tr>
-
-                                                <tr>
-                                                    @php $p = App\User::where('id',$d->postedby)->value('name'); @endphp
-                                                    <th>Added by</th>
-                                                    <td>{{$p}}</td>
-                                                </tr>
-                                                <tr>
-                                                    <th>Added date</th>
-                                                    <td>{{date('d-m-Y',strtotime($d->created_at))}}</td>
-                                                </tr>
-                                                <tr>
-                                                    @php $u = App\User::where('id',$d->updatedby)->value('name'); @endphp
-                                                    @if($u)
-                                                    <th>Updated by</th>
-                                                    <td>{{$u}}</td>
-                                                    @endif
-                                                </tr>
-                                                <tr>
-                                                    @php $renewby = App\User::where('id',$d->renewedby)->value('name'); @endphp
-                                                    @if($renewby)
-                                                    <th>Renewed by</th>
-                                                    <td>{{$renewby}}</td>
-                                                    @endif
-                                                </tr>
-                                                <tr>
-                                                    @if($d->renewed_at)
-                                                    <th>Renewed date</th>
-                                                    <td>{{date('d-m-Y',strtotime($d->renewed_at))}}</td>
-                                                    @endif
-                                                </tr>
-                                                <tr>
-                                                    <th>Attachments</th>
-                                                    <td>
-                                                        <div>
-                                                            <button data-toggle="modal"  data-target="#viewModal5{{$d->id}}"  data-id="{{ $d->id }}" class="btn btn-secondary btn-small" style="font-size:13px;width: 150px;"><strong>View Attachment</strong></button>
-                                                            <div id="viewModal5{{$d->id}}" class="modal fadebd-example-modal-lg" tabindex="-1" role="dialog" aria-hidden="false">
-                                                                <div class="modal-dialog modal-lg">
-                                                                    <div class="modal-content">
-                                                                        <div class="modal-header">
-                                                                            <h3 class="modal-title">Attachment</h3>
-                                                                            <a class="close" data-dismiss="modal" style="cursor: pointer">×</a>
-                                                                        </div>
-                                                                        <table class="table table-responsive table-hover table-bordered table-striped" style="font-size:100%;font-family: Arial, Helvetica, sans-serif">
-                                                                            <div class="row justify-content-center">
-                                                                                <thead>
-                                                                                    <tr class="table-secondary">
-                                                                                        <th>S.No</th>
-                                                                                        <th>Attachment</th>
-                                                                                        <th></th>
-                                                                                    </tr>
-                                                                                </thead>
-                                                                                <?php $o=0; ?>
-                                                                                @if($d->file!='')
-                                                                                    <tbody>
-                                                                                        @php $files = explode(',',$d->file); @endphp
-                                                                                        @foreach($files as $f)
-                                                                                        <tr>
-                                                                                            <td style="font-size:10px; ;">{{ $o=$o+1}}</td>
-                                                                                            <td style="font-size:15px;width: 100%;">{{ $f}}</td>
-                                                                                            <td>
-                                                                                                <a style="margin-left:70px;font-size:11px;width: 80px;" class="btn btn-success" href="{{asset('storage/compliance_files/'.$f)}}" download="{{$f}}">Download</a>
-                                                                                            </td>
-                                                                                        </tr>
-                                                                                        @endforeach
-                                                                                    </tbody>
-                                                                                @else
-                                                                                <div class="row justify-content-center">
-                                                                                    <h2>No Files</h2>
-                                                                                </div>
-                                                                                @endif
-                                                                            </div>
-                                                                        </table>
-                                                                    </div>
-                                                                </div>
-                                                            </div>
-                                                        </div>
-                                                    </td>
-                                                </tr>
-                                            </table>
-                                            </div>
-                                            <div class="modal-footer">
-                                                <button type="button" class="btn btn-dark" data-dismiss="modal">Close</button>
-                                            </div>
-                                        </div>
-                                </div>
-                             
-                            </td>
-                        </div>
-                    </tr>
-                    @endforeach
-                    </tbody>
-                </table>
-            </div>
+                                @include('user.compliance.shared.licence-preview',['d'=>$d])
+</td></tr>
+@endforeach
+</tbody></table></div>
         </div>
     </div>
     <!-- END Dynamic Table Full -->
@@ -565,15 +342,18 @@
     </div>
 </div>
 <!-- Ends App Model -->
+
+</div>
 @endsection
 <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.4.1/jquery.min.js"></script>
 <script>
-    function ViewBtn(id) {
-        $('#viewModal' + id).modal('show');
+    function showLicenceModal(selector) {
+        const trigger=document.activeElement;
+        if ($.fn.tooltip) $(trigger).tooltip('hide');
+        $(selector).appendTo('.compliance-workspace').one('hidden.bs.modal',function(){if(trigger)trigger.focus();}).modal('show');
     }
-    function ViewBtn1(id) {
-        $('#exampleModal' + id).modal('show');
-    }
+    function ViewBtn(id) { showLicenceModal('#viewModal' + id); }
+    function ViewBtn1(id) { showLicenceModal('#exampleModal' + id); }
 </script>
 <script>
     function deletelicense(id) {

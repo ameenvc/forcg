@@ -32,7 +32,7 @@ class ComplaintFormConfigurationHelper
 
     public static function getSourceOfIssueDisplayLabel() {
         $activeTemplate = self::getActiveComplaintTemplate();
-        if ($activeTemplate->id == 2) {
+        if ($activeTemplate && $activeTemplate->id == 2) {
             $data = ComplaintTemplateSectionField::whereHas('complaintTemplateSection.complaintTemplate', function($query) {
                 $query->where('is_active', 1);
             })->where('field_name', 'source_of_issue')->first();
@@ -43,32 +43,39 @@ class ComplaintFormConfigurationHelper
         return null;
     }
 
+    public static function savedFields($json): array
+    {
+        $fields = json_decode((string) $json, true);
+        return is_array($fields) ? array_filter($fields, 'is_array') : [];
+    }
+
     public static function getComplaintConfigurationPostMethodRules($data) {
-        $fields = json_decode($data, true);
+        $fields = self::savedFields($data);
         $rules = [];
+        $messages = [];
 
         foreach ($fields as $fieldName => $field) {
-            if($field['enable_field'] && $field['field_name'] != 'source_of_issue') {
+            if (!empty($field['enable_field']) && ($field['field_name'] ?? $fieldName) !== 'source_of_issue') {
                 $inputName = $fieldName; // optional if you change input names
                 $label = $field['field_display_label'] ?? $fieldName;
 
                 $rule = [];
 
                 // required rule
-                if ($field['field_is_mandatory']) {
+                if (!empty($field['field_is_mandatory'])) {
                     $rule[] = 'required';
                     $messages[$inputName.'.required'] = $label.' is required.';
                 } else {
                     $rule[] = 'nullable';
                 }
 
-                if($field['is_multiple']) {
+                if (!empty($field['is_multiple'])) {
                     $ruleParent = $rule;
                     $ruleChild = $rule;
                     $ruleParent[] = 'array';
                     $rules[$inputName] = $ruleParent;
 
-                    switch ($field['field_type']) {
+                    switch ($field['field_type'] ?? 'text') {
                         case 'text':
                             $ruleChild[] = 'string';
                             $messages[$inputName.'.*.string'] = $label.' must be a valid text.';
@@ -93,7 +100,7 @@ class ComplaintFormConfigurationHelper
 
                 } else {
                     // type rule
-                    switch ($field['field_type']) {
+                    switch ($field['field_type'] ?? 'text') {
                         case 'text':
                             $rule[] = 'string';
                             $messages[$inputName.'.string'] = $label.' must be a valid text.';

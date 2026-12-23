@@ -115,7 +115,7 @@
                                             <div class="form-group row">
                                                     <label  class="col-sm-4 col-form-label" for="number"style="font-size: 13px;padding-left:29px;">Illed Employee Number</label>
                                                         <div class="col-sm-8">
-                                                            <!--<select class="form-control" onchange="sel(this.value,'{{$empdetails}}')"  name = "number" required="true" style="font-size: 13px;">
+                                                            <!--<select data-people-select class="form-control" onchange="sel(this.value,'{{$empdetails}}')"  name = "number" required="true" style="font-size: 13px;">
                                                             <option>Select Employee Number</option>
                                                             @if(count($empdetails)>0)
                                                             @foreach($empdetails as $emp)
@@ -159,7 +159,7 @@
                                             <div class="form-group row">
                                                 <label class="col-sm-4 col-form-label" for="date_timeinj"style="font-size: 13px;padding-left:29px;">Date and Time of Illness <span class="text-danger">*</span></label>
                                                 <div class="col-sm-4">
-                                                 <input type="date" class="js-datepicker form-control"  id="injdate" name="injdate" required data-week-start="1" data-autoclose="true" data-today-highlight="true" data-date-format="dd/mm/yy" placeholder="dd/mm/yy" style="font-size: 13px;">
+                                                 <input type="date" class="form-control"  id="injdate" name="injdate" required data-week-start="1" data-autoclose="true" data-today-highlight="true" data-date-format="dd/mm/yy" placeholder="dd/mm/yy" style="font-size: 13px;">
                                              </div>
                                                 <div class="col-sm-4">
                                                     <input type="time" class="form-control" name="time" style="font-size: 13px;" placeholder="Time" required>

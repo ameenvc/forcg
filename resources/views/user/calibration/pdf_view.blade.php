@@ -16,6 +16,7 @@ td{
 </style>
 </head>
 <body>
+@include('exporting.brand-header')
 
 <table style="width:715px;" border="0">
 <tr>
@@ -50,15 +51,15 @@ td{
                                                     <tr>
                                                         <td  style="width:160px;height:35px;font-size:13px;background:#ededed;">&nbsp;&nbsp;&nbsp;Calibration frequency</td>
                                                         <td  style="width:150px;height:35px;font-size:13px">&nbsp;&nbsp;&nbsp;{{$data3->Frequency}}</td>
-                                                        <td  style="width:160px;height:35px;font-size:13px;background:#ededed;">&nbsp;&nbsp;&nbsp;Capacity</td>
+                                                        <td  style="width:160px;height:35px;font-size:13px;background:#ededed;">&nbsp;&nbsp;&nbsp;Measuring range</td>
                                                         <td  style="width:150px;height:35px;font-size:13px">&nbsp;&nbsp;&nbsp;{{$data3->Capacity}}</td>
                                                     </tr>
 
                                                     <tr>
                                                         <td style="width:160px;height:35px;font-size:13px;background:#ededed;">&nbsp;&nbsp;&nbsp;Instrument Location</td>
                                                         <td  style="width:150px;height:35px;font-size:13px">&nbsp;&nbsp;&nbsp;{{$data3->Holder}}</td>
-                                                        <td  style="width:160px;height:35px;font-size:13px;background:#ededed;">&nbsp;&nbsp;&nbsp;Date of First Use</td>
-                                                        <td  style="width:150px;height:35px;font-size:13px">&nbsp;&nbsp;&nbsp;{{$data3->date_of_first_use?date('d-m-Y',strtotime($data3->date_of_first_use)):''}}</td>
+                                                        <td  style="width:160px;height:35px;font-size:13px;background:#ededed;">&nbsp;&nbsp;&nbsp;First use date</td>
+                                                        <td  style="width:150px;height:35px;font-size:13px">&nbsp;&nbsp;&nbsp;{{$data3->date_of_first_use?\App\Helpers\Calibration\CalibrationDate::display($data3->date_of_first_use, '--'):''}}</td>
                                                     </tr>
                                                     @foreach($CustomFields->chunk(2) as $fieldPair)
                                                       <tr>
@@ -112,8 +113,8 @@ td{
                                                       </tr>
                                                     @endforeach
                                                     <tr style="border-top:3px solid #28a745;">     
-                                                      <td  style="width:100px;height:35px;font-size:13px;background:#ededed;"><center><b>Report No</b></center></td>
-                                                      <td  style="width:130px;height:35px;font-size:13px;background:#ededed;"><center><b>Date of Calibration</b></center></td>
+                                                      <td  style="width:100px;height:35px;font-size:13px;background:#ededed;"><center><b>Report number</b></center></td>
+                                                      <td  style="width:130px;height:35px;font-size:13px;background:#ededed;"><center><b>Calibration date</b></center></td>
                                                       <td  style="width:120px;height:35px;font-size:13px;background:#ededed;"><center><b>Calibration Status</b><center></td>
                                                       <td  style="width:135px;height:35px;font-size:13px;background:#ededed;"><center><b>Calibration Due Date</b></center></td>  
                                                     </tr>  
@@ -124,12 +125,12 @@ td{
                                                    $caldt = $value->Dateofcal;
                                                    $cdate = date('Y-m-d',strtotime($caldt));
                                                    $caldat = explode('-',$cdate);
-                                                   $datecalval = $caldt == null ? null : $caldat[2]."-".$caldat[1]."-".$caldat[0];
+                                                   $datecalval = \App\Helpers\Calibration\CalibrationDate::display($caldt);
                                                         
                                                   $ddt = $value->Duedate;
                                                   $dudate = date('Y-m-d',strtotime($ddt));
                                                   $dudat = explode('-',$dudate);
-                                                  $duedateval = $ddt == null ? null : $dudat[2]."-".$dudat[1]."-".$dudat[0];
+                                                  $duedateval = \App\Helpers\Calibration\CalibrationDate::display($ddt);
 
                                                   
                                                   $neartoexpiry=date('Y-m-d',strtotime($ddt. ' - 30 days'));  

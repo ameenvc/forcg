@@ -1,17 +1,20 @@
 @extends('layouts.multiselect')
+@section('record-workflow-module', 'opportunity')
+@section('record-workflow-title', $opportunity->oppname)
+@section('record-workflow-record', 'true')
 @section('content')
     <link rel="stylesheet" href="{{ versionedCache('css/user/opportunity/detail-page.css') }}">
     <!-- Page Content -->
+    @include('user.record-workflow.record-actions', ['workflowActions' => app(\App\Services\RegisterWorkflowActions::class)->opportunity($opportunity, Auth::user())])
     <div class="content px-0" style="-webkit-print-color-adjust: exact">
         <!-- Horizontal -->
-        <div class="block block-rounded" style="box-shadow: 0 0 15px;background-color: #ffffff;">
+        <div class="block block-rounded record-intake-card">
             <div class="d-flex justify-content-between align-items-center d-block-643" style="background: #F5F5F5;">
                 <div class="d-flex d-flex-left p-2 align-items-center">
                     <a href="{{ url()->previous() }}" class="btn btn-secondary btn-sm bg-black mr-4 rounded-0" style="border: 1px solid">
                         <i class="fa fa-arrow-left"></i> Back
                     </a>
-                    <span class="mr-2">Opportunity</span>
-                    <span style="font-size: 12px; color: grey; padding-top: 0.2rem;">{{ $opportunity->oppname }}</span>
+                    <span class="record-reference">{{ $opportunity->dep_id }}</span>
                 </div>
                 <div class="d-flex-right p-2 d-flex d-block">
                     <div class="d-flex mr-4 border-right">
@@ -149,6 +152,7 @@
                         style="background:#F6F7F9; border-radius:20px; font-size:0.75rem;"
                         id="processStage">
                         {!! $processStage !!}
+                        @include('shared.forms.change-history', ['historyModule' => 'opportunity', 'historyRecordId' => $opportunity->id])
                     </div>
                 </div>
             </div>
@@ -198,7 +202,7 @@
                         <p class="mt-2 mb-2 {{ $opportunity->byresponsibility && $opportunity->byresponsibility->name ? 'font-weight-bold' : 'text-secondary' }}">
                             {{ $opportunity->byresponsibility && $opportunity->byresponsibility->name
                                 ? $opportunity->byresponsibility->name
-                                : 'Responsibility not assigned yet' }}
+                                : 'Responsibility not assigned yet' }} @if($opportunity->byresponsibility)@include('shared.people.badges', ['badgeEmployeeId' => $opportunity->byresponsibility->id])@endif
                         </p>
                         <div class="d-flex flex-wrap align-items-center">
                             @if($opportunity->dept)
@@ -309,7 +313,7 @@
                                 @endif
                                 <div>
                                     <div class="timeline-name" style="font-size:12px;">
-                                        {{ optional($opportunity->postedByOpportunity)->name ?? 'Not Specified' }}
+                                        {{ optional($opportunity->postedByOpportunity)->name ?? 'Not Specified' }} @if($opportunity->postedByOpportunity)@include('shared.people.badges', ['badgeEmployeeId' => $opportunity->postedByOpportunity->id])@endif
                                     </div>
 
                                     <div class="timeline-date" style="font-size:12px;">
@@ -329,7 +333,7 @@
                                     @endif
                                     <div>
                                         <div class="timeline-name" style="font-size:12px;">
-                                            {{ optional($opportunity->opportunityapprover)->name ?? 'Not Specified' }}
+                                            {{ optional($opportunity->opportunityapprover)->name ?? 'Not Specified' }} @if($opportunity->opportunityapprover)@include('shared.people.badges', ['badgeEmployeeId' => $opportunity->opportunityapprover->id])@endif
                                         </div>
 
                                         <div class="timeline-date" style="font-size:12px;">
@@ -361,7 +365,7 @@
                                             src="{{ asset('/images/avatar10.jpg') }}">
                                     @endif
                                     <div>
-                                        <div class="timeline-name" style="font-size:12px;">{{ optional($opportunity->closurereviewer)->name ?? 'Not Specified' }}</div>
+                                        <div class="timeline-name" style="font-size:12px;">{{ optional($opportunity->closurereviewer)->name ?? 'Not Specified' }} @if($opportunity->closurereviewer)@include('shared.people.badges', ['badgeEmployeeId' => $opportunity->closurereviewer->id])@endif</div>
                                         <div class="timeline-date" style="font-size:12px;">
                                             {{ $opportunity->closed_at ? 'on '.date('d-m-Y',strtotime($opportunity->closed_at)) : '' }}
                                         </div>

@@ -9,7 +9,6 @@ use App\EmailNotificationsUserDetails;
 use App\Opportunity;
 use App\User;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Session;
 
 class NewOpportunityAddedEmailHelper
@@ -43,7 +42,7 @@ class NewOpportunityAddedEmailHelper
             $opportunityApprover = User::find($data->opportunityapprover_id)->email;
             if(!empty($opportunityApprover)){
                 try {
-                    Mail::to($opportunityApprover)->send(new NewOpportunityAdded($mailData));
+                    \App\Services\ModuleMailer::sendAfterSave($opportunityApprover, new NewOpportunityAdded($mailData), 'opportunity');
                 } catch (\Exception $e) {
                     Log::error('Error sending NewOpportunityAdded email to reviewers: ' . $e->getMessage());
                 }
@@ -57,7 +56,7 @@ class NewOpportunityAddedEmailHelper
                 if (count($userdatas) > 0) {
                     try {
                         $mailData['enable_button'] = 0;
-                        Mail::to($userdatas)->send(new NewOpportunityAdded($mailData));
+                        \App\Services\ModuleMailer::sendAfterSave($userdatas, new NewOpportunityAdded($mailData), 'opportunity');
                     } catch (\Exception $e) {
                         Log::error('Error sending NewOpportunityAdded email to user added by admin in admin panel: ' . $e->getMessage());
                     }

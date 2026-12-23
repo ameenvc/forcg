@@ -1,5 +1,9 @@
 @extends('layouts.multiselect')
 @section('content')
+@include('shared.forms.risk-assets')
+@include('shared.forms.assets')
+<script defer src="{{ asset('js/compliance-discovery.js') }}?v={{ sha1_file(public_path('js/compliance-discovery.js')) }}"></script>
+<div class="content risk-module-page compliance-workspace risk-form-shell cgbod-form compliance-entry-page" data-compliance-page="legal">
 <style>
     .breadcrumb>li+li:before {
         display: none !important;
@@ -16,27 +20,19 @@
     }
 </style>
 <!-- Page Content -->
+@include('user.compliance.shared.header', ['complianceTab'=>'legal','complianceTitle'=>'Add legal requirement','complianceSubtitle'=>'Record a legal requirement and assign its responsibilities.','complianceForm'=>true])
 <div class="content">
     <!-- Horizontal -->
-    <div class="block block-rounded" style="box-shadow: 0px 0px 15px;background-color: #ffffff;">
-        <nav aria-label="breadcrumb" style="display: flex; justify-content: space-between; background: #f6f7f9;">
-            <ol class="breadcrumb">
-                <li class="breadcrumb-item font-w700">
-                    <a href="/user/compliancemgmt" class="text-black">
-                        Compliance Management
-                    </a>
-                </li>
-                <li class="breadcrumb-item" aria-current="page">
-                    Add Compliance
-                </li>
-            </ol>
-        </nav>
+    <div class="block block-rounded cgbod-form-card">
+<nav class="risk-step-nav" aria-label="Form sections"><a href="#legal-discovery"><span>01</span> Find requirements</a><a href="#legal-details"><span>02</span> Requirement</a><a href="#legal-ownership"><span>03</span> Responsibilities</a><small>* Required fields</small></nav>
+
         <div class="block-content block-content-full">
             <div class="row">
 
                 <div class="col-lg-12">
                     <!-- Form Horizontal - Default Style -->
-                    <form class="mb-5" action="{{url('/user/compliance/submit')}}" method="post" enctype="multipart/form-data">
+                    <form id="legal-entry-form" class="risk-module-form compliance-record-form" action="{{url('/user/compliance/submit')}}" method="post" enctype="multipart/form-data">
+
                         {{csrf_field()}}
                         @if(count($errors) >0 )
                         @foreach($errors->all() as $error)
@@ -46,17 +42,15 @@
                         </div>
                         @endforeach
                         @endif
-                        @if(Session::has('msg'))
-                        <div class="alert alert-primary">
-                            <a class="close" data-dismiss="alert">×</a>
-                            {!!Session::get('msg')!!}
-                        </div>
-                        @endif
+
+@include('user.compliance.shared.legal-discovery')
+<section class="risk-form-section cgbod-form-section" id="legal-details">
+@include('shared.forms.section-heading',['number'=>'02','headingId'=>'legal-details-title','title'=>'Describe the legal requirement','description'=>'Identify the issuing authority, document and the obligation that applies to your operations.'])
                         <div class="row">
                             <div class="form-group col-sm-6">
-                                <label class="col-sm-12 col-form-label" for="authority" style="font-size:13px;">Regulatory authority / Regulation issued by <span class="text-danger">*</span></label>
+                                <label class="col-sm-12 col-form-label" for="authority" style="font-size:13px;">Regulatory authority <span class="text-danger">*</span></label>
                                 <div class="col-sm-12">
-                                    <select class="form-control" id="authority" style="font-size:13px;width:100%;" required="true" name="authority"></select>
+                                    <select class="form-control" id="authority" data-native-select style="font-size:13px;width:100%;" required="true" name="authority"><option></option></select>
                                 </div>
                                 <div class="col-sm-12 mt-2 d-none" id="otherRegulatory">
                                     <input type="text" class="form-control" id="other_reg" style="font-size:13px;" name="other_reg" placeholder="Enter Regulatory authority name" value="{{ old('other_reg')}}">
@@ -66,9 +60,9 @@
                                 </div>
                             </div>
                             <div class="form-group col-sm-6">
-                                <label class="col-sm-12 col-form-label" for="issue" style="font-size:13px;">Name of legal Document <span class="text-danger">*</span></label>
+                                <label class="col-sm-12 col-form-label" for="issue" style="font-size:13px;">Legal document <span class="text-danger">*</span></label>
                                 <div class="col-sm-12">
-                                    <select class="form-control js-select2" id="issue" style="font-size:13px;width:100%;" required="true" name="issue" data-placeholder="Select Legal Document">
+                                    <select class="form-control js-select2" id="issue" data-native-select style="font-size:13px;width:100%;" required="true" name="issue" data-placeholder="Select Legal Document">
                                         <option></option>
                                     </select>
                                 </div>
@@ -80,27 +74,31 @@
                                 </div>
                             </div>
                             <div class="form-group col-sm-6">
-                                <label class="col-sm-12 col-form-label" for="version" style="font-size:13px;">Version / year / dated <span class="text-danger">*</span></label>
+                                <label class="col-sm-12 col-form-label" for="version" style="font-size:13px;">Version / year / date <span class="text-danger">*</span></label>
                                 <div class="col-sm-12">
                                     <input type="text" class="form-control" id="version" style="font-size:13px;" required="true" name="version" placeholder="Enter version" value="{{ old('version')}}">
                                 </div>
                             </div>
                             <div class="form-group col-sm-6">
-                                <label class="col-sm-12 col-form-label" for="regulation" style="font-size:13px;">Legal Requirement Title <span class="text-danger">*</span></label>
+                                <label class="col-sm-12 col-form-label" for="regulation" style="font-size:13px;">Legal requirement title <span class="text-danger">*</span></label>
                                 <div class="col-sm-12">
-                                    <input type="text" class="form-control" id="regulation" style="font-size:13px;" required="true" name="regulation" placeholder="Enter specific clause/section/article" value="{{old('regulation')}}">
+                                    <input type="text" class="form-control" id="regulation" style="font-size:13px;" required="true" name="regulation" placeholder="e.g. Industrial wastewater discharge permit" value="{{old('regulation')}}">
                                 </div>
                             </div>
-                            <div class="form-group col-sm-6">
+                            <div class="form-group col-sm-12">
                                 <label class="col-sm-12 col-form-label" for="requirement" style="font-size:13px;">Requirement <span class="text-danger">*</span></label>
                                 <div class="col-sm-12">
                                     <textarea cols="10" rows="5" class="form-control" id="requirement" style="font-size:13px;" required="true" name="requirement" placeholder="Enter requirement">{{ old('requirement')}}</textarea>
                                 </div>
                             </div>
+</div></section>
+<section class="risk-form-section cgbod-form-section" id="legal-ownership">
+@include('shared.forms.section-heading',['number'=>'03','headingId'=>'legal-ownership-title','title'=>'Assign responsibility and review','description'=>'Choose the people who will maintain this requirement and its supporting evidence.'])
+<div class="row">
                             <div class="form-group col-sm-6">
                                 <label class="col-sm-12 col-form-label" for="responsibility" style="font-size:13px;">Responsible person <span class="text-danger">*</span></label>
                                 <div class="col-sm-12">
-                                    <select class="js-select2 form-select w-100" name="responsibility" id="responsibility" required="true" style="font-size:13px;width:100%;" data-placeholder="Choose Responsibility">
+                                    <select data-people-select class="js-select2 form-select w-100" name="responsibility" id="responsibility" required="true" style="font-size:13px;width:100%;" data-placeholder="Choose Responsibility">
                                         <option></option>
                                         @if(count($users)> 0 )
                                         @foreach($users as $value)
@@ -117,9 +115,9 @@
                             </div>
 
                             <div class="form-group col-sm-6">
-                                <label class="col-sm-12 col-form-label" for="owner" style="font-size:13px;">Department <span class="text-danger">*</span></label>
+                                <label class="col-sm-12 col-form-label" for="legal-owner" style="font-size:13px;">Department <span class="text-danger">*</span></label>
                                 <div class="col-sm-12">
-                                    <select class="form-control js-select2" name="owner" required="true" style="font-size:13px;width:100%;" data-placeholder="Choose a Department">
+                                    <select class="form-control js-select2" name="owner" id="legal-owner" required="true" style="font-size:13px;width:100%;" data-placeholder="Choose a Department">
                                         <option></option>
                                         @if(count($mn)> 0 )
                                         @foreach($mn as $value)
@@ -132,7 +130,7 @@
                             <div class="form-group col-sm-6">
                                 <label class="col-sm-12 col-form-label" for="frequency" style="font-size:13px;">Review frequency <span class="text-danger">*</span></label>
                                 <div class="col-sm-12">
-                                    <select class="form-control js-select2" name="frequency" required style="font-size:13px;width:100%;" data-placeholder="Choose Review Frequency">
+                                    <select class="form-control js-select2" name="frequency" id="frequency" required style="font-size:13px;width:100%;" data-placeholder="Choose Review Frequency">
                                         <option></option>
                                         <option value="Quarterly" style="font-size:13px;" {{old('frequency') == 'Quarterly' ? 'selected' : ''}}>Quarterly</option><br>
                                         <option value="Half yearly" style="font-size:13px;" {{old('frequency') == 'Half yearly' ? 'selected' : ''}}>Half yearly</option><br>
@@ -142,9 +140,9 @@
                                 </div>
                             </div>
                             <div class="form-group col-sm-6">
-                                <label class="col-sm-12 col-form-label" for="frequency" style="font-size:13px;">Legal Compliance Reviewer <span class="text-danger">*</span></label>
+                                <label class="col-sm-12 col-form-label" for="legal-coordinator" style="font-size:13px;">Legal compliance reviewer <span class="text-danger">*</span></label>
                                 <div class="col-sm-12">
-                                    <select class="form-control js-select2" name="legalCoordinator" required style="font-size:13px;width:100%;" data-placeholder="Select Legal Coordinator">
+                                    <select data-people-select class="form-control js-select2" name="legalCoordinator" id="legal-coordinator" required style="font-size:13px;width:100%;" data-placeholder="Select Legal Coordinator">
                                         <option></option>
                                         @if(count($legalCoordinators)> 0 )
                                             @foreach($legalCoordinators as $value)
@@ -183,10 +181,12 @@
                             <br>
                             <input type="hidden" name="postedby" value="{{Auth::user()->employeeid}}">
 
-                            <div class="col-sm-12 text-right">
-                                <button type="submit" class="btn btn-primary mr-2" style="font-size:13px;">Add</button>
+                            <div class="col-sm-12 text-right compliance-form-actions">
+<a href="{{ route('compliance.register') }}" class="btn compliance-secondary">Cancel</a>
+                                <button type="submit" class="btn btn-primary mr-2" style="font-size:13px;">Save legal requirement</button>
                             </div>
                         </div>
+</section>
                     </form>
                     <!-- END Form Horizontal - Default Style -->
                 </div>
@@ -247,7 +247,9 @@
 <script src="{{ asset('js/jquery.min.js') }}"></script>
 <script>
     $(document).ready(function() {
+        let legalDocumentRequest;
         $('#authority').select2({
+            allowClear: true,
             ajax: {
                 url: window.location.origin +"/user/compliance/get-regulatory",
                 type: 'GET',
@@ -257,11 +259,11 @@
                 dataType: 'json',
                 data: function (params) {
                     return {
-                        search: params.term 
+                        search: params.term
                     };
                 },
                 processResults: function (data) {
-                    // authoritiesNameArray = []; 
+                    // authoritiesNameArray = [];
                     var results = []
                     $.each(data.items, function (index,item) {
                         results.push({
@@ -281,19 +283,26 @@
             placeholder: 'Select Regulatory Authority'
         });
         $('#authority').on('change', function() {
-            var authorityID = $(this).val();
+            var authorityID = $(this).val() || '';
+            if (legalDocumentRequest) legalDocumentRequest.abort();
             $('#error_authority').addClass('d-none');
             $('#error_document').addClass('d-none');
             // Clear previous options and disable the document dropdown
             $('#issue').empty().append('<option></option>').prop('disabled', true);
             // Skip AJAX if "Other" is selected or no authority is selected
-            if (authorityID === '' || authorityID === '0') {
+            if (authorityID === '') {
+                $('#otherRegulatory,#otherDocument').addClass('d-none');
+                $('#other_reg,#other_doc').prop('required',false).val('');
+                $('#issue').trigger('change');
+                return;
+            }
+            if (authorityID === '0') {
                 $('#otherRegulatory').removeClass('d-none');
                 $('#otherDocument').removeClass('d-none');
                 $('#issue').empty().append('<option></option><option value="other" selected>Other</option>').prop('disabled', true);
                 $('#other_reg').attr('required',true).val('');
                 $('#other_doc').attr('required',true).val('');
-                return; 
+                return;
             }else {
                 $('#otherRegulatory').addClass('d-none');
                 $('#otherDocument').addClass('d-none');
@@ -301,18 +310,20 @@
                 $('#other_doc').attr('required',false).val('');
             }
             // Perform AJAX request to fetch associated legal documents
-            $.ajax({
+            legalDocumentRequest = $.ajax({
                 url: `/user/compliance/get-legal-documents/${authorityID}`,
                 type: 'GET',
                 dataType: 'json',
                 success: function(data) {
+                    if ($('#authority').val() !== authorityID) return;
                     // Populate the dropdown with fetched data
                     $.each(data, function(key, document) {
-                        $('#issue').append('<option value="' + document.id + '" style="font-size:13px;">' + document.name + '</option>');
+                        $('#issue').append(new Option(document.name, document.id));
                     });
                     $('#issue').append('<option value="other">Other</option>').prop('disabled', false).trigger('change');
                 },
                 error: function(xhr, status, error) {
+                    if (status === 'abort' || $('#authority').val() !== authorityID) return;
                     console.error("Error fetching legal documents:", error);
                     alert("Could not load legal documents. Please try again.");
                     $('#issue').prop('disabled', false);
@@ -354,7 +365,7 @@
             });
         });
         $('#other_reg').on('input',function(){
-            var reg = $(this).val();    
+            var reg = $(this).val();
             $.ajax({
                 url: `/user/compliance/check-regulatory`,
                 type: 'GET',
@@ -397,4 +408,6 @@
     });
 </script>
 @endif
+
+</div>
 @endsection

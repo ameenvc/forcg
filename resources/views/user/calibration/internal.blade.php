@@ -1,386 +1,107 @@
 @extends('layouts.multiselect')
+@section('record-workflow-module', 'calibration')
+@section('record-workflow-title', 'Record internal calibration')
+@section('exportadd')
+<a class="btn btn-outline-primary risk-header-button" href="{{ route('operational.detail', ['module'=>'calibration', 'id'=>$data[0]->id]) }}">
+    <i class="fa fa-arrow-left" aria-hidden="true"></i> Instrument details
+</a>
+@endsection
 @section('content')
-<style>
-    body{
-        overflow-x: hidden;
-    }
-</style>
-<!-- Hero -->
-<div class="bg-body-light">
-    <div class="content content-full">
-        <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center"  style="height:0px;">
-
-            <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
-                <ol class="breadcrumb breadcrumb-alt">
-                    <li class="breadcrumb-item">Calibration Management</li>
-                    <li class="breadcrumb-item" aria-current="page">
-                        <a class="link-fx" href="">Add Report Details</a>
-                    </li>
-                    <li class="breadcrumb-item" aria-current="page">
-                        <a class="link-fx" href="{{ url('/user/calibrationmgmt?rowId='.request()->get('val')) }}">Back</a>
-                    </li>
-                </ol>
-            </nav>
-        </div>
-    </div>
-</div>
-<!-- END Hero -->
-<!-- Page Content -->
+@php
+    $instrument = $data[0];
+    $readings = old('doc', [[]]);
+    $readings = is_array($readings) && $readings ? $readings : [[]];
+    $reportNumber = ((int) ($id[0]->id ?? 0) + 1) . date('my');
+@endphp
 <div class="content">
-    <!-- Horizontal -->
-    <div class="block block-rounded">
-        <div class="block-content block-content-full">
-            <div class="col-lg-12">
-                    <!-- Form Horizontal - Default Style -->
-                    <form  action="{{url('user/calibration/addInternalReport')}}" onsubmit="return validation()" method="POST" enctype="multipart/form-data">
-                        {{csrf_field()}}
-                        @if(count($errors) >0 )
-                            @foreach($errors->all() as $error)
-                            <div class='alert alert-warning'>
-                                {{ $error }}
-                            </div>
-                            @endforeach
-                        @endif
-                        @if(Session::has('msg'))
-                            <div class="alert alert-primary">
-                                <a class="close" data-dismiss="alert">×</a>
-                                {!!Session::get('msg')!!}
-                            </div>
-                        @endif
-                        <div class="row sortable-field">
-                            @if(count($data)>0)
-                            <div class="table-responsive form-group col-sm-12" data-index="{{array_shift($internalFieldIndex)}}">
-                                <table class="table table-bordered table-striped table-vcenter">
-                                    <thead style="background-color:#FFFFFF">
-                                        @php
-                                            $calibrationFieldRules = json_decode($data[0]->calibration_field_rules, true);
-                                        @endphp
-                                        <tr>
-                                            <th class="text-center" style="font-size:13px;width: 20px;text-transform:capitalize">{{ $calibrationFieldRules ? $calibrationFieldRules['Instrument_no']['field_display_label'] : 'Instrument number'}}</th>
-                                            <th class="text-center" style="font-size:13px;width: 30px;text-transform:capitalize">{{ $calibrationFieldRules ? $calibrationFieldRules['Instrument_desc']['field_display_label'] : 'Description'}}</th>
-                                            <th class="text-center" style="font-size:13px;width: 30px;text-transform:capitalize">{{ $calibrationFieldRules ? $calibrationFieldRules['Calib_procedure']['field_display_label'] : 'Calibration Procedure'}}</th>
-                                            <th class="text-center" style="font-size:13px;width: 100px;text-transform:capitalize">Due Date</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        @foreach($data as $dat1)
-                                        <tr>
-                                            <input  type="hidden" id="id" name="id" value="{{$dat1->id}}">
-                                            <td class="text-center "style="font-size:13px">
-                                                <input  type="text" style="font-size: 13px;"   class="form-control" id="Instrument_no"
-                                                name="Instrument_no" readonly  value="{{$dat1->Instrument_no}}">
-                                            </td>
-                                            <td class="text-center "style="font-size:13px;">
-                                                <!-- <input  type="text" style="font-size: 13px;"   class="form-control" id="Instrument_desc" name="Instrument_desc" readonly  value="{{$dat1->Instrument_desc}}">  -->
-                                                <textarea style="font-size: 13px;" rows="2" cols="2"  class="form-control" id="Instrument_desc"
-                                                name="Instrument_desc" readonly >{{$dat1->Instrument_desc}}</textarea>
-                                            </td>
-                                            <td class="text-center "style="font-size:13px;">
-                                                <!-- <input  type="text" style="font-size: 13px;"   class="form-control" id="Calib_procedure" name="Calib_procedure" readonly  value="{{$dat1->Calib_procedure==''?'--':$dat1->Calib_procedure}}">  -->
-                                                <textarea style="font-size: 13px;"   class="form-control" rows="2" cols="2" id="Calib_procedure"
-                                                name="Calib_procedure" readonly>{{$dat1->Calib_procedure==''?'--':$dat1->Calib_procedure}}</textarea>
-                                            </td>
-                                            <td class="text-center "style="font-size:13px;">
-                                                <input  type="text" style="font-size: 13px;"   class="form-control" id="duedate"
-                                                name="duedate"  readonly value="{{$dat1->Duedate==''?'--':date('d-m-Y',strtotime($dat1->Duedate))}}">
-                                            </td>
-                                            <input type="hidden" name="sno[]" value="{{ $dat1->id}}">
-                                            <input type="hidden" name="instrid" value="{{ $dat1->id}}">
-                                        </tr>
-                                        @endforeach
-                                    </tbody>
-                                </table>
-                            </div>
-                            @endif
-                            <div class="form-group col-sm-6" data-index="{{array_shift($internalFieldIndex)}}">
-                                <label class="col-sm-12 col-form-label" for="riskname" style="font-size: 13px;">Acceptable error <span style="color:red">*</span></label>
-                                <div class="col-sm-12">
-                                    <input type="text" class="form-control" id="ins_accerror" style="font-size: 13px;" name="ins_accerror" required placeholder="Enter acceptable error">
-                                </div>
-                            </div>
-                            <div class="form-group col-sm-6" data-index="{{array_shift($internalFieldIndex)}}">
-                                <label class="col-sm-12 col-form-label" for="riskdri" style="font-size: 13px;">Master instrument certificate number <span style="color:red">*</span></label>
-                                <div class="col-sm-12">
-                                    <input class="form-control" type="text" name="ins_certificateno" style="font-size: 13px;"  placeholder="Enter master instrument certificate number" required >
-                                </div>
-                            </div>
-                            <div class="form-group col-sm-12" data-index="{{array_shift($internalFieldIndex)}}">
-                                <label class="col-sm-12 col-form-label" for="riskdec" style="font-size: 13px;">Master instrument  <span style="color:red">*</span></label>
-                                <div class="col-sm-12">
-                                    <textarea type="text" class="form-control" id="ins_master" style="font-size: 13px;" name="ins_master"  required placeholder="Enter master instrument"></textarea>
-                                </div>
-                            </div>
-                            <div class="form-group col-sm-12" data-index="{{array_shift($internalFieldIndex)}}">
-                                <label class="col-sm-12 col-form-label"style="font-size: 13px;" for="riskname">Master reading, Instrument reading & Error <span style="color:red">*</span></label>
-                                <div class="col-sm-12">
-                                    <table style="border:none;" id="dynamic">
-                                        <tr>
-                                            <td>
-                                                <select name="decimal" id="decimal" style="font-size: 13px;margin-bottom:15px;font-weight:bold;" onchange="getdecimal(this)">
-                                                    <option><span class="form-label">Select Decimal Points</span></option>
-                                                    <option value="1">1</option>
-                                                    <option value="2">2</option>
-                                                    <option value="3">3</option>
-                                                    <option value="4">4</option>
-                                                </select>
-                                            </td>
-                                        </tr>
+    <form id="internal-calibration-form" class="record-workflow-form risk-module-form" action="{{ url('user/calibration/addInternalReport') }}" method="POST" enctype="multipart/form-data">
+        @csrf
+        <input type="hidden" name="instrid" value="{{ $instrument->id }}">
+        <input type="hidden" name="Instrument_no" value="{{ $instrument->Instrument_no }}">
+        @if($errors->any())
+            <div class="alert alert-warning" role="alert">
+                <ul class="mb-0">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
+            </div>
+        @endif
+        @if(session('msg'))<div class="alert alert-success" role="status">{{ session('msg') }}</div>@endif
 
-                                        <tr>
-                                            <td>
-                                                <input type="text"style="font-size: 13px;width:165px;" class="form-control"  id="doc[0][ins_mreading]"  name="doc[0][ins_mreading]" onchange="getmasterval(this,0)" placeholder="Enter master reading" required>
-                                            </td>
-                                            <td>
-                                                <input type="text"style="font-size: 13px;width:165px;" class="form-control" id="doc[0][ins_reading]" name="doc[0][ins_reading]" onchange="getmasterval1(this,0)" placeholder="Enter instrument reading" required>
-                                            </td>
-                                            <td>
-                                                <input type="text"style="font-size: 13px;width:165px;" class="form-control" id="doc[0][ins_error]" name="doc[0][ins_error]" placeholder="Enter error" required>
-                                            </td>
-                                            <td><button type="button" style="font-size:12px;"name="add" id="add" class="btn btn-sm btn-light" data-toggle="tooltip" title="Add">
-                                                <i class="fa fa-fw fa-plus"></i>
-                                                </button>
-
-                                            </td>
-                                        </tr>
-
-
-                                    </table>
-                                </div>
-                            </div>
-                            <?php $c=date('my'); ?>
-
-                            <?php
-                                if(!$id){
-                                    $idd=1;
-                                }elseif($id){
-                                    $id=DB::table('calibration_internal')->select('id')->orderby('id', 'DESC')->first()->id;
-                                    $idd=$id+1;
-                                }
-                            ?>
-                            <div class="form-group col-sm-6" data-index="{{array_shift($internalFieldIndex)}}">
-                                <label class="col-sm-12 col-form-label" for="riskdec" style="font-size: 13px;">Report Number</label>
-                                <div class="col-sm-12">
-                                    <input type="text" class="form-control" id="ins_report" value=<?php echo $idd.$c?> required style="font-size: 13px;" name="ins_report" placeholder="Enter report number" readonly >
-                                </div>
-                            </div>
-                            <?php $n=Auth::user()->name;  ?>
-                            <div class="form-group col-sm-6" data-index="{{array_shift($internalFieldIndex)}}">
-                                <label class="col-sm-12 col-form-label" for="riskdec" style="font-size: 13px;">Calibrated by</label>
-                                <div class="col-sm-12">
-                                    <input type="text" class="form-control" id="ins_calby" value=<?php echo $n?> required style="font-size: 13px;" name="ins_calby" readonly>
-                                </div>
-                            </div>
-
-                            <div class="form-group col-sm-6" data-index="{{array_shift($internalFieldIndex)}}">
-                                <label class="col-sm-12 col-form-label" for="ins_verby" style="font-size:13px;" >Verified by <span style="color:red">*</span></label>
-                                <div class="col-sm-12">
-                                    <select class="js-select2 form-control" id="example-select2-multiple" required style="font-size:13px;width:100%;" name="ins_verby[]"  multiple>
-                                        <option></option>
-                                        @if(count($verifiers)> 0 )
-                                            @foreach($verifiers as $v)
-                                                <option value=" {{$v->email}}" style="font-size:13px;" > {{ $v->name }}</option><br>
-                                            @endforeach
-                                        @endif
-                                    </select>
-                                </div>
-                            </div>
-                            <div class="form-group col-sm-6" data-index="{{array_shift($internalFieldIndex)}}">
-                                <label class="col-sm-12 col-form-label" for="riskdec" style="font-size: 13px;">Date of calibration <span style="color:red">*</span></label>
-                                <div class="col-sm-12">
-                                    <input type="date" class="form-control" id="ins_date" required style="font-size: 13px;" name="ins_date" >
-                                </div>
-                            </div>
-
-                            <div class="form-group col-sm-12" data-index="{{array_shift($internalFieldIndex)}}">
-                                <label class="col-sm-12 col-form-label" for="riskdec" style="font-size: 13px;">Adjustment made <span style="color:red">*</span></label>
-                                <div class="col-sm-12">
-                                    <textarea type="text" class="form-control" id="ins_adj" required style="font-size: 13px;" name="ins_adj" placeholder="Enter adjustment"></textarea>
-                                </div>
-                            </div>
-
-                            <div class="form-group col-sm-12" data-index="{{array_shift($internalFieldIndex)}}">
-                                <label class="col-sm-12 col-form-label" for="riskdec" style="font-size: 13px;">Remarks</label>
-                                <div class="col-sm-12">
-                                    <textarea type="text" class="form-control" id="ins_remarks"  style="font-size: 13px;" name="ins_remarks" placeholder="Enter remarks"></textarea>
-                                </div>
-                            </div>
-                            {!!$internalCustomFields!!}
-                        </div>
-                        <div class="row">
-                            <div class="col-sm-12 form-group text-right mr-2">
-                                <input type="hidden" name="freq" value="{{ $dat1->Frequency}}">
-                                <button type="submit" class="btn btn-primary"  style="font-size:13px;" data-toggle="click-ripple" onclick="return confirm('Do you want to proceed?')">Submit</button>
-                            </div>
-                        </div>
-                    </form>
-                    <!-- END Form Horizontal - Default Style -->
-
+        <section class="record-intake-group">
+            @include('user.record-workflow.form-section', ['heading'=>'Instrument and reference', 'description'=>'Confirm the instrument and record the reference equipment used for this calibration.'])
+            <dl class="record-calibration-facts">
+                <div><dt>Instrument number</dt><dd>{{ $instrument->Instrument_no }}</dd></div>
+                <div><dt>Description</dt><dd>{{ $instrument->Instrument_desc ?: '—' }}</dd></div>
+                <div><dt>Next calibration due</dt><dd>{{ $instrument->Duedate ?: '—' }}</dd></div>
+                <div><dt>Calibration procedure</dt><dd>{{ $instrument->Calib_procedure ?: '—' }}</dd></div>
+            </dl>
+            <div class="row">
+                <div class="form-group col-md-4">
+                    <label for="ins_accerror">Acceptable error <span class="text-danger">*</span></label>
+                    <input class="form-control" id="ins_accerror" name="ins_accerror" value="{{ old('ins_accerror') }}" required>
+                </div>
+                <div class="form-group col-md-4">
+                    <label for="ins_master">Reference instrument <span class="text-danger">*</span></label>
+                    <input class="form-control" id="ins_master" name="ins_master" value="{{ old('ins_master') }}" required>
+                </div>
+                <div class="form-group col-md-4">
+                    <label for="ins_certificateno">Reference certificate number <span class="text-danger">*</span></label>
+                    <input class="form-control" id="ins_certificateno" name="ins_certificateno" value="{{ old('ins_certificateno') }}" required>
                 </div>
             </div>
-        </div>
-    </div>
-    <!-- END Horizontal -->
-</div>
-<!-- Apps Modal -->
-<!-- Opens from the modal toggle button in the header -->
-<div class="modal fade" id="one-modal-apps" tabindex="-1" role="dialog" aria-labelledby="one-modal-apps" aria-hidden="true">
-    <div class="modal-dialog modal-sm" role="document">
-        <div class="modal-content">
-            <div class="block block-rounded block-themed block-transparent mb-0">
-                <div class="block-header bg-primary-dark">
-                    <h3 class="block-title">OPTIONS</h3>
-                    <div class="block-options">
-                        <button type="button" class="btn-block-option" data-dismiss="modal" aria-label="Close">
-                            <i class="si si-close"></i>
-                        </button>
-                    </div>
-                </div>
-                <div class="block-content block-content-full">
-                    <div class="row gutters-tiny">
-                    <div class="col-6">
-                            <!-- Products -->
-                            <a class="block block-rounded block-link-shadow bg-body" href="/user/calibrationmgmt">
-                                <div class="block-content text-center" style="height:130px">
-                                    <i class="far fa-list-alt fa-2x text-primary"></i>
-                                    <p class="font-w600 font-size-sm mt-2 mb-3">
-                                        <br> Register
-                                    </p>
-                                </div>
-                            </a>
-                            <!-- END Products -->
-                        </div>
+        </section>
 
-
-                    </div>
-                </div>
+        <section class="record-intake-group">
+            @include('user.record-workflow.form-section', ['heading'=>'Measurement results', 'description'=>'Add one row per test point. Error is calculated as the reference reading minus the instrument reading.'])
+            <div class="form-group record-calibration-precision">
+                <label for="decimal">Decimal places</label>
+                <select class="form-control" id="decimal" name="decimal">
+                    @foreach(range(0, 4) as $places)<option value="{{ $places }}" {{ (string) old('decimal', '3') === (string) $places ? 'selected' : '' }}>{{ $places }}</option>@endforeach
+                </select>
             </div>
+            <div class="table-responsive">
+                <table class="table table-vcenter record-register-table record-calibration-readings">
+                    <caption class="sr-only">Calibration test points</caption>
+                    <thead><tr><th scope="col">Test point</th><th scope="col">Reference reading</th><th scope="col">Instrument reading</th><th scope="col">Error</th><th scope="col">Actions</th></tr></thead>
+                    <tbody id="calibration-readings">
+                        @foreach(array_values($readings) as $index => $reading)
+                            @include('user.calibration._reading-row', ['index'=>$index, 'reading'=>is_array($reading) ? $reading : []])
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+            <button class="btn btn-outline-primary mb-3" id="calibration-add-reading" type="button"><i class="fa fa-plus" aria-hidden="true"></i> Add test point</button>
+            <template id="calibration-reading-template">
+                @include('user.calibration._reading-row', ['index'=>0, 'reading'=>[]])
+            </template>
+        </section>
+
+        <section class="record-intake-group">
+            @include('user.record-workflow.form-section', ['heading'=>'Date and sign-off', 'description'=>'Enter the calibration date, select the verifier, and record any adjustments or remarks.'])
+            <div class="row">
+                <div class="form-group col-md-3"><label for="ins_report">Report number</label><input id="ins_report" name="ins_report" class="form-control" value="{{ $reportNumber }}" readonly></div>
+                <div class="form-group col-md-3"><label for="ins_calby">Calibrated by</label><input id="ins_calby" name="ins_calby" class="form-control" value="{{ Auth::user()->name }}" readonly></div>
+                <div class="form-group col-md-3">
+                    <label for="ins_verby">Verified by <span class="text-danger">*</span></label>
+                    <select id="ins_verby" class="js-select2 form-control" name="ins_verby[]" multiple required>
+                        @foreach($verifiers as $verifier)
+                            <option value="{{ $verifier->email }}" {{ in_array($verifier->email, (array) old('ins_verby', []), true) ? 'selected' : '' }}>{{ $verifier->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="form-group col-md-3"><label for="ins_date">Calibration date <span class="text-danger">*</span></label><input type="date" data-date-display="d-M-Y" id="ins_date" name="ins_date" class="form-control" value="{{ old('ins_date') }}" required></div>
+                <div class="form-group col-md-6"><label for="ins_adj">Adjustment made <span class="text-danger">*</span></label><textarea id="ins_adj" name="ins_adj" class="form-control" rows="3" required placeholder="Describe the adjustment, or enter None">{{ old('ins_adj') }}</textarea></div>
+                <div class="form-group col-md-6"><label for="ins_remarks">Remarks</label><textarea id="ins_remarks" name="ins_remarks" class="form-control" rows="3">{{ old('ins_remarks') }}</textarea></div>
+            </div>
+            @if(!empty($internalCustomFields))
+                <div class="row sortable-field">{!! $internalCustomFields !!}</div>
+            @endif
+        </section>
+
+        <div class="record-intake-actions">
+            <a class="btn btn-outline-secondary" href="{{ route('operational.detail', ['module'=>'calibration','id'=>$instrument->id]) }}">Cancel</a>
+            <button type="submit" class="btn btn-primary">Save calibration</button>
         </div>
-    </div>
+    </form>
 </div>
-<!-- END Apps Modal -->
-<script src="http://ajax.googleapis.com/ajax/libs/jquery/1.10.1/jquery.min.js"></script>
-<script>
-    $(document).ready(function(){
-        $("#otherunit").hide();
-    });
-</script>
-<script>
-    $("#hod_method").change(function() {
-        if ($("#hod_method option:selected").val() == 2) {
-        //   $('#shipping_carrier').prop('disabled', 'disabled');
-        //   $('#shipping_carrier').val(1);
-
-            $('#otherunit').hide();
-        }else if ($("#hod_method option:selected").val() == 3) {
-        //   $('#shipping_carrier').prop('disabled', 'disabled');
-        //   $('#shipping_carrier').val(1);
-
-            $('#otherunit').hide();
-        }else {
-        //   $('#shipping_carrier').prop('disabled', false);
-        $('#risk_response').show();
-            $('#otherunit').show();
-        }
-    });
-</script>
-
-<script>
-    function validation() {
-        if(document.getElementById('department').value == 'none'){
-            alert('Choose a Department');
-            document.getElementById('department').focus();
-            return false;
-        }else if(document.getElementById('span').value == 'none'){
-            alert('Choose Program Span');
-            document.getElementById('span').focus();
-            return false;
-        }else if(document.getElementById('responsibility').value == 'none'){
-            alert('Choose Responsibility');
-            document.getElementById('responsibility').focus();
-            return false;
-        }else if(document.getElementById('frequency').value == 'none'){
-            alert('Choose Frequency');
-            document.getElementById('frequency').focus();
-            return false;
-        }
-
-    // always return false to prevent form from submission.
-    }
-</script>
-<!-- script for plus button of emp name and position -->
-<script type="text/javascript">
-    var i = 0;
-    $("#add").click(function(){
-        ++i;
-         $("#dynamic").append('<tr> <td><input type="text"style="font-size: 13px;width:165px;" class="form-control" name="doc['+i+'][ins_mreading]" id="doc['+i+'][ins_mreading]" onchange=getmasterval(this,'+i+') placeholder="Enter master reading"></td><td><input type="text"style="font-size: 13px;width:165px;" class="form-control" name="doc['+i+'][ins_reading]" id="doc['+i+'][ins_reading]"  onchange=getmasterval1(this,'+i+') placeholder="Enter instrument reading"></td>  <td><input type="text"style="font-size: 13px;width:165px;" class="form-control" name="doc['+i+'][ins_error]" id="doc['+i+'][ins_error]" placeholder="Enter error"></td>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<td><button type="button" name="add" id="add" class="btn btn-sm btn-light" data-toggle="tooltip" title="Remove Employee Name"> <i class="fa fa-fw remove-tr fa-times"></i></button></td></tr>');
-
-    });
-    $(document).on('click', '.remove-tr', function(){
-        $(this).parents('tr').remove();
-    });
-</script>
-
-<script>
-    var master_reading = "ins_mreading";
-    var instr_reading = "ins_reading";
-    var error_reading = "ins_error";
-
-    function getdecimal(){
-        var dec = document.getElementById('decimal').value;
-        if(dec=="Select Decimal Points"){
-            var dec_val = 3;
-        }else{
-        var dec_val = dec;
-        }
-        return dec_val;
-    }
-    function getmasterval(obj,iter){
-        var result1 = obj.value;
-        var name = "doc["+iter+"]["+instr_reading+"]";
-        document.getElementById(name).value = result1;
-        getmasterval1(obj,iter);
-
-    }
-    function getmasterval1(obj,iter){
-        var result2 = obj.value;
-        var decimal = getdecimal();
-        var name = "doc["+iter+"]["+error_reading+"]";
-        var master = "doc["+iter+"]["+master_reading+"]";
-        //var result3 = result2 - document.getElementById(master).value;
-        var result3 = document.getElementById(master).value - result2;
-        //document.getElementById(name).value = Math.abs(result3.toFixed(decimal));
-        document.getElementById(name).value = result3.toFixed(decimal);
-
-    }
-</script>
-<script>
-    $(document).ready(function () {
-        var savedOrder = @json($defaultFieldIndex);
-        var $container = $('.sortable-field');
-        var $allFields = $container.children('.form-group');
-        // Map of index to element
-        var fieldMap = {};
-        $allFields.each(function () {
-            var index = $(this).data('index');
-            if (index !== undefined) {
-                fieldMap[index] = $(this);
-            }
-        });
-        // Remove all fields from container
-        $allFields.detach();
-        // Append elements in saved order
-        if (Array.isArray(savedOrder)) {
-            savedOrder.forEach(function (index) {
-                if (fieldMap[index]) {
-                    $container.append(fieldMap[index]);
-                    delete fieldMap[index];
-                }
-            });
-        }
-        // Append remaining fields (not in savedOrder)
-        $.each(fieldMap, function (index, $el) {
-            $container.append($el);
-        });
-    });
-</script>
+@include('user.calibration._apply-field-order', ['fieldOrder'=>$defaultFieldIndex, 'fieldSelector'=>'.form-group'])
+<script defer src="{{ asset('js/internal-calibration.js') }}?v={{ filemtime(public_path('js/internal-calibration.js')) }}"></script>
 @endsection

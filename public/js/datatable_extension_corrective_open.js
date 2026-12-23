@@ -160,7 +160,7 @@ function buildTreeHtml(tree, containerName, columnName) {
     let html = '';
     html += `<div class="${containerName}">
             <div class="filter-container">
-                <div class="filter-header">${columnName} <span>⏷</span></div>
+                <button type="button" class="filter-header module-column-choice">${columnName}</button>
                 <div class="filter-content">`;
     for (const year in tree) {
         html += `<div class="date-filter year" data-filter="${year}">
@@ -216,13 +216,9 @@ function enableHeaderFilter(tableSelector, columnKey, filterData = '', columnNam
             const $columnId = tableId + '_' + columnName.replace(/ /g, '');
             
             
-            let $optionData = filterData.split(',');
-            let $optionText = "";
-            for (let i = 0; i < $optionData.length; i++) {
-                if ($optionData[i]) {
-                    $optionText += `<option value="${$optionData[i]}">${$optionData[i]}</option>`;
-                }
-            }
+            const labels = option.labels || {};
+            const $optionText = (Array.isArray(filterData) ? filterData : filterData.split(',')).filter(Boolean)
+                .map(value => new Option(Object.prototype.hasOwnProperty.call(labels, value) ? labels[value] : value, value).outerHTML).join('');
             let $heading = '';
             if (isDateFilter) {
                 const dates = filterData.split(",")
@@ -324,7 +320,10 @@ function enableHeaderFilter(tableSelector, columnKey, filterData = '', columnNam
             } else {
                 $('body').on('change', "#" + $columnId + "_dropdown", function () {
                     if ($(this).val()) {
-                        if(strict_ness){
+                        if (Array.isArray(filterData)) {
+                            const escaped = $.fn.dataTable.util.escapeRegex($(this).val());
+                            $tableD.columns(columnPosition).search('^' + escaped + '$', true, false, false).draw();
+                        } else if(strict_ness){
                             $tableD.columns(columnPosition).search('^' + $(this).val() + '$', true, false).draw();
                         }else{
                             $tableD.columns(columnPosition).search(filterPostfix ? $(this).val() + filterPostfix : $(this).val()).draw();

@@ -79,42 +79,24 @@
     }
 </style>
 @endsection
-@section('exportadd')
-<div class="input-group input-group-sm">
-    <a href="" class="btn btn-sm btn-dual" style="margin-left:0px;" onclick="return fnCovertTable('print')">
-        <i class="fa fa-print  fa-1x" style="color:grey"></i>
-    </a>
-</div>
-<div class="input-group input-group-sm">
-    <button type="button" class=" btn-sm btn-dual btn btn-default dropdown-toggle mr-0 mb-0" style="margin-left:8px; " data-toggle="dropdown">
-        <i class="fa fa-file-export fa-1x" style="color:grey;"></i>
-    </button>
-    <ul class="dropdown-menu" role="menu" style="min-width:10px;text-align:center;">
-        <li>
-            <!--change route as below-->
-            <form method="post" action="{{url('/user/convert/file/'.'tvalue1')}}" style="margin-bottom: 0px">
-                @csrf
-                <button onclick="return fnCovertTable('pdf')" style="width:60px;  font-size:10px;border:none;background-color:white;">Pdf</i></button>
-                <!--change hidden input type id as below-->
-                <input type="hidden" id="tvalue1" name="tvalue1" />
-            </form>
-        </li>
-        <li><button onclick="fnCovertTable('excel')" style="width:60px;  font-size:10px;border:none;background-color:white;">Excel</button></li>
-        <li><button onclick="fnCovertTable('word')" style="width:60px;  font-size:10px;border:none;background-color:white;">Word</button></li>
-    </ul>
-</div>
-
-<div class="input-group input-group-sm">
-    <a type="button" href="{{url('/user/compliance/add')}}" class="btn btn-sm btn-dual" style="margin-left:8px;" style="">
-        <i class="fa fa-1x fa-plus" style="color:grey;"></i>
-    </a>
-</div>
+@section('complianceBulk')
+    @if(Gate::any(['edit-compliance', 'delete-compliance']))
+        @component('shared.record-management-menu')
+            @can('edit-compliance')
+                <button type="button" class="module-record-management-action" id="edit" value="C_id[]"><i class="fa fa-edit" aria-hidden="true"></i> Edit</button>
+            @endcan
+            @can('delete-compliance')
+                <button type="button" class="module-record-management-action module-record-management-danger" id="del" value="C_id[]"><i class="fa fa-trash" aria-hidden="true"></i> Delete</button>
+            @endcan
+        @endcomponent
+    @endif
 @endsection
 @section('content')
-<!doctype html>
-<html lang="en">
+<div class="content risk-module-page compliance-workspace compliance-register-page" data-compliance-page="legal" data-compliance-page-filtered="{{ request()->route('type')?'true':'false' }}">
 
-<head>
+
+
+
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="stylesheet" href="https://cdn.datatables.net/responsive/2.2.3/css/responsive.bootstrap.css">
     <link rel="stylesheet" href="https://cdn.datatables.net/responsive/2.2.3/js/dataTables.responsive.js">
@@ -137,33 +119,34 @@
             height:250px !important;
         }
     </style>
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="{{ asset('js/jquery.min.js') }}"></script>
     <script src="{{ asset('js/plugins/summernote/summernote-bs4.min.js') }}"></script>
-    
-</head>
 
-<body>
+
+
+
     <?php
     $data1=[];
     $data2=[];
     ?>
     <input type="hidden" value="a1" id="tabselected">
-    <div class="content" style="width:100%;">
-        <nav aria-label="breadcrumb">
-            <ol class="breadcrumb d-flex justify-content-between align-items-center">
-                <div class="d-flex breadcrumb-slash">
-                    <li class="breadcrumb-item font-w700">Register</li>
-                    <li class="breadcrumb-item">Compliance Management</li>
-                </div>
-            </ol>
-        </nav>
+    @include('user.compliance.shared.header', ['complianceTab'=>'legal','complianceTitle'=>'Legal register','complianceSubtitle'=>'Track legal requirements, compliance status and responsibilities.','complianceForm'=>false])
+@if(request()->route('type') === 'compliance-gaps')
+<div class="compliance-record-filter"><strong>Partially complied and not complied</strong><a href="{{ route('compliance.register') }}">Clear status filter</a></div>
+@endif
+@if(request()->filled('record_status'))
+<div class="compliance-record-filter"><strong>Status: {{ request('record_status') }}</strong><a href="{{ route('compliance.register') }}">Clear status filter</a></div>
+@endif
+<div class="content" style="width:100%;">
+
         <div class="block block-rounded" >
-            <?php
-                $no=0;
-            ?>
             <div class="block-content block-content-full">
+
+@component('user.compliance.shared.register-toolbar',['registerKind'=>'legal'])
+<nav class="compliance-status-tabs" aria-label="Legal register status summaries"><a href="{{ route('compliance.register') }}" @if(!request()->route('type'))aria-current="page"@endif>All <span>{{ array_sum($registerCounts??[]) }}</span></a>@foreach(['not-complied'=>'Not Complied','partially-complied'=>'Partially Complied'] as $value=>$label)<a data-tone="{{ $value==='not-complied'?'danger':'warning' }}" href="{{ route('compliance.register',['type'=>$value]) }}" @if(request()->route('type')===$value)aria-current="page"@endif>{{ $label }} <span>{{ $registerCounts[$label]??0 }}</span></a>@endforeach</nav>
+@endcomponent
                 <div class="scrollable table-responsive" id="content">
-                    <table class="table table-bordered table-striped table-vcenter js-dataTable-full" id="tabledata">
+                    <table class="table table-bordered table-striped table-vcenter js-dataTable-full" id="tabledata" data-length-menu="[10,25,50,100]">
                         @if(count($errors) >0 )
                             @foreach($errors->all() as $error)
                             <div class='alert alert-warning'>
@@ -171,127 +154,64 @@
                             </div>
                             @endforeach
                         @endif
-                        @if(Session::has('msg'))
-                        <div class="alert alert-primary">
-                            <a class="close" data-dismiss="alert" style="cursor: pointer">×</a>
-                            {!!Session::get('msg')!!}
-                        </div>
-                        @endif
-                        @if(Session::has('error'))
-                            <div class="alert alert-warning">
-                                <a class="close" data-dismiss="alert">×</a>
-                                {!!Session::get('error')!!}
-                            </div>
-                        @endif
-                        <thead style="position: sticky; top: 0;z-index:5;background-color:#ffffff;">
-                            <tr>
-                                <td class="text-center" style="font-size:10px;width:1px;text-transform:capitalize;" data-orderable="false">
-                                </td>
-                                <td class="text-center" style="font-size:10px;width:5%;text-transform:capitalize;" data-orderable="false">
-                                    <span style="position:relative;top:2px;font-weight:600;"> Slno</span>
-                                </td>
-                                <td class="text-center" style="font-size:10px;min-width:120px;text-transform:capitalize;" data-orderable="false">
-                                    <span style="position:relative;top:2px;font-weight:600;"> Compliance ID</span>
-                                </td>
-                                <td id="authorityselectdata" data-orderable="false" style="width:10%;text-transform:capitalize;"> </td>
-                                <td id="issueselectdata" data-orderable="false" style="width:10%;text-transform:capitalize;"> </td>
-                                <td class="text-center" style="font-size:10px;min-width:120px;text-transform:capitalize;" data-orderable="false">
-                                    <span style="position:relative;top:2px;font-weight:600;"> Title</span>
-                                </td>
-                                <td id="statusselectdata" data-orderable="false" style="width:10%;text-transform:capitalize;"> </td>
 
-                                <td id="deptselectdata" data-orderable="false" style="width:10%;text-transform:capitalize;"> </td>
 
-                                <td class="text-center" style="font-size:10px;text-transform:capitalize;width:7%;" data-orderable="false">
-                                    <i class="far fa-user" style="font-size:14px;">
-                                </td>
-
-                                <td id="responsibleselectdata" data-orderable="false" style="width:10%;text-transform:capitalize;"></td>
-
-                                <td class="text-center" style="font-size:10px;width:10%;text-transform:capitalize;" data-orderable="false">
-                                    <span style="position:relative;top:2px;font-weight:600;">Actions</span>
-                                </td>
-                            </tr>
-                        </thead>
+                        <thead><tr>
+<th scope="col" class="compliance-select-cell" data-orderable="false" data-register-selection-heading><span class="sr-only">Select legal requirements</span></th>
+<th scope="col" class="compliance-id-cell" data-orderable="false">Legal ID</th>
+<th scope="col" class="compliance-requirement-cell" data-orderable="false">Legal requirement</th>
+<th scope="col" class="compliance-authority-cell" id="authorityselectdata" data-orderable="false">Regulatory authority</th>
+<th scope="col" class="compliance-document-cell" id="issueselectdata" data-orderable="false">Legal document</th>
+<th scope="col" class="compliance-department-cell" id="deptselectdata" data-orderable="false">Department</th>
+<th scope="col" class="compliance-responsible-cell" id="responsibleselectdata" data-orderable="false">Responsible person</th>
+<th scope="col" class="compliance-status-cell" id="statusselectdata" data-orderable="false">Status</th>
+<th scope="col" class="compliance-actions-cell" data-orderable="false">Actions</th>
+</tr></thead>
                         <tbody>
-                            <?php $no=0;
+                            <?php
                                 $today = Date("Y-m-d");
                                 $statusArray = [
-                                    'Under Review', 'Awaiting Compliance Evaluation', 'Complied, Under Review', 
-                                    'Not Complied, Under Review', 'Partially Complied, Under Review', 
+                                    'Under Review', 'Awaiting Compliance Evaluation', 'Complied, Under Review',
+                                    'Not Complied, Under Review', 'Partially Complied, Under Review',
                                     'Need improvement', 'Compliance Evaluation due'
                                 ];
                             ?>
                             @foreach($data as $value)
-                            <tr>
-                                <td class="width-5"><input class="checkbox" type="checkbox" style="font-size:10px;" id="{{ $value->Cid}}" name="C_id[]"></td>
-                                <td class="text-center" style="font-size:10px;">{{$no=$no+1}}</td>
-                                <td class="text-center" style="font-size:10px;">{{ $value->auth_id }}</td>
-                                <td style="font-size:10px;" class="text-center">
-                                    <em class="text-muted " style="font-size:10px;">{{ $value->regulatory ? $value->regulatory->name : $value->authority}}</em>
-                                </td>
-                                <td style="font-size:10px;" class="text-center">
-                                    <em class="text-muted " style="font-size:10px;">{{ $value->legalDocuments ? $value->legalDocuments->name : $value->issue}}</em>
-                                </td>
-                                <td style="font-size:10px;" class="text-center">
-                                    <a href="{{ route('user.compliance.detail', $value->Cid) }}">
-                                        <em style="font-size:10px;">{{ $value->regulation }}</em>
+                            @php $legalReference=\App\Services\ComplianceWorkspace::legalReference($value); @endphp
+                            <tr data-compliance-id="{{ $value->Cid }}">
+<td class="compliance-select-cell width-5"><input class="checkbox" type="checkbox" style="font-size:10px;" id="{{ $value->Cid}}" name="C_id[]" aria-label="Select legal requirement {{ $legalReference }}"></td>
+<td data-legal-reference="{{ $legalReference }}" class="compliance-id-cell text-center" data-search="{{ $legalReference }}">@include('shared.record-reference',['reference'=>$legalReference,'referenceUrl'=>route('user.compliance.detail',$value->Cid),'referenceTitle'=>'Open '.$legalReference])</td>
+<td style="font-size:10px;" class="compliance-requirement-cell text-center">
+                                    <a class="compliance-requirement-title compliance-table-title" title="{{ $value->regulation }}" href="{{ route('user.compliance.detail', $value->Cid) }}">
+                                        <span>{{ $value->regulation }}</span>
                                     </a>
                                 </td>
-                                <td class="text-center" style="font-size:13px;">
-                                    
-                                    @if(in_array($value->comp_status, $statusArray))
-                                        <span class="status status-gray">Draft Under Review</span>
-                                    @elseif ($value->comp_status == "Complied")
-                                        <span class="status status-success">Evaluation Completed</span>
-                                    @elseif ($value->comp_status == "Not Complied")
-                                        <span class="status status-red">{{ $value->comp_status}}</span>
-                                    @elseif ($value->comp_status == "Partially Complied")
-                                        <span class="status status-blue">{{ $value->comp_status}}</span>
-                                    @elseif($value->comp_status=='Awaiting Periodic Evaluation')
-                                        <span class="status status-warning">{{ $value->comp_status}}</span>
-                                    @elseif($value->comp_status=='Periodic Evaluation On Due')
-                                        <span class="status status-red">{{ $value->comp_status}}</span>
-                                    @endif
-
+<td style="font-size:10px;" class="compliance-authority-cell text-center">
+                                    <span class="register-cell-text" title="{{ $value->regulatory ? $value->regulatory->name : $value->authority }}">{{ $value->regulatory ? $value->regulatory->name : $value->authority }}</span>
                                 </td>
-                                <td style="font-size:10px;" class="text-center">
-                                    @php $department_name_column = $value->dep ? nl2br($value->dep->departmentname ) : "-" ; @endphp
-                                    <em class="text-muted " style="font-size:10px;">{{ $department_name_column}} </em>
+<td style="font-size:10px;" class="compliance-document-cell text-center">
+                                    <span class="register-cell-text" title="{{ $value->legalDocuments ? $value->legalDocuments->name : $value->issue }}">{{ $value->legalDocuments ? $value->legalDocuments->name : $value->issue }}</span>
+                                </td>
+<td style="font-size:10px;" class="compliance-department-cell text-center">
+                                    @php $department_name_column = $value->dep ? $value->dep->departmentname : "—" ; @endphp
+                                    <span class="register-cell-text" title="{{ $department_name_column }}">{{ $department_name_column }}</span>
                                     <span style="display: none;">{{ "d_".$department_name_column."_e" }}</span>
                                 </td>
-                                <td class="text-center" style="font-size:10px;">
-                                    @php
-                                    $profile_picture = $value->responsible ? $value->responsible->profile_picture : '';
-                                    @endphp
-
-                                    @if($value->responsibility != null && $profile_picture != '' && file_exists("storage/profile/$profile_picture"))
-                                    <img class="img-avatar img-avatar48" src="/storage/profile/{{ $value->responsible->profile_picture }}" alt="">
-                                    @else
-                                    <img class="img-avatar img-avatar48" src="{{ asset('media/avatars/avatar10.jpg') }}" alt="not_found">
-                                    @endif
+<td class="compliance-responsible-cell" data-search="{{ $value->responsible?$value->responsible->name:'' }}">
+                                    @include('user.compliance.shared.person',['person'=>$value->responsible])
                                 </td>
-                                <td style="font-size:10px;" class="text-center">
-                                    {{ $value->responsible ? $value->responsible->name : '' }}
-                                </td>
+<td class="compliance-status-cell text-center" style="font-size:13px;">
 
-                                <div class="dropdown font-size-sm">
-                                    <td>
+                                    @include('shared.tables.workflow-status', ['workflowStatus' => app(\App\Services\ComplianceWorkspace::class)->label($value->comp_status)])
+
+                                </td>
+<td class="compliance-actions-cell">
                                         <div class="btn-group m-auto d-flex justify-content-center">
                                             <a href="#" class="btn btn-sm btn-alt-primary" data-toggle="dropdown" data-placement="top" title="Actions" id="drop{{$value->Cid}}">
                                                 <i class="fa fa-fw fa-ellipsis-v" style="font-size:10px;cursor:pointer"></i>
                                             </a>
                                             <div class="dropdown-menu font-size-sm" aria-labelledby="dropdown-dropleft-outline-dark" id="dropdownMenu{{ $value->Cid }}">
-                                                {{-- Review Compliance Evaluation and Change Responsibility Done --}}
-                                                @if($value->legalCoordinator && (Auth::user()->email == $value->legalCoordinator->email))
-                                                 <a href="{{ route('user.compliance.review_status', ['id' => $value->Cid]) }}" class="dropdown-item {{ $value->comp_status === 'Partially Complied'|| $value->comp_status === 'Not Complied' ? 'disabled-link' : '' }}" style="font-size:10px;">
-                                                    <svg xmlns="http://www.w3.org/2000/svg" height="1em" viewBox="0 0 512 512" class="{{ $value->comp_status === 'Partially Complied'|| $value->comp_status === 'Not Complied' ? 'fill-svg' : '' }}">
-                                                        <!--! Font Awesome Free 6.4.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license (Commercial License) Copyright 2023 Fonticons, Inc. -->
-                                                        <path d="M256 96c38.4 0 73.7 13.5 101.3 36.1l-32.6 32.6c-4.6 4.6-5.9 11.5-3.5 17.4s8.3 9.9 14.8 9.9H448c8.8 0 16-7.2 16-16V64c0-6.5-3.9-12.3-9.9-14.8s-12.9-1.1-17.4 3.5l-34 34C363.4 52.6 312.1 32 256 32c-10.9 0-21.5 .8-32 2.3V99.2c10.3-2.1 21-3.2 32-3.2zM132.1 154.7l32.6 32.6c4.6 4.6 11.5 5.9 17.4 3.5s9.9-8.3 9.9-14.8V64c0-8.8-7.2-16-16-16H64c-6.5 0-12.3 3.9-14.8 9.9s-1.1 12.9 3.5 17.4l34 34C52.6 148.6 32 199.9 32 256c0 10.9 .8 21.5 2.3 32H99.2c-2.1-10.3-3.2-21-3.2-32c0-38.4 13.5-73.7 36.1-101.3zM477.7 224H412.8c2.1 10.3 3.2 21 3.2 32c0 38.4-13.5 73.7-36.1 101.3l-32.6-32.6c-4.6-4.6-11.5-5.9-17.4-3.5s-9.9 8.3-9.9 14.8V448c0 8.8 7.2 16 16 16H448c6.5 0 12.3-3.9 14.8-9.9s1.1-12.9-3.5-17.4l-34-34C459.4 363.4 480 312.1 480 256c0-10.9-.8-21.5-2.3-32zM256 416c-38.4 0-73.7-13.5-101.3-36.1l32.6-32.6c4.6-4.6 5.9-11.5 3.5-17.4s-8.3-9.9-14.8-9.9H64c-8.8 0-16 7.2-16 16l0 112c0 6.5 3.9 12.3 9.9 14.8s12.9 1.1 17.4-3.5l34-34C148.6 459.4 199.9 480 256 480c10.9 0 21.5-.8 32-2.3V412.8c-10.3 2.1-21 3.2-32 3.2z" />
-                                                    </svg>
-                                                    <span class="ml-1">Review Compliance evaluation</span>
-                                                </a>
-                                                @endif
+                                                @include('user.record-workflow.action-links', ['workflowActions' => app(\App\Services\RegisterWorkflowActions::class)->compliance($value, Auth::user()), 'workflowActionClass' => 'dropdown-item'])
                                                 @if(in_array(Auth::user()->email, $coordinatorsArray))
                                                     <a href="{{ route('user.compliance.change_responsibility', ['id' => $value->Cid ])}}" class="dropdown-item" style="font-size:10px;">
                                                         <i class="fas fa-edit" style="font-size:10px;"></i><span class="ml-1">Responsibility change</span>
@@ -307,11 +227,6 @@
                                                         <i class="fas fa-trash" style="font-size:10px;"></i><span class="ml-1">Delete</span>
                                                     </button>
                                                 @endif
-                                                {{-- Resubmit Done --}}
-                                                <a href="{{ route('user.compliance.resubmit', ['id' => $value->Cid]) }}" class="dropdown-item {{ Auth::user()->employeeid == $value->postedby && ($value->comp_status === 'Not Complied'  || $value->comp_status === 'Partially Complied') ? '' : 'disabled-link' }}" style="font-size:10px;">
-                                                    <i class="fas fa-paper-plane" style="font-size:10px;"></i><span class="ml-1">Resubmit</span>
-                                                </a>
-
                                                 @if($value->Hidden=='1')
                                                     <a href="{{ url('/user/compliance/unhide?val='.$value->Cid)}}" class="dropdown-item" onclick="return confirm('Are you sure to unhide?')" style="font-size:10px;">
                                                         <i class="fa fa-eye" style="font-size:10px;"></i><span class="ml-1">Unhide</span>
@@ -319,7 +234,7 @@
                                                 @elseif($value->Hidden=='0')
                                                     <a href="{{ url('/user/compliance/hide?val='.$value->Cid)}}" class="dropdown-item" onclick="return confirm('Are you sure to hide ?')" style="font-size:10px;">
                                                         <i class="fa fa-eye-slash" style="font-size:10px;"></i><span class="ml-1">Hide</span>
-                                                    </a>                                                   
+                                                    </a>
                                                 @endif
                                                 <a href="{{url('user/compliance/choosevisibility?val='.$value->Cid)}}" class="dropdown-item" style="font-size:10px;">
                                                     <i class="fa fa-eye" style="font-size:10px;"></i><span class="ml-1">Choose visibility</span>
@@ -328,184 +243,17 @@
                                                 <a href="#" class="dropdown-item {{ in_array($value->comp_status,$statusArray) ||  $value->comp_status === 'Not Complied' ? 'disabled-link' : '' }}" style="font-size:10px;" data-toggle="modal"  data-target="#addLicensetModal" title="Add License / Permits" onclick="complidvalue('{{$value->Cid}}','{{ $value->auth_id }}')">
                                                     <i class="fas fa-plus" style="font-size:10px;"></i><span class="ml-1">Add License / Permits</span>
                                                 </a>
-                                                
+
                                             </div>
-                                            <a href="#" class="btn btn-sm btn-alt-primary" data-id="{{ $value->Cid }}" data-toggle="tooltip" data-placement="top" title="View" onclick="ViewBtn({{$value->Cid}})">
+                                            <a href="{{ route('user.compliance.detail', $value->Cid) }}" class="btn btn-sm btn-alt-primary" data-compliance-preview data-toggle="tooltip" data-placement="top" title="View legal requirement" aria-label="View legal requirement">
                                                 <i class="far fa-eye text-center " style="font-size:10px;cursor:pointer"></i>
                                             </a>
 
                                         </div>
 
-                                        <div id="viewModal{{$value->Cid}}" class="modal fadebd-example-modal-lg" tabindex="-1" role="dialog" aria-hidden="false">
-                                            <div class="modal-dialog modal-lg">
-                                                <div class="modal-content">
 
-                                                    <div class="modal-header">
-                                                        <h2 class="modal-title">Detailed View</h2>
-                                                    </div>
-                                                    <table class="table table-striped">
-                                                        <tr>
-                                                            <th style="width:70px">Compliance id</th>
-                                                            <td>{{ $value->auth_id }}</td>
-                                                        </tr>
-                                                        @if($value->corrective_issueid)
-                                                        @php
-                                                            $ids = explode(',', $value->corrective_issueid);
-                                                            $result = DB::table('corrective')->whereIn('id', $ids)->pluck('issueid');
-                                                        @endphp
-                                                        @if($result)
-                                                            <tr>
-                                                                <th style="width:70px">Corrective Issue ID</th>
-                                                                <td>
-                                                                    @for($i=0;$i<count($result);$i++)
-                                                                    <span class="status status-blue">{{$result[$i]}}</span>{{$i==count($result)-1 ? '' : ','}} 
-                                                                    @endfor
-                                                                </td>
-                                                            </tr>
-                                                        @endif
-                                                        @endif
-
-                                                        <tr>
-                                                            <th>Regulatory authority</th>
-                                                            <td>{{ $value->regulatory ? $value->regulatory->name : $value->authority }}</td>
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Legislative issue</th>
-                                                            <td>{{ $value->legalDocuments ? $value->legalDocuments->name : $value->issue}}</td>
-                                                        </tr>
-
-                                                        <tr>
-                                                            <th>Version / year / dated</th>
-                                                            <td>{{ $value->version }}</td>
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Act or regulation</th>
-                                                            <td>{{ $value->regulation }}</td>
-                                                        </tr>
-
-
-                                                        <tr>
-                                                            <th>Requirement</th>
-                                                            <td>
-                                                                <?php echo nl2br($value->requirement )?>
-                                                            </td>
-                                                        </tr>
-
-                                                        <tr>
-                                                            <th>Related aspect / risk number</th>
-                                                            <td>
-                                                                <?php echo nl2br($value->aspect )?>
-                                                            </td>
-                                                        </tr>
-
-                                                        <tr>
-                                                            <th>Department</th>
-                                                            <td>{{ $value->dep ? $value->dep->departmentname : '-'}}
-                                                            </td>
-
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Compliance status</th>
-                                                            <td>
-                                                                @if(in_array($value->comp_status, $statusArray))
-                                                                    <span class="status status-gray">Draft Under Review</span>
-                                                                @elseif ($value->comp_status == "Complied")
-                                                                    <span class="status status-success">Evaluation Completed</span>
-                                                                @elseif ($value->comp_status == "Not Complied")
-                                                                    <span class="status status-red">{{ $value->comp_status}}</span>
-                                                                @elseif ($value->comp_status == "Partially Complied")
-                                                                    <span class="status status-blue">{{ $value->comp_status}}</span>
-                                                                @elseif($value->comp_status=='Awaiting Periodic Evaluation')
-                                                                    <span class="status status-warning">{{ $value->comp_status}}</span>
-                                                                @elseif($value->comp_status=='Periodic Evaluation On Due')
-                                                                    <span class="status status-red">{{ $value->comp_status}}</span>
-                                                                @endif
-
-                                                            </td>
-                                                        </tr>
-
-                                                        <tr>
-                                                            <th>Compliance Responsibility</th>
-                                                            <td>{{ $value->responsible ? $value->responsible->name : '' }}</td>
-                                                        </tr>
-
-                                                        <tr>
-                                                            <th>Attachment</th>
-                                                            <td id="attachment">
-                                                                <button onclick="getAttachment({{ $value->Cid }})" id="actionAttachment" data-id="{{ $value->Cid }}" class="actionAttachment btn btn-secondary btn-small" style="font-size:13px;width: 150px;"><strong>View Attachment</strong></button>
-                                                            </td>
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Reject reason</th>
-                                                            <td>
-                                                                <?php echo nl2br($value->reason )?>
-                                                            </td>
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Posted by</th>
-                                                            <td>{{$value->postedby}}&nbsp; {{ $value->postedByCompliance ?
-                                                                $value->postedByCompliance->name : ''}}</td>
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Added date</th>
-                                                            <td>{{$value->created_at}}</td>
-                                                        </tr>
-                                                        @if($value->draft_reviewed_by)
-                                                        <tr>
-                                                            <th>Draft Under Reviewed By</th>
-                                                            <td>{{ $value->draftReviewedBy ?
-                                                                $value->draftReviewedBy->name : ''}}</td>
-                                                        </tr>
-                                                        @endif
-                                                        @if($value->draft_reviewed_at)
-                                                        <tr>
-                                                            <th>Draft Under Reviewed Date</th>
-                                                            <td>{{date('d-m-Y H:i:s', strtotime($value->draft_reviewed_at))}}</td>
-                                                        </tr>
-                                                        @endif
-                                                        
-                                                        {{-- <tr>
-                                                            <th>Compliance Evaluation Date</th>
-                                                            <td>{{$value->evaluation_date}}</td>
-                                                        </tr> --}}
-                                                        <tr>
-                                                            <th>Review Compliance Evaluation</th>
-                                                            <td>
-                                                                @if($value->review_evaluation_date)
-                                                                    @php
-                                                                        $evaluationDate = \Carbon\Carbon::parse($value->review_evaluation_date);
-                                                                    @endphp
-                                                                    @if($evaluationDate->format('H:i:s') == '00:00:00')
-                                                                        {{ $evaluationDate->format('d-m-Y') }}
-                                                                    @else
-                                                                        {{ $evaluationDate->format('d-m-Y h:i:s A') }}
-                                                                    @endif
-                                                                @else
-                                                                    {{''}}
-                                                                @endif 
-                                                            </td>
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Frequency Of Compliance Evaluation</th>
-                                                            <td>{{ $value->frequency }}</td>
-                                                        </tr>
-
-                                                        {{-- <tr>
-                                                            <th>Approved by</th>
-                                                            <td>{{$value->approvedby}}&nbsp; {{ $value->approvedByCompliance ?
-                                                                $value->approvedByCompliance->name : ''}}</td>
-                                                        </tr> --}}
-                                                    </table>
-
-                                                    <div class="modal-footer">
-                                                        <button type="button" class="btn btn-dark" data-dismiss="modal">Close</button>
-                                                    </div>
-                                                </div>
-                                        </div>
-                                        
                                     </td>
-                                </div>
-                            </tr>
+</tr>
                             @endforeach
                         </tbody>
                     </table>
@@ -563,11 +311,11 @@
                             <div class="form-group col-sm-6">
                                 <label for="responsible" class="col-sm-12 col-form-label" style="font-size:12px;">Responsible Person <span style="color:red">*</span></label>
                                 <div class="col-sm-12">
-                                    <select class="js-select2 form-control selectm select_responsible" name="responsible[]" id="responsible" style="font-size: 12px;width:100%;" multiple required>
+                                    <select data-people-select class="js-select2 form-control selectm select_responsible" name="responsible[]" id="responsible" style="font-size: 12px;width:100%;" multiple required>
                                         @if(count($users)>0)
                                         @foreach($users as $user)
                                         <option value="{{$user->id}}"> {{$user->name}}</option>
-                                        @endforeach 
+                                        @endforeach
                                         @endif
                                     </select>
                                 </div>
@@ -575,7 +323,7 @@
                             <div class="form-group col-sm-6">
                                 <label class="col-sm-12 col-form-label" for="frequency" style="font-size:12px;">Email reminder for Renewal (Near to expiry)<span style="color:red">*</span></label>
                                 <div class="col-sm-12">
-                                    <select class="js-select2 form-control selectm select_frequency" style="font-size:12px;width: 100%;" id="frequency" name="frequency[]" data-placeholder="Choose frequencies" multiple>
+                                    <select data-email-reminder-choices class="form-control selectm select_frequency" style="font-size:12px;width: 100%;" id="frequency" name="frequency[]" data-placeholder="Choose frequencies" multiple>
                                         <option value="Weekly" style="font-size:13px;">Weekly</option><br>
                                         <option value="Every 5 Days" style="font-size:13px;">Every 5 days</option><br>
                                         <option value="Every 2 Days" style="font-size:13px;">Every 2 days</option><br>
@@ -585,7 +333,7 @@
                             </div>
                             <input type="hidden" name="auth_id" id="auth_id" value="">
                         </div>
-                        <div class="row"> 
+                        <div class="row">
                             <div class="form-group col-sm-12">
                                 <label for="renewal" class="col-sm-12 col-form-label" style="font-size:12px;">Renewal Requirements</label>
                                 <div class="col-sm-12">
@@ -607,9 +355,9 @@
                                 <div class="col-sm-12">
                                     <input class="form-control" style="font-size:12px;" type="file" name="document[]" id="document" required multiple>
                                 </div>
-                            </div> 
+                            </div>
                             <input type="hidden" name="compl_id" id="compl_id" value="">
-                        </div>        
+                        </div>
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-secondary" data-dismiss="modal"
@@ -622,24 +370,9 @@
     </div>
     <!--End License  -->
     {{-- --------delete request button for mr --}}
-    @section('sideitem')
-    @if(Gate::allows('edit-compliance'))
-    <div class="input-group input-group-sm ml-2">
-        <button type="button" style="margin-left:435px;" class="btn btn-sm btn-dual" id="edit" value=C_id[]>
-            <i class="fa fa-1x fa-edit" style="color:grey;"></i>
-        </button>
-    </div>
-    @endif
-    @if(Gate::allows('delete-compliance'))
-    <div class="input-group input-group-sm ml-2">
-        <button type="button" class="btn btn-sm btn-dual" id="del" value=C_id[]>
-            <i class="fas fa-1x fa-trash" style="color:red;"></i>
-        </button>
-    </div>
-    @endif
-    @endsection
+
     <!--  --------delete request button   -->
-    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.4.1/jquery.min.js"></script>
+    <script src="{{ asset('js/jquery.min.js') }}"></script>
     <script>
         var attachment_route = "{{ route('compliance.getAttachment',": id ")}}";
         $("#del").click(function() {
@@ -659,7 +392,7 @@
                     });
                 });
 
-            } else {                
+            } else {
                 alert('No Record Selected');
             }
         });
@@ -688,7 +421,7 @@
     </script>
     {{-----------edit button ------------}}
 
-    
+
     <script>
         $("#edit").click(function() {
             var dataArr = new Array();
@@ -746,7 +479,7 @@
         }
 
     </script>
-    
+
     <!-- END Footer -->
 
     <!-- Apps Modal -->
@@ -867,7 +600,7 @@
                                 <label for="type" class="col-sm-12 col-form-label text-black" style="font-size:12px;">Legal Compliance Reviewer <span style="color:red">*</span></label>
                                 <div class="col-sm-12">
                                     <input type="hidden" class="form-control" style="font-size: 13px;" id="compliance_id" name="compliance_id" value="">
-                                    <select class="form-control" id="legalCoordinator" name="legalCoordinator" required style="font-size:13px;width:100%;" data-placeholder="Select Legal Coordinator">
+                                    <select data-people-select class="form-control" id="legalCoordinator" name="legalCoordinator" required style="font-size:13px;width:100%;" data-placeholder="Select Legal Coordinator">
                                         <option></option>
                                         @if(count($legalCoordinators)> 0 )
                                             @foreach($legalCoordinators as $value)
@@ -884,18 +617,13 @@
                         <button type="submit" class="btn btn-primary" style="font-size:12px">Change</button>
                     </div>
                 </form>
-                
+
             </div>
         </div>
     </div>
     {{-- End Change Legal Coordinator Modal --}}
-    @include('exporting.forcompliance')
-    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.4.1/jquery.min.js"></script>
-    <script>
-        function ViewBtn(id) {
-            $('#viewModal' + id).modal('show');
-        }
-    </script>
+
+    <script src="{{ asset('js/jquery.min.js') }}"></script>
     @if(session('success_email_resubmit'))
     <script>
         document.addEventListener("DOMContentLoaded", function() {
@@ -904,10 +632,10 @@
         });
     </script>
     @endif
-</body>
 
-</html>
+</div>
 @endsection
+@section('javascript')
 <script>
     function complidvalue(comp_id,auth_id){
         document.getElementById('compl_id').value=comp_id;
@@ -916,7 +644,7 @@
     function saveLicense() {
         var error_selector = $('#dangerBtn');
         var success_selector = $('#successBtn');
-    
+
         function showError() {
             success_selector.addClass('d-none');
             success_selector.removeClass('d-block');
@@ -1001,123 +729,35 @@
         });
     }
 </script>
-@section('javascript')
-<script>              
-    let allusernames = "{{ $allusernames }}".split(',');
-    let all_user_text = "";
-    for (let i = 0; i < allusernames.length; i++) {
-        all_user_text += `<option value="${allusernames[i]}">${allusernames[i]}</option>`;
-    }
-    $("#tabledata").one("preInit.dt", function() {
-        let table = $('#tabledata').DataTable();
-        let alluserheading = $(`<select class="headingselect" style="width:120px;margin-left:10px;" id="all_user_dropdown">
-            <option value="">Responsibility&nbsp;&nbsp;&#9207;</option>` + all_user_text +
-            `
-        </select>`);
 
-        $('#responsibleselectdata').html(alluserheading);
-        $("#all_user_dropdown").on('change', function() {
-            if ($(this).val()) {
-                const regex2 = `^${$(this).val()}$`;
-                table.columns(9).search(regex2,true,false).draw();
-                $(this).addClass('text-primary');
-                $("#all_user_dropdown option").css('color', 'black')
-            } else {
-                location.reload();
-            }
-        });
-    });
-    let allstatuslist = "{{ $allstatuslist }}".split('_');
-    let status_text = "";
-    for (var i = 0; i < allstatuslist.length; i++) {
-        status_text += `<option value="${allstatuslist[i]}">${allstatuslist[i]}</option>`;
-    }
+@php
+ $headerFilterOptions=$headerFilterOptions??['people'=>explode(',',$allusernames),'statuses'=>explode('_',$allstatuslist),'documents'=>explode(',',$allissueslist),'authorities'=>explode(',',$allauthoritieslist),'departments'=>explode(',',$alldeptnames)];
+ $complianceHeaderFilters=[
+ ['#responsibleselectdata','all_user_dropdown','Responsible person',$headerFilterOptions['people']],
+ ['#statusselectdata','status_dropdown','Status',$headerFilterOptions['statuses']],
+ ['#issueselectdata','issue_dropdown','Legal document',$headerFilterOptions['documents']],
+ ['#authorityselectdata','authority_dropdown','Regulatory authority',$headerFilterOptions['authorities']],
+ ['#deptselectdata','dept_dropdown','Department',$headerFilterOptions['departments']]
+ ];
+@endphp
+<script>
     $("#tabledata").one("preInit.dt", function() {
-        let table = $('#tabledata').DataTable();
-        let statusheading = $(`<select class="headingselect" style="width:120px;margin-left:10px;" id="status_dropdown">
-            <option value="">Status&nbsp;&nbsp;&#9207;</option>` + status_text +
-            `
-        </select>`);
-        $('#statusselectdata').html(statusheading);
-        $("#status_dropdown").on('change', function() {
-            if ($(this).val()) {
-                const regex3 = `^${$(this).val()}$`;
-                table.columns(6).search(regex3,true,false).draw();
-                $(this).addClass('text-primary');
-                $("#status_dropdown option").css('color', 'black')
-            } else {
-                location.reload();
-            }
-        });
-    });
-    let allissueslist = "{{ $allissueslist }}".split(',');
-    let issue_text = "";
-    for (var i = 0; i < allissueslist.length; i++) {
-        issue_text += `<option value="${allissueslist[i]}">${allissueslist[i]}</option>`;
-    }
-    $("#tabledata").one("preInit.dt", function() {
-        let table = $('#tabledata').DataTable();
-        let issueheading = $(`<select class="headingselect" style="width:120px;margin-left:10px;" id="issue_dropdown">
-            <option value="">Legislative&nbsp;Issue&nbsp;&nbsp;&#9207;</option>` + issue_text +`</select>`);
-
-        $('#issueselectdata').html(issueheading);
-        $("#issue_dropdown").on('change', function() {
-            if ($(this).val()) {
-                const regex4 = `^${$(this).val()}$`;
-                table.columns(4).search(regex4,true,false).draw();
-                $(this).addClass('text-primary');
-                $("#issue_dropdown option").css('color', 'black')
-            } else {
-                location.reload();
-            }
-        });
-    });
-    let allauthoritieslist = "{{ $allauthoritieslist }}".split(',');
-    let authority_text = "";
-    for (let i = 0; i < allauthoritieslist.length; i++) {
-        authority_text += `<option value="${allauthoritieslist[i]}">${allauthoritieslist[i]}</option>`;
-    }
-    $("#tabledata").one("preInit.dt", function() {
-        let table = $('#tabledata').DataTable();
-        let authorityheading = $(`<select class="headingselect" style="width:120px;margin-left:10px;" id="authority_dropdown">
-            <option value="">Regulatory&nbsp;Authority&nbsp;&nbsp;&#9207;</option>` + authority_text +
-            `
-        </select>`);
-
-        $('#authorityselectdata').html(authorityheading);
-        $("#authority_dropdown").on('change', function() {
-            if ($(this).val()) {
-                const regex5 = `^${$(this).val()}$`;
-                table.columns(3).search(regex5,true,false).draw();
-                $(this).addClass('text-primary');
-                $("#authority_dropdown option").css('color', 'black')
-            } else {
-                location.reload();
-            }
-        });
-    });
-    let alldeptnames = "{{ $alldeptnames }}".split(',');
-    let dept_text = "";
-    for (let i = 0; i < alldeptnames.length; i++) {
-        dept_text += `<option value="${alldeptnames[i]}">${alldeptnames[i]}</option>`;
-    }
-    $("#tabledata").one("preInit.dt", function() {
-        let table = $('#tabledata').DataTable();
-        let deptheading = $(`<select class="headingselect" style="width:120px;margin-left:10px;" id="dept_dropdown">
-            <option value="">Department&nbsp;&nbsp;&#9207;</option>` + dept_text +
-            `
-        </select>`);
-
-        $('#deptselectdata').html(deptheading);
-        $("#dept_dropdown").on('change', function() {
-            if ($(this).val()) {
-                const regex1 = $(this).val();
-                table.columns(7).search('d_'+regex1+'_e').draw();
-                $(this).addClass('text-primary');
-                $("#dept_dropdown option").css('color', 'black')
-            } else {
-                location.reload();
-            }
+        const table = $('#tabledata').DataTable();
+        const filters = @json($complianceHeaderFilters);
+        filters.forEach(function(config) {
+            const [header,id,label,values] = config;
+            const select = document.createElement('select');
+            select.id=id; select.className='headingselect register-header-filter';
+            select.setAttribute('aria-label','Filter by '+label.toLowerCase());
+            select.append(new Option(label,''));
+            [...new Set(values.map(value=>value.trim()).filter(Boolean))].sort().forEach(value=>select.append(new Option(value,value)));
+            $(header).empty().append(select);
+            $(select).on('change',function() {
+                const value=select.value, escaped=$.fn.dataTable.util.escapeRegex(value);
+                const expression=!value?'':id==='dept_dropdown'?'d_'+escaped+'_e':'^'+escaped+'$';
+                table.column(header).search(expression,true,false).draw();
+                select.classList.toggle('is-filtered',Boolean(value));
+            });
         });
     });
 </script>
@@ -1199,7 +839,7 @@
                             $.each(err.responseJSON.errors, function(key, value) {
                                 error_selector_coordinator.append(`<li>${value}</li>`);
                             });
-                        } 
+                        }
                         else {
                             error_selector_coordinator.append(`<li>${err.responseJSON?.message || 'Server error occurred.'}</li>`);
                         }
@@ -1212,7 +852,6 @@
 </script>
 <script>
     $('.select_responsible').select2();
-    $('.select_frequency').select2();
 </script>
 
 @endsection

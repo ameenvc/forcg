@@ -65,9 +65,11 @@
                     <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb" style="margin-left:70px">
                         <ol class="breadcrumb breadcrumb-alt">
 
+                            @can('elearning-add-content')
                             <li class="/*breadcrumb-item*/" aria-current="page">
                                 <a class="btn btn-warning text-white" data-toggle="modal" data-target="#edit_content">Edit Content</a>
                             </li>
+                            @endcan
                             <li class="/*breadcrumb-item*/ ml-2" aria-current="page">
                                 <a class="btn btn-dark text-white" href="{{ route('elearning.course', ['id' => $course_id])}}">Back to topics</a>
                             </li>
@@ -83,10 +85,36 @@
                     </div>
                 </div>
 
+                @include('user.elearning.style')
+                @if($h5pUrl || $h5pEditor)
+                    <div class="block-content block-content-full">
+                        @if($h5pUrl)
+                            <h2 class="h5">H5P activity</h2>
+                            <iframe class="learning-h5p" src="{{ $h5pUrl }}" title="H5P activity: {{ $course_heading_content->name }}"
+                                loading="lazy" sandbox="allow-scripts allow-same-origin allow-forms" allowfullscreen referrerpolicy="no-referrer"></iframe>
+                        @endif
+                        @if($h5pEditor)
+                            @if(session('micro_notice'))<p role="status">{{ session('micro_notice') }}</p>@endif
+                            @error('h5p_url')<p class="text-danger" role="alert">{{ $message }}</p>@enderror
+                            <form method="post" action="{{ route('elearning.delivery.h5p', $course_heading_content->id) }}">
+                                @csrf
+                                <label for="h5p-url">H5P embed URL</label>
+                                <input class="form-control" type="url" id="h5p-url" name="h5p_url" maxlength="500"
+                                    value="{{ old('h5p_url', $course_heading_content->h5p_url) }}">
+                                <button class="btn btn-outline-primary mt-2" type="submit">Save H5P activity</button>
+                            </form>
+                        @endif
+                    </div>
+                @endif
+
                 <div class="block-content block-content-full">
                     <div class="row">
                         <div class="col-lg-10 text-center">
                             <button class="btn btn-alt-secondary" onclick="markAsCompleted('{{$course_heading_content->id}}')">Mark as completed</button>
+                            @if($nextTopic)
+                                <a class="btn btn-primary" href="{{ route('elearning.rich_text', $nextTopic) }}">Next lesson</a>
+                            @endif
+                            <p class="text-danger d-none" id="completion-error" role="alert">Could not save completion. Try again.</p>
                         </div>
                     </div>
                 </div>
@@ -225,8 +253,10 @@
         route = route.replace(':id', id);
         $.ajax({
             url: route
-            , type: 'GET'
+            , type: 'POST'
+            , headers: {'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')}
             , success: function(response) {
+                $('#completion-error').addClass('d-none');
                 $('#successReadingBtn').removeClass('d-none')
                 $('#successReadingBtn').addClass('d-inline-block')
 
@@ -235,7 +265,7 @@
                 // }, 2000);
             }
             , error: function(err) {
-                console.log(err);
+                $('#completion-error').removeClass('d-none');
             }
 
         });

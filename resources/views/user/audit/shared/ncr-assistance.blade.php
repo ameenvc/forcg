@@ -1,0 +1,19 @@
+@include('shared.forms.quick-view-assets')
+@php($ncrReadOnly=$ncrReadOnly??false)
+<div class="audit-ncr-assistance {{ ($ncrHeader??false)?'audit-ncr-header-tools':'' }}" data-ncr-assistance data-ncr-form="{{ $ncrFormId??'' }}" data-ncr-read-only="{{ $ncrReadOnly?'true':'false' }}" data-examples-url="{{ route('audit.ncr.examples',$dat->id) }}" data-suggest-url="{{ route('audit.ncr.suggest',$dat->id) }}" data-modal-id="ncr-assistance-{{ $dat->id }}">
+<button type="button" class="btn audit-secondary" data-ncr-open="examples">@include('user.audit.shared.icon',['auditIcon'=>'book']) Example library</button>
+@unless($ncrReadOnly)<button type="button" class="btn audit-secondary" data-ncr-open="ai">@include('user.audit.shared.icon',['auditIcon'=>'sparkles']) AI suggestions</button>@endunless
+<p class="audit-help">Root cause explains why it happened. Correction fixes this instance. Corrective action addresses the cause to prevent recurrence.</p>
+<div class="modal fade audit-ncr-modal risk-quick-view form-library-modal" id="ncr-assistance-{{ $dat->id }}" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="ncr-assistance-title-{{ $dat->id }}"><div class="modal-dialog modal-lg modal-dialog-centered"><div class="modal-content"><div class="modal-header"><div><span class="risk-detail-eyebrow">READY-TO-ADAPT STARTING POINTS</span><h2 class="modal-title" id="ncr-assistance-title-{{ $dat->id }}">Example library</h2></div><button type="button" class="close" data-dismiss="modal" aria-label="Close assistance">×</button></div><div class="modal-body rq-body">
+<div data-ncr-pane="examples" class="form-example-library" data-native-select>
+<p class="audit-help">Choose a starting point, review its details, then apply it to your form. These examples are separate from AI suggestions.</p>
+<div class="form-example-filters"><label>Search examples<input type="search" class="form-control" data-ncr-search placeholder="Search title, root cause or corrective action"></label></div>
+<div data-ncr-examples class="form-example-results" aria-label="Matching examples"></div>
+<div class="audit-detail-toolbar"><button class="btn audit-secondary" type="button" data-ncr-prev>Previous</button><span data-ncr-page></span><button class="btn audit-secondary" type="button" data-ncr-next>Next</button></div>
+<section data-ncr-preview hidden aria-label="Review selected example"></section>
+</div>
+<div data-ncr-pane="ai" hidden><p class="audit-help">AI proposes possible causes and actions for investigation. It does not verify a root cause, complete actions or close the NCR. The finding and current response draft are sent to the configured AI provider.</p>@if(!\App\Services\ModuleAiProvider::available())<p class="alert alert-info">AI suggestions are not configured. Use the example library or ask your administrator to configure Michael AI.</p>@endif
+<label>Focus or investigation facts (optional)<textarea class="form-control" rows="3" maxlength="2000" data-ncr-focus placeholder="Describe what is known and what still needs investigation."></textarea></label><button class="btn audit-primary" type="button" data-ncr-generate @if(!\App\Services\ModuleAiProvider::available())disabled @endif>Generate suggestions</button><div data-ncr-ai-result></div></div>
+@unless($ncrReadOnly)<label class="audit-ncr-replace form-example-replace"><input type="checkbox" data-ncr-replace> Replace existing draft fields</label>@else<p class="audit-help">Browse examples here. Apply them from the response form when you are assigned to update this finding.</p>@endunless<p data-ncr-status role="status" aria-live="polite"></p>
+</div><div class="modal-footer rq-footer"><button type="button" class="btn audit-secondary" data-ncr-undo disabled @if($ncrReadOnly)hidden @endif>Undo last apply</button><button class="btn rq-button rq-close" type="button" data-dismiss="modal">Close</button></div></div></div></div>
+</div>

@@ -45,7 +45,7 @@
         <!-- Dynamic Table Full -->
         <div class="block block-rounded">
             <div class="block-header">
-                <h3 class="block-title">Users Table</h3>
+                <h3 class="block-title">People directory</h3>
 
                 <ol class="breadcrumb breadcrumb-alt" style="margin-left:53%;">
                     <li class="breadcrumb-item"></li>
@@ -95,6 +95,7 @@
                             </td>
                             <td style="font-size:10px" class="text-left">
                             <span><img src="{{ ($u->profile_picture && File::exists(public_path('/storage/profile/'.$u->profile_picture))) ? asset("storage/profile/".$u->profile_picture) : asset('/images/avatar10.jpg')}}" class="avatar"></span>
+                            @include('shared.people.badges', ['badgeEmployeeId' => $u->id])
                             </td>
                             @if($u->employeeid==0)
                             <td style="font-size:10px" class="text-left">

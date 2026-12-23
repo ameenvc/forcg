@@ -1,5 +1,9 @@
 @extends('layouts.backend')
 @section('content')
+<div class="content risk-module-page document-workspace" data-document-page="rreview">
+@include('user.document.shared.header',['documentTitle'=>'Review document removal'])
+@include('user.document.shared.request-workflow')
+
 <!doctype html>
 <html lang="en">
 <body>
@@ -50,6 +54,9 @@
                         @endif
                         @if(count($data)>0)
                         @foreach($data as $dat)
+                            @php
+                                $revision = $dat->approvedRevision();
+                            @endphp
                         <?php
                             $departmentname = DB::table('departments')->where('id',$dat->department)->value('departmentname');
                          ?>
@@ -89,32 +96,22 @@
                                     <input type="text" class="form-control" style="font-size: 13px;" id="level" name="level" value="{{$dat->level}}" Readonly="">
                                 </div>
                             </div>
-                            @if($dat->ch_approved!='YES')
                             <div class="form-group" style="display:inline-block;width:49%;">
-                                <label class="col-sm-12 col-form-label" style="font-size: 13px;" for="revnumber">Revision number</label>
-                                <div class="col-sm-12">
-
-                                    <input type="text" class="form-control" style="font-size: 13px;" id="revnumber" name="revnumber" value="{{$dat->revnumber}}" Readonly="">
-                                </div>
+                                <label for="revnumber">Current revision number</label>
+                                <input class="form-control" id="revnumber" value="{{ $revision['number'] ?? '—' }}" readonly>
                             </div>
-                            @endif
-                            @if($dat->ch_approved=='YES')
                             <div class="form-group" style="display:inline-block;width:49%;">
-                                <label class="col-sm-12 col-form-label" style="font-size: 13px;" for="revnumber">Revision number</label>
-                                <div class="col-sm-12">
-
-                                    <input type="text" class="form-control" style="font-size: 13px;" id="revnumber" name="revnumber" value="{{$dat->nrevnumber}}" Readonly="">
-                                </div>
+                                <label for="erevdate">Current revision date</label>
+                                <input class="form-control" id="erevdate" value="{{ \App\Helpers\DocumentDate::display($revision['date']) }}" readonly>
                             </div>
-                            @endif
                             <div class="form-group">
                                 <input type="hidden" name="posted" value="{{ $dat->id}}">
                             </div>
                         </div>
                         <?php $rr=$dat->id;?>
-                        <div>
-                            <a href="{{ route('doc.removeok', ['id' => $id])}}" class="btn btn-primary" style="font-size:13px;margin-left:58.5%;">Review OK</a>
-                            <a href="{{ route('doc.removenotok', ['id' => $id])}}" class="btn btn-primary" style="font-size:13px;">Review Not OK</a>
+                        <div class="d-flex justify-content-end flex-wrap mt-3" role="group" aria-label="Review decision">
+                            <a href="{{ route('doc.removenotok', $id) }}" class="btn btn-outline-secondary mr-2">Review Not OK</a>
+                            <a href="{{ route('doc.removeok', $id) }}" class="btn btn-primary">Review OK</a>
                         </div>
                         @endforeach
                         @endif
@@ -181,11 +178,11 @@
                         <div class="col-6">
 
                             <!-- Payments -->
-                            <a class="block block-rounded block-link-shadow bg-body mb-2" href="{{ route('doc.explorer')}}">
+                            <a class="block block-rounded block-link-shadow bg-body mb-2" href="{{ route('doc.files')}}">
                                 <div class="block-content text-center">
                                     <i class="fa fa-folder-open fa-2x text-primary"></i>
                                     <p class="font-w600 font-size-sm mt-2 mb-3">
-                                        Explorer
+                                        Document files
                                     </p>
                                 </div>
                             </a>
@@ -211,4 +208,6 @@
     </div>
 </div>
 </html>
+
+</div>
 @endsection

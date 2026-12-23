@@ -148,7 +148,7 @@
                         <input type="text" class="form-control" placeholder="qty" name="qty" id="qty">
                     </div>
                     <div class="form-group">
-                        <select id="approvers_id" name="approvers_id" class="form-control" style="font-size: 13px;" required>
+                        <select data-people-select id="approvers_id" name="approvers_id" class="form-control" style="font-size: 13px;" required>
                             <option value="0" selected="selected"> Select a user...</option>
                             @foreach($users as $u)
                             <option value="{{$u->id}}">{{$u->name}}</option>

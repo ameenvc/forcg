@@ -1,4 +1,4 @@
-@component('mail::message')
+@component('mail::message', ['workflowModule' => 'compliance'])
 Module: Compliance Management.
 
 <strong>{{$edata['item']}}</strong>
@@ -16,4 +16,6 @@ Added By: <strong>{{$edata['addedby']}}</strong><br>
 
 Thanks & Regards,<br>
 {{ config('app.name') }}
+
+@include('emails.shared.record-link',['notificationModule'=>'licenses','data'=>$edata])
 @endcomponent

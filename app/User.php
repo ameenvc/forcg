@@ -70,7 +70,13 @@ class User extends Authenticatable
     {
         return $this->hasOne('App\UserGate', 'users_id', 'id')->where('key', 'add-calibration');
     }
+
     public function department(){
         return $this->belongsTo('App\Departments','deptid','departmentname');
+    }
+
+    public function customerSurveyRequester()
+    {
+        return $this->hasOne('App\Models\CustomerSurveyRequester', 'email', 'email');
     }
 }

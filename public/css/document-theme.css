@@ -1,0 +1,30 @@
+/* Document screens consume the Risk theme tokens, including legacy form and modal markup. */
+html[data-risk-theme=dark] .document-workspace{--doc-panel:var(--risk-panel);--doc-bg:var(--risk-bg);--doc-line:var(--risk-line);--doc-ink:var(--risk-text);--doc-muted:var(--risk-muted);color-scheme:dark}
+html[data-risk-theme=dark] .document-workspace :is(.block,.card,.modal-content,.document-navigation,.document-request-form,.document-request-item,.document-column-options,.dropdown-menu){background:var(--risk-panel)!important;color:var(--risk-text)!important;border-color:var(--risk-line)!important}
+html[data-risk-theme=dark] .document-workspace :is(.block-header,.modal-header,.modal-footer,.document-form-actions,.document-table-meta,.document-procedure-search,.procedure-document-heading,.document-request-workflow){background:var(--risk-raised)!important;color:var(--risk-text)!important;border-color:var(--risk-line)!important}
+html[data-risk-theme=dark] .document-workspace :is(table:not(.document-table)>thead>tr>th,table.parent-table>tbody>tr.table-active>td){background:var(--risk-raised)!important;color:var(--risk-text)!important;border-color:var(--risk-line)!important}
+html[data-risk-theme=dark] .document-workspace :is(td,th,.table-bordered,.document-request-identity,.document-file-field,.document-request-item){border-color:var(--risk-line)!important}
+html[data-risk-theme=dark] .document-workspace :is(h1,h2,h3,h4,h5,h6,label,legend,.modal-title,.rich_text_container,.document-detail-html,.document-detail-text){color:var(--risk-text)}
+html[data-risk-theme=dark] .document-workspace :is(.form-control,.custom-select,.input-group-text,.custom-file-label,.select2-selection,.select2-search__field,.document-toolbar input,.document-toolbar select,.document-meta-controls select,.document-procedure-search input){background:#101a2b!important;color:var(--risk-text)!important;border-color:var(--risk-line)!important}
+html[data-risk-theme=dark] .document-workspace :is(input,textarea)::placeholder{color:var(--risk-muted)!important;opacity:1}
+html[data-risk-theme=dark] .document-workspace :is(.form-control,.custom-select):disabled{background:#233149!important;color:#96a7c1!important}
+html[data-risk-theme=dark] .document-workspace :is(.document-secondary,.document-column-options>:is(button,a),.dropdown-item,.nav-link,.select2-selection__rendered,.select2-selection__choice){color:var(--risk-text)!important;border-color:var(--risk-line)!important}
+html[data-risk-theme=dark] .document-workspace :is(.document-secondary,.document-file-field,.document-request-identity){background:var(--risk-panel)!important}
+html[data-risk-theme=dark] .document-workspace :is(.document-column-options>:is(button,a):hover,.document-column-options>label:hover,.dropdown-item:hover,.dropdown-item:focus,.nav-link.active,.select2-selection__choice){background:var(--risk-raised)!important;color:var(--risk-text)!important}
+html[data-risk-theme=dark] .document-workspace :is(.document-field-help,.document-field-optional,.document-eyebrow,.document-count,.document-table-meta,.document-column-options small){color:var(--risk-muted)!important}
+html[data-risk-theme=dark] .document-workspace :is(.document-comment-form,.risk-module-form){--ck-color-base-background:var(--risk-panel);--ck-color-toolbar-background:var(--risk-raised);--ck-color-base-border:var(--risk-line);--ck-color-text:var(--risk-text);--ck-color-button-default-hover-background:var(--risk-raised);--ck-color-button-on-background:#303759;--ck-color-button-on-color:#c6d1ff}
+html[data-risk-theme=dark] .document-workspace :is(.ck.ck-toolbar,.ck.ck-editor__editable,.ck.ck-list,.ck.ck-dropdown__panel){background:var(--risk-panel)!important;color:var(--risk-text)!important;border-color:var(--risk-line)!important}
+html[data-risk-theme=dark] .document-workspace :is(.ck.ck-button,.ck.ck-button .ck-button__label){color:var(--risk-text)!important}
+html[data-risk-theme=dark] .document-workspace :is([style*="color:black"],[style*="color: black"],[style*="color:#000"],[style*="color: #000"]){color:var(--risk-text)!important}
+html[data-risk-theme=dark] .document-workspace :is([style*="background-color:white"],[style*="background-color: white"],[style*="background: white"],[style*="background:#fff"]){background:var(--risk-panel)!important}
+html[data-risk-theme=dark] .document-workspace :is(.badge-success){background:#1c403b!important;color:#91deca!important;filter:none!important}
+html[data-risk-theme=dark] .document-workspace :is(.badge-warning){background:#443823!important;color:#f1ce87!important;filter:none!important}
+html[data-risk-theme=dark] .document-workspace :is(.badge-danger){background:#482a3b!important;color:#ffb2c1!important;filter:none!important}
+html[data-risk-theme=dark] .document-workspace :is(.badge-info,.badge-primary,.badge-secondary){background:#303759!important;color:#c6d1ff!important}
+/* One menu treatment across every enhanced Document register. */
+.document-workspace .document-export-menu>.document-column-options{width:176px;min-width:176px;padding:6px;max-width:calc(100vw - 32px)}
+.document-workspace .document-export-menu .document-column-options>:is(button,a){display:flex;align-items:center;gap:9px;width:100%;min-height:36px;border:0!important;border-radius:6px;background:transparent;text-align:left;padding:8px 12px!important;margin:0!important;box-shadow:none!important;color:var(--doc-ink);font-weight:400}
+.document-workspace .document-export-menu .document-column-options>:is(button,a):hover{background:var(--risk-raised,#eef2ff)}
+.document-workspace .document-export-menu .document-column-options>:is(button,a):focus-visible{outline:2px solid #8b78e8!important;outline-offset:-2px}
+.document-workspace .document-export-menu>summary::after{content:'';width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);margin:0 2px 3px 4px}
+.document-workspace .document-export-menu[open]>summary::after{transform:rotate(225deg);margin-top:5px}

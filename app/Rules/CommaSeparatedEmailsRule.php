@@ -26,9 +26,12 @@ class CommaSeparatedEmailsRule implements Rule
      */
     public function passes($attribute, $value)
     {
+        if ($value === null || $value === '') return true;
+        if (!is_string($value)) return false;
+
         return !Validator::make(
             [
-                "{$attribute}" => explode(',', $value),
+                "{$attribute}" => array_map('trim', explode(',', $value)),
             ],
             [
                 "{$attribute}.*" => 'nullable|email',

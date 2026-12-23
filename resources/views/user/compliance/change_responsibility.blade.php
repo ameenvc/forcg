@@ -1,30 +1,13 @@
 @extends('layouts.multiselect')
 @section('content')
-<!doctype html>
-<html lang="en">
+<div class="content risk-module-page compliance-workspace" data-compliance-page="legal">
 
-<!-- Hero -->
-<div class="bg-body-light">
-    <div class="content content-full">
-        <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center" style="height:0px;">
 
-            <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
-                <ol class="breadcrumb breadcrumb-alt">
-                    <li class="breadcrumb-item">Compliance Management</li>
-                    <li class="breadcrumb-item" aria-current="page">
-                        <a class="link-fx" href="">Change Responsibility</a>
-                    </li>
-                    <li class="breadcrumb-item" aria-current="page">
-                        <a class="link-fx" href="/user/compliancemgmt">Back</a>
-                    </li>
-                </ol>
-            </nav>
-        </div>
-    </div>
-</div>
-<!-- END Hero -->
+
+
 
 <!-- Page Content -->
+@include('user.compliance.shared.header',['complianceTab'=>'legal','complianceTitle'=>'Change responsibility','complianceSubtitle'=>'Review the recorded requirement and save the appropriate outcome.','complianceForm'=>true])
 <div class="content">
 
 
@@ -44,6 +27,7 @@
                     @endif
                     <!-- Form Horizontal - Default Style -->
                     <form class="mb-5" action="{{ route("user.compliance.post_change_responsibility") }}" enctype="multipart/form-data" method="POST" files="true">
+<h2 class="compliance-form-section-title">Record details</h2>
                         {{csrf_field()}}
 
                         <input type="hidden" name="id" value="{{ $id }}" />
@@ -108,7 +92,7 @@
                         <div class="form-group up" style="display:inline-block;width:49%;">
                             <label class="col-sm-12 col-form-label" for="responsibility" style="font-size:13px;">Responsible person <span class="text-danger">*</span></label>
                             <div class="col-sm-12">
-                                <select class="js-select2 form-select w-100" width="100" List-style-type="none" name="responsibility" id="responsibility" required="true" style="font-size:13px;" placeholder="Choose a Department">
+                                <select data-people-select class="js-select2 form-select w-100" width="100" List-style-type="none" name="responsibility" id="responsibility" required="true" style="font-size:13px;" placeholder="Choose a Department">
                                     @if(count($users)> 0 )
                                     @foreach($users as $value)
                                     <option value="{{$value->email}}" style="font-size:13px;" {{ $data->responsibility == $value->email ? 'selected' : ''}}> {{ $value->name }}</option><br>
@@ -185,7 +169,7 @@
         </div>
     </div>
 
-    </body>
+
 
     <script type="text/javascript">
         $(document).ready(function() {
@@ -195,7 +179,9 @@
 
     </script>
 
-</html>
+
+
+</div>
 @endsection
 @section('js')
 <script>

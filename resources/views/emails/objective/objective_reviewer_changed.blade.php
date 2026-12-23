@@ -1,4 +1,4 @@
-@component('mail::message')
+@component('mail::message', ['workflowModule' => 'objectives'])
 Module: Objectives.
 
 <strong>{{$data['item']}}</strong>
@@ -16,4 +16,6 @@ Target Date: <strong>{{$data['targetdate']}} </strong><br>
 
 Thanks & Regards,<br>
 {{ config('app.name') }}
+
+@include('emails.shared.record-link',['notificationModule'=>'objectives'])
 @endcomponent

@@ -55,7 +55,7 @@
         <label class="col-sm-12 col-form-label" style="font-size: 13px;" for="type">Type</label>
 
         <div class="col-sm-12">
-            <select class="form-control js-select2" style="font-size: 13px;width:100%;" id="type" name="type" placeholder="Choose Type">
+            <select data-choice-cards class="form-control " style="font-size: 13px;width:100%;" id="type" name="type" placeholder="Choose Type">
                 <option value="" selected>Choose Type</option>
                 <option value="High" <?= old('type') == "High" ? 'selected' : '' ?>>High</option>
                 <option value="Moderate" <?= old('type') == "Moderate" ? 'selected' : '' ?>>Moderate</option>
@@ -100,23 +100,8 @@
     </div>
 </div>
 <div class="row">
-    <div class="form-group col-sm-12 col-md-6">
-        <label class="col-sm-12 col-form-label" for="title" style="font-size: 13px;">Complaint Title <span class="text-danger">*</span></label>
-        <div class="col-sm-12">
-            <input type="text" class="form-control" style="font-size: 13px;" id="title" name="title" placeholder="Enter Title" value="{{old('title')}}" required>
-        </div>
-    </div>
-    <div class="form-group col-sm-12 col-md-12">
-        <label class="col-sm-12 col-form-label" for="complaint" style="font-size: 13px;">Complaint Description <span class="text-danger">*</span></label>
-        <div class="col-sm-12 editor-container">
-            <textarea type="text" class="form-control form-control-alt" style="font-size: 13px;" id="complaint" name="complaint" placeholder="Enter description">{{old('complaint')}}</textarea>
-            <div id="complaint-error" class="text-danger" style="display:none;font-size:12px;">Complaint Description field is required.</div>
-        </div>
-    </div>
-</div>
-<div class="row">
     <div class="form-group col-sm-12">
-        <label class="col-sm-12 col-form-label" for="name" style="font-size:13px;">Is this a previously occurred Compliant?</label>
+        <label class="col-sm-12 col-form-label" for="name" style="font-size:13px;">Has this complaint occurred before?</label>
         <div class="col-sm-12">
             <div class="form-check form-check-inline">
                 <input class="form-check-input" type="radio"
@@ -137,9 +122,9 @@
         </div>
     </div>
     <div class="form-group d-none col-sm-4" id="no_of_occurrence_div">
-        <label class="col-sm-12 col-form-label" for="no_of_occurrence" style="font-size:13px;">No of Occurrence</label>
+        <label class="col-sm-12 col-form-label" for="no_of_occurrence" style="font-size:13px;">Number of occurrences</label>
         <div class="col-sm-12">
-            <input type="number" class="form-control" style="font-size: 13px;" id="no_of_occurrence" name="meta[no_of_occurrence]" placeholder="Enter Occurence" value="{{old('meta.no_of_occurrence')}}" min="1">
+            <input type="number" class="form-control" style="font-size: 13px;" id="no_of_occurrence" name="meta[no_of_occurrence]" placeholder="Enter a count" value="{{old('meta.no_of_occurrence')}}" min="1">
         </div>
     </div>
     <div class="form-group d-none col-sm-4" id="previous_complaint_reference_div">
@@ -157,11 +142,15 @@
         </div>
     </div>
 </div>
+@section('complaint-intake-follow-up')
+                        <section class="record-intake-group" data-record-field-group aria-label="Response and ownership">
+                            <h3 class="record-intake-subheading">Response and ownership</h3>
 <div class="row">
     <div class="form-group col-sm-12">
         <label class="col-sm-12 col-form-label" for="action" style="font-size: 13px;">Recommended Action <span class="text-danger">*</span></label>
         <div class="col-sm-12">
-            <textarea type="text" class="form-control" id="action" style="font-size: 13px;" name="action" placeholder="Enter Here" >{{old('action')}}</textarea>
+            <textarea type="text" class="form-control" id="action" aria-describedby="record-help-action" style="font-size: 13px;" name="action" data-record-review-required placeholder="Describe the response or correction you recommend" >{{old('action')}}</textarea>
+            <small class="record-intake-hint" id="record-help-action">Describe the requested response and any immediate steps taken.</small>
             <div id="action-error" class="text-danger" style="display:none;font-size:12px;">Recommended Action field is required.</div>
         </div>
     </div>
@@ -170,7 +159,7 @@
     <div class="form-group  col-sm-12 col-md-4">
         <label class="col-sm-12 col-form-label" for="department" style="font-size: 13px;">Responsible Department <span class="text-danger">*</span></label>
         <div class="col-sm-12">
-            <select class="form-control js-select2" id="department" name="department" style="font-size: 13px;width:100%;" required="true" onchange="chooseDivision($(this).val())">
+            <select class="form-control js-select2" id="department" name="department" style="font-size: 13px;width:100%;" required="true">
                 <option selected disabled value="">Choose Department</option>
                 @if(count($departments)>0)
                 @foreach($departments as $dep)
@@ -185,9 +174,9 @@
         $areas = App\Area::where('division_id',old('division'))->get();
     @endphp
     <div class="form-group {{count($divisions)>0?'': 'd-none'}}  col-sm-12 col-md-4" id="division">
-        <label class="col-sm-12 col-form-label" style="font-size:13px;" for="division">Division</label>
+        <label class="col-sm-12 col-form-label" style="font-size:13px;" for="division_select">Division <small class="record-intake-hint d-inline">(optional)</small></label>
         <div class="col-sm-12">
-            <select class="form-control js-select2" id="division_select" name="division" style="font-size: 13px;width:100%;" placeholder="Division" onchange="chooseArea($(this).val())">
+            <select class="form-control js-select2" id="division_select" name="division" style="font-size: 13px;width:100%;" placeholder="Division">
                 <option value="" selected>Choose Division</option></br>
                 @if(count($divisions)>0)
                 @foreach($divisions as $division)
@@ -198,7 +187,7 @@
         </div>
     </div>
     <div class="form-group {{count($areas)>0?'': 'd-none'}}  col-sm-12 col-md-4" id="area">
-        <label class="col-sm-12 col-form-label" style="font-size:13px;" for="area">Sub Division</label>
+        <label class="col-sm-12 col-form-label" style="font-size:13px;" for="area_select">Subdivision <small class="record-intake-hint d-inline">(optional)</small></label>
         <div class="col-sm-12" id="action_number" name="action">
             <select class="form-control js-select2" id="area_select" name="area" style="font-size: 13px;width:100%;" placeholder="Sub Division">
                 <option value="" selected>Choose Sub Division</option></br>
@@ -214,7 +203,7 @@
     <div class="form-group  col-sm-12 col-md-4">
         <label class="col-sm-12 col-form-label" for="responsibility" style="font-size: 13px;">Responsibility <span class="text-danger">*</span></label>
         <div class="col-sm-12">
-            <select class="js-select2 form-select w-100" id="responsibility" name="responsibility" style="font-size: 13px;width:100%;" required="">
+            <select data-people-select class="js-select2 form-select w-100" id="responsibility" name="responsibility" style="font-size: 13px;width:100%;" required="">
                 <option value="">Select Responsible Person</option>
                 @if(count($user)> 0 )
                 @foreach($user as $use)
@@ -226,9 +215,9 @@
     </div>
 
     <div class="form-group  col-sm-12 col-md-4">
-        <label class="col-sm-12 col-form-label" for="date" style="font-size: 13px;">Target date <span class="text-danger">{{in_array(Auth::user()->email, $issue_reviewers) ? "*" : ''}}<span></label>
+        <label class="col-sm-12 col-form-label" for="date" style="font-size: 13px;">Target date <span class="text-danger">{{in_array(Auth::user()->email, $issue_reviewers) ? "*" : ''}}</span></label>
         <div class="col-sm-12">
-            <input type="Date" class="form-control" id="date" style="font-size: 13px;" name="date" {{in_array(Auth::user()->email, $issue_reviewers) ? "required" : ''}} value="{{ old('date')}}">
+            <input type="date" class="form-control" id="date" data-record-intake-date data-record-review-field style="font-size: 13px;" name="date" {{in_array(Auth::user()->email, $issue_reviewers) ? "required" : ''}} value="{{ old('date')}}">
         </div>
     </div>
 </div>
@@ -255,4 +244,5 @@
     // });
 
 </script>
-
+                        </section>
+@endsection

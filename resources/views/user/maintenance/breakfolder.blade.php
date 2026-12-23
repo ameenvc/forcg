@@ -1,59 +1,19 @@
-@extends('pages.datatables')
+@extends('layouts.backend')
 
 @section('content')
+<div class="content assessment-results risk-module-page">
+    <div class="assessment-connected-panel">
+        @include('user.maintenance._workspace-header', ['maintenanceTitle' => 'Breakdown maintenance', 'maintenanceSection' => 'breakdown'])
+        @include('shared.tables.register-directory', [
+            'directoryColumn' => 'Equipment type',
+            'directoryItems' => $m,
+            'directoryPath' => '/user/maintenance/break',
+            'directoryEmptyTitle' => 'No equipment types available',
+        ])
+    </div>
+</div>
 
-<!doctype html>
-<html lang="en">
-<head>
-<style>
-    body {
-  overflow-y: auto; 
-    }
-  </style>
-
-    <body>
-          
-  
-                <!-- END Hero -->
-             
-                <!-- page content -->
-                <div class="content" style="width:100%">
-         
-                    <!-- Dynamic Table Full -->
-                    <div class="block block-rounded" >
-                    <div class="block-content block-content-full">
-                            <div style="overflow-x:hidden;overflow-y:auto;" >
-                       <div class="row gutters-tiny py-3 px-3">
-                        @if(count($m)>0)
-                        @foreach($m as $department)
-                                <div class="col-2">
-                                    <!-- Products -->
-                                    <a class="block block-rounded block-link-shadow bg-body" href="/user/maintenance/break/{{$department}}">
-                                        <div class="block-content text-center" style="height:130px">
-                                            <i class="far fa-folder-open fa-2x text-primary"></i>
-                                            <p class="font-w600 font-size-sm mt-2 mb-3">
-                                             <br>{{$department}}
-                                            </p>
-                                        </div>
-                                    </a>
-                                    <!-- END Products -->
-                                </div>
-                                @endforeach
-                              @endif
-                                </div>
-                                </div>
-                   
-                    </div>
-                    </div>       
-                  
-                  
-
-
-
-                  
-                </div>
-                <!-- END Page Container -->
-                <div class="modal fade" id="one-modal-apps" tabindex="-1" role="dialog" aria-labelledby="one-modal-apps" aria-hidden="true">
+<div class="modal fade" id="one-modal-apps" tabindex="-1" role="dialog" aria-labelledby="one-modal-apps" aria-hidden="true">
                     <div class="modal-dialog modal-sm" role="document">
                         <div class="modal-content">
                             <div class="block block-rounded block-themed block-transparent mb-0">
@@ -123,6 +83,4 @@
                         </div>
                     </div>
                 </div>
-               
-        @endsection 
-        
+@endsection

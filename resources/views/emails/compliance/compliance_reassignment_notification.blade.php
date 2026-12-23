@@ -1,4 +1,4 @@
-@component('mail::message')
+@component('mail::message', ['workflowModule' => 'compliance'])
 Module: Compliance Management.
 
 <strong>Subject: <strong>{{str_replace('[Compliance ID]', $data['auth_id'], $data['item'])}}</strong>
@@ -20,4 +20,6 @@ Reassigned By: <strong>{{$data['reassigned_by']}}</strong><br>
 
 Thanks & Regards,<br>
 {{ config('app.name') }}
+
+@include('emails.shared.record-link',['notificationModule'=>'compliance'])
 @endcomponent

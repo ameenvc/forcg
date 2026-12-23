@@ -131,54 +131,27 @@
         </tr>
     @endforeach
 @elseif($mode=='new-detail-page')
-    <link rel="stylesheet" href="{{ versionedCache('css/user/corrective/ncrfieldstyle.css') }}">
-    {{-- Only render if there are populated fields --}}
-    @if($ncrValues->where('value', '!=', null)->isNotEmpty())
-    <div class="mt-4 category-details-block mx-5">
-        {{-- Header --}}
-        <div class="section-header">
-            <img class="header-icon"
-                src="{{ asset('images/icons/category-section.png') }}"
-                alt="category section icon">
-            <label style="font-size:13px;">Category Details</label>
-        </div>
-        @php 
-            $filledCount = $ncrValues->whereNotNull('value')->where('value', '!=', '')->count();
-        @endphp
-        {{-- Cards --}}
-        <div class="card-grid">
-            @foreach($ncrValues as $field)
-                @if($field->value)
-                    @php
-                        $isTextarea = ($fieldTypeArray[$field->field_id] ?? '') === 'textarea';
-                    @endphp
-                    <div class="detail-card {{$filledCount>3 ? 'detail-card' : 'detail-card-auto'}} {{ $isTextarea ? 'is-textarea' : '' }}">
-
-                        {{-- Label --}}
-                        <span class="card-label">{{ $field->display_label }}</span>
-
-                        {{-- Value --}}
-                        <div class="card-value">
-                            <img class="field-icon"
-                                src="{{ asset('images/icons/' . $field->field_name . '.png') }}"
-                                alt="{{ $field->field_name }} icon">
-
-                            @if(($fieldTypeArray[$field->field_id] ?? '') === 'dropdown')
-                                <span>{{ $vendors->where('id', $field->value)->first()->vendor_name ?? '—' }}</span>
-                            @elseif(($fieldTypeArray[$field->field_id] ?? '') === 'date')
-                                <span>{{ date('d-m-Y', strtotime($field->value)) }}</span>
-                            @else
-                                <span>{{ $field->value }}</span>
-                            @endif
-                        </div>
-
-                    </div>
-                @endif
-            @endforeach
-        </div>
-
-    </div>
-    @endif
+    <dl class="corrective-category-values">
+        @foreach($ncrValues as $field)
+            @if(filled($field->value))
+                @php
+                    $fieldType = $fieldTypeArray[$field->field_id] ?? null;
+                @endphp
+                <div>
+                    <dt>{{ $field->display_label }}</dt>
+                    <dd class="corrective-detail-prose">
+                        @if($fieldType === 'dropdown')
+                            {{ $vendors->where('id', $field->value)->first()->vendor_name ?? '—' }}
+                        @elseif($fieldType === 'date')
+                            {{ \App\Helpers\SafetyDisplay::auditTimestamp($field->value) }}
+                        @else
+                            {{ $field->value }}
+                        @endif
+                    </dd>
+                </div>
+            @endif
+        @endforeach
+    </dl>
 @elseif($mode=='pdf-detail-page')
     <style>
         .category-block{

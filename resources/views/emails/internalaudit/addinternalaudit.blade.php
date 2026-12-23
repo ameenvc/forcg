@@ -1,17 +1,14 @@
-@component('mail::message')
+@component('mail::message', ['workflowModule' => 'auditmanagement'])
 Module: Audit Management.
 
 An audit is scheduled.
 
 An audit is scheduled in your department : <strong>{{$data['department']}} </strong><br> Scope : <strong>{{$data['scope']}}</strong><br> From date : <strong>{{$data['date']}}</strong><br> To date : <strong>{{$data['enddate']}}</strong><br> Audit Id : <strong>{{$data['aud_id']}}</strong><br>
 
-Kindly accpet your schedule through the system.
+Open the audit schedule to review its details and available actions.
 Thanks,<br>
 {{ config('app.name') }}
 
-@component('mail::button', ['url' => $data['app_url'] . 'user/internalaudit/auditschedule/' .  session('year') ])
-
-View Schedule
-@endcomponent
+@include('emails.internalaudit.schedule-link')
 
 @endcomponent

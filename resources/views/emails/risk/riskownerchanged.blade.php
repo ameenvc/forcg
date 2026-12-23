@@ -1,4 +1,4 @@
-@component('mail::message')
+@component('mail::message', ['workflowModule' => 'riskmanagement'])
 Module: Enterprise Risk
 
 <strong>{{$riskownerdata['item']}}</strong>
@@ -13,4 +13,6 @@ Target: <strong>{{$riskownerdata['Target']}}</strong><br>
 
 Thanks & Regards,<br>
 {{ config('app.name') }}
+
+@include('emails.shared.record-link',['notificationModule'=>'risk','data'=>$riskownerdata])
 @endcomponent

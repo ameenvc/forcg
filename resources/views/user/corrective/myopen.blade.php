@@ -1,7 +1,11 @@
-<table class="table table-bordered table-striped table-vcenter js-dataTable-full" id="tabledata-myopen">
+@php
+    $canSelectCorrectiveRows = auth('admin')->check() || Gate::allows('select-register-records');
+@endphp
+<table class="table table-bordered table-striped table-vcenter js-dataTable-full record-register-table" id="tabledata-myopen">
     <thead>
         <tr style="position: sticky; top: -5px;z-index:100;">
-            <td class="text-center titleheading" draggable="false" data-orderable="false" style="cursor:pointer;background-color:#fff;">Slno</td>
+            @if($canSelectCorrectiveRows)<td data-orderable="false" data-searchable="false"><span class="sr-only">Select record</span></td>@endif
+            <td class="text-center titleheading" draggable="false" data-orderable="false" style="cursor:pointer;background-color:#fff;" data-record-serial data-searchable="false">S.No</td>
             <td class="d-none"></td>
             <td class="text-center px-1 titleheading titleheading2" draggable="false" data-orderable="false" style="background-color:#fff;cursor:pointer;">Id</td>
             <td class="text-center px-1 titleheading titleheading2" draggable="false" data-orderable="false" style="background-color:#fff;cursor:pointer;">Title</td>
@@ -49,7 +53,7 @@
             </td>
             <td class="text-center px-1 titleheading titleheading2" draggable="false" data-orderable="false" style="background-color:#fff;cursor:pointer;">Action Status</td>
             <td class="d-none" data-orderable="false" id="category-filter-global" data-column-name="category_filter">Category Filter</td>
-            <td class="text-center freezelastcolumn" draggable="false" data-orderable="false" style="background-color:#fff !important;cursor:pointer;"> Actions</td>
+            <td class="text-center freezelastcolumn" draggable="false" data-orderable="false"> Actions</td>
         </tr>
     </thead>
     <tbody>
@@ -74,15 +78,14 @@
             $processFieldValues = $issue->processNcrFieldValueRelation->keyBy('field_name');
             $vendorFieldValues = $issue->vendorNcrFieldValueRelation->keyBy('field_name');
         @endphp
-        <tr>
+        <tr data-export-id="{{ $issue->id }}">
+            @if($canSelectCorrectiveRows)
+                <td><input class="checkbox" type="checkbox" id="my-corrective-{{ $issue->id }}" name="id[]" value="{{ $issue->id }}" data-corrective-id="{{ $issue->id }}" aria-label="Select {{ $issue->issueid }}"></td>
+            @endif
             <td class="text-center" style="font-size:10px;">{{ $loop->iteration}}</td>
             <td class="d-none">{{ $issue->id }}</td>                               
-            <td class="text-center" style="font-size:12px;">
-                @if (($issue->status == 'open' || $issue->status == 'NULL')&& $today > $issue->correction_target_date)
-                <span class="status status-red" data-toggle="popover" data-placement="right" data-content="Due">{{$issue->issueid}}</span>
-                @else
-                <span class="status status-success">{{$issue->issueid}}</span>
-                @endif
+            <td data-search="{{ $issue->issueid }} {{ $issue->legacy_reference ?? '' }}" class="text-center" style="font-size:12px;">
+                @include('shared.record-reference', ['reference' => $issue->issueid, 'legacyReference' => $issue->legacy_reference ?? null, 'referenceUrl' => route('corrective.detail', $issue->id)])
             </td>
             <td class="font-w600 text-center" style="font-size:10px;">
                 <a href="{{ route('corrective.detail', $issue->id) }}">{{$issue->title}}</a>
@@ -156,7 +159,7 @@
                             @if($issue->type=='' || $issue->type=='-')
                             <span class="status status-blue">-</span>
                             @elseif($issue->typ)
-                            <span style="font-size:10px;background-color:{{ $issue->typ->background_color }};color:{{ $issue->typ->text_color}}" class="badge-class">{{$issue->typ ? $issue->typ->name : ''}}</span>
+                            @include('user.corrective._type-chip', ['correctiveType' => $issue->typ])
                             @else
                             <span class="status status-blue"></span>
                             @endif
@@ -237,7 +240,7 @@
                     @case('correction target date')
                         @if(in_array('correction target date',$tableDetails['columns_names_active']))
                         <td class="text-center" style="font-size:10px;">                                                                                 
-                            {{ $issue->correction_target_date ? date('d-m-Y',strtotime($issue->correction_target_date)) :'--' }}                                                                                       
+                            @include('user.corrective._correction-date', ['record' => $issue])
                         </td>
                         @endif
                     @break
@@ -539,37 +542,12 @@
                     @break
                 @endswitch
             @endforeach
-            <td class="text-center" style="font-size:13px;">
-                @if($issue->processstage=='Awaiting actions')
-                    <span class="status status-gray">Awaiting actions</span>
-                    <div class="d-none">{{ $issue->processstage ? 'e_'. $issue->processstage . '_f' : '-' }}</div>
-                @elseif($issue->processstage == 'Correction Proposed- RC Awaiting' || $issue->processstage == 'Actions Proposed- Review Awaiting' || $issue->processstage == 'RC Updated- Correction Awaiting')
-                    <span class="status status-blue">{{$issue->processstage}}</span>
-                    <div class="d-none">{{ $issue->processstage ? 'e_'. $issue->processstage . '_f' : '-' }}</div>
-                @elseif($issue->processstage=='Action Reviewed, OK')
-                    <span class="status status-success">Action Approved</span>
-                    <div class="d-none">e_Action Approved_f</div>
-                @elseif($issue->processstage=='Action Reviewed, Not OK' /*|| $issue->processstage=='rejected'*/)
-                    <span class="status status-red">Action Rejected</span>
-                    <div class="d-none">e_Action Rejected_f</div>
-                @elseif($issue->processstage=='rejected')
-                    <span class="status status-red">Entry Rejected</span>
-                    <div class="d-none">e_Entry Rejected_f</div>
-                @elseif($issue->processstage=='Need More Action' || $issue->processstage=='Entry Under Review')
-                    <span class="status status-warning">{{$issue->processstage}}</span>
-                    <div class="d-none">{{ $issue->processstage ? 'e_'. $issue->processstage . '_f' : '-' }}</div>
-                @elseif($issue->processstage=='Actions Completed')
-                    <span class="status status-blue">{{$issue->processstage}}</span>
-                    <div class="d-none">{{ $issue->processstage ? 'e_'. $issue->processstage . '_f' : '-' }}</div>
-                    {{-- @elseif($issue->processstage=='Approved')
-                    <span class="status status-success">{{$issue->processstage}}</span> --}}
-                @endif
+            <td class="corrective-stage-cell">
+                @include('user.corrective._detail-stage', ['corrective' => $issue])
+                <div class="d-none">{{ $issue->processstage ? 'e_' . \App\Helpers\CorrectiveStageLabel::registerFilter($issue->processstage) . '_f' : '-' }}</div>
             </td>
             <td class="text-center" style="font-size:10px;">
-                <div class="progress mb-1" style="height: 5px;">
-                    <div class="progress-bar bg-success" role="progressbar" style="width: {{ $issue->average_percent }}%;" aria-valuenow="{{ $issue->average_precent }}" aria-valuemin="0" aria-valuemax="100"></div>
-                </div>
-                <p class="fs-xs fw-semibold mb-0">{{ $issue->average_percent }}%</p>
+                @include('shared.module-progress', ['percent' => $issue->average_precent, 'label' => 'Action progress'])
             </td>
             <td class="text-center d-none">
                 <div class="d-none">{{ $issue->cat && $issue->cat->is_pnc_cat=='yes' ? 'product' : '' }}</div>
@@ -579,21 +557,18 @@
             <div class="dropdown font-size-sm">
                 <td class="font-w600 font-size-sm freezelastcolumn">
                     <div class="btn-group m-auto d-flex justify-content-center">
-                        <a href="#" class="btn btn-sm btn-alt-primary" data-toggle="dropdown" data-placement="top" title="Actions" id="drop{{$issue->id}}">
+                        <a href="#" class="btn btn-sm btn-alt-primary register-action-menu" data-toggle="dropdown" data-display="static" data-placement="top" title="Actions" aria-label="Actions" id="drop{{$issue->id}}">
                             <i class="fa fa-fw fa-ellipsis-v" style="font-size:10px;cursor:pointer"></i>
                         </a>
                         <div class="dropdown-menu font-size-sm" aria-labelledby="dropdown-dropleft-outline-dark" id="dropdownMenu{{ $issue->id }}">
-                            @if ($issue->processstage =='Awaiting actions' || $issue->processstage == 'RC Updated- Correction Awaiting')
-                            <a style="font-size:10px;" class="dropdown-item" href="{{url('/user/corrective/proposeaction?val='.$rr)}}">Propose Action</a>
-                            {{-- @elseif ($issue->processstage =='Action Reviewed, Not OK' || $issue->processstage =='Action Reviewed, OK' || $issue->processstage == 'Need More Action' || $issue->processstage == 'Correction Proposed- RC Awaiting' || $issue->processstage == 'Actions Proposed- Review Awaiting' || $issue->processstage == 'RC Updated- Correction Awaiting') --}}
-                            @endif
-                            <a style="font-size:10px;" class="dropdown-item {{ $issue->processstage == 'Awaiting actions' || $issue->processstage == 'RC Updated- Correction Awaiting' ? 'disabled-link' : ''}}" href="{{url('/user/corrective/editrespondedissue?val='.$rr)}}">Edit</a>
-                            @if( $issue->processstage=='Action Reviewed, OK' )
-                            <a href="{{ route("user.corrective.update_percentage", ["id" => $rr])}}" class="dropdown-item" style="font-size:10px;">Update Progress</a>
-                            @endif
-
+                            @include('user.record-workflow.action-links', [
+                                'workflowActions' => app(\App\Services\CorrectiveWorkQueue::class)->workflowActions(
+                                    $issue, Auth::user(), in_array(Auth::user()->email, $issuereviewers, true)
+                                ),
+                                'workflowActionClass' => 'dropdown-item small'
+                            ])
                         </div>
-                        <a href="#" class="btn btn-sm btn-alt-primary btn-view-detail viewDetails" data-route="{{ $issue->id }}">
+                        <a aria-label="Quick view" href="{{ route('corrective.detail', $issue->id) }}" class="btn btn-sm btn-alt-primary btn-view-detail viewDetails register-view-button" data-route="{{ $issue->id }}">
                             <i class="far fa-eye text-center " style="font-size:10px;cursor:pointer"></i>
                         </a>
                     </div>
@@ -626,7 +601,7 @@
                 'strict_ness':false
             },
             'type': {
-                'options': "{{ $alltypenames }}",
+                'options': @json($alltypenames),
                 'display_name': "Type",
                 'is_enable_remove': false,
                 'is_enable_filter': true,
@@ -1037,7 +1012,8 @@
             });
 
             let allProcessstages = "{{ $allpstages}}".split(',');
-            let processstagesOptions = allProcessstages.map(processstages => `<option value="${processstages}">${processstages}</option>`).join('');
+            const stageLabels = @json(\App\Helpers\CorrectiveStageLabel::LABELS);
+            let processstagesOptions = allProcessstages.map(stage => new Option(stageLabels[stage] || stage, stage).outerHTML).join('');
             let dropdownId = tableId + "_statusselectdata_dropdown";
             let processstagesDropdown = $(`
                 <select class="headingselect text-center" style="border:none;-webkit-appearance: none;min-width:fit-content;background-color:#fff;font-weight:600 !important;" id="${dropdownId}">

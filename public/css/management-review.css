@@ -1,0 +1,422 @@
+.management-review {
+    --review-line: var(--risk-line, #d8e0ef);
+    --review-panel: var(--risk-panel, #fff);
+    --review-muted: var(--risk-muted, #5d6f8a);
+    color: var(--risk-text, #233452);
+}
+.management-review-shell {
+    border: 1px solid var(--review-line);
+    border-top: 3px solid #8273df;
+    border-radius: 16px;
+    background: var(--risk-raised, #f5f7fc);
+}
+html body #main-container .management-review .management-review-banner {
+    margin: 0;
+    border: 0;
+    border-radius: 13px 13px 0 0;
+    background: linear-gradient(120deg, #8273df0b, transparent);
+    box-shadow: none;
+    padding: 18px 22px;
+}
+.management-review .management-review-banner::before,
+.management-review .management-review-banner::after { display: none; }
+.management-review-tools { display: flex; gap: 8px; flex-wrap: wrap; }
+html body #main-container .management-review .management-review-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin: 0;
+    padding: 7px 14px;
+    border: 0;
+    border-block: 1px solid var(--review-line);
+    border-radius: 0;
+    background: var(--review-panel);
+}
+.management-review-nav a {
+    padding: 7px 11px;
+    border-radius: 7px;
+    color: var(--review-muted);
+    font-size: 12px;
+}
+.management-review-nav a[aria-current], .management-review-nav a:hover {
+    background: #8273df20;
+    color: var(--risk-brand, #5848a0);
+}
+.management-review-body { padding: 16px; }
+.management-review-body > .content { max-width: none; padding: 0; }
+.management-review-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 14px;
+}
+.management-review .management-review-card,
+.management-review-body .block.block-rounded {
+    border: 1px solid var(--review-line);
+    border-radius: 12px;
+    background: var(--review-panel);
+    box-shadow: 0 2px 8px #30305204;
+}
+.management-review-card { padding: 18px; overflow-wrap: anywhere; }
+.management-review-card h2 { display: flex; align-items: center; gap: 8px; font-size: 17px; margin: 0 0 12px; }
+.management-review-card h2 i {
+    display: inline-grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    flex: 0 0 28px;
+    border-radius: 7px;
+    color: var(--risk-brand, #6753b0);
+    background: #8176d418;
+    font-size: 13px;
+}
+.management-review .management-review-list { padding: 0; margin: 0; list-style: none; }
+.management-review-list > li,
+.management-review-list > a { display: block; padding: 9px 0; border-top: 1px solid var(--review-line); }
+.management-review-list > a { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+.management-review-empty { color: var(--review-muted); margin: 0; }
+.management-review-table { overflow-x: auto; }
+.management-review .table { color: inherit; border-color: var(--review-line); }
+.management-review .table th, .management-review .table td { border-color: var(--review-line); }
+.management-review .table thead th { background: var(--risk-raised, #eff3fb); font-weight: 600; }
+.management-review .corrective-analysis-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.management-review .form-control, .management-review .custom-select {
+    background-color: var(--review-panel);
+    border-color: var(--review-line);
+    color: var(--risk-text, #233452);
+}
+@media (max-width: 700px) {
+    .management-review-grid { grid-template-columns: 1fr; }
+    .management-review-body { padding: 10px; }
+    .management-review .corrective-analysis-metrics { grid-template-columns: repeat(auto-fit, minmax(105px, 1fr)); }
+}
+
+.management-review-brief { display: grid; gap: 14px; }
+.management-review-meeting {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 16px;
+    padding: 18px;
+    border: 1px solid var(--review-line);
+    border-radius: 12px;
+    background: linear-gradient(120deg, #8273df14, transparent 65%), var(--review-panel);
+}
+.management-review-meeting h2 { margin: 0 0 4px; font-size: 18px; }
+.management-review-meeting p { margin: 0; color: var(--review-muted); }
+.management-review-meeting-date {
+    display: grid;
+    place-content: center;
+    width: 58px;
+    min-height: 54px;
+    border-radius: 10px;
+    background: #8273df22;
+    color: var(--risk-brand, #5848a0);
+    text-align: center;
+}
+.management-review-meeting-date > strong { font-size: 22px; line-height: 1.1; }
+.management-review-meeting-date > span { font-size: 11px; text-transform: uppercase; }
+.management-review-meeting-date > i { font-size: 20px; }
+.management-review-brief-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 14px; }
+.management-review-brief-stack { display: grid; align-content: start; gap: 14px; min-width: 0; }
+.management-review-brief .corrective-analysis-overview { margin-bottom: 12px; }
+.management-review-inputs, .management-review-agenda { padding: 0; margin: 0; }
+.management-review-inputs { list-style: none; }
+.management-review-inputs li + li { border-top: 1px solid var(--review-line); }
+.management-review-inputs a {
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 2px;
+    color: inherit;
+}
+.management-review-inputs a:hover strong, .management-review-inputs a:focus-visible strong { text-decoration: underline; }
+.management-review-inputs a > i { color: var(--risk-brand, #5848a0); }
+.management-review-inputs small { display: block; color: var(--review-muted); }
+.management-review-agenda { padding-inline-start: 1.5rem; }
+.management-review-agenda li { padding: 7px 0; }
+.management-review-agenda li + li { border-top: 1px solid var(--review-line); }
+@media (max-width: 820px) {
+    .management-review-brief-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 480px) {
+    .management-review-meeting { grid-template-columns: auto minmax(0, 1fr); }
+    .management-review-meeting > a { grid-column: 2; justify-self: start; }
+}
+
+.management-review-schedule { display: grid; gap: 14px; }
+.management-review-fields {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+}
+.management-review-fields-attendees { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.management-review-fields > div { min-width: 0; }
+.management-review-field-label { display: block; font-size: inherit; font-weight: 600; margin-bottom: 8px; }
+.management-review-agenda-types { display: flex; flex-wrap: wrap; gap: 8px; }
+.management-review-agenda-types label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 8px 12px;
+    border: 1px solid var(--review-line);
+    border-radius: 8px;
+    cursor: pointer;
+}
+.management-review-agenda-types label:has(input:checked) { background: #8273df20; }
+.management-review-agenda-preview {
+    margin-top: 12px;
+    padding: 12px;
+    border-radius: 8px;
+    background: var(--risk-raised, #f5f7fc);
+}
+.management-review-agenda-preview ul { margin-bottom: 0; padding-inline-start: 20px; }
+.management-review-form-actions { display: flex; justify-content: flex-end; gap: 8px; }
+@media (max-width: 700px) {
+    .management-review-fields, .management-review-fields-attendees { grid-template-columns: 1fr; }
+}
+
+.management-review-indicators a { grid-template-columns: auto minmax(0, 1fr) auto; }
+.management-review-indicator-count {
+    min-width: 38px;
+    padding: 7px 8px;
+    border-radius: 8px;
+    background: var(--risk-raised, #f5f7fc);
+    text-align: center;
+    font-size: 16px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+.management-review-indicator-count.has-items {
+    background: #c2832226;
+    color: var(--corrective-coral, #8a4d16);
+}
+html[data-risk-theme="dark"] .management-review-indicator-count.has-items { color: #ffd798; }
+
+.management-review-meetings-empty {
+    display: grid;
+    justify-items: center;
+    gap: 10px;
+    padding: 30px 16px;
+    text-align: center;
+}
+.management-review-meetings-empty > i {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 10px;
+    background: #8273df20;
+    color: var(--risk-brand, #6753b0);
+}
+.management-review-meetings-empty h2 { font-size: 18px; margin: 0; }
+.management-review-meetings-empty p { color: var(--review-muted); margin: 0 0 4px; }
+.management-review-dt-toolbar, .management-review-dt-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+}
+.management-review-dt-toolbar { margin-bottom: 12px; }
+.management-review-dt-footer { margin-top: 10px; }
+.management-review-dt-toolbar label { display: inline-flex; align-items: center; gap: 8px; margin: 0; }
+.management-review-dt-toolbar .form-control { width: auto; min-width: 0; }
+.management-review-meetings .management-review-table {
+    border-top: 1px solid var(--review-line);
+}
+.management-review-meetings table { min-width: 700px; }
+
+.management-review-indicators > li:not(.management-review-empty) {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+}
+.management-review-indicators > li > a:first-child { flex: 1; min-width: 0; }
+.management-review-indicators a.management-review-agenda-link { display: inline-block; white-space: nowrap; }
+.management-review-indicators form { margin: 0; }
+.management-review-decision {
+    padding: 14px 0;
+    border-top: 1px solid var(--review-line);
+}
+.management-review-decision h3 { font-size: 15px; margin-bottom: 10px; }
+@media (max-width: 540px) {
+    .management-review-indicators > li:not(.management-review-empty) { align-items: flex-start; flex-direction: column; gap: 0; padding-bottom: 8px; }
+    .management-review-indicators > li > a:first-child { width: 100%; }
+}
+
+.management-review-iso-topics details {
+    border-top: 1px solid var(--review-line);
+    padding: 10px 0;
+}
+.management-review-iso-topics summary {
+    cursor: pointer;
+    font-weight: 600;
+}
+.management-review-iso-topics dl { margin: 10px 0 0 18px; }
+.management-review-iso-topics dd { color: var(--review-muted); }
+
+/* Keep the meetings controls and data columns on the register's grid. */
+.management-review-dt-toolbar .dataTables_filter { margin-inline-end: auto; }
+.management-review-dt-toolbar .dataTables_filter input { width: min(320px, 65vw); }
+.management-review-dt-toolbar .dataTables_filter label { font-size: 0; }
+#management-review-meetings-table { width: 100% !important; min-width: 640px; margin: 0 !important; }
+#management-review-meetings-table .meeting-selection { width: 42px; }
+#management-review-meetings-table .meeting-status { width: 110px; }
+#management-review-meetings-table .meeting-actions { width: 150px; }
+#management-review-meetings-table > tbody > tr > td { padding: 10px 12px; }
+.management-review-meetings .management-review-table { scrollbar-width: thin; }
+
+.management-review-meeting-facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+    gap: 12px;
+    margin: 0;
+}
+.management-review-meeting-facts > div {
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: var(--risk-raised, #eff3fb);
+}
+.management-review-meeting-facts dt { color: var(--review-muted); font-size: 12px; }
+.management-review-meeting-facts dd { margin: 4px 0 0; font-weight: 600; }
+.management-review-agenda-item,
+.management-review-note-actions,
+.management-review-table-status-filter {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.management-review-agenda-item { justify-content: space-between; }
+.management-review-agenda-item h3 { margin: 0; }
+.management-review-table-filters.register-toolbar { padding: 0 0 10px; margin: 0; }
+.management-review-table-status-filter { margin: 0; }
+.management-review-table-status-filter select { width: auto; }
+.management-review .risk-module-table [hidden] { display: none !important; }
+
+.management-review-analysis-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 14px;
+}
+.management-review-analysis-heading h2 { font-size: 19px; margin: 0 0 4px; }
+.management-review-analysis-heading p,
+.management-review-completion small { color: var(--review-muted); margin: 0; }
+.management-review-completion strong { font-size: 20px; }
+.management-review-completion small { display: block; }
+.management-review-year-charts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+    gap: 14px;
+}
+.management-review-year-chart ul { padding: 0; margin: 0; list-style: none; }
+.management-review-year-chart li + li { border-top: 1px solid var(--review-line); }
+.management-review-year-chart a {
+    display: grid;
+    grid-template-columns: 42px minmax(20px, 1fr) minmax(18px, auto) 10px;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 3px;
+    color: inherit;
+    font-variant-numeric: tabular-nums;
+}
+.management-review-year-chart a:is(:hover, :focus-visible) {
+    background: var(--risk-raised, #f5f7fc);
+    border-radius: 5px;
+}
+.management-review-year-chart strong { text-align: right; }
+.management-review-chart-track {
+    height: 8px;
+    border-radius: 6px;
+    overflow: hidden;
+    background: var(--risk-raised, #eff3fb);
+}
+.management-review-chart-track span { display: block; height: 100%; background: #6577b8; }
+.management-review-chart-track [data-tone="meeting"] { background: #238674; }
+.management-review-chart-track [data-tone="cancelled"] { background: #9097a8; }
+.management-review-chart-track [data-tone="decision"] { background: #8273bf; }
+.management-review-chart-track [data-tone="overdue"] { background: #b46a24; }
+.management-review-meeting-filters { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+
+.management-agenda-reviews {
+    display: grid;
+    justify-items: start;
+    gap: 7px;
+    margin: 8px 0;
+}
+.management-agenda-review-status,
+.management-agenda-review-request {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.management-agenda-review-status small { color: var(--review-muted); }
+.management-agenda-review-status form { margin: 0; }
+.management-agenda-review-request { margin-top: 8px; }
+.management-agenda-review-request select { width: auto; max-width: 100%; }
+.management-review [id^="standing-agenda-"], .management-review [id^="decision-"] { scroll-margin-top: 100px; }
+
+.management-review-indicators > li.management-review-input-item { display: block; }
+.management-review-indicators > li.management-review-input-item[hidden] { display: none; }
+.management-review-input-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+}
+.management-review-input-line > a { flex: 1 1 240px; min-width: 0; }
+.management-review-input-line > .management-review-agenda-link { padding-inline: 9px; }
+.management-review-input-item { scroll-margin-top: 100px; }
+.management-review-direct-summary { color: var(--review-muted); font-size: 12px; margin: 3px 0 6px; }
+.management-review-direct-editor { margin: 6px 0 10px; }
+.management-review-direct-editor > form {
+    max-width: 650px;
+    margin-top: 8px;
+    padding: 12px;
+    border: 1px solid var(--review-line);
+    border-radius: 8px;
+    background: var(--risk-raised, #f5f7fc);
+}
+.management-review-check { display: flex; gap: 8px; align-items: center; }
+
+
+.management-review-selection-toolbar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 10px;
+    border: 1px solid var(--review-line);
+    border-radius: 8px;
+    background: var(--risk-raised, #f5f7fc);
+}
+.management-review-selection-toolbar > span { flex: 1 1 150px; }
+.management-review-selection-toolbar form { margin: 0; }
+.management-review-input-checkbox { width: 16px; height: 16px; margin: 0; flex: 0 0 auto; }
+
+.management-review-minutes-link { display: block; white-space: nowrap; margin-bottom: 4px; }
+
+.management-review-insight {
+    border-top: 1px solid var(--review-line);
+    padding: 11px 0;
+}
+.management-review-insight:last-child { padding-bottom: 0; }
+.management-review-insight h3 { font-size: 14px; margin: 0 0 4px; }
+.management-review-insight p { color: var(--review-muted); margin: 0 0 4px; }
+.management-review-insight-links { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; }
+
+.management-review-decision-editor {
+    padding: 14px;
+    border: 1px solid var(--review-line);
+    border-radius: 10px;
+    scroll-margin-top: 80px;
+}

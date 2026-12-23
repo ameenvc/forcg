@@ -12,7 +12,7 @@
         });
         $('#modulename').change(function (event) {
             const selectedModule = $(this).val();
-
+            validateFieldName();
             if (selectedModule === 'calibration') {
                 $('#modulecalibrationdiv').css('visibility', 'visible');
                 $('#modulecalibration').prop('required', true);
@@ -34,6 +34,7 @@
         });
 
         function fetchPageView(modulename, sub_module = null) {
+
             $.ajax({
                 type: 'GET',
                 headers: {
@@ -51,6 +52,56 @@
                     console.error('Error fetching target and display pages:', error);
                 }
             });
+        }
+
+        $('#customFieldForm').on('reset', function () {
+            let form = this;
+
+            // Wait until the browser has reset the form
+            setTimeout(function () {
+                $(form).find('.js-select2').each(function () {
+                    $(this).val('').trigger('change');
+                });
+            }, 0);
+
+        });
+
+        $('#fieldname').on('keyup', function () {
+            validateFieldName();
+        });
+
+        function validateFieldName() {
+            let modulename = $('#modulename').val();
+            let fieldname = $('#fieldname').val();
+
+            if (modulename && fieldname) {
+                $.ajax({
+                    url: '/admin/custom_field/validate-field-name',
+                    type: 'POST',
+                    data: {
+                        _token: $('meta[name="csrf-token"]').attr('content'),
+                        modulename: $('#modulename').val(),
+                        field_name: $('#fieldname').val()
+                    },
+                    success: function (response) {
+                        if (response.success === 0) {
+                            $('#fieldname').addClass('is-invalid');
+
+                            // Display the validation error
+                            $('#field_name_error').text(response.message).show();
+                        } else {
+                            $('#fieldname').removeClass('is-invalid');
+                            $('#field_name_error').text('').hide();
+                        }
+                    },
+                    error: function (xhr) {
+                        console.error(xhr.responseJSON);
+                    }
+                });
+            } else {
+                $('#fieldname').removeClass('is-invalid');
+                $('#field_name_error').text('').hide();
+            }
         }
 
         $('#fieldtype').change(function () {
@@ -121,7 +172,18 @@
             }
         });
         $('#customFieldForm').on('submit', function (e) {
-            const targetChecked = $('input[name="target_pages[]"]:checked').length;
+            if (!$('input[name="target_pages[]"]').is(':checked')) {
+                e.preventDefault();
+
+                alert('Please select one target page.');
+                return false;
+            }
+            if (!$('input[name="display_pages[]"]').is(':checked')) {
+                e.preventDefault();
+
+                alert('Please select one display page.');
+                return false;
+            }            const targetChecked = $('input[name="target_pages[]"]:checked').length;
             const displayChecked = $('input[name="display_pages[]"]:checked').length;
             const uniqueOptions1 = new Set(dropdownOptions1.filter(option => option !== ''));
             if (dropdownOptions1.length !== uniqueOptions1.size) {
@@ -146,7 +208,7 @@
             const dropdownOptions1 = $('.dropdown_option').map(function() {
                 return $(this).val().trim().toLowerCase();
             }).get();
-            
+
             Swal.fire({
                 title: 'Are you sure?',
                 text: 'Are you sure to submit the request?',
@@ -163,6 +225,7 @@
         });
         $('.edit-field').on('click',function(e){
             e.preventDefault();
+            $('#tab1').text("Edit Custom Field");
             var id = $(this).data('id');
             $.ajax({
                 type: 'GET',
@@ -205,4 +268,3 @@
             }
         }
     });
-    

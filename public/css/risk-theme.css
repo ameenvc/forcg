@@ -113,9 +113,20 @@ html[data-risk-theme=dark] :is(.risk-ai-dialog-body,.risk-review-assist,.risk-ai
 html[data-risk-theme=dark] :is(.risk-ai-dialog-body,.risk-review-assist,.risk-ai-feedback) :is(input,textarea,select):focus { border-color:#7897df!important; box-shadow:0 0 0 3px #7897df26; }
 html[data-risk-theme=dark] :is(.risk-ai-dialog-body,.risk-review-assist,.risk-ai-feedback) :is(input,textarea,select):is(:disabled,[readonly]) { background:#17243a!important; color:var(--risk-muted,#a1b2cd)!important; }
 
-/* Icon-only global theme switch retains a full-size interaction target. */
-button.risk-theme-control { display:inline-flex; align-items:center; justify-content:center; width:38px; height:38px; padding:0; border:1px solid #dce3f0; border-radius:10px; background:#fff; color:#526bb0; cursor:pointer; flex:none; font-size:16px; }
-button.risk-theme-control:hover { background:#eef2ff; border-color:#a7b7df; }
-button.risk-theme-control:focus-visible { outline:3px solid #a99ae6; outline-offset:3px; }
-html[data-risk-theme=dark] button.risk-theme-control { background:#233148; border-color:#3c506e; color:#d5c6ff; }
-html[data-risk-theme=dark] button.risk-theme-control:hover { background:#30405c; }
+/* Native option lists need an explicit palette: transparent header selects otherwise open white. */
+html[data-risk-theme=dark]{color-scheme:dark!important}
+html[data-risk-theme=light]{color-scheme:light!important}
+html[data-risk-theme=dark] body #main-container :is(.risk-module-page,.objective-workspace,.audit-workspace,.risk-quick-view,.audit-ncr-modal) select{color-scheme:dark!important}
+html[data-risk-theme=dark] body :is(.risk-module-page,.objective-workspace,.audit-workspace,.risk-quick-view,.audit-ncr-modal) select :is(option,optgroup){background-color:var(--risk-panel,#17243a)!important;color:var(--risk-text,#dee8f8)!important}
+html[data-risk-theme=dark] body :is(.risk-module-page,.objective-workspace,.audit-workspace,.risk-quick-view,.audit-ncr-modal) select option:checked{background-color:#315db9!important;color:#fff!important}
+html[data-risk-theme=dark] body :is(.risk-module-page,.objective-workspace,.audit-workspace,.risk-quick-view,.audit-ncr-modal) select option:disabled{color:#91a3be!important}
+/* Enhanced selects and menus may be portalled to body, outside the module container. */
+html[data-risk-theme=dark] :is(.select2-dropdown,.select2-results,.select2-results__options,.select2-search--dropdown){background:var(--risk-panel,#17243a)!important;color:var(--risk-text,#dee8f8)!important;border-color:var(--risk-line,#30415b)!important;color-scheme:dark}
+html[data-risk-theme=dark] .select2-results__option{background:var(--risk-panel,#17243a);color:var(--risk-text,#dee8f8)!important}
+html[data-risk-theme=dark] .select2-results__option[aria-selected=true]{background:var(--form-selected-background,#293d5f)!important;color:var(--form-selected-text,#e4ecff)!important}
+html[data-risk-theme=dark] .select2-results__option--highlighted[aria-selected]{background:#315db9!important;color:#fff!important}
+html[data-risk-theme=dark] .select2-search__field{background:var(--risk-bg,#101a2b)!important;color:var(--risk-text,#dee8f8)!important;border-color:var(--risk-line,#30415b)!important;color-scheme:dark}
+html[data-risk-theme=dark] :is(.risk-module-page .dropdown-menu,.risk-quick-view .dropdown-menu,.audit-column-menu,.audit-floating-menu,.objective-portal-menu){background:var(--risk-panel,#17243a)!important;color:var(--risk-text,#dee8f8)!important;border-color:var(--risk-line,#30415b)!important;color-scheme:dark}
+html[data-risk-theme=dark] :is(.risk-module-page .dropdown-menu,.risk-quick-view .dropdown-menu,.audit-floating-menu,.objective-portal-menu) .dropdown-item:not(.text-danger){color:var(--risk-text,#dee8f8)!important}
+html[data-risk-theme=dark] :is(.risk-module-page .dropdown-menu,.risk-quick-view .dropdown-menu,.audit-floating-menu,.objective-portal-menu) .dropdown-item:is(:hover,:focus){background:var(--risk-raised,#20314b)!important}
+html[data-risk-theme=dark] .select2-results__option[aria-disabled=true]{color:#91a3be!important;background:var(--risk-panel,#17243a)!important}

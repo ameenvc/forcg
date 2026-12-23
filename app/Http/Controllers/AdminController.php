@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\CustomerSurveyRequester;
 use App\Models\Opportunityapprover;
 use App\Models\AppConfiguration;
 use App\Admin;
@@ -11,6 +12,7 @@ use App\Audit;
 use App\AuditChecklistConformance;
 use App\Auditor;
 use App\AuditRootCauseCorrectiveActionDetail;
+use App\Calibration_instrument;
 use App\Calibrationreviewer;
 use App\Categories;
 use App\Changecategory;
@@ -95,11 +97,9 @@ use App\Http\Requests\UpdateWasteTargetRequest;
 use App\Http\Requests\UpdateWasteTypeRequest;
 use App\Http\Requests\UpdateWasteUnitRequest;
 use App\IllnessNonWorkrelatedcases;
-use App\Imports\CalibrationImport;
 use App\Imports\DocumentMasterImport;
 use App\Imports\EmployeeImport;
 use App\Imports\ProductServiceImport;
-use App\Imports\VendorsImport;
 use App\Imports\CategoryImport;
 use App\IncidentApprover;
 use App\IncidentReport;
@@ -163,6 +163,8 @@ use App\Wastetarget;
 use App\Wastetype;
 use App\Wasteunit;
 use App\ComplaintUnit;
+use App\Models\CalibrationField;
+use App\Helpers\Calibration\CalibrationFormConfigurationHelper;
 use Carbon\Carbon;
 use Excel;
 use Illuminate\Http\Request;
@@ -173,6 +175,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Maatwebsite\Excel\Concerns\ToArray;
 use App\RacmReviewerDetail;
@@ -224,6 +227,13 @@ class AdminController extends Controller
             'ajaxLocationDivisions',
             'ajaxLocationAreas',
             'addDepartmentDivisions',
+            'vendorRegisterImport',
+            'vendorImportPreview',
+            'vendorExcelUpload',
+            'vendorImportTemplate',
+        ]);
+        $this->middleware(['auth:web,admin', 'mfa'])->only([
+            'vendorRegisterImport', 'vendorImportPreview', 'vendorExcelUpload', 'vendorImportTemplate',
         ]);
     }
     /**
@@ -233,94 +243,45 @@ class AdminController extends Controller
      */
     public function index()
     {
-        $models = DB::table('modenadisable')->First();
-        //counting total approved users
-        $totalUsersCount = DB::table('users')
-            ->where('approved',true)
-            ->whereNull('deleted_at')
-            ->count();
-        // Get the current date and time
-        $currentDateTime = Carbon::now();
-        //counting total online user
-        $onlineUsers = DB::table('users')
-            ->where('approved', '=', 1)
-            ->where('last_seen', '=', $currentDateTime)
-            ->whereNull('deleted_at')
-            ->count();
-        $onlineUsersPercentage = $totalUsersCount ? round(($onlineUsers / $totalUsersCount) * 100, 2) : 0;
+        $model = \App\Tenancy\TenantModules::mask(DB::table('modenadisable')->first());
+        $accounts = DB::table('users')->whereNull('deleted_at');
+        $approved = (clone $accounts)->where('approved', true);
+        $pending = (clone $accounts)->where('approved', false);
+        $totalUsersCount = (clone $approved)->count();
+        $pendingApproval = (clone $pending)->count();
+        $recentlyActive = (clone $approved)->where('last_seen', '>=', now()->subDays(30))->count();
+        $neverSignedIn = (clone $approved)->whereNull('last_seen')->count();
+        $inactive = max(0, $totalUsersCount - $recentlyActive - $neverSignedIn);
+        $approvalQueue = (clone $pending)->orderByDesc('created_at')->orderByDesc('id')->limit(5)
+            ->get(['name', 'deptid', 'created_at']);
 
-        //counting never visited user
-        $neverVisitedUsers = DB::table('users')
-            ->where('approved', '=', 1)
-            // ->where('is_email_verified', 1)
-            ->where('last_seen', '=', null)
-            ->whereNull('deleted_at')
-            ->count();
-        $neverVisitedUsersPer = $totalUsersCount ? round(($neverVisitedUsers / $totalUsersCount) * 100, 2) : 0;
+        $departments = DB::table('departments')->orderBy('departmentname')->get(['id', 'departmentname']);
+        $employeeCounts = DB::table('employee_details')->selectRaw('emp_department, COUNT(*) AS total')
+            ->groupBy('emp_department')->pluck('total', 'emp_department');
+        $userCounts = (clone $approved)->whereNotNull('deptid')
+            ->selectRaw('LOWER(TRIM(deptid)) AS department, COUNT(*) AS total')
+            ->groupByRaw('LOWER(TRIM(deptid))')->pluck('total', 'department');
+        $departmentRows = $departments->map(function ($department) use ($employeeCounts, $userCounts) {
+            return [
+                'name' => $department->departmentname,
+                'employees' => (int) ($employeeCounts[$department->id] ?? 0),
+                'users' => (int) ($userCounts[strtolower(trim($department->departmentname))] ?? 0),
+            ];
+        })->sortByDesc('employees')->values();
 
-        //counting regular user
-        $regularUser = DB::table('users')
-            ->where('approved', '=', 1)
-            // ->where('is_email_verified', '=', 1)
-            ->where('last_seen', '!=', null)
-            ->whereNull('deleted_at')
-            ->count();
-        $regularUserPer = $totalUsersCount ? round(($regularUser / $totalUsersCount) * 100, 2) : 0;
-
-        //counting pending approval
-        $pendingAprroval = DB::table('users')
-            ->where('approved', '=', 0)
-            ->whereNull('deleted_at')
-            ->count();
-        //counting total department
-        $totalDepartments = DB::table('departments')->count();
-        //counting total emplyee
+        $ignore = ['id', 'created_at', 'updated_at', 'auditschedulelogs'];
+        $moduleFlags = array_diff_key((array) $model, array_flip($ignore));
+        $enabledModules = count(array_filter($moduleFlags, static function ($value) {
+            return (string) $value === '1';
+        }));
+        $totalDepartments = $departments->count();
         $totalEmployee = DB::table('employee_details')->count();
-        //counting number of mmodules
-        $module = \App\Tenancy\TenantModules::mask(DB::table('modenadisable')->first());
-        $enabledModules = 0;
+        $organization = ClientDetail::value('company_name');
 
-        // Get the table columns dynamically
-        $moduleProperties = DB::getSchemaBuilder()->getColumnListing('modenadisable');
-
-        // Remove unnecessary columns like id, created_at, and updated_at
-        $ignoredColumns = ['id', 'created_at', 'updated_at', 'auditschedulelogs'];
-        $moduleProperties = array_diff($moduleProperties, $ignoredColumns);
-
-        foreach ($moduleProperties as $property) {
-            $propertyValue = $module->$property; // Dynamically retrieve property value
-            if ($propertyValue == 1) {
-                $enabledModules++;
-            }
-        }
-        $depcode = Departments::select('code')->orderBy('departmentname', 'asc')->pluck('code')->toArray();
-        $process = Departments::select('departmentname')->orderBy('departmentname', 'asc')->pluck('departmentname')->toArray();
-
-        //counting number of emplyees per department
-        $employees = EmployeeDetails::select('departments.id', DB::raw("COUNT(employee_details.emp_department) as number"))->rightJoin('departments', function ($join) {
-            $join->on('departments.id', '=', 'employee_details.emp_department');
-        })->groupBy('departments.id')
-            ->orderBy('departments.departmentname', 'ASC')->pluck('number')->toArray();
-
-        //counting number of users per department
-        $users = User::select('departments.departmentname', DB::raw("COUNT(users.deptid) as number"))->rightJoin('departments', function ($join) {
-            $join->on('departments.departmentname', '=', 'users.deptid');
-        })->groupBy('departments.departmentname')
-            ->orderBy('departments.departmentname', 'ASC')->pluck('number')->toArray();
-
-        return view('/admin/adminhome')
-            ->with('process', json_encode($process, JSON_NUMERIC_CHECK))->with('depcode', json_encode($depcode, JSON_NUMERIC_CHECK))
-            ->with('totalDepartments', $totalDepartments)
-            ->with('totalUsersCount', $totalUsersCount)
-            ->with('pendingAprroval', $pendingAprroval)
-            ->with('totalEmployee', $totalEmployee)
-            ->with('enabledModules', $enabledModules)
-            ->with('model', $models)
-            ->with('onlineUsersPercentage', $onlineUsersPercentage)
-            ->with('neverVisitedUsersPer', $neverVisitedUsersPer)
-            ->with('regularUserPer', $regularUserPer)
-            ->with('employees', json_encode($employees, JSON_NUMERIC_CHECK))
-            ->with('users', json_encode($users, JSON_NUMERIC_CHECK));
+        return view('admin.adminhome', compact(
+            'model', 'organization', 'totalUsersCount', 'pendingApproval', 'recentlyActive', 'neverSignedIn',
+            'inactive', 'approvalQueue', 'departmentRows', 'totalDepartments', 'totalEmployee', 'enabledModules'
+        ));
     }
     public function dashboard()
     {
@@ -330,15 +291,27 @@ class AdminController extends Controller
     {
         $models = ModenaDisable::first();
         $ids = explode(',', $ids);
-        session(['enable_page_ids' => $ids]);
+        request()->attributes->set('module_access_selected_ids', $ids);
         $users = User::whereIn('id', $ids)->get();
-        $names = User::whereIn('id', $ids)->pluck('name')->toArray();
-        $names = implode(',', $names);
+        $names = $users->pluck('name')->implode(',');
+        $selectedAccessUserIds = $users->pluck('id')->unique()->values()->all();
+        $extraPermissionKeys = array_merge(['manage-risk-ai-knowledge'], array_keys(\App\Services\EnergyPermissions::all()));
+        $extraPermissionCounts = UserGate::whereIn('users_id', $selectedAccessUserIds)
+            ->whereIn('key', $extraPermissionKeys)->select('key')
+            ->selectRaw('COUNT(DISTINCT users_id) AS selected_count')->groupBy('key')
+            ->pluck('selected_count', 'key');
+        $additionalModuleGrants = [];
+        foreach ($extraPermissionKeys as $key) {
+            $additionalModuleGrants[$key] = count($selectedAccessUserIds) > 0
+                && (int) ($extraPermissionCounts[$key] ?? 0) === count($selectedAccessUserIds);
+        }
 
         return view('admin.enable_disable_module')->with([
             'users' => $users,
             'ids' => $ids,
             'names' => $names,
+            'selectedAccessUserIds' => $selectedAccessUserIds,
+            'additionalModuleGrants' => $additionalModuleGrants,
             'model' => $models,
         ]);
 
@@ -417,6 +390,7 @@ class AdminController extends Controller
         $this->insertToUserGate($compliance_all, $ids, 'compliance-all-pages');
         $this->insertToUserGate($compliance_analysis, $ids, 'compliance-analysis-page');
         $this->insertToUserGate($context_all, $ids, 'context-all-pages');
+        $this->insertToUserGate($request->input('change_log_all'), $ids, 'change-log-all-pages');
         $this->insertToUserGate($customer_all, $ids, 'customer-all-pages');
         $this->insertToUserGate($customer_analysis, $ids, 'customer-analysis-page');
         $this->insertToUserGate($emergency_all, $ids, 'emergency-all-pages');
@@ -424,6 +398,12 @@ class AdminController extends Controller
         $this->insertToUserGate($risk_analysis, $ids, 'risk-analysis-page');
         $this->insertToUserGate($request->input('risk_ai_knowledge'), $ids, 'manage-risk-ai-knowledge');
         $this->insertToUserGate($objective_all, $ids, 'objective-all-pages');
+        $energyBefore=UserGate::whereIn('users_id',$ids)->whereIn('key',array_keys(\App\Services\EnergyPermissions::all()))->get()->groupBy('users_id');
+        foreach(array_keys(\App\Services\EnergyPermissions::all()) as $energyGate)$this->insertToUserGate($request->input(str_replace('-','_',$energyGate)), $ids, $energyGate);
+        if(\Illuminate\Support\Facades\Schema::hasTable('energy_events')){
+            $energyAfter=UserGate::whereIn('users_id',$ids)->whereIn('key',array_keys(\App\Services\EnergyPermissions::all()))->get()->groupBy('users_id');
+            foreach($ids as $energyUserId){$before=($energyBefore[$energyUserId]??collect())->pluck('key')->sort()->values()->all();$after=($energyAfter[$energyUserId]??collect())->pluck('key')->sort()->values()->all();if($before!==$after)app(\App\Services\EnergyPerformance::class)->event(0,'access',(int)$energyUserId,'Permissions updated',['before'=>$before,'after'=>$after,'reason'=>'Bulk organization user-access control update']);}
+        }
         $this->insertToUserGate($envi_all, $ids, 'envi-all-pages');
         $this->insertToUserGate($envi_analysis, $ids, 'envi-analysis-page');
         $this->insertToUserGate($opportunity_all, $ids, 'opportunity-all-pages');
@@ -461,6 +441,11 @@ class AdminController extends Controller
         $names = User::whereIn('id', $ids)->pluck('name')->toArray();
         $name = implode(', ', $names);
 
+        if ($request->boolean('permission_workspace') && count($ids) === 1) {
+            return redirect()->route('admin.enable_disable_module', ['ids' => $ids[0]])
+                ->with('success', 'Module access updated for '.$name.'.');
+        }
+
         return redirect('/admin/viewUsers')->with([
             'model' => $models,
             'message' => 'Module settings updated successfully for ' . $name
@@ -485,25 +470,28 @@ class AdminController extends Controller
     }
     public function viewPurpose()
     {
-        $purposes = Purpose::all();
-        $parties = Party::all();
-        $changereqapp = DB::select('select * from changerequestapproves');
-        $users = User::where('approved',true)->orderBy('name')->get();
-        $usersEmails = $users->pluck('email')->toArray();
-        $changereqreview = DB::select('select * from changerequestreviewers');
-        $cats = Changecategory::all();
-        $models = DB::table('modenadisable')->First();
-        $context_crs_severities = ContextCrsSeverity::all();
-        return view('admin.viewPurpose',compact('usersEmails'))->with([
-            'users' => $users,
-            'purposes' => $purposes,
-            'cats' => $cats,
-            'changereqapp' => $changereqapp,
-            'changereqreview' => $changereqreview,
-            'model' => $models,
-            'context_crs_severities' => $context_crs_severities,
+        return view('admin.viewPurpose', [
+            'purposes' => Purpose::all(),
+            'model' => DB::table('modenadisable')->first(),
         ]);
     }
+
+    public function changeLogSettings()
+    {
+        $users = User::where('approved', true)->orderBy('name')->get();
+
+        return view('admin.viewPurpose', [
+            'changeLogSettings' => true,
+            'model' => DB::table('modenadisable')->first(),
+            'users' => $users,
+            'usersEmails' => $users->pluck('email')->all(),
+            'cats' => Changecategory::all(),
+            'changereqapp' => DB::table('changerequestapproves')->get(),
+            'changereqreview' => DB::table('changerequestreviewers')->get(),
+            'context_crs_severities' => ContextCrsSeverity::all(),
+        ]);
+    }
+
     public function viewchangecategory()
     {
         $cats = Changecategory::all();
@@ -816,9 +804,9 @@ class AdminController extends Controller
             ContextCrsSeverity::where('id', $id)->update([
                 'name' => $name,
             ]);
-            return redirect('/admin/viewPurpose')->with('model', $models);
+            return redirect()->route('admin.change-log.settings')->with('model', $models);
         } else {
-            return redirect('/admin/viewPurpose')->with('model', $models);
+            return redirect()->route('admin.change-log.settings')->with('model', $models);
         }
         // }
         // if ($typeid == null) {
@@ -893,7 +881,7 @@ class AdminController extends Controller
         ];
         ViewActivity::insert($datas);
         ContextCrsSeverity::where('id', $id)->delete();
-        return redirect('/admin/viewPurpose')
+        return redirect()->route('admin.change-log.settings')
             ->with('model', $models)
             ->with('message', 'Severity deleted successfully')
             ->with('severity', $severity);
@@ -1016,9 +1004,9 @@ class AdminController extends Controller
                     'update changerequestreviewers set name = :ename ,email = :eemail where id = :eid',
                     ['ename' => $name, 'eemail' => $email, 'eid' => $id]
                 );
-                return redirect('/admin/viewPurpose');
+                return redirect()->route('admin.change-log.settings');
             } else {
-                return redirect('/admin/viewPriority');
+                return redirect()->route('admin.change-log.settings');
             }
         }
 
@@ -1027,7 +1015,7 @@ class AdminController extends Controller
                 'update changerequestreviewers set name = :ename , email=:eemail where id = :eid',
                 ['ename' => $name, 'eemail' => $email, 'eid' => $id]
             );
-            return redirect('/admin/viewPurpose');
+            return redirect()->route('admin.change-log.settings');
         }
     }
     public function removeRequestReviewer(Request $req)
@@ -1040,11 +1028,11 @@ class AdminController extends Controller
                 'eid' => $id,
             ]);
 
-            return redirect('/admin/viewPurpose')
+            return redirect()->route('admin.change-log.settings')
                 ->with('message', 'Reviewer deleted successfully')
                 ->with('changereqreview', $changereqreview);
         } else {
-            return redirect('/admin/viewPurpose')
+            return redirect()->route('admin.change-log.settings')
                 ->with('message', 'Reviewer delete unsuccessful')
                 ->with('changereqreview', $changereqreview);
         }
@@ -1165,9 +1153,9 @@ class AdminController extends Controller
                     'update changerequestapproves set name = :ename ,email = :eemail where id = :eid',
                     ['ename' => $name, 'eemail' => $email, 'eid' => $id]
                 );
-                return redirect('/admin/viewPurpose');
+                return redirect()->route('admin.change-log.settings');
             } else {
-                return redirect('/admin/viewPriority')->with('model', $models);
+                return redirect()->route('admin.change-log.settings')->with('model', $models);
             }
         }
         if ($changereqapp == null) {
@@ -1175,7 +1163,7 @@ class AdminController extends Controller
                 'update changerequestapproves set name = :ename , email=:eemail where id = :eid',
                 ['ename' => $name, 'eemail' => $email, 'eid' => $id]
             );
-            return redirect('/admin/viewPurpose');
+            return redirect()->route('admin.change-log.settings');
         }
     }
     public function removeRequestApprover(Request $req)
@@ -1188,11 +1176,11 @@ class AdminController extends Controller
             DB::delete('delete from changerequestapproves where id = :eid', [
                 'eid' => $id,
             ]);
-            return redirect('/admin/viewPurpose')
+            return redirect()->route('admin.change-log.settings')
                 ->with('message', 'Approver deleted successfully')
                 ->with('changereqapp', $changereqapp);
         } else {
-            return redirect('/admin/viewPurpose')
+            return redirect()->route('admin.change-log.settings')
                 ->with('message', 'Approver deleted successfully')
                 ->with('changereqapp', $changereqapp)
                 ->with('model', $models);
@@ -1310,9 +1298,9 @@ class AdminController extends Controller
                     'update changecategories set category = :ename  where id = :eid',
                     ['ename' => $name, 'eid' => $id]
                 );
-                return redirect('/admin/viewPurpose')->with('model', $models);
+                return redirect()->route('admin.change-log.settings')->with('model', $models);
             } else {
-                return redirect('/admin/viewPurpose')->with('model', $models);
+                return redirect()->route('admin.change-log.settings')->with('model', $models);
             }
         }
         if ($typeid == null) {
@@ -1340,7 +1328,7 @@ class AdminController extends Controller
                 'update changecategories set category = :ename  where id = :eid',
                 ['ename' => $name, 'eid' => $id]
             );
-            return redirect('/admin/viewPurpose')->with('model', $models);
+            return redirect()->route('admin.change-log.settings')->with('model', $models);
         }
     }
     public function removeCat(Request $req)
@@ -1373,7 +1361,7 @@ class AdminController extends Controller
                 'eid' => $id,
             ]);
 
-            return redirect('/admin/viewPurpose')
+            return redirect()->route('admin.change-log.settings')
                 ->with('model', $models)
                 ->with('message', 'Category deleted successfully')
                 ->with('cats', $cats);
@@ -2419,11 +2407,11 @@ class AdminController extends Controller
                     'doccontroller_users' => $doccontroller_users,
                     'doccontroller' => $doccontroller,
                     'context_reviewer' => $context_reviewer,
-                    'context_reviewer_text' => 'Context Reviewer',
+                    'context_reviewer_text' => 'Change request reviewer',
                     'context_reviewer_select' => 'contextreviewer',
                     'context_reviewer_users' => $context_reviewer_users,
                     'context_approver' => $context_approver,
-                    'context_approver_text' => 'Context Approver',
+                    'context_approver_text' => 'Change request approver',
                     'context_approver_select' => 'contextapprover',
                     'context_approver_users' => $context_approver_users,
                     'escalateriskreceiver_text' => 'escalateriskreceiver',
@@ -3192,14 +3180,10 @@ class AdminController extends Controller
     }
     public function viewUsers()
     {
-        $models = DB::table('modenadisable')->First();
-        // $users = DB::select(
-        //     'select * from users where approved = 1 order by name ASC'
-        // );
-        $users = User::where('approved',true)->orderBy('name', 'ASC')->get();
-        return view('admin.viewUsers_new')
-            ->with('users', $users)
-            ->with('model', $models);
+        $model = DB::table('modenadisable')->first();
+        $users = User::where('approved', true)->orderBy('name')->get();
+        $deletedUsers = User::onlyTrashed()->orderBy('name')->get();
+        return view('admin.viewUsers_new', compact('users', 'deletedUsers', 'model'));
     }
     public function displayeditUsers(Request $req)
     {
@@ -3559,23 +3543,16 @@ class AdminController extends Controller
     {
         $model = DB::table('modenadisable')->First();
 
-        if (isset($_GET['val']) && isset($_GET['value'])) {
-            $id = $_GET['val'];
-            $email = $_GET['value'];
-            $users = User::where('id', $id)->where('email',$email)->get();
+        if ($req->filled('val')) {
+            $requested = $req->validate(['val' => 'required|integer|min:1', 'value' => 'nullable|string']);
+            $id = $requested['val'];
+            $users = User::where('id', $id)->where('approved', true)->get();
+            if ($users->isEmpty() || (isset($requested['value']) && $requested['value'] !== $users->first()->email)) {
+                return redirect()->route('admin.viewUsers')->with('accessWarning', 'That user account could not be found.');
+            }
+            $email = $users->first()->email;
 
-            // $admin = Admin::where('id', $id)->first();
-            // $admin = Admin::where('email', $pass_email)->first();
-
-            // if ($admin) {
-            //     $users = Admin::with('user')->where('id', '=', $id)->get();
-            //     $email = $admin->email;
-            //     $isAdmin = true;
-            // } else {
-            //     $users = User::where('id', '=', $id)->get();
-            //     $email = User::where('id', $id)->value('email');
-            //     $isAdmin = false;
-            // }
+            $customerSurveyRequester = CustomerSurveyRequester::where('email',$email)->get();
             $Complaintregister = Complaintregister::where(
                 'email',
                 '=',
@@ -3882,18 +3859,20 @@ class AdminController extends Controller
             });
             unset($availableModule['id']);
             unset($availableModule['auditschedulelogs']);
-            $modulenames = array_merge(array_keys($availableModule), ['other']);
+            $modulenames = array_merge(array_keys($availableModule), ['elearning', 'energyperformance', 'other']);
             $moduleNameValues = [
                 'auditmanagement' => 'Audit Management',
                 'calibration' => 'Calibration Management',
                 'complaintmanagement' => 'Customer Complaint',
                 'compliance' => 'Compliance Management',
-                'contextmanagement' => 'Context Management',
+                'contextmanagement' => \App\Services\ContextRegister::MODULE_NAME,
+                'change_log' => \App\Services\ContextRegister::CHANGE_LOG_NAME,
                 'customer_satisfaction' => 'Customer Satisfaction',
                 'documentmanagement' => 'Document Management',
                 'emergencyresponse' => 'Emergency Response',
                 'enviaspects' => 'Environmental Aspect',
-                'elearning' => 'e-Learning',
+                'elearning' => 'E-learning',
+                'energyperformance' => 'Energy Management',
                 'ohsrisk' => 'Health and Safety Risk',
                 'hse' => 'HSE Observations',
                 'hr' => 'Human Resource',
@@ -3918,6 +3897,7 @@ class AdminController extends Controller
 
             return view('admin.manageRoles',compact('risk_escalate_access'))->with([
                 'users' => $users,
+                'permissionAccounts' => User::where('approved', true)->orderBy('name')->orderBy('id')->get(['id', 'name', 'email']),
                 // 'isAdmin' => $isAdmin,
                 'nearmiss_edit' => $nearmiss_edit,
                 'nearmiss_delete' => $nearmiss_delete,
@@ -3933,12 +3913,15 @@ class AdminController extends Controller
                 'management_review_meeting' => $management_review_meeting,
                 'management_review_meeting_delete' => $management_review_meeting_delete,
                 'corrective_RC' => $corrective_RC,
+                'correctiveIndependentGrants' => UserGate::where('users_id', $id)
+                    ->whereIn('key', ['corrective-add-attachment', 'corrective-change-investigation-team'])->pluck('key')->all(),
                 'complaint_RC' => $complaint_RC,
                 'hse_RC' => $hse_RC,
                 'opportunity_RC' => $opportunity_RC,
                 'nearmiss_RC' => $nearmiss_RC,
                 'all_edit' => $all_edit,
                 'all_delete' => $all_delete,
+                'register_selection' => UserGate::where('users_id', $id)->where('key', 'select-register-records')->exists(),
                 'risk_edit' => $risk_edit,
                 'risk_delete' => $risk_delete,
                 'risk_changeowner' => $risk_changeowner,
@@ -3987,6 +3970,7 @@ class AdminController extends Controller
                 'vendor_delete' => $vendor_delete,
                 'audit_edit' => $audit_edit,
                 'audit_delete' => $audit_delete,
+                'customerSurveyRequester' => $customerSurveyRequester,
                 'Complaintregister' => $Complaintregister,
                 'Complaintreviewer' => $Complaintreviewer,
                 'Notifier' => $Notifier,
@@ -4019,6 +4003,9 @@ class AdminController extends Controller
                 'compdoctors' => $compdoctors,
                 'hse' => $hse,
                 'nearmiss' => $nearmiss,
+                'energyRoleGrants' => UserGate::where('users_id', $id)
+                    ->whereIn('key', array_keys(\App\Services\EnergyPermissions::all()))->pluck('key')->all(),
+                'energyRolesReady' => \Illuminate\Support\Facades\Schema::hasTable('energy_events'),
                 'modulenames' => $moduleNameValues,
             ]);
         } else {
@@ -4066,6 +4053,7 @@ class AdminController extends Controller
     public function updateUserRoles(Request $req)
     {
         $models = DB::table('modenadisable')->First();
+        $customer_survey_requester = $req->input('customer_survey_requester');
         $email = $req->input('email');
         $manrev = $req->input('managementrepresentative');
         $comrev = $req->input('complaintreviewer');
@@ -4366,8 +4354,8 @@ class AdminController extends Controller
             'delete-objective'
         );
         $this->insertOrDeleteForAGate($objective_change_res_person, $id, $email, 'objective-change-responsible-person');
-        $this->insertOrDeleteForAGate($deleteRisk, $id, $email, 'edit-risk');
-        $this->insertOrDeleteForAGate($editRisk, $id, $email, 'delete-risk');
+        $this->insertOrDeleteForAGate($editRisk, $id, $email, 'edit-risk');
+        $this->insertOrDeleteForAGate($deleteRisk, $id, $email, 'delete-risk');
         $this->insertOrDeleteForAGate(
             $complianceEdit,
             $id,
@@ -4407,6 +4395,7 @@ class AdminController extends Controller
         );
         $this->insertOrDeleteForAGate($editAll, $id, $email, 'edit-all');
         $this->insertOrDeleteForAGate($deleteAll, $id, $email, 'delete-all');
+        $this->insertOrDeleteForAGate($req->input('selectRegisterRecords'), $id, $email, 'select-register-records');
         $this->insertOrDeleteForAGate(
             $changeriskowner,
             $id,
@@ -4443,6 +4432,9 @@ class AdminController extends Controller
             $email,
             'opportunity-responsibility-change'
         );
+        foreach (['corrective-add-attachment', 'corrective-change-investigation-team'] as $grant) {
+            $this->insertOrDeleteForAGate($req->input($grant), $id, $email, $grant);
+        }
         $this->insertOrDeleteForAGate(
             $correctiveRC,
             $id,
@@ -4483,6 +4475,34 @@ class AdminController extends Controller
             }
         }
 
+        // if ($customer_survey_requester) {
+        //     $customer_survey_requester_exist = DB::select(
+        //         'select * from customer_survey_requesters where email = :eemail',
+        //         ['eemail' => $email]
+        //     );
+        //     if ($customer_survey_requester_exist == null) {
+        //         DB::table('customer_survey_requesters')->insert($data);
+        //     }
+        // } else {
+        //     $customer_survey_requester_exist = DB::select(
+        //         'select * from customer_survey_requesters where email = :eemail',
+        //         ['eemail' => $email]
+        //     );
+        //     if ($customer_survey_requester_exist) {
+        //         DB::delete(
+        //             'delete from customer_survey_requesters where email = :eemail',
+        //             ['eemail' => $email]
+        //         );
+        //     }
+        // }
+
+        $customerSurveyRequesterExists = CustomerSurveyRequester::where('email', $email)->exists();
+
+        if ($customer_survey_requester && !$customerSurveyRequesterExists) {
+            CustomerSurveyRequester::create($data);
+        } elseif (!$customer_survey_requester && $customerSurveyRequesterExists) {
+            CustomerSurveyRequester::where('email', $email)->delete();
+        }
         if ($comrev) {
             $comrev1 = DB::select(
                 'select * from complaintreviewers where email = :eemail',
@@ -5030,6 +5050,11 @@ class AdminController extends Controller
             'updated_at' => $now,
         ];
         ViewActivity::insert($datas);
+        if ($req->boolean('permission_workspace')) {
+            return redirect()->to(url('/admin/manageRoles').'?'.http_build_query(['val' => $id]))
+                ->with('success', 'Permissions updated for '.$name.'.');
+        }
+
         return redirect('/admin/viewUsers')->with([
             'model' => $models,
             'message' => 'User roles updated successfully for ' . $name
@@ -5057,7 +5082,7 @@ class AdminController extends Controller
         $models = DB::table('modenadisable')->First();
         $departments = Departments::all();
         $types = Type::orderBy('order', 'ASC')->get();
-        $standards = Standards::all();
+        $standards = app(\App\Services\StandardsRegister::class)->all();
         $conformances = AuditChecklistConformance::all();
         $rootcorrectives = AuditRootCauseCorrectiveActionDetail::all();
         return view('admin.viewCategories')
@@ -7155,7 +7180,7 @@ class AdminController extends Controller
         //end of all font awsome icons
 
         $models = DB::table('modenadisable')->First();
-        $departments = Departments::all();
+        $departments = app(\App\Services\DepartmentDirectory::class)->maintained()->get();
         $user = User::where('is_email_verified', true)->where('approved', true)->get();
         $departmentdetails = DepartmentDetail::all();
         $scopes = Scope::all();
@@ -7196,10 +7221,12 @@ class AdminController extends Controller
         $scopes = implode(',', $req->input('scope'));
         $scopes_oth = implode(',', $req->input('scope_other'));
 
-        $departments = Departments::all();
+        $directory = app(\App\Services\DepartmentDirectory::class);
+        $retired = $directory->retiredIdentity($name, $code);
+        $departments = $directory->maintained()->get();
         if ($name != null) {
             $exists = DB::table('departments')->where('departmentname', $name)->first();
-            if ($exists) {
+            if ($exists && !$retired) {
                 return response()->json([
                     'status' => 500,
                     'message' => 'Department already exists',
@@ -7217,7 +7244,16 @@ class AdminController extends Controller
                     'created_at' => Carbon::now()->format('Y-m-d H:i:s'),
                     'updated_at' => Carbon::now()->format('Y-m-d H:i:s'),
                 ];
-                DB::table('departments')->insert($data);
+                DB::transaction(function () use ($data, $code, $retired) {
+                    if ($retired) {
+                        unset($data['created_at']);
+                        DB::table('departments')->where('id', $retired->id)->whereNotNull('removed_at')
+                            ->update($data + ['is_active' => true, 'removed_at' => null]);
+                        return;
+                    }
+                    $id = DB::table('departments')->insertGetId($data);
+                    app(\App\Services\CalibrationDepartments::class)->restoreLinks($id, $code);
+                });
                 //inserting data to activities table
                 $activity = 'New Department is Added with Name as ' . $name . ' with HOD ' . $hodname;
                 $date = Carbon::now()->toDateTimeString();
@@ -8198,6 +8234,7 @@ class AdminController extends Controller
         $code = $req->input('code');
         // $isoclauses = $req->input('isoclauses');
         $id = $req->input('id');
+        abort_unless(app(\App\Services\DepartmentDirectory::class)->maintained()->where('id', $id)->exists(), 404);
         $hodname = $req->input('changehod');
         $hodemail = User::where('id', $req->input('dept'))->value('email');
         $hodpos = $req->input('hodposition');
@@ -8598,7 +8635,7 @@ class AdminController extends Controller
         }
 
         //privilige table updating code ends
-        $depid = DB::select('select * from departments where id = :eid', [
+        $depid = DB::select('select * from departments where id = :eid and removed_at is null', [
             'eid' => $id,
         ]);
         foreach ($depid as $row) {
@@ -8608,7 +8645,7 @@ class AdminController extends Controller
                     'update departments set departmentname = :ename ,code=:dcode,hodname=:ehod,
                       hod_assistants=:eassist,hod=:ehodemail,hodposition=:epos,
                       icon=:ficon,scopes=:escopes,scopes_other=:escopes_other
-                      where id = :eid',
+                      where id = :eid and removed_at is null',
                     [
                         'ename' => $dname,
                         'dcode' => $code,
@@ -8638,7 +8675,7 @@ class AdminController extends Controller
                 'update departments set departmentname = :ename ,code=:dcode,hodname=:ehod,
                   hod_assistants=:eassist,hod=:ehodemail,hodposition=:epos,
                   scopes=:escopes,scopes_other=:escopes_other
-                  where id = :eid',
+                  where id = :eid and removed_at is null',
                 [
                     'ename' => $dname,
                     'dcode' => $code,
@@ -8664,7 +8701,8 @@ class AdminController extends Controller
     }
     public function removeDepartment($id)
     {
-        $dept = Departments::all();
+        $directory = app(\App\Services\DepartmentDirectory::class);
+        abort_unless($directory->maintained()->where('id', $id)->exists(), 404);
         $models = DB::table('modenadisable')->First();
 
         //inserting data to activities table
@@ -8692,14 +8730,15 @@ class AdminController extends Controller
             'created_at' => $now,
             'updated_at' => $now,
         ];
-        ViewActivity::insert($datas);
-
-        DB::delete('delete from departments where id = :eid', ['eid' => $id]);
+        DB::transaction(function () use ($id, $datas, $directory) {
+            $directory->retire((int) $id);
+            ViewActivity::insert($datas);
+        });
 
         return redirect('/admin/viewDepartments')
             ->with('model', $models)
             ->with('messagedeldept', 'Department deleted successfully')
-            ->with('dept', $dept);
+            ->with('dept', $directory->maintained()->get());
     }
 
     /**--------department page division and subdivision details starts---------- */
@@ -8935,10 +8974,11 @@ class AdminController extends Controller
         $search = $req->input('search');
         $user = User::all();
         if ($search != null) {
-            $departments = DB::select(
-                'select * from departments where departmentname = :edep or id = :eid',
-                ['edep' => $search, 'eid' => $search]
-            );
+            $departments = app(\App\Services\DepartmentDirectory::class)->maintained()
+                ->where(function ($query) use ($search) {
+                    $query->where('departmentname', $search);
+                    if (ctype_digit((string) $search)) $query->orWhere('id', (int) $search);
+                })->get();
             return view('admin.viewDepartments')
                 ->with('model', $models)
                 ->with('departments', $departments)
@@ -9002,11 +9042,11 @@ class AdminController extends Controller
     {
         $response = [];
         try {
-            $department = DB::table('departments')->find($id);
+            $department = app(\App\Services\DepartmentDirectory::class)->maintained()->find($id);
 
             if ($department) {
                 $newStatus = !$department->is_active;
-                DB::table('departments')->where('id', $id)
+                app(\App\Services\DepartmentDirectory::class)->maintained()->where('id', $id)
                     ->update(['is_active' => $newStatus]);
 
                 $response['success'] = true;
@@ -9404,72 +9444,19 @@ class AdminController extends Controller
 
     public function updateTypeCorAction(Request $req)
     {
-        $models = DB::table('modenadisable')->First();
-        $name = $req->input('name');
-        $id = $req->input('id');
-        $typeid = DB::select('select * from types where name = :ename', [
-            'ename' => $name,
-        ]);
-        foreach ($typeid as $row) {
-            $type1id = (string) $row->id;
-            if ($type1id == $id || $typeid == null) {
-                //inserting data to activities table
-                $oldname = DB::table('types')
-                    ->where('id', $id)
-                    ->pluck('name');
-                $activity = $oldname . ' Type is Updated with Name as ' . $name;
-                $date = Carbon::now()->toDateTimeString();
-                $date = Carbon::parse($date);
-                $now = Carbon::now()->format('Y-m-d H:i:s');
-                $datas = [
-                    'name' => Auth::user()->name,
-                    'email' => Auth::user()->email,
-                    'date' => $date->format('Y-m-d'),
-                    'time' => $date->format('H:i:s'),
-                    'activity' => $activity,
-                    'type' => 'admin',
-                    'created_at' => $now,
-                    'updated_at' => $now,
-                ];
-                ViewActivity::insert($datas);
+        $input = $req->validate(['id' => 'required|integer', 'name' => 'required|string|max:255']);
+        DB::transaction(function () use ($input, $req) {
+            DB::table('modenadisable')->lockForUpdate()->first();
+            $type = Type::findOrFail($input['id']);
+            $req->validate(['name' => \Illuminate\Validation\Rule::unique('types')->ignore($type->id)]);
+            $oldName = $type->name;
+            $type->update(['name' => $input['name']]);
+            $this->logCorrectiveTypeChange($oldName.' Type is Updated with Name as '.$type->name);
+        });
 
-                DB::update('update types set name = :ename  where id = :eid', [
-                    'ename' => $name,
-                    'eid' => $id,
-                ]);
-                return redirect('/admin/viewTypes')->with('model', $models);
-            } else {
-                return redirect('/admin/viewTypes')->with('model', $models);
-            }
-        }
-        if ($typeid == null) {
-            //inserting data to activities table
-            $oldname = DB::table('types')
-                ->where('id', $id)
-                ->pluck('name');
-            $activity = $oldname . ' Type is Updated with Name as ' . $name;
-            $date = Carbon::now()->toDateTimeString();
-            $date = Carbon::parse($date);
-            $now = Carbon::now()->format('Y-m-d H:i:s');
-            $datas = [
-                'name' => Auth::user()->name,
-                'email' => Auth::user()->email,
-                'date' => $date->format('Y-m-d'),
-                'time' => $date->format('H:i:s'),
-                'activity' => $activity,
-                'type' => 'admin',
-                'created_at' => $now,
-                'updated_at' => $now,
-            ];
-            ViewActivity::insert($datas);
-
-            DB::update('update types set name = :ename  where id = :eid', [
-                'ename' => $name,
-                'eid' => $id,
-            ]);
-            return redirect('/admin/viewTypes')->with('model', $models);
-        }
+        return redirect('/admin/viewTypes');
     }
+
     public function removeType(Request $req)
     {
         $types = Type::all();
@@ -9556,124 +9543,61 @@ class AdminController extends Controller
     }
     public function addType(AddTypeRequest $request)
     {
-        $types_count = Type::count();
-        $data = $request->validated();
-        $type = $data['type'];
-        $observation = $data['observation'];
-        $details = null;
+        $input = $request->validated();
+        [$preferredOrder, $details, $text, $background] = [
+            'major' => [1, 'Major Observation', '#af1e1e', '#f8d4d4'],
+            'moderate' => [2, 'Moderate Observation', '#805219', '#ffebcc'],
+            'minor' => [3, 'Minor Observation', '#176044', '#e0edcf'],
+        ][$input['observation']];
 
-        switch ($observation) {
-            case 'major':
-                $details = 'Major Observation';
-                break;
-            case 'moderate':
-                $details = 'Moderate Observation';
-                break;
-            case 'minor':
-                $details = 'Minor Observation';
-                break;
-        }
-
-        $found = Type::where('name', $type)->orWhere('details', $details)->first();
-        if ($found) {
-            $error_message = null;
-
-            switch ($observation) {
-                case 'major':
-                    $error_message = 'Major category existing, please delete existing Major catgory to add again';
-                    break;
-                case 'moderate':
-                    $error_message = 'Moderate category existing, please delete existing Moderate catgory to add again';
-                    break;
-                case 'minor':
-                    $error_message = 'Minor category existing, please delete existing Minor catgory to add again';
-                    break;
+        return DB::transaction(function () use ($input, $preferredOrder, $details, $text, $background) {
+            DB::table('modenadisable')->lockForUpdate()->first();
+            if (Type::where('name', $input['type'])->exists()) {
+                return ['data' => null, 'error' => 'A type with this name already exists.'];
             }
 
-            return [
-                'data' => null,
-                'error' => $error_message,
-            ];
-
-        } else {
-            $text_color = '#af1e1e';
-            $background_color = '#f8d4d4';
-            $order = 0;
-
-            // switch ($types_count) {
-            //     case 0:
-            //         $text_color = '#af1e1e';
-            //         $background_color = '#f8d4d4';
-            //         break;
-            //     case 1:
-            //         $text_color = '#cc8800';
-            //         $background_color = '#ffebcc';
-            //         break;
-            //     case 2:
-            //         $text_color = '#176044';
-            //         $background_color = '#e0edcf';
-            //         break;
-            // }
-
-            switch ($observation) {
-                case 'major':
-                    $text_color = '#af1e1e';
-                    $background_color = '#f8d4d4';
-                    $order = 1;
-                    break;
-                case 'moderate':
-                    $text_color = '#cc8800';
-                    $background_color = '#ffebcc';
-                    $order = 2;
-                    break;
-                case 'minor':
-                    $text_color = '#176044';
-                    $background_color = '#e0edcf';
-                    $order = 3;
-                    break;
+            $order = $preferredOrder;
+            if (Type::where('order', $order)->exists() || DB::table('corrective')->where('type', (string) $order)->exists()) {
+                $order = max(3, (int) Type::max('order')) + 1;
+                while (DB::table('corrective')->where('type', (string) $order)->exists()) {
+                    $order++;
+                }
             }
 
-            if ($types_count < 3) {
-                Type::create([
-                    'name' => $type,
-                    'details' => $details,
-                    'text_color' => $text_color,
-                    'order' => $order,
-                    'background_color' => $background_color,
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]);
-            }
+            $type = Type::create([
+                'name' => $input['type'],
+                'details' => $details,
+                'order' => $order,
+                'text_color' => $text,
+                'background_color' => $background,
+            ]);
+            $this->logCorrectiveTypeChange('New Type is added with Name as '.$type->name);
 
-            $activity = 'New Type is added with Name as ' . $type;
-            $date = Carbon::now()->toDateTimeString();
-            $date = Carbon::parse($date);
-            $now = Carbon::now()->format('Y-m-d H:i:s');
-            $datas = [
-                'name' => Auth::user()->name,
-                'email' => Auth::user()->email,
-                'date' => $date->format('Y-m-d'),
-                'time' => $date->format('H:i:s'),
-                'activity' => $activity,
-                'type' => 'admin',
-                'created_at' => $now,
-                'updated_at' => $now,
-            ];
-            ViewActivity::insert($datas);
-
-        }
-
-        return [
-            'data' => null,
-            'error' => null,
-        ];
-
+            return ['data' => null, 'error' => null];
+        });
     }
+
+    private function logCorrectiveTypeChange(string $activity): void
+    {
+        $now = Carbon::now();
+        $admin = Auth::guard('admin')->user();
+        ViewActivity::insert([
+            'name' => $admin->name,
+            'email' => $admin->email,
+            'date' => $now->toDateString(),
+            'time' => $now->format('H:i:s'),
+            'activity' => $activity,
+            'type' => 'admin',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+    }
+
     public function addstandard(Request $req)
     {
         $models = DB::table('modenadisable')->First();
         $name = $req->input('standard');
-        $standards = Standards::all();
+        $standards = app(\App\Services\StandardsRegister::class)->all();
         $types = Type::all();
         if ($name != null) {
             $id = DB::select('select id from standards where name = :entered', [
@@ -9764,123 +9688,109 @@ class AdminController extends Controller
         }
     }
     //public function to show registrations which are not approved yet
-    public function approveReg()
+    public function approveReg(Request $request)
     {
-        $models = DB::table('modenadisable')->First();
-        $userss = User::all();
+        $model = DB::table('modenadisable')->first();
+        $pending = DB::table('users')->whereNull('deleted_at')->where('approved', false);
+        $pendingCount = (clone $pending)->count();
+        $verifiedCount = (clone $pending)->where('is_email_verified', true)->count();
+        $term = $request->query('q');
+        $search = is_string($term) ? trim(mb_substr($term, 0, 120)) : '';
+        $verification = $request->query('verification');
+        if (!in_array($verification, ['verified', 'unverified'], true)) $verification = '';
 
-        $userzero = User::where('approved', 0)->get();
-        $currsize = count($userss);
-        $totalsize = DB::table('companysize')
-            ->where('id', 1)
-            ->First();
-        //list of user registration which are not approved
-        $users = DB::table('users')
-            ->where('approved', '=', 0)
-            ->get();
+        if ($search !== '') {
+            $pending->where(function ($query) use ($search) {
+                foreach (['name', 'email', 'deptid'] as $column) {
+                    $query->orWhere($column, 'like', '%'.$search.'%');
+                }
+            });
+        }
+        if ($verification === 'verified') {
+            $pending->where('is_email_verified', true);
+        } elseif ($verification === 'unverified') {
+            $pending->where(function ($query) {
+                $query->where('is_email_verified', false)->orWhereNull('is_email_verified');
+            });
+        }
+        $users = $pending->orderByRaw('CASE WHEN is_email_verified = 1 THEN 0 ELSE 1 END')
+            ->orderByDesc('created_at')->orderByDesc('id')
+            ->paginate(25, ['id', 'name', 'email', 'deptid', 'is_email_verified', 'created_at'])
+            ->appends(['q' => $search, 'verification' => $verification]);
 
-        return view('/admin/userapproval')
-            ->with('model', $models)
-            ->with('users', $users)
-            ->with('size', $totalsize->compsize)
-            ->with('currsize', $currsize)
-            ->with('userzero', count($userzero));
+        return view('admin.userapproval', compact('model', 'users', 'pendingCount', 'verifiedCount', 'search', 'verification'));
     }
+
     //function for accepting registration
     public function approveaccept(Request $request)
     {
-        $id = request()->input('userid');
-        $user = DB::table('users')
-            ->where('id', (int) $id)
-            ->update(['approved' => 1]);
+        $id = (int) $request->validate(['userid' => 'required|integer|min:1'])['userid'];
+        $actor = Auth::guard('admin')->user();
+        $account = DB::transaction(function () use ($id, $actor) {
+            $account = DB::table('users')->where('id', $id)->whereNull('deleted_at')
+                ->where('approved', false)->where('is_email_verified', true)->lockForUpdate()->first();
+            if (!$account) return null;
 
-        UserGate::create([
-            'key' => 'enable-all',
-            'users_id' => $id,
-            'saver_users_id' => User::where('email',Auth::user()->email)->where('approved',true)->value('id'),
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+            $date = now();
+            DB::table('users')->where('id', $id)->update(['approved' => true, 'user_joining_date' => $date]);
+            UserGate::firstOrCreate(['key' => 'enable-all', 'users_id' => $id], [
+                'saver_users_id' => User::where('email', $actor->email)->where('approved', true)->value('id'),
+            ]);
+            $this->recordRegistrationDecision($actor, $account, 'Approved', $date);
+            return $account;
+        });
 
-        $name = DB::table('users')
-            ->where('id', (int) $id)
-            ->pluck('name');
-        $email = DB::table('users')
-            ->where('id', (int) $id)
-            ->pluck('email');
-        $activity =
-            'Registration request is Accepted of User ' .
-            $name .
-            ' with Email ' .
-            $email;
-        $date = Carbon::now()->toDateTimeString();
-        $date = Carbon::parse($date);
-        $now = Carbon::now()->format('Y-m-d H:i:s');
-        $datas = [
-            'name' => Auth::user()->name,
-            'email' => Auth::user()->email,
-            'date' => $date->format('Y-m-d'),
-            'time' => $date->format('H:i:s'),
-            'activity' => $activity,
-            'type' => 'admin',
-            'created_at' => $now,
-            'updated_at' => $now,
-        ];
-        ViewActivity::insert($datas);
-        DB::table('users')
-            ->where('email', $email)
-            ->update(['user_joining_date' => $date]);
-        //accepted message to user registered gmail
-        //code....
-        $data = ['name' => $name, 'email' => $email];
-        $admin = DB::table('admins')->pluck('email');
-        Mail::to($admin)->send(new Approval($data));
-        if(count($data['name']) > 0) {
-           Mail::to($email)->send(new ApprovalToUser($data['name'][0]));
+        if (!$account) {
+            return redirect()->route('app.view')->with('approvalWarning', 'This request is no longer pending or its email is unverified.');
         }
-        //Mail::to($email)->send(new ApprovalToUser((count($data['name']) ? $data['name'][0] : '')));
 
-        return $this->approveReg();
+        try {
+            Mail::to(DB::table('admins')->pluck('email'))->send(new Approval([
+                'name' => collect([$account->name]),
+                'email' => collect([$account->email]),
+            ]));
+            Mail::to($account->email)->send(new ApprovalToUser($account->name));
+        } catch (\Throwable $error) {
+            report($error);
+            return redirect()->route('app.view')->with('approvalWarning', 'Account approved. Notification delivery could not be completed.');
+        }
+
+        return redirect()->route('app.view')->with('approvalSuccess', 'Account approved.');
     }
-    //function for  rejecting  registeration
+
     public function approvereject(Request $request)
     {
-        $id = request()->input('userid');
+        $id = (int) $request->validate(['userid' => 'required|integer|min:1'])['userid'];
+        $actor = Auth::guard('admin')->user();
+        $removed = DB::transaction(function () use ($id, $actor) {
+            $account = DB::table('users')->where('id', $id)->whereNull('deleted_at')
+                ->where('approved', false)->lockForUpdate()->first();
+            if (!$account) return false;
 
-        $name = DB::table('users')
-            ->where('id', (int) $id)
-            ->pluck('name');
-        $email = DB::table('users')
-            ->where('id', (int) $id)
-            ->pluck('email');
-        $activity =
-            'Registration request is Rejected of User ' .
-            $name .
-            ' with Email ' .
-            $email;
-        $date = Carbon::now()->toDateTimeString();
-        $date = Carbon::parse($date);
-        $now = Carbon::now()->format('Y-m-d H:i:s');
-        $datas = [
-            'name' => Auth::user()->name,
-            'email' => Auth::user()->email,
+            DB::table('users')->where('id', $id)->delete();
+            $this->recordRegistrationDecision($actor, $account, 'Rejected', now());
+            return true;
+        });
+
+        return $removed
+            ? redirect()->route('app.view')->with('approvalSuccess', 'Pending account removed.')
+            : redirect()->route('app.view')->with('approvalWarning', 'This request is no longer pending.');
+    }
+
+    private function recordRegistrationDecision($actor, $account, string $decision, Carbon $date): void
+    {
+        ViewActivity::insert([
+            'name' => $actor->name,
+            'email' => $actor->email,
             'date' => $date->format('Y-m-d'),
             'time' => $date->format('H:i:s'),
-            'activity' => $activity,
+            'activity' => $decision.' registration request for '.$account->name.' ('.$account->email.')',
             'type' => 'admin',
-            'created_at' => $now,
-            'updated_at' => $now,
-        ];
-        ViewActivity::insert($datas);
-
-        $user = DB::table('users')
-            ->where('id', (int) $id)
-            ->delete();
-        //accepted message to user registered gmail
-        //code....
-
-        return $this->approveReg();
+            'created_at' => $date,
+            'updated_at' => $date,
+        ]);
     }
+
     //function for limiting the the user signUp
     public function limitSignUp(Request $request)
     {
@@ -9940,7 +9850,7 @@ class AdminController extends Controller
             ->where('id', 1)
             ->First();
         session(['limit' => $userlimit->limitedto]);
-        return $this->approveReg();
+        return redirect()->route('app.view');
     }
     public function changePassword(Request $request)
     {
@@ -11333,19 +11243,32 @@ class AdminController extends Controller
     //vendor details
     public function vendorEval()
     {
-        $models = DB::table('modenadisable')->First();
-        $venp = DB::table('vendordetails')
-            ->where('type', 'Product')
-            ->get();
-        $vens = DB::table('vendordetails')
-            ->where('type', 'Service Provider')
-            ->get();
-        $user = User::all();
-        return view('admin.vendorEvaluationDetails')
-            ->with('vens', $vens)
-            ->with('venp', $venp)
-            ->withUser($user)
-            ->with('model', $models);
+        $criteria = DB::table('vendordetails')->orderBy('filled_by')->orderBy('id')->get()->groupBy(function ($criterion) {
+            return strtolower(trim((string) $criterion->type));
+        });
+
+        return view('admin.vendorEvaluationDetails', [
+            'criteria' => $criteria,
+            'criticalCriteriaReady' => \Illuminate\Support\Facades\Schema::hasColumn('vendordetails', 'critical_min_rating'),
+            'model' => DB::table('modenadisable')->first(),
+        ]);
+    }
+
+    private function restoreVendorCriteria()
+    {
+        $inserted = DB::transaction(function () {
+            return app(\App\Services\VendorCriteriaDefaults::class)->restore();
+        });
+
+        return redirect('/admin/vendorEvaluationDetails')->with('msg', $inserted
+            ? $inserted.' default criteria restored.' : 'All scoring roles already have criteria.');
+    }
+
+    private function deleteVendorCriterion(int $id)
+    {
+        abort_unless(DB::table('vendordetails')->where('id', $id)->delete(), 404);
+
+        return redirect('/admin/vendorEvaluationDetails')->with('msg', 'Criterion deleted.');
     }
 
     public function productExcelUpload(DepartmentExcelUploadRequest $request)
@@ -11429,182 +11352,214 @@ class AdminController extends Controller
 
     }
 
+    private function authorizeVendorImport(Request $request): void
+    {
+        abort_unless(auth('admin')->check() || (!$request->routeIs('admin.vendor.*')
+            && \Illuminate\Support\Facades\Gate::allows('vendor-create-records')), 403);
+    }
+
+    public function vendorImportTemplate(Request $request)
+    {
+        $this->authorizeVendorImport($request);
+        $book = app(\App\Services\VendorImportSheet::class)->workbook();
+        return response()->streamDownload(function () use ($book) {
+            (new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($book))->save('php://output');
+        }, 'vendor-import-template.xlsx');
+    }
+
+    public function vendorRegisterImport(Request $request)
+    {
+        $this->authorizeVendorImport($request);
+        return view('user.vendor.import', ['model' => ModenaDisable::first()]);
+    }
+
+    public function vendorImportPreview(Request $request)
+    {
+        $this->authorizeVendorImport($request);
+        $request->validate(['excel_data' => 'required|file|mimes:xls,xlsx|max:2048']);
+        $rows = app(\App\Services\VendorImportSheet::class)->read($request->file('excel_data')->getPathname());
+        $preview = $this->matchVendorImportRows($rows);
+
+        return view('admin.vendor-import-preview', [
+            'model' => ModenaDisable::first(),
+            'preview' => $preview,
+            'fromVendorRegister' => $request->routeIs('vendor.register-import.preview'),
+        ]);
+    }
+
+    private function matchVendorImportRows(array $rows)
+    {
+        $sheet = app(\App\Services\VendorImportSheet::class);
+        $records = collect($rows)->map([$sheet, 'normalize'])->filter(function ($row) {
+            return collect($row)->contains(function ($value) { return filled($value); });
+        });
+        if ($records->count() > 500) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['excel_data' => 'Use up to 500 vendor rows at a time.']);
+        }
+
+        $emails = $records->pluck('email')->filter()->unique()->values();
+        $existing = Vendor::whereIn(DB::raw('LOWER(TRIM(email))'), $emails->map(function ($email) { return mb_strtolower(trim((string) $email)); }))->get(['id', 'email', 'scope', 'is_deleted'])
+            ->groupBy(function ($vendor) { return mb_strtolower(trim((string) $vendor->email)); });
+        $rowsByIdentity = $records->groupBy(function ($row) {
+            return mb_strtolower(trim((string) ($row['email'] ?? ''))).'|'.trim((string) ($row['product_service'] ?? ''));
+        });
+        $identityReady = \Illuminate\Support\Facades\Schema::hasColumn('vendor', 'vendor_account_number');
+        $identities = $records->map(function ($row) {
+            return strtoupper(trim((string) ($row['vendor_legal_entity'] ?? '')))."\x1f".strtoupper(trim((string) ($row['vendor_account_number'] ?? '')));
+        })->countBy();
+        $activeAccounts = $identityReady
+            ? Vendor::whereIn('vendor_account_number', $records->pluck('vendor_account_number')->filter()->map(function ($value) {
+                return strtoupper(trim((string) $value));
+            })->unique())->get(['id', 'vendor_account_number', 'vendor_legal_entity', 'is_deleted'])
+                ->keyBy(function ($vendor) { return $vendor->vendor_legal_entity."\x1f".$vendor->vendor_account_number; })
+            : collect();
+
+        $countries = Country::pluck('id', 'country_name')->mapWithKeys(function ($id, $name) {
+            return [mb_strtolower(trim($name)) => $id];
+        });
+        $standards = Standards::pluck('id', 'name')->mapWithKeys(function ($id, $name) {
+            return [mb_strtolower(trim($name)) => $id];
+        });
+
+        return $records->map(function ($row, $index) use ($existing, $rowsByIdentity, $identityReady, $identities, $activeAccounts, $sheet, $countries, $standards) {
+            $name = trim((string) ($row['vendor_name'] ?? ''));
+            $email = mb_strtolower(trim((string) ($row['email'] ?? '')));
+            $scope = trim((string) ($row['product_service'] ?? ''));
+            $frequency = $sheet->option($row['frequency_of_evaluation'] ?? null, $sheet::FREQUENCIES);
+            $type = $sheet->option($row['vendor_type'] ?? null, $sheet::TYPES);
+            $approved = $sheet->approvalDate($row['approved_date'] ?? null);
+            $country = $countries->get(mb_strtolower(trim((string) ($row['country'] ?? ''))));
+            $standardIds = collect(explode(',', (string) ($row['certified_standards'] ?? '')))->map(function ($name) { return trim($name); })
+                ->filter()->map(function ($name) use ($standards) {
+                    return $standards->get(mb_strtolower($name));
+                });
+            $errors = [];
+            if ($name === '') $errors[] = 'Vendor Name is required.';
+            if ($scope === '') $errors[] = 'Product Service is required.';
+            if (!filter_var($email, FILTER_VALIDATE_EMAIL)) $errors[] = 'Email must be a valid email address.';
+            if (!$frequency) $errors[] = 'Frequency of Evaluation must be one of the values in the template.';
+            if (filled($row['vendor_type'] ?? null) && !$type) $errors[] = 'Vendor Type must be Critical, Semi-Critical, or Non-Critical.';
+            if (filled($row['approved_date'] ?? null) && !$approved) $errors[] = 'Approved Date must be a valid date up through today.';
+            if (filled($row['country'] ?? null) && !$country) $errors[] = 'Country must match a country name in the application.';
+            if ($standardIds->containsStrict(null)) $errors[] = 'Certified Standards must match the names configured in the application.';
+            if (filled($row['year_establishment'] ?? null) && !preg_match('/^\d{4}$/', (string) $row['year_establishment'])) {
+                $errors[] = 'Year Establishment must be a four-digit year.';
+            }
+            foreach (['Vendor Name' => $name, 'Product Service' => $scope, 'Email' => $email,
+                'Location' => $row['location'] ?? '', 'Contact' => $row['contact'] ?? ''] as $label => $value) {
+                if (mb_strlen((string) $value) > 255) $errors[] = $label.' must be 255 characters or fewer.';
+            }
+            $matches = $existing->get($email, collect())->filter(function ($vendor) use ($scope) {
+                return trim((string) $vendor->scope) === $scope;
+            });
+            $number = strtoupper(trim((string) ($row['vendor_account_number'] ?? '')));
+            $entity = strtoupper(trim((string) ($row['vendor_legal_entity'] ?? '')));
+            $identity = $entity."\x1f".$number;
+            $exact = $activeAccounts->get($identity);
+            $matched = $exact ?: ($matches->count() === 1 ? $matches->first() : null);
+            if ($errors) {
+                $result = 'Needs review: '.implode(' ', $errors);
+            } elseif (($number || $entity) && (!$identityReady || !$number || !$entity || strlen($number) > 80 || strlen($entity) > 80)) {
+                $result = 'Needs review: verify both identity fields and enable vendor identity support before importing.';
+            } elseif ($number && $identities->get($identity, 0) > 1) {
+                $result = 'Needs review: duplicate account number and legal entity in the spreadsheet.';
+            } elseif ($number && !$exact && $matches->isNotEmpty()) {
+                $result = 'Needs review: an existing vendor matches by email and scope. Verify and link its identity first.';
+            } elseif (!$number && ($rowsByIdentity->get($email.'|'.$scope)->count() > 1 || $matches->count() > 1)) {
+                $result = 'Needs review: more than one row shares this email and scope.';
+            } elseif ($matched && $matched->is_deleted) {
+                $result = 'Needs review: matches archived vendor VEN'.$matched->id.'.';
+            } elseif ($matched) {
+                $result = 'Matches VEN'.$matched->id.'. Will be approved on import.';
+            } else {
+                $result = 'New record. Will be registered as an approved existing vendor.';
+            }
+
+            return ['line' => $index + 2, 'name' => $name, 'email' => $email, 'scope' => $scope, 'result' => $result, 'match_id' => $matched->id ?? null, 'source' => $row, 'frequency' => $frequency, 'vendor_type' => $type, 'approved_date' => $approved,
+                'country_id' => $country, 'standard_ids' => $standardIds->filter()->unique()->values(), 'number' => $number, 'entity' => $entity];
+        });
+    }
+
     public function vendorExcelUpload(ExcelUploadRequest $request)
     {
-        $rows = Excel::toArray(new VendorsImport, $request->file('excel_data'))[0];
-        if (count($rows) > 0) {
-            for ($i = 0; $i < count($rows); $i++) {
-                $count_of_null[$i] = 0;
-
-                foreach ($rows[$i] as $key => $item) {
-                    if ($item == null) {
-                        $count_of_null[$i]++;
+        $this->authorizeVendorImport($request);
+        $rows = app(\App\Services\VendorImportSheet::class)->read($request->file('excel_data')->getPathname());
+        $workflow = app(\App\Services\VendorWorkflow::class);
+        DB::transaction(function () use ($rows, $workflow) {
+            $matches = $this->matchVendorImportRows($rows);
+            $issues = $matches->filter(function ($match) {
+                return strpos($match['result'], 'Needs review:') === 0;
+            });
+            if ($issues->isNotEmpty()) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'excel_data' => $issues->map(function ($issue) {
+                        return 'Row '.$issue['line'].' — '.$issue['result'];
+                    })->values()->all(),
+                ]);
+            }
+            if ($matches->isEmpty()) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['excel_data' => 'No vendor rows found.']);
+            }
+            foreach ($matches as $match) {
+                $row = $match['source'];
+                $email = $match['email'];
+                $frequency = $match['frequency'];
+                $due = $workflow->nextEvaluationDate($frequency);
+                $data = [
+                    'vendor_name' => $match['name'],
+                    'vendor_group' => 'Existing',
+                    'email' => $email,
+                    'approved_date' => $match['approved_date'],
+                    'scope' => $match['scope'],
+                    'country_id' => $match['country_id'] ?? 0,
+                    'location' => ($row['location'] ?? null),
+                    'contact' => ($row['contact'] ?? null),
+                    'Yoe' => ($row['year_establishment'] ?? null),
+                    'vendor_type' => $match['vendor_type'],
+                    'status' => 'approved',
+                    'added_by' => $workflow->actorReference(),
+                    'eval' => $frequency,
+                    'due_date' => $due,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ];
+                if ($match['number'] !== '') {
+                    $data['vendor_account_number'] = $match['number'];
+                    $data['vendor_legal_entity'] = $match['entity'];
+                }
+                if ($match['match_id']) {
+                    $vendor = Vendor::where('is_deleted', false)->lockForUpdate()->findOrFail($match['match_id']);
+                    unset($data['vendor_group'], $data['added_by'], $data['created_at']);
+                    foreach (['approved_date', 'country_id', 'location', 'contact', 'Yoe', 'vendor_type'] as $field) {
+                        if (blank($data[$field]) || ($field === 'country_id' && !$data[$field])) unset($data[$field]);
                     }
-                }
-                if ($count_of_null[$i] > 6) {
-                    $rows[$i] = array_filter($rows[$i], function ($k) {
-                        return !is_numeric($k);
-                    }, ARRAY_FILTER_USE_KEY);
-                }
-            }
-        }
-
-        $rows = array_values(array_filter($rows));
-        $cnt = count($rows);
-        $null_rows = [];
-
-        if (count($rows) > 0) {
-            for ($i = 0; $i < count($rows); $i++) {
-                if ( /*count($rows[$i]) != 10 ||*/BaseController::containsOnlyNull($rows[$i])) {
-                    $null_rows[$i] = $i;
-                }
-            }
-        }
-        $null_rows = array_values($null_rows);
-        for ($i = 0; $i < $cnt; $i++) {
-            if (isset($null_rows[$i])) {
-                unset($rows[$null_rows[$i]]);
-            }
-        }
-
-        if (count($rows) > 0) {
-            for ($i = 0; $i < count($rows); $i++) {
-                $email = $rows[$i]['email'];
-                $standards = $rows[$i]['certified_standards'];
-                $standards = explode(',', $standards);
-                $standard_ids = [];
-                foreach ($standards as $s) {
-                    $standard_ids[] = Standards::where('name', trim($s))->value('id');
-                }
-
-                $country = Country::where('country_name', $rows[$i]['country'])->first();
-                $country_id = $country ? $country->id : 0;
-                $approved_date = null;
-                if($rows[$i]['approved_date']){
-                    $approved_date = date_format(\PhpOffice\PhpSpreadsheet\Shared\Date::excelToDateTimeObject($rows[$i]['approved_date']), 'Y-m-d');
-                }
-
-                if (empty($rows[$i]['vendor_name']) || empty($rows[$i]['product_service']) || empty($email) || empty($rows[$i]['frequency_of_evaluation'])) {
-                    Session::flash('errmsg', 'Vendor_name or product_service or frequency_of_evaluation and email data is empty. Please refer Note for excel upload format');
-                    return redirect()->back();
+                    if ($vendor->due_date) {
+                        unset($data['due_date']);
+                    }
+                    $vendor->update($data);
                 } else {
-                    if($rows[$i]['vendor_type']){
-                        $vendorType = strtolower($rows[$i]['vendor_type']);
-                        if($vendorType=="critical"){
-                            $vendorType = 'critical';
-                        }elseif($vendorType=='semi-critical'){
-                            $vendorType = 'semi_critical';
-                        }elseif($vendorType=='non critical'){
-                            $vendorType = 'non_critical';
-                        }else{
-                            $vendorType = null;
-                        }
-                    }else{
-                        $vendorType =  null;
-                    }
-                    $frequency = null;
-                    $due = null;
-                    $c = date('Y-m-d');
-                    switch(strtolower($rows[$i]['frequency_of_evaluation'])){
-                        case 'quarterly':
-                            $frequency = 'quarterly';
-                            break;
-                        case 'half year':
-                            $frequency = 'half_year';
-                            break;
-                        case 'one year':
-                            $frequency = 'one_year';
-                            break;
-                        case '1.5 year':
-                            $frequency = 'one_half_year';
-                            break;
-                        case 'two year':
-                            $frequency = 'two_year';
-                            break;
-                        case 'three year':
-                            $frequency = 'three_year';
-                            break;
-                        case 'four year':
-                            $frequency = 'four_year';
-                            break;
-                        case 'five year':
-                            $frequency = 'five_year';
-                            break;
-                    }
-                    if ($frequency == "one_year") {
-                        $due = Carbon::createFromFormat('Y-m-d', $c)->addYear(1);
-                    } else if ($frequency == "two_year") {
-                        $due = Carbon::createFromFormat('Y-m-d', $c)->addYear(2);
-                    } else if ($frequency == "three_year") {
-                        $due = Carbon::createFromFormat('Y-m-d', $c)->addYear(3);
-                    } else if ($frequency == "four_year") {
-                        $due = Carbon::createFromFormat('Y-m-d', $c)->addYear(4);
-                    } else if ($frequency == "five_year") {
-                        $due = Carbon::createFromFormat('Y-m-d', $c)->addYear(5);
-                    } else if ($frequency == "quarterly") {
-                        $d = strtotime("+3 months", strtotime($c));
-                        $due = date("Y-m-d", $d);
-                    } else if ($frequency == "half_year") {
-                        $d = strtotime("+6 months", strtotime($c));
-                        $due = date("Y-m-d", $d);
-                    } else if ($frequency == "one_half_year") {
-                        $y = Carbon::createFromFormat('Y-m-d', $c)->addYear(1);
-                        $d = strtotime("+6 months", strtotime($y));
-                        $due = date("Y-m-d", $d);
-                    }
-                    $data = [
-                        'vendor_name' => $rows[$i]['vendor_name'],
-                        'vendor_group' => 'Existing',
-                        'email' => $email,
-                        'approved_date' => $approved_date,
-                        'scope' => $rows[$i]['product_service'],
-                        'country_id' => $country_id,
-                        'location' => $rows[$i]['location'],
-                        'contact' => $rows[$i]['contact'],
-                        'Yoe' => $rows[$i]['year_establishment'],
-                        'vendor_type' => $vendorType,
-                        'status' => 'approved',
-                        'added_by' => Auth::user()->employeeid,
-                        'eval' => $frequency,
-                        'due_date' => $due,
-                        'created_at' => now(),
-                        'updated_at' => now(),
-                    ];
-                    //checking if a point for a particular data already exists in database
-                    $check = Vendor::where('email', $email)->where('scope', $rows[$i]['product_service'])->first();
-                    if ($check) {
-                        $vendor_id = $check->id;
-                        Vendor::where('email', $email)->where('scope', $rows[$i]['product_service'])->update($data);
-                    } else {
-                        $vendor = Vendor::create($data);
-                        $vendor_id = $vendor->id;
-                    }
-                    $j = 0;
-                    foreach ($standards as $s) {
-                        if ($standard_ids[$j] != null) {
-                            VendorStandard::firstOrCreate([
-                                'vendors_id' => $vendor_id,
-                                'standards_id' => $standard_ids[$j],
-                            ]);
-                        }
-                        $j++;
-                    }
+                    $vendor = Vendor::create($data);
+                }
+                ViewActivity::insert([
+                    'name' => Auth::user()->name, 'email' => Auth::user()->email,
+                    'date' => now()->toDateString(), 'time' => now()->format('H:i:s'),
+                    'activity' => 'Imported approved vendor VEN'.$vendor->id.' · '.$vendor->vendor_name,
+                    'type' => 'admin',
+                ]);
+                foreach ($match['standard_ids'] as $standardId) {
+                    VendorStandard::firstOrCreate(['vendors_id' => $vendor->id, 'standards_id' => $standardId]);
                 }
             }
-        }
-
-        if (!File::exists(public_path('/storage/vendor/'))) {
-            File::makeDirectory(public_path() . '/storage/vendor/', 0755, true);
-        }
-
-        $name = 'excel_data' . '.' . $request->file('excel_data')->extension();
-        $request->file('excel_data')->move(public_path() . '/storage/vendor/', $name);
+        });
 
         $models = ModenaDisable::first();
 
-        return redirect()
-            ->back()
-            ->with('msg', 'Vendor List Uploaded successfully')
+        $redirect = $request->routeIs('vendor.register-import.save')
+            ? redirect()->route('vendor.index')
+            : redirect()->back();
+
+        return $redirect
+            ->with('msg', 'Vendor list imported. All imported vendors are approved.')
             ->with('model', $models);
     }
     public function addqstns()
@@ -11622,25 +11577,34 @@ class AdminController extends Controller
     }
     public function insertqstns(Request $req)
     {
-        $models = DB::table('modenadisable')->First();
-        $question = $req->input('qstn');
-        $score = $req->input('score');
-        $type = $req->input('type');
-        $fill = $req->input('fill');
-        $data = [
-            'question' => $question,
-            'score' => $score,
-            'type' => $type,
-            'filled_by' => $fill,
-        ];
-        DB::table('vendordetails')->insert($data);
-        // below code related to superadmin
+        if ($req->input('operation') === 'restore_defaults') {
+            return $this->restoreVendorCriteria();
+        }
 
-        return redirect('/admin/vendorEvaluationDetails')->with(
-            'model',
-            $models
-        );
+        DB::table('vendordetails')->insert($this->vendorCriterionInput($req, 'type'));
+
+        return redirect('/admin/vendorEvaluationDetails')->with('msg', 'Criterion added.');
     }
+
+    private function vendorCriterionInput(Request $request, string $typeField): array
+    {
+        $data = $request->validate([
+            'qstn' => 'required|string|max:255',
+            'score' => 'required|integer|min:1|max:100',
+            $typeField => 'required|in:Product,Service Provider',
+            'fill' => 'required|in:End User,HSE,Procurement',
+            'critical_min_rating' => 'nullable|integer|min:1|max:4',
+        ]);
+
+        $criterion = ['question' => $data['qstn'], 'score' => $data['score'], 'type' => $data[$typeField], 'filled_by' => $data['fill']];
+        if (array_key_exists('critical_min_rating', $data)
+            && \Illuminate\Support\Facades\Schema::hasColumn('vendordetails', 'critical_min_rating')) {
+            $criterion['critical_min_rating'] = $data['critical_min_rating'];
+        }
+
+        return $criterion;
+    }
+
     public function editQstns(Request $req)
     {
         $models = DB::table('modenadisable')->First();
@@ -11656,41 +11620,16 @@ class AdminController extends Controller
     }
     public function updateQstns(Request $req)
     {
-        $models = DB::table('modenadisable')->First();
-
-        $qstn = $req->input('qstn');
-        $id = $req->input('id');
-        $type = $req->input('type1');
-        $score = $req->input('score');
-        $fill = $req->input('fill');
-        $vid = DB::select('select * from vendordetails where id = :id', [
-            'id' => $id,
-        ]);
-        foreach ($vid as $row) {
-            $v1id = (string) $row->id;
-            if ($v1id == $id || $vid == null) {
-                DB::update(
-                    'update vendordetails set question = :eq ,score=:es,type=:et,filled_by=:ef where id = :vid',
-                    [
-                        'eq' => $qstn,
-                        'es' => $score,
-                        'et' => $type,
-                        'ef' => $fill,
-                        'vid' => $id,
-                    ]
-                );
-                return redirect('/admin/vendorEvaluationDetails')->with(
-                    'model',
-                    $models
-                );
-            } else {
-                return redirect('/admin/vendorEvaluationDetails')->with(
-                    'model',
-                    $models
-                );
-            }
+        $id = $req->validate(['id' => 'required|integer|exists:vendordetails,id'])['id'];
+        if ($req->input('operation') === 'delete') {
+            return $this->deleteVendorCriterion($id);
         }
+
+        DB::table('vendordetails')->where('id', $id)->update($this->vendorCriterionInput($req, 'type1'));
+
+        return redirect('/admin/vendorEvaluationDetails')->with('msg', 'Criterion saved.');
     }
+
     public function CarryQstnID(Request $req)
     {
         $models = DB::table('modenadisable')->First();
@@ -12627,115 +12566,22 @@ class AdminController extends Controller
 
     public function addcalibrationlist()
     {
-        $models = DB::table('modenadisable')->First();
-        return view('admin.addcalibration')->with('model', $models);
-    }
-
-    //reads the calibration details from excel sheet and adds it to database.
-    public function insertcal(Request $request)
-    {
-        try {
-            $rows = Excel::toArray(new CalibrationImport(), $request->file('cal_details'))[0];
-            if (count($rows) > 0) {
-                foreach ($rows as $row) {
-                    $duedate = Carbon::instance(\PhpOffice\PhpSpreadsheet\Shared\Date::excelToDateTimeObject($row['duedate']));
-                    $dateofcal = Carbon::instance(\PhpOffice\PhpSpreadsheet\Shared\Date::excelToDateTimeObject($row['dateofcal']));
-                    $datecalformat = $dateofcal->format('Y-m-d', Carbon::parse($dateofcal));
-                    $dudateformat = $duedate->format('Y-m-d', Carbon::parse($duedate));
-
-                    if ($row['dateofcal'] == null) {
-                        $caldate = null;
-                    } else {
-                        $caldate = $datecalformat;
-                    }
-
-                    if ($row['duedate'] == null) {
-                        $dudate = null;
-                    } else {
-                        $dudate = $dudateformat;
-                    }
-
-                    $instrumentno = preg_replace('/[^A-Za-z0-9\-]/', '', $row['instrument_no']);
-                    $depid = Departments::where('departmentname', $row['department'])->value('id');
-
-                    $data = [
-                        'Instrument_no' => preg_replace('/[^A-Za-z0-9\-]/', '', $row['instrument_no']),
-                        'Instrument_desc' => $row['instrument_desc'],
-                        'Instru_Manufacturer' => 'no value',
-                        'Department' => $depid,
-                        'Holder' => $row['holder'],
-                        'Capacity' => $row['capacity'],
-                        'Type' => trim(strtolower($row['type'])),
-                        'Frequency' => trim($row['frequency']),
-                        'standard_edition' => $row['standard_edition'],
-                        'acceptance_criteria' => $row['acceptance_criteria'],
-                        'Agency' => $row['agency'],
-                        'Duedate' => $dudate,
-                        'dateofcal' => $caldate,
-                        //'Status' => trim(ucwords($row['status'])),
-                        'created_at' => Carbon::now()->format('Y-m-d H:i:s'),
-                        'updated_at' => Carbon::now()->format('Y-m-d H:i:s'),
-                    ];
-
-                    DB::table('calibration_instruments')->insert($data);
-                    $insid = DB::table('calibration_instruments')
-                        ->select('id')
-                        ->where('Instrument_no', $instrumentno)
-                        ->first()->id;
-
-                    $data1 = [
-                        'Instrument_no' => preg_replace('/[^A-Za-z0-9\-]/', '', $row['instrument_no']),
-                        'Duedate' => $dudate,
-                        'Dateofcal' => $caldate,
-                        //'Status' => trim(ucwords($row['status'])),
-                        'instrument_id' => $insid,
-                    ];
-
-                    $data2 = [
-                        'Instrument_no' => preg_replace('/[^A-Za-z0-9\-]/', '', $row['instrument_no']),
-                        'Acc_error' => 'novalue',
-                        'M_instru' => 'novalue',
-                        'Certificate_no' => 'novalue',
-                        'M_reading' => 'novalue',
-                        'Instrument_reading' => 'novalue',
-                        'Error' => 'novalue',
-                        'Remarks' => 'novalue',
-                        'Report_no' => 'novalue',
-                        'Adj_made' => 'novalue',
-                        'Calibrated_by' => 'novalue',
-                        'Verified_by' => 'novalue',
-                        'Calibrated_by' => 'novalue',
-                        'Duedate' => $dudate,
-                        'Dateofcal' => $caldate,
-                        //'Status' => trim(ucwords($row['status'])),
-                        'instrument_id' => $insid,
-                    ];
-
-                    if ($row['type'] == 'External' || $row['type'] == 'external') {
-                        DB::table('calibration_external')->insert($data1);
-                    } else {
-                        DB::table('calibration_internal')->insert($data2);
-                    }
-                }
-            }
-
-            if (!File::exists(public_path('/storage/calibration/'))) {
-                File::makeDirectory(public_path() . '/storage/calibration/', 0755, true);
-            }
-
-            //$name ='calibration'.'.' .$request->file('cal_details')->extension();
-            $name = 'calibration' . '.' . $request->file('cal_details')->extension();
-            $request->file('cal_details')->move(public_path() . '/storage/calibration/', $name);
-
-            Session::flash('success', 'Calibration Master List Uploaded Successfully');
-            return redirect('/admin/addcalibration');
-        } catch (\Exception $e) {
-            Session::flash('error', $e->getMessage());
-            return redirect()->back();
+        $importFields = app(\App\Services\CalibrationImportFields::class)->current()['fields'];
+        if (request()->query('template') === 'xlsx') {
+            return app(\App\Services\CalibrationImportTemplate::class)->download($importFields);
         }
+        $models = DB::table('modenadisable')->First();
+        return view('admin.addcalibration')->with('model', $models)->with('importFields', $importFields);
     }
 
-    //calibration edit and delete
+    public function insertcal(Request $request, \App\Services\InstrumentListImport $import)
+    {
+        $request->validate(['cal_details' => 'required|file|max:10240']);
+        $count = $import->import($request->file('cal_details'));
+
+        return back()->with('success', number_format($count).' instruments imported successfully.');
+    }
+
     public function multiplecalaction(Request $request)
     {
         switch ($request->input('submit')) {
@@ -14411,7 +14257,7 @@ class AdminController extends Controller
             'calibration' => 'Calibration Management',
             'complaintmanagement' => 'Customer Complaint',
             'compliance' => 'Compliance Management',
-            'contextmanagement' => 'Context Management',
+            'contextmanagement' => \App\Services\ContextRegister::MODULE_NAME,
             'correctiveaction' => 'NCR & Corrective Actions',
             'customer_satisfaction' => 'Customer Satisfaction',
             'documentmanagement' => 'Document Management',
@@ -14546,6 +14392,10 @@ class AdminController extends Controller
 
     public function updateemailnotification(Request $request)
     {
+        $request->validate([
+            'id' => 'required|integer|exists:email_notifications,id',
+            'frequently' => 'nullable|in:daily,weekly,monthly,yearly',
+        ]);
         $models = DB::table('modenadisable')->First();
         $data = array(
             'description' => $request->description,
@@ -15987,13 +15837,7 @@ class AdminController extends Controller
     //--------------------------- Standards ---------------------------------------------------
     public function indexStandards()
     {
-        $models = Modenadisable::first();
-        $standards = Standards::all();
-
-        return view('admin.standards')->with([
-            'model' => $models,
-            'standards' => $standards,
-        ]);
+        return app(StandardsRegisterController::class)->index();
     }
     //--------------------------- End: Standards ---------------------------------------------------
 
@@ -16068,6 +15912,7 @@ class AdminController extends Controller
 
     public function addCustomerQstn(string $type)
     {
+        abort_unless(in_array($type, ['product', 'service', 'project'], true), 404);
         // below code related to superadmin
         $models = ModenaDisable::first();
 
@@ -17146,7 +16991,7 @@ class AdminController extends Controller
                         // Send to Creator
                         if ($legalDocument->creator && $legalDocument->creator->email) {
                             try {
-                                Mail::to($legalDocument->creator->email)->send($mailable);
+                                \App\Services\ModuleMailer::sendAfterSave($legalDocument->creator->email, $mailable, 'compliance');
                             } catch (\Exception $e) {
                                 Log::error("Failed sending $action email to creator (Doc ID: {$legalDocument->id}): " . $e->getMessage());
                             }
@@ -17155,7 +17000,7 @@ class AdminController extends Controller
                         // Send to Admins (using pre-fetched list)
                         if (!empty($adminEmails)) {
                             try {
-                                Mail::to($adminEmails)->send($mailable);
+                                \App\Services\ModuleMailer::sendAfterSave($adminEmails, $mailable, 'compliance');
                             } catch (\Exception $e) {
                                 Log::error("Failed sending $action email to admins: " . $e->getMessage());
                             }
@@ -17251,7 +17096,7 @@ class AdminController extends Controller
                 // Send to Creator
                 if ($legalDocument->creator && $legalDocument->creator->email) {
                     try {
-                        Mail::to($legalDocument->creator->email)->send($mailable);
+                        \App\Services\ModuleMailer::sendAfterSave($legalDocument->creator->email, $mailable, 'compliance');
                     } catch (\Exception $e) {
                         Log::error("Failed sending $action email to creator: " . $e->getMessage());
                     }
@@ -17265,7 +17110,7 @@ class AdminController extends Controller
 
                     if (!empty($adminEmails)) {
                         try {
-                            Mail::to($adminEmails)->send($mailable);
+                            \App\Services\ModuleMailer::sendAfterSave($adminEmails, $mailable, 'compliance');
                         } catch (\Exception $e) {
                             Log::error("Failed sending $action email to admins: " . $e->getMessage());
                         }
@@ -17396,7 +17241,7 @@ class AdminController extends Controller
                     // Send to Creator
                     if ($regulatory->creator && $regulatory->creator->email) {
                         try {
-                            Mail::to($regulatory->creator->email)->send($mailable);
+                            \App\Services\ModuleMailer::sendAfterSave($regulatory->creator->email, $mailable, 'compliance');
                         } catch (\Exception $e) {
                             Log::error("Failed sending $action email to creator (ID: {$regulatory->creator->id}): " . $e->getMessage());
                         }
@@ -17405,7 +17250,7 @@ class AdminController extends Controller
                     // Send to Admins (using pre-fetched list)
                     if (!empty($adminEmails)) {
                         try {
-                            Mail::to($adminEmails)->send($mailable);
+                            \App\Services\ModuleMailer::sendAfterSave($adminEmails, $mailable, 'compliance');
                         } catch (\Exception $e) {
                             Log::error("Failed sending $action email to admins: " . $e->getMessage());
                         }
@@ -17508,7 +17353,7 @@ class AdminController extends Controller
                 // A. Send to Creator
                 if ($regulatory->creator && $regulatory->creator->email) {
                     try {
-                        Mail::to($regulatory->creator->email)->send($mailable);
+                        \App\Services\ModuleMailer::sendAfterSave($regulatory->creator->email, $mailable, 'compliance');
                     } catch (\Exception $e) {
                         Log::error("Failed sending $action email to creator: " . $e->getMessage());
                     }
@@ -17521,7 +17366,7 @@ class AdminController extends Controller
                     $adminEmails = User::whereIn('id', $adminAddedUserIds)->pluck('email')->toArray();
                     if (!empty($adminEmails)) {
                         try {
-                            Mail::to($adminEmails)->send($mailable);
+                            \App\Services\ModuleMailer::sendAfterSave($adminEmails, $mailable, 'compliance');
                         } catch (\Exception $e) {
                             Log::error("Failed sending $action email to admins: " . $e->getMessage());
                         }

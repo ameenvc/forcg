@@ -1,0 +1,17 @@
+<!doctype html><html><head><meta charset="utf-8"><title>{{ $report['title'] }}</title><style>
+@page{margin:32px 34px 42px}body{font-family:DejaVu Sans,sans-serif;font-size:10px;color:#263d60;line-height:1.6}header{border-bottom:2px solid #6964ba;padding-bottom:16px;margin-bottom:22px}header table{width:100%;border:0}header td{border:0;padding:0;vertical-align:middle}header img{max-width:115px;max-height:50px}header .company{font-size:15px;font-weight:bold}header .date{text-align:right;font-size:9px;color:#64748b}h1{font-size:23px;line-height:1.3;margin:8px 0}h2{font-size:13px;margin:22px 0 9px;border-bottom:1px solid #dce3ef;padding-bottom:6px;page-break-after:avoid}.subtitle{color:#64748b;font-size:11px}.reference{font-size:11px;font-weight:bold;color:#5362b0}.facts{width:100%;margin:16px 0;border-collapse:collapse}.facts td{background:#f4f6fb;padding:9px 12px;border:1px solid #dce3ef}.facts .label{width:28%;color:#64748b}table.records{width:100%;border-collapse:collapse;table-layout:fixed}table.records th,table.records td{border-bottom:1px solid #dce3ef;padding:9px 7px;vertical-align:top;word-wrap:break-word}table.records th{text-align:left;background:#f1f4fa;font-size:9px;color:#536780}thead{display:table-header-group}tr{page-break-inside:avoid}.prose{white-space:pre-line;word-wrap:break-word;line-height:1.8}.muted{color:#64748b}footer{position:fixed;bottom:-26px;left:0;right:0;font-size:8px;color:#64748b;border-top:1px solid #dce3ef;padding-top:7px}.page:after{content:counter(page)}
+@if($report['preserve_lines'] ?? false)
+table.records td{white-space:pre-line}
+table.records th:last-child{width:24%}
+@endif
+@if($printable ?? false)
+@media print{.document-print-button{display:none}}
+@page{size:landscape}
+@endif
+</style></head><body>
+@if($printable ?? false)<button class="document-print-button" type="button" onclick="window.print()">Print register</button>@endif
+<header><table><tr><td style="width:135px">@if($brand['logo'])<img src="{{ $brand['logo'] }}" alt="Company logo">@endif</td><td class="company">{{ $brand['name']?:config('app.name') }}</td><td class="date">Exported {{ now()->format('d M Y') }}<br>{{ $report['title'] }}</td></tr></table></header>
+@if($report['reference'])<p class="reference">{{ $report['reference'] }}</p>@endif<h1>{{ $report['title'] }}</h1><p class="subtitle">{{ $report['subtitle'] }}</p>
+@if($report['facts'])<table class="facts">@foreach($report['facts'] as $label=>$value)<tr><td class="label">{{ $label }}</td><td>{{ $value }}</td></tr>@endforeach</table>@endif
+@foreach($report['sections'] as $part)<section><h2>{{ $part['title'] }}</h2>@if(isset($part['text']))<p class="prose">{{ html_entity_decode(strip_tags(preg_replace('/<(?:br\s*\/?|\/p|\/li|\/div)\s*>/i',"\n",(string)$part['text'])),ENT_QUOTES,'UTF-8') }}</p>@endif @if(isset($part['headings']))@if(count($part['rows']))<table class="records"><thead><tr>@foreach($part['headings'] as $heading)<th>{{ $heading }}</th>@endforeach</tr></thead><tbody>@foreach($part['rows'] as $row)<tr>@foreach($row as $value)<td>{{ strip_tags((string)$value) }}</td>@endforeach</tr>@endforeach</tbody></table>@else<p class="muted">{{ $part['empty']??'No records match these filters.' }}</p>@endif @endif</section>@endforeach
+<footer>{{ $brand['name']?:config('app.name') }} · {{ $report['reference']?:$report['title'] }} <span style="float:right">Page <span class="page"></span></span></footer></body></html>

@@ -1,77 +1,68 @@
 @extends('layouts.multiselect')
+@section('assessment-form-page', 'true')
 @section('content')
-<!doctype html>
-<html lang="en">
-
-<body>
-
-    <!-- Hero -->
-    <div class="bg-body-light">
-        <div class="content content-full">
-            <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center" style="height:0px;">
-
-                <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
-                    <ol class="breadcrumb breadcrumb-alt">
-                        <li class="breadcrumb-item">Health And Safety Risk</li>
-                        <li class="breadcrumb-item" aria-current="page">
-                            <a class="link-fx" href="">Add OHS Risk</a>
-                        </li>
-                        <li class="breadcrumb-item" aria-current="page">
-                            <a class="link-fx" href="/user/ohsrisk/folder/{{$type}}">Back</a>
-                        </li>
-                    </ol>
-                </nav>
-            </div>
-        </div>
-    </div>
-
-
-    <!-- END Hero -->
-
-    <!-- Page Content -->
-    <div class="content" style="padding-top:30px;width:95%;margin-left:45px;">
+@php($fromChangeRequest = isset($changeRequestAssessment))
+<div class="content risk-module-page assessment-entry-workspace">
+@include('user.assessment.header', [
+    'assessmentModule' => 'Health & Safety Risk',
+    'assessmentTitle' => 'Add risk assessment',
+    'assessmentBack' => $fromChangeRequest ? route('user.context.changelogreg') : null,
+    'assessmentBackLabel' => 'Back to change requests',
+    'assessmentContext' => $fromChangeRequest ? 'Change request '.$changeRequestAssessment['reference'] : null,
+    'assessmentIcon' => 'clipboard',
+])
+@include('user.assessment.hazard-picker')
+<!-- Page Content -->
+    <div class="assessment-entry-workspace-body">
         <!-- Horizontal -->
         <div class="block block-rounded">
             <div class="block-content block-content-full">
                 <div class="row">
-                    <div class="col-lg-10">
+                    <div class="col-12">
                         <!-- Form Horizontal - Default Style -->
                         <?php $f=0; ?>
 
 
-                        <form class="mb-5" action="{{url('user/ohsrisk/submit')}}" method="post" style="margin-top:40px">
+                        <form class="mb-5 risk-module-form assessment-entry-form" action="{{ $changeRequestAssessment['action'] ?? url('user/ohsrisk/submit') }}" method="post">
+                            @if($fromChangeRequest)
+                                <input type="hidden" name="context_id" value="{{ $changeRequestAssessment['id'] }}">
+                                <input type="hidden" name="context_crid" value="{{ $changeRequestAssessment['reference'] }}">
+                            @endif
+                            @include('user.assessment.notices')
+                            @include('user.assessment.entry-steps', ['entryEnvironmental' => false])
+                            <div class="assessment-entry-activity-grid" data-entry-panel="details" aria-labelledby="assessment-details-title">
+                            @include('shared.forms.section-heading', [
+                                'number' => '01',
+                                'headingId' => 'assessment-details-title',
+                                'title' => 'Activity details',
+                                'description' => 'Choose where the activity takes place and describe the work being assessed.',
+                            ])
                             {{csrf_field()}}
-                            @if(count($errors) >0 )
-                            @foreach($errors->all() as $error)
-                            <div class='alert alert-warning'>
-                                {{ $error }}
-                            </div>
-                            @endforeach
-                            @endif
-                            @if(Session::has('msg'))
-                            <div class="alert alert-primary">
-                                <a class="close" data-dismiss="alert">×</a>
-                                {!!Session::get('msg')!!}
-                            </div>
-                            @endif
 
                             <!-- <div class="col-lg-10"> -->
 
                             <div class="form-group" style="display:inline-block;width:49%;">
                                 <label class="col-sm-12 col-form-label" style="font-size: 13px;" for="department">Department</label>
                                 <div class="col-sm-12">
+                                @if($fromChangeRequest)
+                                    <select class="form-control" id="department" name="department" aria-describedby="assessment-help-department">
+                                        <option value="{{ $changeRequestAssessment['department_id'] }}">{{ $changeRequestAssessment['department'] }}</option>
+                                    </select>
+                                @else
                                     @if($type == 'divisional' || $type == 'subdivisional')
-                                    <select class="form-control" id="department" name="department" style="font-size: 13px;" data-placeholder="Choose a Department" onchange="chooseDivision($(this).val())">
+                                    <select class="form-control" id="department" name="department" aria-describedby="assessment-help-department" style="font-size: 13px;" data-placeholder="Choose a Department" onchange="chooseDivision($(this).val())">
                                         @else
-                                        <select class="form-control" id="department" name="department" style="font-size: 13px;" data-placeholder="Choose a Department" onchange="chooseLocation($(this).val())">
+                                        <select class="form-control" id="department" name="department" aria-describedby="assessment-help-department" style="font-size: 13px;" data-placeholder="Choose a Department" onchange="chooseLocation($(this).val())">
                                             @endif
-                                            <option value="0">Choose Department</option>
+                                            <option value="">Choose Department</option>
                                             @if(count($departments)> 0 )
                                             @foreach($departments as $value)
                                             <option value="{{$value->id }}"> {{ $value->departmentname }}</option><br>
                                             @endforeach
                                             @endif
                                         </select>
+                                @endif
+                                        <small class="assessment-field-hint" id="assessment-help-department">{{ $fromChangeRequest ? 'Department linked to the change request.' : 'Choose the department responsible for the activity.' }}</small>
                                 </div>
                             </div>
                             @if($type == 'divisional' || $type == 'subdivisional')
@@ -95,15 +86,7 @@
                             </div>
                             @endif
 
-                            <div class="form-group" style="display:inline-block;width:49%;">
-                                <label class="col-sm-12 col-form-label" style="font-size: 13px;" for="type">Type of Risk</label>
-                                <div class="col-sm-12">
-                                    <select class="form-control" id="type" name="type" style="width: 100%;font-size: 13px;" data-placeholder="Choose Type of Risk">
-                                        <option value="Hazard Based Risk"> Hazard Based Risk</option><br>
-                                        <option value="Other Risk"> Other Risk</option><br>
-                                    </select>
-                                </div>
-                            </div>
+                            @include('user.assessment.risk-type-options', ['selectedRiskType' => old('type', 'Hazard Based Risk')])
                             <div class="form-group" style="display:inline-block;width:49%;">
                                 <label class="col-sm-12 col-form-label" for="team" style="font-size: 13px;">Time</label>
                                 <div class="col-sm-12">
@@ -113,26 +96,33 @@
                             <div class="form-group" style="display:inline-block;width:49%;">
                                 <label class="col-sm-12 col-form-label" for="activity" style="font-size: 13px;">Activity</label>
                                 <div class="col-sm-12">
-                                    <input type="text" class="form-control" id="activity" name="activity" placeholder="Enter activity" style="font-size: 13px;">
+                                    <input type="text" class="form-control" id="activity" name="activity" aria-describedby="assessment-help-activity" placeholder="Enter activity" style="font-size: 13px;">
+                                    <small class="assessment-field-hint" id="assessment-help-activity">Describe the work or process being assessed.</small>
                                 </div>
                             </div>
 
                             <div class="form-group" style="display:inline-block;width:49%;">
                                 <label class="col-sm-12 col-form-label" for="legal" style="font-size: 13px;">Related Legal Requirement</label>
                                 <div class="col-sm-12">
-                                    <input type="text" class="form-control" id="legal" name="legal" placeholder="Enter Related Legal Requirement" style="font-size: 13px;">
+                                    <input type="text" class="form-control" id="legal" name="legal" aria-describedby="assessment-help-legal" placeholder="Enter Related Legal Requirement" style="font-size: 13px;">
+                                    <small class="assessment-field-hint" id="assessment-help-legal">Enter the applicable requirement or reference, if known.</small>
                                 </div>
                             </div>
 
                             <div class="form-group" style="display:inline-block;width:49%;">
                                 <label class="col-sm-12 col-form-label" for="location" style="font-size: 13px;">Location</label>
                                 <div class="col-sm-12">
-                                    <select class="form-control" id="location" name="location" style="width: 100%;font-size: 13px;" data-placeholder="Choose Location">
-                                        <option value="0">Choose Location</option><br>
+                                    @if($fromChangeRequest)
+                                        <input type="text" class="form-control" id="location" name="location" aria-describedby="assessment-help-location" placeholder="Enter location" value="{{ old('location') }}" required>
+                                    @else
+                                        <select class="form-control" id="location" name="location" aria-describedby="assessment-help-location" style="width: 100%;font-size: 13px;" data-placeholder="Choose Location">
+                                        <option value="">Choose Location</option><br>
                                         @foreach($locations as $location)
                                         <option value="{{ $location->id }}">{{ $location->name }}</option><br>
                                         @endforeach
                                     </select>
+                                    @endif
+                                    <small class="assessment-field-hint" id="assessment-help-location">Specify where the activity takes place.</small>
                                 </div>
 
                             </div>
@@ -141,23 +131,30 @@
                                 <label class="col-sm-12 col-form-label" for="team" style="font-size: 13px;">Risk Assessment Team</label>
                                 <div class="col-sm-12">
                                     {{-- <input type="text" class="form-control" id="team" name="team" placeholder="Enter Risk Assessment Team" style="font-size: 13px;"> --}}
-                                    <select class="js-select2 form-control" name="team[]" id="team" style="font-size: 13px;" multiple required>
+                                    @if($fromChangeRequest)
+                                        <input type="text" class="form-control" id="team" name="team" aria-describedby="assessment-help-team" placeholder="Enter assessment team" value="{{ old('team') }}" required>
+                                    @else
+                                        <select data-people-select class="js-select2 form-control" name="team[]" aria-describedby="assessment-help-team" id="team" data-placeholder="Select assessment team" style="font-size: 13px;" multiple required>
                                         @foreach($employees as $e)
                                         <option value="{{$e->id}}">{{$e->emp_name}}</option>
                                         @endforeach
                                     </select>
+                                    @endif
+                                    <small class="assessment-field-hint" id="assessment-help-team">Select the people who helped assess the activity.</small>
 
                                 </div>
                             </div>
 
+                            @unless($fromChangeRequest)
                             <div class="form-group" style="display:inline-block;width:49%;">
-                                <label class="col-sm-12 col-form-label" for="team" style="font-size: 13px;">Risk Owner</label>
+                                <label class="col-sm-12 col-form-label" for="owner" style="font-size: 13px;">Risk Owner</label>
                                 <div class="col-sm-12">
-                                    <select class="js-select2 form-control" name="owner[]" id="owner" style="font-size: 13px;" multiple required>
+                                    <select data-people-select class="js-select2 form-control" name="owner[]" aria-describedby="assessment-help-owner" id="owner" data-placeholder="Select risk owners" style="font-size: 13px;" multiple required>
                                         @foreach($users as $u)
                                         <option value="{{$u->id}}">{{$u->name}}</option>
                                         @endforeach
                                     </select>
+                                    <small class="assessment-field-hint" id="assessment-help-owner">Select the people accountable for managing the risks.</small>
 
                                 </div>
                             </div>
@@ -167,26 +164,35 @@
 
 
 
+                            @endunless
                             <!-- </div> -->
 
-                            <div class="col-lg-15">
-                                <table class="table table-responsive table-bordered table-striped table-vcenter " id="dynamicTable" style="width:120%;">
+                            </div>
+                            <div class="col-lg-15" data-entry-panel="items" aria-labelledby="assessment-items-title">
+                                @include('shared.forms.section-heading', [
+                                    'number' => '02',
+                                    'headingId' => 'assessment-items-title',
+                                    'title' => 'Hazards and risks',
+                                    'description' => 'Describe the task and who could be harmed, then rate the current risk and expected risk after proposed controls.',
+                                ])
+                                @include('user.assessment.entry-tools', ['entryEnvironmental' => false])
+                                <table class="assessment-form-matrix table table-responsive table-bordered table-striped table-vcenter " id="dynamicTable" style="width:120%;">
                                     <thead style="background-color:#FFFFFF">
                                         <tr>
-                                            <th rowspan='2' style="text-transform:capitalize;font-size:13px;"><label>&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbspR/NR/EM&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp</label></th>
-                                            <th rowspan='2' style="text-transform:capitalize;font-size:13px;"><label>&nbsp&nbspWhat&nbsp&nbspare&nbsp&nbsphazards?&nbsp&nbsp&nbsp&nbsp</label></th>
-                                            <th rowspan='2' style="text-transform:capitalize;font-size:13px;"><label>How&nbsp&nbspwill&nbsp&nbspit&nbsp&nbspaffect?&nbsp&nbspWhom?</label></th>
-                                            <th rowspan='2' style="text-transform:capitalize;font-size:13px;"><label>Risk control measure already in use</label></th>
-                                            <th colspan='2' style="text-transform:capitalize;font-size:13px;"><label>Original Risk with present controls</label></th>
-                                            <th rowspan='2' style="text-transform:capitalize;font-size:13px;"><label>Additional&nbsp&nbspControl&nbsp&nbspMeasures&nbsp&nbspNeeded&nbsp&nbsp</label></th>
-                                            <th colspan='2' style="text-transform:capitalize;font-size:13px;"><label>Residual Risk with Additional Control</label></th>
-                                            <th rowspan='2' style="text-transform:capitalize;font-size:13px;"><label>&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbspMonitoring&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp</label></th>
+                                            <th rowspan='2' style="text-transform:capitalize;font-size:13px;">{{ config('assessment_fields.labels.R_NR_EM') }}</th>
+                                            <th rowspan='2' style="text-transform:capitalize;font-size:13px;">{{ config('assessment_fields.labels.hazards') }}</th>
+                                            <th rowspan='2' style="text-transform:capitalize;font-size:13px;">{{ config('assessment_fields.labels.affect') }}</th>
+                                            <th rowspan='2' style="text-transform:capitalize;font-size:13px;">{{ config('assessment_fields.labels.control') }}</th>
+                                            <th colspan='2' style="text-transform:capitalize;font-size:13px;"><label>Current risk with existing controls</label></th>
+                                            <th rowspan='2' style="text-transform:capitalize;font-size:13px;">{{ config('assessment_fields.labels.additional') }}</th>
+                                            <th colspan='2' style="text-transform:capitalize;font-size:13px;"><label>Expected residual risk after proposed controls</label></th>
+                                            <th rowspan='2' style="text-transform:capitalize;font-size:13px;">{{ config('assessment_fields.labels.monitor') }}</th>
                                         </tr>
                                         <tr>
-                                            <th style="font-size:13px;">S</th>
-                                            <th style="font-size:13px;">L</th>
-                                            <th style="font-size:13px;">S</th>
-                                            <th style="font-size:13px;">L</th>
+                                            <th style="font-size:13px;">{{ config('assessment_fields.labels.OrS') }}</th>
+                                            <th style="font-size:13px;">{{ config('assessment_fields.labels.OrL') }}</th>
+                                            <th style="font-size:13px;">{{ config('assessment_fields.labels.RS') }}</th>
+                                            <th style="font-size:13px;">{{ config('assessment_fields.labels.RL') }}</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -230,7 +236,7 @@
                                                     <option value="4">4</option>
                                                 </select>
                                             </td>
-                                            <td><input type="text" name="doc[0][monitor]" class="form-control" style="font-size:13px" /></td>
+                                            <td><textarea rows="2" name="doc[0][monitor]" class="form-control" style="font-size:13px" ></textarea></td>
                                             <input type="hidden" name="postedby" value="{{Auth::user()->employeeid}}">
 
                                             <td><button type="button" name="add" id="add" class="btn btn-sm btn-light" data-toggle="tooltip" title="Add more">
@@ -242,11 +248,10 @@
 
                                     </tbody>
                                 </table>
+                                @include('user.assessment.control-review')
                             </div>
-                            <div>
-                                <button type="submit" for="submit" class="btn btn-primary" style="font-size:13px;margin-left:900px;" data-toggle="click-ripple" onclick="return confirm('Are you sure to submit the request?')">Submit</button>
-                                <button for="reset" type="reset" class="btn btn-primary" style="font-size:13px;margin-left:975px;margin-top:-57px;">Reset</button>
-                            </div>
+@include('user.assessment.entry-review', ['entryEnvironmental' => false])
+                            @include('user.assessment.entry-navigation', ['entryModule' => 'ohsrisk', 'entryDraftKey' => $fromChangeRequest ? 'change-request-'.$changeRequestAssessment['id'] : 'new'])
                         </form>
                     </div>
                 </div>
@@ -321,7 +326,8 @@
     <!-- Apps Modal -->
 
 
-</body>
+
+</div>
 <script src="{{asset('js/oneui.core.min.js')}}"></script>
 <script src="{{asset('js/oneui.app.min.js')}}"></script>
 <script src="{{asset('js/plugins/select2/js/select2.full.min.js')}}"></script>
@@ -338,7 +344,7 @@
     let CSRF_TOKEN = $('meta[name="csrf-token"]').attr('content');
     $("#add").click(function() {
         ++i;
-        $("#dynamicTable").append('<tr><td><select name="doc[' + i + '][R_NR_EM]" class="form-control" style="font-size:12px" ><option value="Routine" >R-Routine</option><option value="Non Routine">NR-Non Routine</option><option value="Emergency">EM-Emergency</option></select></td><td><textarea type="text" rows="3" name="doc[' + i + '][hazards]"  class="form-control" style="font-size:12px"></textarea></td><td><textarea type="text" rows="3" name="doc[' + i + '][affect]"  class="form-control" style="font-size:12px"></textarea></td><td><textarea type="text" rows="3" name="doc[' + i + '][control]"  class="form-control" style="font-size:12px"></textarea></td> <td><select name="doc[' + i + '][OrS]" class="form-control"  style="width:56px;font-size:12px"><option value="1">1</option><option value="2">2</option><option value="3">3</option> <option value="4">4</option></select></td> <td><select name="doc[' + i + '][OrL]" class="form-control"  style="width:56px;font-size:12px" ><option value="1">1</option><option value="2">2</option><option value="3">3</option> <option value="4">4</option></select></td><td><textarea type="text" rows="3" name="doc[' + i + '][additional]"  class="form-control" style="font-size:12px"></textarea></td> <td><select name="doc[' + i + '][RS]" class="form-control"  style="width:56px;font-size:12px" ><option value="1">1</option><option value="2">2</option><option value="3">3</option> <option value="4">4</option></select></td><td><select name="doc[' + i + '][RL]" class="form-control"  style="width:56px;font-size:12px"><option value="1">1</option><option value="2">2</option><option value="3">3</option> <option value="4">4</option></select></td><td><input type="text" name="doc[' + i + '][monitor]"  class="form-control" style="font-size:12px"/></td> <td><button type="button" name="add" id="add" class="btn btn-sm btn-light" data-toggle="tooltip" title="Remove activity"><i class="fa fa-fw remove-tr fa-times"></i></button></td></tr>');
+        $("#dynamicTable").append('<tr><td><select name="doc[' + i + '][R_NR_EM]" class="form-control" style="font-size:12px" ><option value="Routine" >R-Routine</option><option value="Non Routine">NR-Non Routine</option><option value="Emergency">EM-Emergency</option></select></td><td><textarea type="text" rows="3" name="doc[' + i + '][hazards]"  class="form-control" style="font-size:12px"></textarea></td><td><textarea type="text" rows="3" name="doc[' + i + '][affect]"  class="form-control" style="font-size:12px"></textarea></td><td><textarea type="text" rows="3" name="doc[' + i + '][control]"  class="form-control" style="font-size:12px"></textarea></td> <td><select name="doc[' + i + '][OrS]" class="form-control"  style="width:56px;font-size:12px"><option value="1">1</option><option value="2">2</option><option value="3">3</option> <option value="4">4</option></select></td> <td><select name="doc[' + i + '][OrL]" class="form-control"  style="width:56px;font-size:12px" ><option value="1">1</option><option value="2">2</option><option value="3">3</option> <option value="4">4</option></select></td><td><textarea type="text" rows="3" name="doc[' + i + '][additional]"  class="form-control" style="font-size:12px"></textarea></td> <td><select name="doc[' + i + '][RS]" class="form-control"  style="width:56px;font-size:12px" ><option value="1">1</option><option value="2">2</option><option value="3">3</option> <option value="4">4</option></select></td><td><select name="doc[' + i + '][RL]" class="form-control"  style="width:56px;font-size:12px"><option value="1">1</option><option value="2">2</option><option value="3">3</option> <option value="4">4</option></select></td><td><textarea rows="2" name="doc[' + i + '][monitor]"  class="form-control" style="font-size:12px"></textarea></td> <td><button type="button" name="add" id="add" class="btn btn-sm btn-light" data-toggle="tooltip" title="Remove activity"><i class="fa fa-fw remove-tr fa-times"></i></button></td></tr>');
     });
     $(document).on('click', '.remove-tr', function() {
         $(this).parents('tr').remove();
@@ -479,5 +485,5 @@
 </script>
 
 
-</html>
+
 @endsection

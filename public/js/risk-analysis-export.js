@@ -18,8 +18,8 @@
     async function powerPoint(view) {
         await load(view.libraryUrl);
         const pptx = new window.PptxGenJS(); pptx.layout = 'LAYOUT_WIDE';
-        pptx.author = 'CGBOD'; pptx.company = 'CGBOD'; pptx.subject = 'Enterprise risk analysis';
-        pptx.title = 'Risk analysis — ' + view.scope; pptx.lang = 'en-GB';
+        const brand=window.CGBODExportBranding?.data||{};pptx.author = brand.name||'cgbod'; pptx.company = brand.name||''; pptx.subject = 'Risk Overview';
+        pptx.title = 'Risk Overview — ' + view.scope; pptx.lang = 'en-GB';
         pptx.theme = {headFontFace: 'Arial', bodyFontFace: 'Arial', lang: 'en-GB'};
         let slideNumber = 0;
         function slide(title, subtitle) {
@@ -28,7 +28,8 @@
             page.addShape(pptx.ShapeType.rect, {x: 7, y: 0, w: 6.333, h: .05, line: {transparency: 100}, fill: {color: '7960C4'}});
             page.addText(short(title, 85), {x: .55, y: .35, w: 12.2, h: .5, fit: 'shrink', fontSize: 25, bold: true, color: '263B60', margin: 0, breakLine: false});
             page.addText(short(subtitle || view.scope, 150), {x: .55, y: .98, w: 12.2, h: .35, fit: 'shrink', fontSize: 12, color: '667A96', margin: 0});
-            page.addText('CGBOD  ·  Enterprise risk management  ·  Saved assessment data', {x: .55, y: 7.08, w: 10.5, h: .2, fontSize: 9, color: '74839B', margin: 0});
+            if(brand.logo){const scale=Math.min(.65/(brand.width||1),.45/(brand.height||1));page.addImage({data:brand.logo,x:.55,y:6.83,w:(brand.width||1)*scale,h:(brand.height||1)*scale});}
+            page.addText((brand.name||'')+'  ·  Enterprise risk management  ·  Saved assessment data', {x: brand.logo?1.4:.55, y: 7.08, w: 10.1, h: .2, fontSize: 9, color: '74839B', margin: 0});
             page.addText(String(++slideNumber), {x: 12, y: 7.08, w: .7, h: .2, fontSize: 9, align: 'right', color: '74839B', margin: 0});
             return page;
         }
@@ -67,7 +68,7 @@
             }
         }
         const counts = view.snapshot.counts;
-        const overview = slide('Enterprise risk analysis', view.scope + ' · Current snapshot');
+        const overview = slide('Risk Overview', view.scope + ' · Current snapshot');
         const cards = [['Total risks', counts.total, '365FD1'], ...levels.map((level, index) => [level, counts[level], tones[index]])];
         cards.forEach(([label, value, color], index) => {
             const x = .55 + index * 2.47;
@@ -76,7 +77,7 @@
             overview.addText(String(value), {x: x + .15, y: 2.95, w: 2, h: .55, fontSize: 33, bold: true, color, margin: 0});
         });
         overview.addText('Risk ratings follow the approved 3 × 3 impact × likelihood matrix.', {x: .65, y: 4.25, w: 12, h: .55, fontSize: 16, color: '4F6381', margin: 0});
-        overview.addText('The export reflects the current selection. Charts are editable; department charts follow the current search and sort.', {x: .65, y: 5.1, w: 12, h: .8, fontSize: 13, color: '74839B', margin: 0});
+        overview.addText('The export reflects the current selection. Charts are editable.', {x: .65, y: 5.1, w: 12, h: .8, fontSize: 13, color: '74839B', margin: 0});
         const distribution = slide('Rating distribution');
         if (!counts.total) empty(distribution, 'No risks recorded in this view.');
         else {
@@ -87,9 +88,15 @@
             });
         }
         grouped('Risk groups', view.groups.map(([name, bucket]) => [name, bucket.counts]));
-        grouped('Department comparison', view.departments, view.scope + (view.departmentSearch ? ' · Department search: ' + view.departmentSearch : ''));
         breakdown('Workflow stages', view.snapshot.stages);
         breakdown('Response strategies', view.snapshot.responses);
+        (view.workloadTables || []).forEach(table => {
+            const page = slide(table.title, table.scope);
+            page.addTable([table.headers, ...table.rows.map(row => row.map(String))], {
+                x: .65, y: 1.8, w: 12, fontSize: 14, border: {type: 'solid', pt: .5, color: 'DCE5F1'},
+                color: '263B60', fill: 'FFFFFF', margin: .12,
+            });
+        });
         await pptx.writeFile({fileName: 'risk-analysis.pptx'});
     }
     window.CgbodAnalysisExport = {powerPoint};

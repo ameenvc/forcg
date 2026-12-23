@@ -1,0 +1,21 @@
+@extends('layouts.backend')
+@section('content')
+@include('shared.forms.risk-assets')
+<div class="content risk-form-page risk-form-shell risk-module-page risk-monitoring-page">
+@include('shared.forms.risk-page-header',['formTitle'=>$mayReview?'Review control test':'Control test details','formBackUrl'=>route('risk.controls.show',$control->id).'#control-tests','formBackLabel'=>'Control details','formRecord'=>$risk])
+@if($errors->any())<div class="alert alert-warning" role="alert"><ul class="mb-0">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
+@if((int)$test->definition_version!==(int)$control->version)<div class="alert alert-info" role="status">This test applies to an earlier control definition. Its review remains historical evidence; the current definition requires a fresh test.</div>@endif
+<div class="block block-rounded rf-detail-grid">
+<section class="rf-detail-card rf-detail-wide"><h2>{{ $snapshot['name']??$control->name }}</h2><dl><dt>Test date</dt><dd>{{ $test->tested_on }}</dd><dt>Recorded by</dt><dd>{{ $test->actor_type==='user'?($people[$test->actor_id]??('User #'.$test->actor_id)):('Admin #'.$test->actor_id) }} · {{ $test->created_at }}</dd><dt>Reported outcome</dt><dd><strong>{{ ucfirst(str_replace('_',' ',$test->outcome)) }}</strong></dd><dt>Review state</dt><dd>{{ ucfirst($test->review_state) }}</dd><dt>Definition</dt><dd>{{ $test->definition_version }}</dd></dl></section>
+<section class="rf-detail-card"><h2>What was expected</h2><h3>Control design</h3><p class="rf-evidence-notes">{{ $snapshot['description']??'Not recorded' }}</p><h3>Test procedure</h3><p class="rf-evidence-notes">{{ $snapshot['testing_method']??'Not recorded' }}</p><h3>Acceptance criteria</h3><p class="rf-evidence-notes">{{ $snapshot['expected_result']??'Not recorded' }}</p></section>
+<section class="rf-detail-card"><h2>What was observed</h2><h3>Scope &amp; sampling</h3><p class="rf-evidence-notes">{{ $test->test_scope }}</p><h3>Findings</h3><p class="rf-evidence-notes">{{ $test->findings }}</p><h3>Evidence reference</h3><p>{{ $test->evidence_reference }}</p>@if($test->correction_reason)<h3>Correction or repeat-test reason</h3><p>{{ $test->correction_reason }}</p>@endif</section>
+@if($test->review_state!=='pending')<section class="rf-detail-card rf-detail-wide"><h2>Recorded review decision</h2><p>{{ ucfirst($test->review_state) }} · {{ $test->reviewer_type==='user'?($people[$test->reviewer_id]??('User #'.$test->reviewer_id)):('Admin #'.$test->reviewer_id) }} · {{ $test->reviewed_at }}</p><p class="rf-evidence-notes">{{ $test->review_notes }}</p></section>@endif
+@if($mayReview)
+<section class="rf-detail-card rf-detail-wide"><h2 id="review-test">Review the test evidence</h2><p>Accepting the test record acknowledges its reported outcome, including any failure or limitations. It does not automatically change the risk assessment.</p>
+<form class="risk-module-form" action="{{ route('risk.controls.review',[$control->id,$test->id]) }}" method="post">@csrf
+<div class="form-group"><label for="test-decision">Decision *</label><select required class="form-control" id="test-decision" name="decision"><option value="">Choose decision</option><option value="accepted" {{ old('decision')==='accepted'?'selected':'' }}>Accept test record</option><option value="returned" {{ old('decision')==='returned'?'selected':'' }}>Return for further testing</option></select></div>
+<div class="form-group"><label for="test-review-notes">Review findings &amp; required follow-up *</label><textarea required minlength="10" maxlength="2000" class="form-control" id="test-review-notes" name="review_notes" rows="3" placeholder="Evidence checked, agreement or limitations, and the follow-up required.">{{ old('review_notes') }}</textarea></div><div class="risk-form-actions"><a class="btn btn-outline-primary" href="{{ route('risk.controls.show',$control->id) }}">Cancel</a><button class="btn btn-primary">Record review decision</button></div>
+</form></section>
+@elseif($test->review_state==='pending')<section class="rf-detail-card rf-detail-wide"><h2>Awaiting review</h2><p>An authorised reviewer other than the person who recorded the test must review this evidence.</p></section>@endif
+</div></div>
+@endsection

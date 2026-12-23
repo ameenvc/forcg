@@ -1,26 +1,11 @@
 @extends('pages.datatables')
 @section('content')
-<!-- Hero -->
-<div class="bg-body-light">
-    <div class="content content-full">
-        <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center" style="height:0px;">
+@include('shared.forms.risk-assets')
+@include('shared.forms.assets')
+<div class="content risk-module-page compliance-workspace risk-form-shell cgbod-form compliance-licence-form" data-compliance-page="licenses">
 
-            <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
-                <ol class="breadcrumb breadcrumb-alt">
-                    <li class="breadcrumb-item">Compliance Management</li>
-                    <li class="breadcrumb-item" aria-current="page">
-                        <a class="link-fx" href="">Renew License/Permit</a>
-                    </li>
-                    <li class="breadcrumb-item" aria-current="page">
-                        <a class="link-fx" href="/user/compliance/licensepermits">Back</a>
-                    </li>
-                </ol>
-            </nav>
-        </div>
-    </div>
-</div>
-<!-- END Hero -->
 <!-- Page Content -->
+@include('user.compliance.shared.header', ['complianceTab'=>'licenses','complianceTitle'=>'Renew licence / permit','complianceSubtitle'=>'Record the new validity dates and renewal evidence.','complianceForm'=>true])
 <div class="content">
     @if(count($errors) >0 )
         @foreach($errors->all() as $error)
@@ -30,32 +15,24 @@
         </div>
         @endforeach
         @endif
-        @if(Session::has('msg'))
-        <div class="alert alert-primary">
-            <a class="close" data-dismiss="alert">×</a>
-            {!!Session::get('msg')!!}
-        </div>
-        @endif
-        @if(Session::has('error'))
-        <div class="alert alert-warning">
-            <a class="close" data-dismiss="alert">×</a>
-            {!!Session::get('error')!!}
-        </div>
-        @endif
+
+
     <!-- Horizontal -->
     <div class="block block-rounded">
         <div class="block-content block-content-full">
             <div class="row">
                 <div class="col-lg-10">
                     <!-- Form Horizontal - Default Style -->
-                    <form id="updatelicense" action="{{route('user.compliance.renewedlicensepermit')}}" enctype="multipart/form-data" method="post">
+                    <form class="risk-module-form compliance-record-form" id="updatelicense" action="{{route('user.compliance.renewedlicensepermit')}}" enctype="multipart/form-data" method="post">
+<section class="risk-form-section cgbod-form-section">
+@include('shared.forms.section-heading',['number'=>'01','headingId'=>'licence-details-title','title'=>'Record renewal dates','description'=>'Review the licence identity, validity dates and supporting information before saving.'])
                         @csrf
                         <div class="row">
                             <div class="form-group col-sm-6">
-                                <label for="name" class="col-sm-12 col-form-label" style="font-size:13px;">ID <span style="color:red">*</span>
+                                <label for="licence-reference" class="col-sm-12 col-form-label" style="font-size:13px;">ID <span style="color:red">*</span>
                                 </label>
                                 <div class="col-sm-12">
-                                    <input class="form-control" type="text" name="name" id="name" required style="font-size:13px;" value="{{$data->compliance_auth_id}}" readonly>
+                                    <input class="form-control" type="text" id="licence-reference" style="font-size:13px;" value="{{$data->compliance_auth_id}}" readonly>
                                 </div>
                             </div>
                             <div class="form-group col-sm-6">
@@ -68,7 +45,7 @@
                         </div>
                         <div class="row">
                             <div class="form-group col-sm-6">
-                                <label for="name" class="col-sm-12 col-form-label" style="font-size:13px;">License Number <span style="color:red">*</span>
+                                <label for="licensenumber" class="col-sm-12 col-form-label" style="font-size:13px;">Licence number <span style="color:red">*</span>
                                 </label>
                                 <div class="col-sm-12">
                                     <input class="form-control" type="text" name="licensenumber" id="licensenumber" required  style="font-size:13px;" value="{{$data->licensenumber}}" readonly>
@@ -77,26 +54,28 @@
                             <div class="form-group col-sm-6">
                                 <label for="expirydate" class="col-sm-12 col-form-label" style="font-size:13px;">Expiry Date <span style="color:red">*</span></label>
                                 <div class="col-sm-12">
-                                    <input class="form-control" type="date" name="expirydate" id="expirydate" required style="font-size:13px;" value="{{$data->expirydate}}">
+                                    <input class="form-control" type="date" name="expirydate" id="expirydate" required style="font-size:13px;" value="{{ old('expirydate',$data->expirydate) }}">
                                 </div>
                             </div>
                         </div>
                         <div class="row">
                             <div class="form-group col-sm-6">
-                                <label for="effectivedate" class="col-sm-12 col-form-label" style="font-size:13px;">Effective Date</label>
+                                <label for="effdate" class="col-sm-12 col-form-label" style="font-size:13px;">Effective Date</label>
                                 <div class="col-sm-12">
-                                    <input class="form-control" type="date" name="effdate" id="effdate" style="font-size:13px;" value="{{$data->effectivedate}}">
+                                    <input class="form-control" type="date" name="effdate" id="effdate" style="font-size:13px;" value="{{ old('effdate',$data->effectivedate) }}">
                                 </div>
                             </div>
                         </div>
-                        <input type="hidden" name="license_id" id="license_id" value="{{$data->id}}">       
+                        <section class="compliance-renewal-files"><h3>Current attachments</h3>@include('user.compliance.shared.licence-files',['licence'=>$data,'removable'=>false])<p class="compliance-file-empty">To update supporting files, <a href="{{ route('user.compliance.editlicensepermit',['id'=>$data->id]) }}">edit this licence</a>.</p></section>
+<input type="hidden" name="license_id" id="license_id" value="{{$data->id}}">
                         <div class="row">
-                            <div class="col-sm-12 text-right form-group">
-                                <button type="button" class="btn btn-secondary" style="font-size:13px">Reset</button>
-                                <button type="submit" class="btn btn-primary" style="font-size:13px">Renew</button>
+                            <div class="col-sm-12 text-right form-group compliance-form-actions">
+                                <a href="{{ route('user.compliance.viewlicensepermit') }}" class="btn compliance-secondary">Cancel</a>
+                                <button type="submit" class="btn btn-primary" style="font-size:13px">Save renewal</button>
                             </div>
                         </div>
-                    </form>
+                    </section>
+</form>
                     <!-- END Form Horizontal - Default Style -->
                 </div>
             </div>
@@ -165,4 +144,6 @@
     </div>
 </div>
 <!-- Ends App Model -->
+
+</div>
 @endsection

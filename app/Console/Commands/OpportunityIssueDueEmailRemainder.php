@@ -46,6 +46,7 @@ class OpportunityIssueDueEmailRemainder extends Command
     public function handle()
     {
         $data = Opportunity::whereIn('status', ['Review Pending', 'Approved', 'Completed'])
+            ->whereNotNull('tardate')->where('tardate', '<>', '')
             ->whereIn('impact', ['High', 'Low', 'Moderate'])
             ->orderby('id', 'desc')
             ->get();
@@ -103,24 +104,11 @@ class OpportunityIssueDueEmailRemainder extends Command
     }
     private function sendMail($emaildata,$hod,$reviewersArray,$userdatas){
         if(isModuleEnabled('opportunity')){
-            // try {
-                //sending mail for hod persons
-                $hod = getNonDeletedUsersEmail($hod);
-                if (count($hod) > 0) {
-                    Mail::to($hod)->send(new OpportunityOnDueReminder($emaildata));
-                }
-                // sending mail for reviewer
-                $reviewersArray = getNonDeletedUsersEmail($reviewersArray);
-                if (count($reviewersArray)>0) {
-                    Mail::to($reviewersArray)->send(new OpportunityOnDueReminder($emaildata));
-                }
-                //sending users added for email notifications in admin panel
-                if (count($userdatas) > 0) {
-                    Mail::to($userdatas)->send(new OpportunityOnDueReminder($emaildata));
-                }
-            // } catch (\Exception $e) {
-            //     Log::error('Error sending Opportunity Issue Due Reminder Emails: ' . $e->getMessage());
-            // }
+            $recipients = \App\Services\ModuleMailer::reminderRecipients(
+                getNonDeletedUsersEmail($hod), getNonDeletedUsersEmail($reviewersArray), $userdatas
+            );
+            foreach ($recipients as $recipient) Mail::to($recipient)->send(new OpportunityOnDueReminder($emaildata));
+
         }
     }
 }

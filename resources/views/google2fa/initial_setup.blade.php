@@ -526,7 +526,7 @@
                             class: 'alert-info',
                             dont_fade: true
                         }));
-                        window.location.href = "{{ route('user') }}";
+                        window.location.href = response.redirect || "{{ route('user') }}";
                     }
                 },
                 error: function() {

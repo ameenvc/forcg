@@ -14,12 +14,15 @@
         $userId = App\User::where('email',Auth::User()->email)->value('id');
     @endphp
     <div class="media-body">
+        @if(!$comment->admin && $comment->user)
+            @include('shared.people.badges', ['badgeEmployeeId' => $comment->user->id])
+        @endif
         <a class="font-w600" href="javascript:void(0)">
-            {{ $comment->admin ? ucfirst($comment->admin->name) : ucfirst($comment->user->name) }}
+            {{ $comment->admin ? ucfirst($comment->admin->name) : ucfirst($comment->user->name ?? 'Former user') }}
         </a>
         <span id="commenttext{{$comment->id}}">{{--@if($comment->created_at!=$comment->updated_at)<i class="fa fa-2x fa-pencil-alt" style="font-size:11px;"></i>@endif--}}{!! $comment->comment !!}</span>
         {{-- <a class="mr-1" href="javascript:void(0)"><span style="font-size:11px;">Like</span></a> --}}
-        @if($comment->user->id==$userId)
+        @if($comment->user && $comment->user->id == $userId)
         <a class="mr-1" href="javascript:void(0)" onclick="editComment('{{ $comment->id }}','{{json_encode($comment->comment)}}')"><span style="font-size:11px;">Edit</span></a>
         <a class="mr-1" href="javascript:void(0)"
             onclick="{{ isset($isReply) && $isReply ? 'deleteReply' : 'deleteComment' }}('{{ $comment->id }}')">

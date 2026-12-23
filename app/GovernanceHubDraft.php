@@ -6,6 +6,13 @@ use Illuminate\Database\Eloquent\Model;
 
 class GovernanceHubDraft extends Model
 {
+    public function scopeManagementDecision($query)
+    {
+        return $query->where('governance_hub_drafts.is_deleted', false)
+            ->where('governance_hub_drafts.status', 'Draft Reviewed')
+            ->where('governance_hub_drafts.updated_at', '<', today('Asia/Riyadh')->subDays(29)->toDateString());
+    }
+
     protected $fillable = [
         'drafted_by',
         'document_name',

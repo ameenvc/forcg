@@ -136,13 +136,8 @@ function enableHeaderFilter(tableSelector, filterData = '', columnName = '', col
         $table.one("preInit.dt", function () {
             let $tableD = $table.DataTable();
             const $columnId = columnName.replace(/ /g, '');
-            let $optionData = filterData.split(',');
-            let $optionText = "";
-            for (let i = 0; i < $optionData.length; i++) {
-                if ($optionData[i]) {
-                    $optionText += `<option value="${$optionData[i]}">${$optionData[i]}</option>`;
-                }
-            }
+            const $optionData = Array.isArray(filterData) ? filterData : filterData.split(',');
+            const $optionText = $optionData.filter(Boolean).map(value => new Option(value, value).outerHTML).join('');
             const $heading = $(`<select class="headingselect text-center" style="-webkit-appearance: none;min-width:fit-content;border:none;background-color:#fff;font-weight:600 !important;" id="${$columnId}_dropdown">
                 <option value="">${columnName}&nbsp;&nbsp;&#9207;</option>` +
                 $optionText +
@@ -151,7 +146,10 @@ function enableHeaderFilter(tableSelector, filterData = '', columnName = '', col
             $("#" + $columnId + "_dropdown").on('change', function () {
                 let firstOption = $('#'+$columnId+'_dropdown option:first');
                 if ($(this).val()) {
-                    if(strict_ness){
+                    if (Array.isArray(filterData)) {
+                        const escaped = $.fn.dataTable.util.escapeRegex($(this).val());
+                        $tableD.columns(columnPosition).search('^' + escaped + '$', true, false, false).draw();
+                    } else if(strict_ness){
                         $tableD.columns(columnPosition).search('^'+$(this).val()+'$', true, false).draw();
                     }else{
                         $tableD.columns(columnPosition).search(filterPostfix ? $(this).val() + filterPostfix : $(this).val()).draw();

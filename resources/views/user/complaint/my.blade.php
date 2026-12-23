@@ -1,27 +1,27 @@
 @extends('pages.datatables')
 @section('exportadd')
-{{-- <div class="input-group input-group-sm" style="display: none">
-    <a href="" class="btn btn-sm btn-dual" style="margin-left:0px;" onclick="return fnCovertTable('print')">
-        <i class="fa fa-print  fa-1x" style="color:grey"></i>
-    </a>
-</div> --}}
-<div class="input-group input-group-sm">
-    <button type="button" class=" btn-sm btn-dual btn btn-default dropdown-toggle mr-0 mb-0" data-toggle="dropdown">
-        <i class="fa fa-file-export fa-1x" style="color:grey;"></i>
+
+<div class="dropdown" data-record-table-actions>
+    <button type="button" class="btn btn-outline-primary risk-header-button dropdown-toggle register-toolbar-trigger" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+        <i class="fa fa-download mr-1" aria-hidden="true"></i>Export <i class="fa fa-chevron-down ml-1" aria-hidden="true"></i>
     </button>
-    <ul class="dropdown-menu" role="menu" style="min-width:10px;text-align:center;">
-        <li><button title="Pdf" onclick="onClickExport('pdf')" style="width:50px;  font-size:10px;border:none;background-color:white;">Pdf</button></li>
-        <li><button onclick="onClickExport('excel')" style="width:60px;  font-size:10px;border:none;background-color:white;">Excel</button></li>
-        <li><button onclick="onClickExport('word')" style="width:60px;  font-size:10px;border:none;background-color:white;">Word</button></li>
+    <ul class="dropdown-menu dropdown-menu-right" role="menu">
+        <li><button title="Pdf" onclick="onClickExport('pdf')" class="dropdown-item">Pdf</button></li>
+        <li><button onclick="onClickExport('excel')" class="dropdown-item">Excel</button></li>
+        <li><button onclick="onClickExport('word')" class="dropdown-item">Word</button></li>
     </ul>
 </div>
 
 <div class="input-group input-group-sm">
-    <a type="button" class="btn btn-sm btn-dual" style="margin-left:8px;" style="" id="addComplaint">
-        <i class="fa fa-1x fa-plus" style="color:grey;"></i>
+    <a type="button" class="btn btn-primary risk-header-button" id="addComplaint">
+        <i class="fa fa-plus" aria-hidden="true"></i> Add complaint
     </a>
 </div>
 @endsection
+@section('record-workflow-register', 'true')
+@section('record-workflow-ai', 'true')
+@section('record-workflow-module', 'complaint')
+@section('record-workflow-title', 'My work')
 @section('content')
 <style>
     .status {
@@ -136,23 +136,15 @@
 <div id="page-loader" class="show"></div>
 <!-- Page Content -->
 <div class="content" style="width:100%;">
-    <nav aria-label="breadcrumb">
-        <ol class="breadcrumb">
-            <li class="breadcrumb-item font-w700">My Complaints</li>
-            <li class="breadcrumb-item">
-                Customer Complaint
-            </li>
-        </ol>
-    </nav>
     <!-- Dynamic Table Full -->
     <div class="block block-rounded">
         <div class="block-content block-content-full">
-            <div id="content" class="table-responsive" style="height:468px !important;">
+            <div id="content" class="table-responsive">
                 <!-- DataTables init on table by adding .js-dataTable-full class, functionality is initialized in js/pages/be_tables_datatables.min.js which was auto compiled from _es6/pages/be_tables_datatables.js -->
-                <table class="table table-bordered table-striped table-vcenter js-dataTable-full " id="tabledata">
+                <table class="table table-bordered table-striped table-vcenter js-dataTable-full  record-register-table" id="tabledata">
                     <thead>
                         <tr style="position: sticky; top: 0;z-index:100;">
-                            <th class="text-center titleheading px-1" data-orderable="false">S.No</th>
+                            <th class="text-center titleheading px-1" data-orderable="false" data-record-serial data-searchable="false">S.No</th>
                             <th class="text-center titleheading titleheading2 px-1" data-orderable="false">Complaint ID</th>
                             <th class="text-center titleheading titleheading2 px-1" data-orderable="false">&nbsp&nbspTitle&nbsp&nbsp</th>
                             <th  data-orderable="false" data-column-name="customer" class="text-center titleheading titleheading2 px-1">Customer</th>
@@ -172,7 +164,7 @@
                             $today = Date("Y-m-d");?>
                         <tr data-id="{{$value->id}}">
                             <td class="text-center px-1" style="font-size:10px;">{{$no=$no+1}}</td>
-                            <td class="text-center px-1" style="font-size:10px;">{{ $value->trackno }}</td>
+                            <td data-search="{{ $value->trackno }} {{ $value->legacy_reference ?? '' }}" class="text-center px-1" style="font-size:10px;">@include('shared.record-reference', ['reference' => $value->trackno, 'legacyReference' => $value->legacy_reference ?? null, 'referenceUrl' => route('complaint.detail', $value->id)])</td>
                             <td class="font-w600 text-center px-1" style="font-size:10px;">
                                 <a href="{{route('complaint.detail',['id'=>$value->id])}}">{{$value->title}}</a>
                             </td>
@@ -213,7 +205,7 @@
                                 @if($value->status=='Under Review')
                                 <span class="status status-gray">{{$value->status}}</span>
                                 @elseif($value->status=='Actions Proposed')
-                                <span class="badge badge bg-flat" style="color:white">{{$value->status}}</span>
+                                <span class="status status-blue">{{$value->status}}</span>
                                 @elseif($value->status=='Action Reviewed, OK')
                                 <span class="status status-success">Action Approved</span>
                                 @elseif($value->status=='Action Reviewed, Not OK')
@@ -231,33 +223,18 @@
                                 @endif
                             </td>
                             <td class="text-center px-1" style="font-size:10px;">
-                                <div class="progress mb-1" style="height: 5px;">
-                                    <div class="progress-bar bg-success" role="progressbar" style="width: {{$value->average_percent}}%;" aria-valuenow="{{$value->average_percent}}" aria-valuemin="0" aria-valuemax="100"></div>
-                                </div>
-                                <p class="fs-xs fw-semibold mb-0">{{$value->average_percent}}%</p>
+                                @include('shared.module-progress', ['percent' => $value->average_percent ?? 0, 'label' => 'Action progress'])
                             </td>
                             <div class="dropdown font-size-sm">
                                 <td>
                                     <div class="btn-group m-auto d-flex justify-content-center">
-                                        <a href="#" class="btn btn-sm btn-alt-primary" data-toggle="dropdown" data-placement="top" title="Actions" id="drop{{$value->id}}">
+                                        <a href="#" class="btn btn-sm btn-alt-primary register-action-menu" data-toggle="dropdown" data-display="static" data-placement="top" title="Actions" aria-label="Actions" id="drop{{$value->id}}">
                                             <i class="fa fa-fw fa-ellipsis-v" style="font-size:10px;cursor:pointer"></i>
                                         </a>
-                                        @php
-                                            $auth_id = App\User::where('email',Auth::User()->email)->value('id');
-                                            $team_members_list = App\ComplaintInvestigator::where('complaint_id',$value->id)->pluck('user_id')->toArray();
-                                        @endphp
                                         <div class="dropdown-menu font-size-sm" aria-labelledby="dropdown-dropleft-outline-dark" id="dropdownMenu{{ $value->id }}">
-                                            @if ($value->status =='Approved'|| $value->status=="RC Updated- Correction Awaiting")
-                                            <a class="dropdown-item" style="font-size:10px;" href="{{url('/user/complaint/proposeaction?val='.$rr)}}">Propose Action</a>
-                                            @endif
-                                            @if ($value->status=="Actions Proposed- Review Awaiting" || $value->status=="Correction Proposed- RC Awaiting" || $value->status=="Action Reviewed, Not OK" || $value->status=="Need More Action" || $value->status=="Action Reviewed, OK")
-                                            <a class="dropdown-item" style="font-size:10px;" href="{{url('/user/complaint/editproposeaction?val='.$rr)}}">Edit</a>
-                                            @endif
-                                            @if($value->status =='Action Reviewed, OK')
-                                            <a href="{{ url('/user/complaint/updateprogress',['id' => $rr])}}" style="font-size:10px;" class="dropdown-item">Update Progress</a>
-                                            @endif
+                                            @include('user.record-workflow.action-links', ['workflowActions' => app(\App\Services\RegisterWorkflowActions::class)->complaint($value, Auth::user(), false, in_array($value->id, $complainIds)), 'workflowActionClass' => 'dropdown-item'])
                                         </div>
-                                        <a href="#" class="btn btn-sm btn-alt-primary btn-view-detail " data-route="{{ $value->id }}" data-toggle="tooltip" data-placement="top" title="View">
+                                        <a aria-label="Quick view" href="{{ route('complaint.detail', $value->id) }}" class="btn btn-sm btn-alt-primary btn-view-detail  register-view-button" data-route="{{ $value->id }}" data-toggle="tooltip" data-placement="top" title="Quick view">
                                             <i class="far fa-eye text-center " style="font-size:10px;cursor:pointer"></i>
                                         </a>
                                     </div>
@@ -404,7 +381,9 @@
     }
 </script>
 <script>
-    $('body').on('click', '.btn-view-detail', function () {
+    $('body').on('click', '.btn-view-detail', function (event) {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
         const id = $(this).attr('data-route');
         viewDetailsModal(id);
     })
@@ -537,11 +516,7 @@
 </script>
 <script>
     One.loader('show');
-    function autoResizeDiv(height) {
-        document.getElementById('content').style.height = (height) + 'px';
-    }
-    window.onresize = autoResizeDiv;
-    autoResizeDiv(window.innerHeight - 100);
+
 
 </script>
 <script>

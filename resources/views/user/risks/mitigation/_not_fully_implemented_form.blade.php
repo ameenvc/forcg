@@ -7,12 +7,12 @@
         <div class="modal-content" style="text-align: left">
             <div class="modal-header"><h5 class="modal-title" id="mitigation-not_fully_implemented_form-title-{{ $mitigation->id }}"><span class="rf-modal-icon" aria-hidden="true"><i class="fa fa-tasks"></i></span>Update action progress</h5><button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button></div>
             <div class="modal-body m-body p-4">
-                <div class="form-group" style="display:inline-block;width:99%;">
-                    <label style="color: red">
+                <div class="form-group" >
+                    <label class="text-muted">
                         Please update how much percentage of implementation of this mitigation action completed
                     </label>
                 </div>
-                <div class="form-group" style="display:inline-block;width:25%;">
+                <div class="form-group" >
                     <label class="col-sm-12 col-form-label"
                            style="font-size: 13px;" for="target_process">Update the percentage
                     </label>
@@ -28,9 +28,9 @@
                     </div>
                 </div>
                 <!-- Save button -->
-                <div class="mt-5 d-flex justify-content-end">
-                    <button type="button" class="btn btn-lg btn-outline-primary mx-3 px-5" data-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-lg btn-primary px-5 btn-update-not-fully-implemented-mitigation"
+                <div class="risk-form-actions">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary btn-update-not-fully-implemented-mitigation"
                             data-route="{{ route('mitigations.change.progress', $mitigation->id) }}"
                             data-redirect-route="{{ route('mitigations.index') }}">
                         Update

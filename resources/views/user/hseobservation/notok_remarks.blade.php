@@ -1,44 +1,30 @@
-@extends('layouts.backend')
+@extends(request()->boolean('_dialog') ? 'layouts.module-dialog' : 'layouts.backend')
 @section('content')
-<!doctype html>
-<html lang="en">
-    
-    <body>
-       
-    
+<div class="content safety-workspace safety-form cgbod-form">
+@include('user.safety.header', ['safetyModule' => 'hseobservation', 'safetyPage' => 'notok_remarks', 'safetyTitle' => 'Return response for changes'])
+
+
+
                 <!-- Hero -->
-                <div class="bg-body-light">
-                    <div class="content content-full">
-                        <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center" style="height:0px;">
-                            
-                            <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
-                                <ol class="breadcrumb breadcrumb-alt">
-                                    <li class="breadcrumb-item">HSE Observations</li>
-                                    <li class="breadcrumb-item" aria-current="page">
-                                        <a class="link-fx" href="">Add Remarks</a>
-                                    </li>
-                                    <li class="breadcrumb-item" aria-current="page">
-                                        <a class="link-fx" href="/user/hseobservation/issues">Back</a>
-                                    </li>
-                                </ol>
-                            </nav>
-                        </div>
-                    </div>
-                </div>
+
                 <!-- END Hero -->
    
                 <!-- Page Content -->
                 <div class="content">
                     <!-- Your Block -->
                     <div class="block block-rounded">
-                        <form action="{{url('user/hseobservation/reviewed_notok')}}" method="post" >
+                        <form data-safety-workflow-form action="{{url('user/hseobservation/reviewed_notok')}}" method="post" >
+                            @if(request()->boolean('_dialog'))
+                                <input type="hidden" name="_dialog" value="1">
+                            @endif
                         {{ csrf_field() }}
                             
                             <div class="block-content">
-                                <textarea rows="8"  class="form-control" name="action_remarks" required style="font-size:13px;"></textarea>
+                                <label class="col-form-label" for="safety-review-notes">Review notes</label>
+                    <textarea id="safety-review-notes" rows="8"  class="form-control" name="action_remarks" required style="font-size:13px;"></textarea>
                                 <br>
                                 <input type="hidden" name="id" value="{{$id}}">
-                                <input type="submit" value="Submit"  class="btn btn-primary" style="font-size:13px;margin-left:92%;" onclick="return confirm('Are You Sure To Submit')">
+                                <div class="safety-response-footer"><button type="submit" class="btn btn-primary">Submit</button></div>
                             <br><br>
                             </div>
                         </form>
@@ -146,7 +132,7 @@
     
     </div>
             <!-- END Apps Modal -->
-      
-       </body>
-</html>
+
+
+</div>
 @endsection

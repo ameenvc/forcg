@@ -45,6 +45,10 @@
         </style>--}}
 </head>
 <body>
+<div class="content risk-module-page compliance-workspace">
+@include('shared.theme.assets')
+<link rel="stylesheet" href="{{ asset('css/compliance-workspace.css') }}?v={{ sha1_file(public_path('css/compliance-workspace.css')) }}">
+
     <?php $data=[];?>
     <input type="hidden" value="a2" id="tabselected">
     <div class="content" style="width:100%">
@@ -104,7 +108,7 @@
                                 ?>
                             <tr>
                                 <td class="text-center " style="font-size:10px;">{{$no=$no+1}}</td>
-                                <td class="text-center" style="font-size:10px;">{{ $value->auth_id }}</td>
+                                <td class="text-center" style="font-size:10px;">{{ \App\Services\ComplianceWorkspace::legalReference($value) }}</td>
                                 <td style="font-size:10px;">
                                     <em class="text-muted " style="font-size:10px;">{{ $value->authority }}</em>
                                 </td>
@@ -159,7 +163,7 @@
                                                 <table class="table table-striped">
                                                     <tr>
                                                         <th style="width:70px">Compliance id</th>
-                                                        <td>{{ $value->auth_id }}</td>
+                                                        <td>{{ \App\Services\ComplianceWorkspace::legalReference($value) }}</td>
                                                     </tr>
                                                     <tr>
                                                         <th>Regulatory authority</th>
@@ -349,6 +353,7 @@
     <!-- END Apps Modal -->
 
     @include('exporting.forcompliance')
+</div>
 </body>
 </html>
 @endsection

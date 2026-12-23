@@ -1,27 +1,12 @@
-@extends('layouts.backend')
+@extends(request()->boolean('_dialog') ? 'layouts.module-dialog' : 'layouts.backend')
 @section('content')
-<!doctype html>
-<html lang="en">
-<body>
-    <!-- Hero -->
-    <div class="bg-body-light">
-        <div class="content content-full">
-            <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center" style="height:0px;">
+<div class="content safety-workspace safety-form cgbod-form">
+@include('user.safety.header', ['safetyModule' => 'nearmiss', 'safetyPage' => 'suggestchanges', 'safetyTitle' => 'Request changes'])
 
-                <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
-                    <ol class="breadcrumb breadcrumb-alt">
-                        <li class="breadcrumb-item">Near Miss</li>
-                        <li class="breadcrumb-item" aria-current="page">
-                            <a class="link-fx" href="">Suggest Changes</a>
-                        </li>
-                        <li class="breadcrumb-item" aria-current="page">
-                            <a class="link-fx" href="{{ route('nearmiss.index')}}">Back</a>
-                        </li>
-                    </ol>
-                </nav>
-            </div>
-        </div>
-    </div>
+
+
+    <!-- Hero -->
+
     <!-- END Hero -->
     <!-- Page Content -->
     <div class="content">
@@ -29,11 +14,15 @@
         <div class="block block-rounded">
             <div class="block-content block-content-full">
                 <!-- Form Horizontal - Default Style -->
-                <form action="{{route('nearmiss.suggest')}}" method="post">
+                <form data-safety-workflow-form action="{{route('nearmiss.suggest')}}" method="post">
+                    @if(request()->boolean('_dialog'))
+                        <input type="hidden" name="_dialog" value="1">
+                    @endif
                     {{csrf_field()}}
                     <div class="jumbotron jumbotron-fluid">
                         <div class="container">
-                            <textarea rows="6" class="form-control" name="remarks" style="font-size:13px; " required></textarea>
+                            <label class="col-form-label" for="safety-review-notes">Review notes</label>
+                    <textarea id="safety-review-notes" rows="6" class="form-control" name="remarks" style="font-size:13px; " required></textarea>
                             <br>
 
                             <div class="form-group col-sm-12" style="display:inline-block;width:98.5%;">
@@ -129,6 +118,7 @@
             <!-- </div>-->
         </div>
         <!-- END Apps Modal -->
-</body>
-</html>
+
+
+</div>
 @endsection

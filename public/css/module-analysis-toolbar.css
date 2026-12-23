@@ -1,0 +1,93 @@
+.module-analysis-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    margin: 0 0 12px;
+    scroll-margin-top: 84px;
+    background: transparent;
+    font-size: 13px;
+}
+#main-container .module-analysis-toolbar > .module-analysis-date,
+.module-analysis-toolbar > .module-analysis-date {
+    flex: 0 0 auto;
+    margin: 0;
+    color: var(--app-muted, #5d6f8a);
+}
+#main-container .module-analysis-toolbar > form,
+.module-analysis-toolbar > form {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+    background: transparent;
+}
+#main-container .module-analysis-toolbar label,
+.module-analysis-toolbar label {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--app-text, #243654);
+}
+#main-container .module-analysis-toolbar :is(select, input[type="date"], input[type="number"]),
+.module-analysis-toolbar :is(select, input[type="date"], input[type="number"]) {
+    width: auto;
+    max-width: 100%;
+    min-height: 44px !important;
+    height: 44px !important;
+    padding-inline: 12px;
+    border: 1px solid var(--app-line, #d8e0ef) !important;
+    border-radius: 10px !important;
+    background-color: var(--analysis-control, var(--app-surface, #fff)) !important;
+    color: var(--app-text, #243654) !important;
+    font-size: 13px !important;
+}
+#main-container .module-analysis-toolbar [data-backlog-year-select],
+.module-analysis-toolbar [data-backlog-year-select] { min-width: 116px; }
+.module-analysis-toolbar :is(select, input):focus-visible {
+    outline: 2px solid #526fca;
+    outline-offset: 2px;
+}
+.module-analysis-toolbar [hidden] { display: none !important; }
+[data-risk-theme="dark"] .module-analysis-toolbar {
+    --analysis-control: var(--app-raised, #263247);
+    color-scheme: dark;
+}
+[data-risk-theme="dark"] .module-analysis-toolbar :is(select, input):focus-visible { outline-color: #b5c6ff; }
+@media (max-width: 600px) {
+    .module-analysis-toolbar { flex-direction: column; align-items: flex-start; }
+    #main-container .module-analysis-toolbar > form,
+    .module-analysis-toolbar > form { justify-content: flex-start; }
+}
+@media print {
+    .module-analysis-toolbar > form { display: none !important; }
+}
+
+@media screen {
+    #risk-analysis .risk-analysis-shell,
+    .audit-analysis-page .audit-analysis-shell,
+    .record-analysis-card.corrective-overview-surface {
+        background: var(--app-raised, #f4f6fb);
+    }
+    .record-workflow:has(> .record-analysis-card.corrective-overview-surface) > .record-workflow-header {
+        margin-bottom: 0;
+        border-end-start-radius: 0;
+        border-end-end-radius: 0;
+    }
+    .record-workflow > .record-analysis-card.corrective-overview-surface {
+        border-top: 0;
+        border-start-start-radius: 0;
+        border-start-end-radius: 0;
+    }
+    .safety-workspace:has(> .corrective-overview-surface) > .register-navigation {
+        margin-bottom: 0;
+        border-end-start-radius: 0;
+        border-end-end-radius: 0;
+    }
+}

@@ -1,4 +1,4 @@
-@component('mail::message')
+@component('mail::message', ['workflowModule' => 'nearmiss'])
 Module: Near Miss.
 
 An issue is awaiting your approval.

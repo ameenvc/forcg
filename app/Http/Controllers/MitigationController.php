@@ -11,6 +11,7 @@ use App\MitigationHistory;
 use App\ModenaDisable;
 use App\Risk;
 use App\Riskreviewer;
+use App\Services\RiskAnalysisService;
 use App\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
@@ -44,7 +45,16 @@ class MitigationController extends Controller
     {
         $model = ModenaDisable::first();
         $riskId = $request->get('riskId');
-        $mitigations = Mitigation::with(['user', 'department', 'risk', 'attachments'])
+        $filters = $request->validate([
+            'queue' => 'nullable|in:pending,overdue,not_started,closure',
+            'opened_year' => 'nullable|integer|min:1900|max:9998',
+        ]);
+        $queue = $filters['queue'] ?? null;
+        $openedYear = $filters['opened_year'] ?? null;
+        $query = $queue === 'pending'
+            ? app(RiskAnalysisService::class)->pendingMitigationActions($openedYear !== null ? (int) $openedYear : null)
+            : Mitigation::query();
+        $mitigations = $query->with(['user', 'department', 'risk', 'attachments'])
             ->where(function ($query) use ($riskId) {
                 if ($riskId) {
                     $query->where('risk_id', $riskId);
@@ -52,6 +62,11 @@ class MitigationController extends Controller
             })
             ->orderBy('created_at', 'desc')
             ->get();
+        if ($queue && $queue !== 'pending') {
+            $analysis = app(RiskAnalysisService::class);
+            $today = today()->toDateString();
+            $mitigations = $mitigations->filter(fn (Mitigation $action) => $analysis->matchesMitigationQueue($action, $queue, $openedYear, $today))->values();
+        }
         $linkedRiskIds = $mitigations->flatMap(function ($action) {
             $links = json_decode($action->link_other_risk ?: '[]', true);
             return is_array($links) ? array_keys($links) : [];
@@ -90,7 +105,7 @@ class MitigationController extends Controller
         }
 
         return view('user.risks.mitigation.index', compact(
-             'mitigations', 'model', 'riskId', 'existingLinkedRiskIds',
+             'mitigations', 'model', 'riskId', 'existingLinkedRiskIds', 'queue', 'openedYear',
             'allOwnerNames', 'allDeptNames', 'allPriorityLevel', 'allYears', 'allStatus',
             'allStatus', 'allResourceRequired', 'currentUserId', 'reviewerIds'
         ));
@@ -105,7 +120,7 @@ class MitigationController extends Controller
         $data = Risk::select('Rid', 'grp_id', 'riskname')->orderBy('riskname')->get();
         $deletedRisks = collect();
         $actionOwners = User::where('is_email_verified', true)->where('approved', true)->orderBy('name')->pluck('name', 'id')->toArray();
-        $departments = DB::table('departments')->get();
+        $departments = DB::table('departments')->where('is_active', 1)->get();
         return response()->json(['success' => true, 'risk_id' => $riskId,
             'view' => view('user.risks.mitigation._form', compact('riskId', 'selectRisk', 'selectedRiskId', 'data', 'deletedRisks', 'actionOwners', 'departments'))->render()]);
     }
@@ -117,32 +132,39 @@ class MitigationController extends Controller
      *
      * @return RedirectResponse
      */
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request)
     {
-        $request->validate(['risk_id' => ['required', 'integer', \Illuminate\Validation\Rule::exists('risks', 'Rid')->whereNull('deleted_at')]]);
+        app(\App\Services\ModuleInputValidation::class)->mitigation($request->all(),true);
+        $request->validate(['risk_id' => ['required', 'integer', \Illuminate\Validation\Rule::exists('risks', 'Rid')->whereNull('deleted_at')], 'link_other_risk' => ['nullable', 'array'], 'link_other_risk.*' => ['integer']]);
         try {
-            $mitigationData = $request->only(app(Mitigation::class)->getFillable());
+            $mitigationData = $request->only(array_diff(app(Mitigation::class)->getFillable(),['id','action_id','created_by','updated_by','reviewed_by','reviewed_date']));
 
             // General action id: STR2/2/23
             $riskId = $request->get('risk_id');
             $risk = Risk::where('Rid', $riskId)->firstOrFail();
-            $currentYear = date('y');
-            $numberOfMitigationOfRisk = Mitigation::where('risk_id', $riskId)->count('risk_id');
-            $mitigationData['action_id'] = $risk->grp_id . '/' . ($numberOfMitigationOfRisk + 1) . '/' . $currentYear;
-            $mitigationData['link_other_risk'] = $this->getLinkOtherRiskData($mitigationData['link_other_risk'] ?? []);
+            $mitigationData['link_other_risk'] = $this->getLinkOtherRiskData(array_unique(array_merge([$riskId], $mitigationData['link_other_risk'] ?? [])));
             $mitigationData['created_by'] = $this->getCurrentUserId();
-
-            $mitigation = Mitigation::create($mitigationData);
+            $mitigation=DB::transaction(function()use($riskId,$mitigationData){
+                $risk=Risk::where('Rid',$riskId)->lockForUpdate()->firstOrFail();
+                $action=Mitigation::create($mitigationData);
+                $reference=app(\App\Services\PermanentModuleReferences::class)->ready('mitigation')?app(\App\Services\PermanentModuleReferences::class)->next('mitigation')[1]:$risk->grp_id.'/'.$action->id.'/'.date('y');
+                $action->update(['action_id'=>$reference]);
+                return $action;
+            });
+            $request->attributes->set('module_saved',true);
             if ($request->hasFile('attachment')) {
-                $this->attachFile($request->file('attachment'), $mitigation->id);
+                $this->attachFileWithFeedback($request->file('attachment'), $mitigation->id);
             }
             Session::flash('msg', "Mitigating added successfully");
 
-            return redirect()->route('mitigations.index');
+            return $request->expectsJson() ? response()->json(['redirect' => route('mitigations.index', [], false)], 201) : redirect()->route('mitigations.index');
         } catch (\Exception $exception) {
             Log::error($exception);
             Session::flash('errmsg', "Mitigating added failure");
 
+            if ($request->expectsJson()) {
+                return response()->json(['message' => 'The action could not be created. Check your entries and try again.'], 500);
+            }
             return redirect()->route('risk.index');
         }
     }
@@ -199,12 +221,16 @@ class MitigationController extends Controller
      *
      * @return RedirectResponse
      */
-    public function update($id, Request $request): RedirectResponse
+    public function update($id, Request $request)
     {
+        $mitigation = Mitigation::findOrFail($id);
+        $saved = json_decode($mitigation->link_other_risk ?: '[]', true);
+        $retainedLinks = is_array($saved) ? array_map('strval', array_keys($saved)) : [];
+        app(\App\Services\ModuleInputValidation::class)->mitigation($request->all(), false, $retainedLinks);
+        $request->validate(['link_other_risk' => ['nullable', 'array'], 'link_other_risk.*' => ['integer']]);
         try {
-            $mitigationData = $request->only(app(Mitigation::class)->getFillable());
+            $mitigationData = $request->only(array_diff(app(Mitigation::class)->getFillable(),['id','action_id','created_by','updated_by','reviewed_by','reviewed_date']));
             $mitigationData['updated_by'] = $this->getCurrentUserId();
-            $mitigation = Mitigation::findOrFail($id);
             if (isset($mitigationData['status'])) {
                 if ($mitigationData['status'] == config('constants.risk_management.mitigation.statuses_mapping_progresses.not_started')) {
                     $mitigationData['progress'] = 0;
@@ -221,20 +247,25 @@ class MitigationController extends Controller
                 $mitigationData['status'] = isset($statusOfProgress[$progress]) ? $statusOfProgress[$progress] : '';
                 $mitigationData['progress'] = isset($progressPercent[$progress]) ? $progressPercent[$progress] : 0;
             }
-            if (isset($mitigationData['link_other_risk'])) {
-                $mitigationData['link_other_risk'] = $this->getLinkOtherRiskData($mitigationData['link_other_risk']);
+            if ($request->has('linked_risks_present') || isset($mitigationData['link_other_risk'])) {
+                $primaryRiskId = $mitigationData['risk_id'] ?? $mitigation->risk_id;
+                $mitigationData['link_other_risk'] = $this->getLinkOtherRiskData(array_unique(array_merge([$primaryRiskId], $mitigationData['link_other_risk'] ?? [])));
             }
             $mitigation->update($mitigationData);
+            $request->attributes->set('module_saved', true);
             if ($request->hasFile('attachment')) {
-                $this->attachFile($request->file('attachment'), $mitigation->id);
+                $this->attachFileWithFeedback($request->file('attachment'), $mitigation->id);
             }
             Session::flash('msg', "Mitigating updated successfully");
         } catch (\Exception $exception) {
             Log::error($exception);
             Session::flash('errmsg', "Mitigating updated failure");
+            if ($request->expectsJson()) {
+                return response()->json(['message' => 'The action could not be updated. Check your entries and try again.'], 500);
+            }
         }
 
-        return redirect()->route('mitigations.index');
+        return $request->expectsJson() ? response()->json(['redirect' => route('mitigations.index', [], false)]) : redirect()->route('mitigations.index');
     }
 
     /**
@@ -259,16 +290,31 @@ class MitigationController extends Controller
      *
      * @return void
      */
+    private function attachFileWithFeedback($attachment, $mitigationId): void
+    {
+        try {
+            $this->attachFile($attachment, $mitigationId);
+        } catch (\Throwable $error) {
+            report($error);
+            Session::flash('errmsg', 'The action was saved, but the attachment could not be uploaded. Open the saved action to attach the file.');
+        }
+    }
+
     protected function attachFile($attachment, $mitigationId)
     {
-        $attachmentName = $attachment->getClientOriginalName();
+        $attachmentName = \Illuminate\Support\Str::uuid().'.'.$attachment->extension();
 
         $destination_path = public_path('storage/mitigation');
         $attachment->move($destination_path, $attachmentName);
-        MitigationAttachment::create([
-            'attachment' => $attachmentName,
-            'mitigation_id' => $mitigationId,
-        ]);
+        try {
+            MitigationAttachment::create([
+                'attachment' => $attachmentName,
+                'mitigation_id' => $mitigationId,
+            ]);
+        } catch (\Throwable $error) {
+            \Illuminate\Support\Facades\File::delete($destination_path.DIRECTORY_SEPARATOR.$attachmentName);
+            throw $error;
+        }
     }
 
     /**
@@ -318,6 +364,7 @@ class MitigationController extends Controller
      */
     public function changeProgress($id, Request $request): JsonResponse
     {
+        $request->validate(['progress'=>'required|in:'.implode(',',array_keys(config('constants.risk_management.mitigation.progresses')))]);
         $responseData = [];
 
         try {
@@ -404,7 +451,7 @@ class MitigationController extends Controller
             if (count($receivers)) {
                 Log::info('[Risk management][Mitigation action][Closure review] Send mail change process');
                 Log::info('[Risk management][Mitigation action][Closure review] Receivers: ' . implode(',', $receivers));
-                Mail::to(array_unique($receivers))->send(new RiskManagementMitigationActionNotFullyImplemented($data));
+                \App\Services\ModuleMailer::send(array_unique($receivers),new RiskManagementMitigationActionNotFullyImplemented($data),'risk');
             } else {
                 Log::info('[Risk management][Mitigation action][Closure review] Send mail change process: Receiver list not found');
             }
@@ -420,7 +467,7 @@ class MitigationController extends Controller
     {
         $currentUser = auth()->user();
 
-        $admin = Admin::where('id', $currentUser->id)->first();
+        $admin = \Illuminate\Support\Facades\Auth::guard('admin')->check() ? \Illuminate\Support\Facades\Auth::guard('admin')->user() : null;
 
         if ($admin) {
             $user = User::select('id')->where('email', '=', $admin->email)->first();
@@ -476,62 +523,9 @@ class MitigationController extends Controller
      */
     public function closeMitigation($id, Request $request): RedirectResponse
     {
-        try {
-            $mitigation = Mitigation::findOrFail($id);
-            $likelihoods = $request->get('likelihoods');
-            $orgLikelihoods = $request->get('org_likelihood');
-            $impacts = $request->get('impacts');
-            $orgImpacts = $request->get('org_impact');
-            $ranks = $request->get('ranks');
-            $orgRanks = $request->get('org_ranks');
-            $updateData = [];
-            $currentTime = now();
-
-            $mitigationHistoryData = [];
-            if($likelihoods){
-                foreach ($likelihoods as $riskId => $value) {
-                    $likelihood = $this->calculatedValue($value);
-                    $impact = isset($impacts[$riskId]) ? $this->calculatedValue($impacts[$riskId]) : 'Low';
-                    $rank = $ranks[$riskId] ?? 'Low';
-                    $updateData[$riskId] = [
-                        'like' => $likelihood,
-                        'impa' => $impact,
-                        'rank' => $rank,
-                        'updated_at' => now()
-                    ];
-                    $mitigationHistoryData[] = [
-                        'risk_id' => $riskId,
-                        'mitigation_id' => $id,
-                        'existing_likelihood' => $orgLikelihoods[$riskId] ?? null,
-                        'existing_impact' => $orgImpacts[$riskId] ?? null,
-                        'existing_risk' => $orgRanks[$riskId] ?? null,
-                        'new_likelihood' => $value,
-                        'new_impact' => $impacts[$riskId] ?? null,
-                        'new_risk' => $rank,
-                        'created_at' => $currentTime,
-                        'updated_at' => $currentTime,
-                    ];
-                }
-            }
-            if (count($updateData)) {
-                foreach ($updateData as $riskId => $data) {
-                    Risk::where('Rid', $riskId)->update($data);
-                }
-            }
-            if (count($mitigationHistoryData)) {
-                MitigationHistory::insert($mitigationHistoryData);
-            }
-            $mitigation->update([
-                'status' => config('constants.risk_management.mitigation.closed'),
-                'reviewed_by' =>  $this->getCurrentUserId(),
-                'reviewed_date' =>  now(),
-            ]);
-            Session::flash('msg', "Mitigation closed successfully");
-        } catch (\Exception $exception) {
-            Log::error($exception);
-            Session::flash('errmsg', "Mitigation closed failure");
-        }
-
+        $request->validate(['assessment_versions'=>'required|array|min:1','assessment_versions.*'=>'required|string|size:64','likelihoods'=>'required|array|min:1','likelihoods.*'=>'required|in:1,2,3,Low,Moderate,High','impacts'=>'required|array|min:1','impacts.*'=>'required|in:1,2,3,Low,Moderate,High']);
+        app(\App\Services\MitigationClosure::class)->close((int)$id,$request->only(['likelihoods','impacts','closure_review_notes','assessment_versions']),$this->getCurrentUserId());
+        Session::flash('msg','Mitigation closed successfully');
         return redirect()->route('mitigations.index');
     }
 

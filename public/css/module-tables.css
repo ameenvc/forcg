@@ -1,0 +1,306 @@
+/* Shared table styles based on the Risk register. */
+html body #main-container :is(#risk-register,.risk-module-page,.objective-workspace,.audit-workspace,.compliance-workspace){--module-grid:#dce3f0;--module-head:#eef2fc;--module-surface:#fff;--module-hover:#f6f8ff;--module-ink:#173a68;--module-muted:#6d809d;--module-accent:#365fd1}
+html[data-risk-theme=dark] body #main-container :is(#risk-register,.risk-module-page,.objective-workspace,.audit-workspace,.compliance-workspace){--module-grid:#384b67;--module-head:#23334d;--module-surface:#1b293d;--module-hover:#22334b;--module-ink:#d5e2fa;--module-muted:#a6bad9;--module-accent:#adc4ff}
+html body #main-container :is(#risk-register,.risk-module-page,.objective-workspace,.audit-workspace,.compliance-workspace) table:is(.table,.risk-module-table){font-family:inherit!important;font-size:12px!important;line-height:1.5!important;color:var(--module-ink)!important;border-collapse:separate!important;border-spacing:0!important;margin-bottom:0!important}
+html body #main-container :is(#risk-register,.risk-module-page,.objective-workspace,.audit-workspace,.compliance-workspace) table:is(.table,.risk-module-table) thead > tr > :is(th,td){height:var(--register-header-height,50px)!important;padding:10px var(--register-cell-inline,12px)!important;background:var(--module-head)!important;color:var(--module-ink)!important;border-top:0!important;border-bottom:1px solid var(--module-grid)!important;font-size:12px!important;font-weight:500!important;line-height:18px!important;vertical-align:middle!important;text-transform:none!important;letter-spacing:normal!important}
+html body #main-container :is(#risk-register,.risk-module-page,.objective-workspace,.audit-workspace,.compliance-workspace) table:is(.table,.risk-module-table):not(.assessment-entry-cards) tbody :is(td,th){height:48px!important;padding:9px var(--register-cell-inline,12px)!important;border-top:0!important;border-bottom:1px solid var(--module-grid)!important;background:var(--module-surface)!important;color:var(--module-ink)!important;font-size:12px!important;font-weight:400!important;line-height:18px!important;vertical-align:middle!important;overflow-wrap:anywhere}
+html body #main-container :is(#risk-register,.risk-module-page,.objective-workspace,.audit-workspace,.compliance-workspace) table:is(.table,.risk-module-table) :is(th,td)+:is(th,td){border-left:1px solid var(--module-grid)!important}
+html body #main-container :is(#risk-register,.risk-module-page,.objective-workspace,.audit-workspace,.compliance-workspace) table:is(.table,.risk-module-table) tbody tr:hover>:is(td,th){background:var(--module-hover)!important}
+html body #main-container :is(#risk-register,.risk-module-page,.objective-workspace,.audit-workspace,.compliance-workspace) table:is(.table,.risk-module-table) tbody :is(td,th) :is(strong,.register-cell-text){font-size:12px!important;font-weight:400!important;line-height:18px!important}
+html body #main-container :is(#risk-register,.risk-module-page,.objective-workspace,.audit-workspace,.compliance-workspace) table:is(.table,.risk-module-table) tbody small{font-size:11px!important;line-height:16px!important;color:var(--module-muted)!important}
+html body #main-container :is(#risk-register,.risk-module-page,.objective-workspace,.audit-workspace,.compliance-workspace) table:is(.table,.risk-module-table) thead select{height:28px!important;min-height:28px!important;width:100%;max-width:100%;min-width:0;padding:3px 20px 3px 0!important;border:1px solid transparent!important;border-radius:5px!important;background-color:transparent!important;color:var(--module-ink)!important;font-family:inherit!important;font-size:12px!important;font-weight:500!important;line-height:18px!important;cursor:pointer}
+html body #main-container :is(#risk-register,.risk-module-page,.objective-workspace,.audit-workspace,.compliance-workspace) table:is(.table,.risk-module-table) thead select:focus-visible{outline:2px solid #6679df!important;outline-offset:1px}
+html body #main-container :is(#risk-register,.risk-module-page,.objective-workspace,.audit-workspace,.compliance-workspace) :is(.register-search,.record-table-search,.objective-register-search,.audit-register-search,.compliance-register-search){display:flex!important;align-items:center!important;gap:9px!important;width:360px!important;max-width:100%!important;flex:0 1 360px!important;height:38px!important;min-height:38px!important;padding:0 12px!important;margin:0!important;border:1px solid var(--module-grid)!important;border-radius:7px!important;background:var(--module-hover)!important;box-sizing:border-box!important}
+html body #main-container :is(#risk-register,.risk-module-page,.objective-workspace,.audit-workspace,.compliance-workspace) :is(.register-search,.record-table-search,.objective-register-search,.audit-register-search,.compliance-register-search) input{width:100%!important;min-width:0!important;height:36px!important;min-height:0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;color:var(--module-ink)!important;font-family:inherit!important;font-size:12px!important;font-weight:400!important;line-height:18px!important;outline:0!important;box-shadow:none!important}
+html body #main-container :is(#risk-register,.risk-module-page,.objective-workspace,.audit-workspace,.compliance-workspace) :is(.register-search,.record-table-search,.objective-register-search,.audit-register-search,.compliance-register-search):focus-within{outline:2px solid #6679df!important;outline-offset:1px!important}
+html body #main-container :is(#risk-register,.risk-module-page,.objective-workspace,.audit-workspace,.compliance-workspace) :is(.register-toolbar-actions,.objective-register-tools,.audit-header-tools,.compliance-export-actions){display:flex;align-items:center;gap:8px!important;flex-wrap:wrap}
+html body #main-container :is(#risk-register,.risk-module-page,.objective-workspace,.audit-workspace,.compliance-workspace) :is(.register-toolbar-actions,.objective-register-tools,.audit-header-tools,.compliance-export-actions) :is(.btn,summary){display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px!important;padding:8px 12px!important;border-radius:7px!important;font-family:inherit!important;font-size:12px!important;font-weight:400!important;line-height:20px!important}
+html body #main-container :is(#risk-register,.risk-module-page,.objective-workspace,.audit-workspace,.compliance-workspace) :is(.register-rating-tabs,.objective-cycle-navigation,.audit-stage-filters,.compliance-status-tabs) > :is(a,button){min-height:32px!important;padding:6px 10px!important;border-radius:6px!important;font-size:11px!important;line-height:18px!important;font-weight:400!important}
+html body #main-container :is(#risk-register,.risk-module-page,.objective-workspace,.audit-workspace,.compliance-workspace) :is(.register-view-options,.record-table-options,.objective-register-table-options,.audit-table-caption,.audit-schedule-table-controls) label{display:inline-flex;align-items:center;gap:8px;font-size:12px!important;font-weight:400!important;color:var(--module-muted)}
+html body #main-container :is(#risk-register,.risk-module-page,.objective-workspace,.audit-workspace,.compliance-workspace) :is(.register-view-options,.record-table-options,.objective-register-table-options,.audit-table-caption,.audit-schedule-table-controls) select{height:32px!important;min-height:32px!important;padding:4px 8px!important;border:1px solid var(--module-grid)!important;border-radius:6px!important;font-size:12px!important;line-height:20px!important;background-color:var(--module-surface)!important;color:var(--module-ink)!important}
+html body #main-container :is(#risk-register,.risk-module-page,.objective-workspace,.audit-workspace,.compliance-workspace) table:is(.table,.risk-module-table) :is(.audit-status,.objective-status,.register-rating,.register-stage-badge){padding:3px 7px!important;border-radius:5px!important;font-size:11px!important;font-weight:400!important;line-height:18px!important}
+@media(max-width:767px){html body #main-container :is(#risk-register,.risk-module-page,.objective-workspace,.audit-workspace,.compliance-workspace) :is(.register-search,.record-table-search,.objective-register-search,.audit-register-search,.compliance-register-search){width:100%!important;flex-basis:100%!important}html body #main-container :is(#risk-register,.risk-module-page,.objective-workspace,.audit-workspace,.compliance-workspace) table:is(.table,.risk-module-table) tbody :is(td,th){padding:9px 10px!important}html body #main-container :is(#risk-register,.risk-module-page,.objective-workspace,.audit-workspace,.compliance-workspace) table:is(.table,.risk-module-table) thead th{padding:10px!important}}
+
+/* Explicit dark selectors supersede legacy module-specific dark rules. */
+html[data-risk-theme=dark] body #main-container :is(#risk-register,.risk-module-page,.objective-workspace,.audit-workspace,.compliance-workspace) table:is(.table,.risk-module-table){font-family:inherit!important;font-size:12px!important;line-height:1.5!important;color:var(--module-ink)!important;border-collapse:separate!important;border-spacing:0!important;margin-bottom:0!important}
+html[data-risk-theme=dark] body #main-container :is(#risk-register,.risk-module-page,.objective-workspace,.audit-workspace,.compliance-workspace) table:is(.table,.risk-module-table) thead > tr > :is(th,td){height:var(--register-header-height,50px)!important;padding:10px var(--register-cell-inline,12px)!important;background:var(--module-head)!important;color:var(--module-ink)!important;border-top:0!important;border-bottom:1px solid var(--module-grid)!important;font-size:12px!important;font-weight:500!important;line-height:18px!important;vertical-align:middle!important;text-transform:none!important;letter-spacing:normal!important}
+html[data-risk-theme=dark] body #main-container :is(#risk-register,.risk-module-page,.objective-workspace,.audit-workspace,.compliance-workspace) table:is(.table,.risk-module-table):not(.assessment-entry-cards) tbody :is(td,th){height:48px!important;padding:9px var(--register-cell-inline,12px)!important;border-top:0!important;border-bottom:1px solid var(--module-grid)!important;background:var(--module-surface)!important;color:var(--module-ink)!important;font-size:12px!important;font-weight:400!important;line-height:18px!important;vertical-align:middle!important;overflow-wrap:anywhere}
+html[data-risk-theme=dark] body #main-container :is(#risk-register,.risk-module-page,.objective-workspace,.audit-workspace,.compliance-workspace) table:is(.table,.risk-module-table) :is(th,td)+:is(th,td){border-left:1px solid var(--module-grid)!important}
+html[data-risk-theme=dark] body #main-container :is(#risk-register,.risk-module-page,.objective-workspace,.audit-workspace,.compliance-workspace) table:is(.table,.risk-module-table) tbody tr:hover>:is(td,th){background:var(--module-hover)!important}
+html[data-risk-theme=dark] body #main-container :is(#risk-register,.risk-module-page,.objective-workspace,.audit-workspace,.compliance-workspace) table:is(.table,.risk-module-table) tbody :is(td,th) :is(strong,.register-cell-text){font-size:12px!important;font-weight:400!important;line-height:18px!important}
+html[data-risk-theme=dark] body #main-container :is(#risk-register,.risk-module-page,.objective-workspace,.audit-workspace,.compliance-workspace) table:is(.table,.risk-module-table) tbody small{font-size:11px!important;line-height:16px!important;color:var(--module-muted)!important}
+html[data-risk-theme=dark] body #main-container :is(#risk-register,.risk-module-page,.objective-workspace,.audit-workspace,.compliance-workspace) table:is(.table,.risk-module-table) thead select{height:28px!important;min-height:28px!important;width:100%;max-width:100%;min-width:0;padding:3px 20px 3px 0!important;border:1px solid transparent!important;border-radius:5px!important;background-color:transparent!important;color:var(--module-ink)!important;font-family:inherit!important;font-size:12px!important;font-weight:500!important;line-height:18px!important;cursor:pointer}
+html[data-risk-theme=dark] body #main-container :is(#risk-register,.risk-module-page,.objective-workspace,.audit-workspace,.compliance-workspace) table:is(.table,.risk-module-table) thead select:focus-visible{outline:2px solid #6679df!important;outline-offset:1px}
+html[data-risk-theme=dark] body #main-container :is(#risk-register,.risk-module-page,.objective-workspace,.audit-workspace,.compliance-workspace) table:is(.table,.risk-module-table) :is(.audit-status,.objective-status,.register-rating,.register-stage-badge){padding:3px 7px!important;border-radius:5px!important;font-size:11px!important;font-weight:400!important;line-height:18px!important}
+
+
+/* Keep table pagination and facets; remove redundant toolbar totals and sort menus. */
+:is(.module-toolbar-sort, .module-toolbar-count)[hidden],
+.audit-schedule-table-controls > span:first-child,
+[data-auditor-count],
+.document-table-caption > span:first-child {
+    display: none !important;
+}
+.register-view-options > label:has(#risk-register-length, #closed-risk-length, [data-safety-length]) {
+    margin-inline-start: auto;
+}
+
+/* One appearance for the neutral controls above register tables. */
+html body #main-container :is(#risk-register, .risk-module-page) .register-toolbar-trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 38px !important;
+    padding: 8px 12px !important;
+    border: 1px solid var(--module-grid, #dce3f0) !important;
+    border-radius: 7px !important;
+    background: var(--module-surface, #fff) !important;
+    color: #526781 !important;
+    box-shadow: none !important;
+    font-family: var(--app-font, inherit) !important;
+    font-size: 12px !important;
+    font-weight: 400 !important;
+    line-height: 20px !important;
+    white-space: nowrap;
+}
+.register-toolbar-trigger.dropdown-toggle::after { display: none; }
+html body #main-container :is(#risk-register, .risk-module-page) .register-toolbar-trigger:is(:hover, :focus-visible, [aria-expanded="true"]),
+html body #main-container :is(#risk-register, .risk-module-page) .register-menu[open] > .register-toolbar-trigger {
+    background: var(--module-hover, #f4f6fb) !important;
+}
+.register-toolbar-trigger:focus-visible { outline: 2px solid #6679df; outline-offset: 1px; }
+html[data-risk-theme=dark] body #main-container .register-toolbar-trigger { color: #b5cbf4 !important; }
+html body #main-container :is(.register-view-options, .record-table-options) select[aria-label="Rows per page"],
+html body #main-container :is(#risk-register-length, #closed-risk-length) { min-width: 66px; }
+
+html body #main-container :is(#risk-register, .risk-module-page) .register-toolbar-trigger.register-ai-trigger {
+    color: #365fc4 !important;
+    background: #eef3ff !important;
+    border-color: #dce6fb !important;
+}
+html body #main-container :is(#risk-register, .risk-module-page) .register-toolbar-trigger.register-ai-trigger:is(:hover, :focus-visible) {
+    background: #e3ecff !important;
+    border-color: #bccdf4 !important;
+}
+html[data-risk-theme=dark] body #main-container :is(#risk-register, .risk-module-page) .register-toolbar-trigger.register-ai-trigger {
+    color: #cad8ff !important;
+    background: #24385b !important;
+    border-color: #3c5177 !important;
+}
+html body #main-container .register-ai-trigger[hidden] { display: none !important; }
+
+/* Action forms use the same dialog surfaces as record previews. */
+#main-container .modal:not(.risk-quick-view) .modal-content:has(form, .modal-body :is(input, select, textarea)) {
+    --dialog-line: var(--app-line, #dce3f0);
+    --dialog-surface: var(--app-surface, #fff);
+    --dialog-heading: var(--app-raised, #f2f5fa);
+    --dialog-ink: var(--app-ink, #233451);
+    background: var(--dialog-surface);
+    color: var(--dialog-ink);
+    border: 1px solid var(--dialog-line);
+    border-radius: 14px;
+    box-shadow: 0 18px 48px #16264228;
+}
+#main-container .modal:not(.risk-quick-view) .modal-content:has(form, .modal-body :is(input, select, textarea)) :is(.modal-header, .modal-footer) {
+    padding: 16px 20px;
+    border-color: var(--dialog-line);
+    background: var(--dialog-heading);
+}
+#main-container .modal:not(.risk-quick-view) .modal-content:has(form, .modal-body :is(input, select, textarea)) .modal-header {
+    align-items: center;
+    border-radius: 13px 13px 0 0;
+}
+#main-container .modal:not(.risk-quick-view) .modal-content:has(form, .modal-body :is(input, select, textarea)) .modal-title {
+    color: var(--dialog-ink);
+    font-size: 18px !important;
+    font-weight: 650;
+}
+#main-container .modal:not(.risk-quick-view) .modal-content:has(form, .modal-body :is(input, select, textarea)) .modal-footer {
+    border-radius: 0 0 13px 13px;
+}
+#main-container .modal:not(.risk-quick-view) .modal-content:has(form, .modal-body :is(input, select, textarea)) :is(.form-control, .select2-selection) {
+    min-height: 40px;
+    border-radius: 8px;
+    border-color: var(--dialog-line);
+}
+#main-container .modal:not(.risk-quick-view) .modal-content:has(form, .modal-body :is(input, select, textarea)) .modal-footer .btn {
+    border-radius: 8px;
+    min-height: 36px;
+}
+
+#main-container .modal:not(.risk-quick-view) .modal-content:has(form, .modal-body :is(input, select, textarea)) .modal-body {
+    padding: 20px;
+}
+#main-container .modal:not(.risk-quick-view) .modal-content:has(form, .modal-body :is(input, select, textarea)) :is(.form-control, .select2-selection):focus-visible {
+    outline: 2px solid var(--module-accent, #6679df);
+    outline-offset: 1px;
+}
+
+/* Keep the header fill continuous at cell boundaries and beneath sticky headers. */
+html[data-risk-theme=dark] body #main-container {
+    --module-head: #23334d;
+}
+html[data-risk-theme=dark] body #main-container
+    table:is(.table, .dataTable, .record-register-table, .risk-module-table, .assessment-register, .module-table-compact)
+    :is(thead, thead > tr, thead > tr > :is(th, td)):not(:where(
+        [data-theme-preserve], [data-theme-preserve] *, .table-success, .table-success *,
+        .table-warning, .table-warning *, .table-danger, .table-danger *
+    )) {
+    background-color: var(--module-head) !important;
+}
+html[data-risk-theme=dark] body #main-container table > thead
+    :is(select, .module-column-choice, .filter-container, .filter-header):not(:where([data-theme-preserve], [data-theme-preserve] *)) {
+    background-color: transparent !important;
+}
+html body #main-container :is(.risk-module-page, .objective-workspace, .audit-workspace, .compliance-workspace, .document-workspace)
+    table:is(.dataTable, .record-register-table, .risk-module-table, .assessment-register, .module-table-compact):not(.audit-sheet-table, .audit-desktop-worksheet) {
+    border-collapse: separate !important;
+    border-spacing: 0 !important;
+}
+html body #main-container :is(.risk-module-page, .objective-workspace, .audit-workspace, .compliance-workspace, .document-workspace)
+    table:is(.dataTable, .record-register-table, .risk-module-table, .assessment-register, .module-table-compact) > thead {
+    background-color: var(--module-head, var(--app-raised, #eef2fc));
+}
+
+/* Share the Risk register's hierarchy between title cells and supporting values. */
+html body #main-container table:is(.module-register-typography, .record-register-table, .risk-register-table) {
+    --register-title-ink: #304c76;
+    --register-value-ink: #63768f;
+}
+html[data-risk-theme=dark] body #main-container table:is(.module-register-typography, .record-register-table, .risk-register-table) {
+    --register-title-ink: #c2bdff;
+    --register-value-ink: var(--risk-muted, #a6bad9);
+}
+html body #main-container :is(#risk-register, .risk-module-page, .objective-workspace, .audit-workspace, .compliance-workspace, .document-workspace)
+    table:is(.module-register-typography, .record-register-table, .risk-register-table) > tbody > tr > td {
+    font-family: var(--app-font, sans-serif) !important;
+    font-size: var(--app-font-table, 12px) !important;
+    font-weight: 400 !important;
+    line-height: 18px !important;
+    color: var(--register-value-ink) !important;
+}
+html body #main-container :is(#risk-register, .risk-module-page, .objective-workspace, .audit-workspace, .compliance-workspace, .document-workspace)
+    table:is(.module-register-typography, .record-register-table, .risk-register-table) > tbody > tr > td > :is(em, .register-cell-text) {
+    font-family: var(--app-font, sans-serif) !important;
+    font-size: inherit !important;
+    font-style: normal;
+    color: var(--register-value-ink) !important;
+}
+html body #main-container :is(#risk-register, .risk-module-page, .objective-workspace, .audit-workspace, .compliance-workspace, .document-workspace)
+    table:is(.module-register-typography, .record-register-table, .risk-register-table) > tbody > tr > td:is(.module-col-title, .register-risk-name, .opportunity-name, .corrective-work-title),
+html body #main-container :is(#risk-register, .risk-module-page, .objective-workspace, .audit-workspace, .compliance-workspace, .document-workspace)
+    table:is(.module-register-typography, .record-register-table, .risk-register-table) > tbody > tr > td:is(.module-col-title, .register-risk-name, .opportunity-name, .corrective-work-title)
+    :is(a, .customer-name-link, .register-name-text):not(.btn, .module-record-reference) {
+    color: var(--register-title-ink) !important;
+    font-family: var(--app-font, sans-serif) !important;
+    font-size: var(--app-font-table, 12px) !important;
+    font-weight: 600 !important;
+    line-height: 18px !important;
+}
+html body #main-container :is(#risk-register, .risk-module-page, .objective-workspace, .audit-workspace, .compliance-workspace, .document-workspace)
+    table:is(.module-register-typography, .record-register-table, .risk-register-table) > tbody > tr > td:is(.module-col-title, .register-risk-name, .opportunity-name, .corrective-work-title)
+    :is(a, .customer-name-link):not(.btn, .module-record-reference):is(:hover, :focus-visible) {
+    text-decoration: underline;
+}
+
+
+/* Shared register grid, including legacy DataTables outside the upgraded workspaces. */
+html body #main-container {
+    --register-header-height: 50px;
+    --register-cell-inline: 12px;
+}
+html body #main-container table:is(.dataTable, .js-dataTable-full, .js-dataTable-buttons, .record-register-table, .risk-register-table, .module-register-typography, .assessment-register, .module-table-compact, [data-safety-register]):not(:where(.modal *, .audit-sheet-table, .audit-desktop-worksheet, .audit-execution-table, .assessment-entry-cards)) {
+    width: 100% !important;
+    border-collapse: separate !important;
+    border-spacing: 0 !important;
+}
+html body #main-container table:is(.dataTable, .js-dataTable-full, .js-dataTable-buttons, .record-register-table, .risk-register-table, .module-register-typography, .assessment-register, .module-table-compact, [data-safety-register]):not(:where(.modal *, .audit-sheet-table, .audit-desktop-worksheet, .audit-execution-table, .assessment-entry-cards)) > thead > tr > :is(th, td) {
+    box-sizing: border-box !important;
+    height: var(--register-header-height) !important;
+    padding: 10px var(--register-cell-inline) !important;
+    border-top: 0 !important;
+    border-bottom: 1px solid var(--module-grid, #dce3f0) !important;
+    background: var(--module-head, #eef2fc) !important;
+    color: var(--module-ink, #173a68) !important;
+    font-family: inherit !important;
+    font-size: 12px !important;
+    font-weight: 500 !important;
+    line-height: 18px !important;
+    text-align: start !important;
+    text-transform: none !important;
+    vertical-align: middle !important;
+}
+html body #main-container table:is(.dataTable, .js-dataTable-full, .js-dataTable-buttons, .record-register-table, .risk-register-table, .module-register-typography, .assessment-register, .module-table-compact, [data-safety-register]):not(:where(.modal *, .audit-sheet-table, .audit-desktop-worksheet, .audit-execution-table, .assessment-entry-cards)) > tbody > tr > :is(th, td):not(:where([data-theme-preserve], [data-theme-preserve] *, .table-success, .table-warning, .table-danger, :is(.table-success, .table-warning, .table-danger) *)) {
+    box-sizing: border-box !important;
+    height: 48px !important;
+    padding: 9px var(--register-cell-inline) !important;
+    border-top: 0 !important;
+    border-bottom: 1px solid var(--module-grid, #dce3f0) !important;
+    background: var(--module-surface, #fff) !important;
+    color: var(--register-value-ink, var(--module-ink, #173a68)) !important;
+    font-size: 12px !important;
+    vertical-align: middle !important;
+}
+html body #main-container table:is(.dataTable, .js-dataTable-full, .js-dataTable-buttons, .record-register-table, .risk-register-table, .module-register-typography, .assessment-register, .module-table-compact, [data-safety-register]):not(:where(.modal *, .audit-sheet-table, .audit-desktop-worksheet, .audit-execution-table, .assessment-entry-cards)) > :is(thead, tbody) > tr > :is(th, td) + :is(th, td) {
+    border-inline-start: 1px solid var(--module-grid, #dce3f0) !important;
+}
+html[data-risk-theme=dark] body #main-container {
+    --module-grid: #384b67;
+    --module-head: #23334d;
+    --module-ink: #d5e2fa;
+    --module-surface: #1b293d;
+    --module-hover: #22334b;
+    --module-muted: #a6bad9;
+}
+html body #main-container table:is(.dataTable, .js-dataTable-full, .js-dataTable-buttons, .record-register-table, .risk-register-table, .module-register-typography, .assessment-register, .module-table-compact, [data-safety-register]):not(:where(.modal *, .audit-sheet-table, .audit-desktop-worksheet, .audit-execution-table, .assessment-entry-cards)) > thead > tr > th:is(.sorting, .sorting_asc, .sorting_desc):not(:where(:has(.module-column-choice, .register-header-filter, .filter-container, select, input[type="checkbox"]), [data-orderable="false"])) {
+    padding-inline-end: 22px !important;
+}
+html body #main-container table:is(.dataTable, .js-dataTable-full, .js-dataTable-buttons, .record-register-table, .risk-register-table, .module-register-typography, .assessment-register, .module-table-compact, [data-safety-register]):not(:where(.modal *, .audit-sheet-table, .audit-desktop-worksheet, .audit-execution-table, .assessment-entry-cards)) > thead > tr > th:is(.sorting, .sorting_asc, .sorting_desc):not(:where(:has(.module-column-choice, .register-header-filter, .filter-container, select, input[type="checkbox"]), [data-orderable="false"]))::before,
+html body #main-container table:is(.dataTable, .js-dataTable-full, .js-dataTable-buttons, .record-register-table, .risk-register-table, .module-register-typography, .assessment-register, .module-table-compact, [data-safety-register]):not(:where(.modal *, .audit-sheet-table, .audit-desktop-worksheet, .audit-execution-table, .assessment-entry-cards)) > thead > tr > th:is(.sorting, .sorting_asc, .sorting_desc):not(:where(:has(.module-column-choice, .register-header-filter, .filter-container, select, input[type="checkbox"]), [data-orderable="false"]))::after {
+    content: "" !important;
+    position: absolute;
+    top: 50% !important;
+    bottom: auto !important;
+    right: auto !important;
+    inset-inline-end: 7px !important;
+    width: 0;
+    height: 0;
+    border-inline: 3px solid transparent;
+    color: var(--module-muted, #7389ae);
+}
+html body #main-container table:is(.dataTable, .js-dataTable-full, .js-dataTable-buttons, .record-register-table, .risk-register-table, .module-register-typography, .assessment-register, .module-table-compact, [data-safety-register]):not(:where(.modal *, .audit-sheet-table, .audit-desktop-worksheet, .audit-execution-table, .assessment-entry-cards)) > thead > tr > th:is(.sorting, .sorting_asc, .sorting_desc):not(:where(:has(.module-column-choice, .register-header-filter, .filter-container, select, input[type="checkbox"]), [data-orderable="false"]))::before {
+    border-bottom: 4px solid currentColor;
+    transform: translateY(-5px);
+}
+html body #main-container table:is(.dataTable, .js-dataTable-full, .js-dataTable-buttons, .record-register-table, .risk-register-table, .module-register-typography, .assessment-register, .module-table-compact, [data-safety-register]):not(:where(.modal *, .audit-sheet-table, .audit-desktop-worksheet, .audit-execution-table, .assessment-entry-cards)) > thead > tr > th:is(.sorting, .sorting_asc, .sorting_desc):not(:where(:has(.module-column-choice, .register-header-filter, .filter-container, select, input[type="checkbox"]), [data-orderable="false"]))::after {
+    border-top: 4px solid currentColor;
+    transform: translateY(1px);
+}
+
+html body #main-container table:is(.dataTable, .js-dataTable-full, .js-dataTable-buttons, .record-register-table, .risk-register-table, .module-register-typography, .assessment-register, .module-table-compact, [data-safety-register]):not(:where(.modal *, .audit-sheet-table, .audit-desktop-worksheet, .audit-execution-table, .assessment-entry-cards)) > thead > tr > th:has(.module-column-choice, .register-header-filter, input[type="checkbox"])::before,
+html body #main-container table:is(.dataTable, .js-dataTable-full, .js-dataTable-buttons, .record-register-table, .risk-register-table, .module-register-typography, .assessment-register, .module-table-compact, [data-safety-register]):not(:where(.modal *, .audit-sheet-table, .audit-desktop-worksheet, .audit-execution-table, .assessment-entry-cards)) > thead > tr > th:has(.module-column-choice, .register-header-filter, input[type="checkbox"])::after {
+    display: none !important;
+}
+
+/* Keep identifiers, dates, and controls compact while allowing descriptive text to wrap. */
+html body #main-container table:is(.dataTable, .record-register-table, .risk-register-table, .module-register-typography, [data-safety-register]):not(:where(.modal *, .audit-sheet-table, .audit-desktop-worksheet, .audit-execution-table, .assessment-entry-cards)) {
+    & > thead > tr > th:is(.module-col-actions, [data-record-row-actions]) {
+        min-width: 88px;
+    }
+    & > thead > tr > th:has(> input[type="checkbox"]:only-child) {
+        width: 38px !important;
+        min-width: 38px;
+    }
+    & > tbody > tr > td :is(time, .record-date, .module-record-reference) {
+        white-space: nowrap;
+    }
+    & > tbody > tr > td :is(.status, .server-rating, .badge) {
+        min-inline-size: min-content;
+        word-break: normal;
+        overflow-wrap: normal;
+    }
+    & > tbody > tr > td:is(.module-col-title, .register-risk-name, .corrective-work-title) {
+        overflow-wrap: anywhere;
+    }
+}

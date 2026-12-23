@@ -1,4 +1,6 @@
 @extends('layouts.multiselect')
+@section('record-workflow-module', 'complaint')
+@section('record-workflow-title', 'Edit complaint change request')
 @section('content')
 <!doctype html>
 <html lang="en">
@@ -25,35 +27,15 @@
 <body>
 
     <!-- Hero -->
-    <div class="bg-body-light">
-        <div class="content content-full">
-            <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center" style="height:0px;">
-
-                <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
-                    <ol class="breadcrumb breadcrumb-alt">
-                        <li class="breadcrumb-item">Customer Complaint</li>
-
-                        <li class="breadcrumb-item" aria-current="page">
-                            <a class="link-fx" href="">Edit Complaint</a>
-                        </li>
-                        <li class="breadcrumb-item" aria-current="page">
-                            <a class="link-fx" href="/user/complaintmgmt">Back</a>
-                        </li>
-                    </ol>
-                </nav>
-            </div>
-        </div>
-    </div>
-    <!-- END Hero -->
 
     <!-- Page Content -->
     <div class="content" style="width:100%">
         <!-- Horizontal -->
-        <div class="block block-rounded">
+        <div class="block block-rounded record-intake-card">
 
             <div class="block-content block-content-full">
                 <div class="row">
-                    <form id="editRequestForm" class="mb-5" action="{{ route('editrequestcomplaint') }}" method="POST">
+                    <form id="editRequestForm" class="record-workflow-form risk-module-form mb-5" action="{{ route('editrequestcomplaint') }}" method="POST">
                         {{ csrf_field() }}
 
                         @if(count($errors) >0 )
@@ -85,9 +67,9 @@
                                     <th class="text-center" style="font-size:13px;text-transform:capitalize; width: 10%">Title</th>
                                     <th class="text-center" style="font-size:13px;text-transform:capitalize; width: 30%">Complaint</th>
                                     <th class="text-center" style="font-size:13px;text-transform:capitalize; width: 10%">Type</th>
-                                    <th class="text-center" style="font-size:13px;text-transform:capitalize; width: 30%">Recommonded action</th>
+                                    <th class="text-center" style="font-size:13px;text-transform:capitalize; width: 30%">Recommended action</th>
                                     <th class="text-center" style="font-size:13px;text-transform:capitalize; width: 10%">Responsible department</th>
-                                    <th class="text-center" style="font-size:13px;text-transform:capitalize;width: 10%">Responsiblility</th>
+                                    <th class="text-center" style="font-size:13px;text-transform:capitalize;width: 10%">Responsible person</th>
                                 </tr>
                             </thead>
 
@@ -96,6 +78,7 @@
                                 @foreach($data as $dat1)
                                 <tr>
                                     <td class="text-center font-size-sm">
+                                        <input type="hidden" name="sno[]" value="{{ $dat1->id }}">
                                         <input type="text" style="font-size:13px;" class="form-control" name="title[]" value="{{$dat1->title}}">
                                     </td>
 
@@ -105,7 +88,7 @@
                                     </td>
 
                                     <td class="text-center " style="vertical-align: top">
-                                        <select class="form-control" style="font-size: 13px;" name="type[]" placeholder="Choose Type">
+                                        <select data-choice-cards aria-label="Type" class="form-control" style="font-size: 13px;" name="type[]" placeholder="Choose Type">
                                             <option value="High" {{ $dat1->type === 'High' ? 'selected' : ''}}>High</option><br>
                                             <option value="Moderate" {{ $dat1->type === 'Moderate' ? 'selected' : ''}}>Moderate</option><br>
                                             <option value="Low" {{ $dat1->type === 'Low' ? 'selected' : ''}}>Low</option><br>
@@ -132,7 +115,7 @@
                                     </td>
                                     <td class="text-center font-size-sm" style="vertical-align: top">
 
-                                        <select class="js-select2 form-select w-100" name="responsibility[]" style="font-size: 13px;" required="">
+                                        <select data-people-select class="js-select2 form-select w-100" name="responsibility[]" style="font-size: 13px;" required="">
                                             {{-- <option value="">Select Responsible</option> --}}
                                             @if(count($users)> 0 )
                                             @foreach($users as $user)
@@ -143,11 +126,6 @@
                                     </td>
 
 
-                                    <div class="form-group">
-
-                                        <input type="hidden" name="sno[]" value="{{ $dat1->id}}">
-
-                                    </div>
                                 </tr>
 
                                 @endforeach
@@ -157,9 +135,9 @@
                         @endif
 
 
-                        <div>
+                        <div class="record-intake-actions">
 
-                            <button for="submittl" type="submit" onclick=" return confirm('Do you want to proceed?')" class="btn btn-primary" style="font-size:13px;margin-left:90%;">Submit</button>
+                            <button type="submit" onclick=" return confirm('Do you want to proceed?')" class="btn btn-primary">Submit</button>
 
                         </div>
                     </form>

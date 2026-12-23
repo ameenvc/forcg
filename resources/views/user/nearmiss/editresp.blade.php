@@ -1,23 +1,9 @@
-@extends('layouts.multiselect')
+@extends(request()->boolean('_dialog') ? 'layouts.module-dialog' : 'layouts.multiselect')
 @section('content')
-<div class="bg-body-light">
-    <div class="content content-full">
-        <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center" style="height:0px;">
+<div class="content safety-workspace safety-form cgbod-form">
+@include('user.safety.header', ['safetyModule' => 'nearmiss', 'safetyPage' => 'editresp', 'safetyTitle' => 'Change responsibility'])
 
-            <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
-                <ol class="breadcrumb breadcrumb-alt">
-                    <li class="breadcrumb-item">Near Miss</li>
-                    <li class="breadcrumb-item" aria-current="page">
-                        <a class="link-fx" href="">Edit Responsibility</a>
-                    </li>
-                    <li class="breadcrumb-item" aria-current="page">
-                        <a class="link-fx" href="{{route('nearmiss.index')}}">Back</a>
-                    </li>
-                </ol>
-            </nav>
-        </div>
-    </div>
-</div>
+
 
 <div class="content">
     <div class="block block-rounded" style="box-shadow: 0px 0px 15px;background-color: #ffffff;">
@@ -25,7 +11,10 @@
             <div class="row">
                 <div class="col-lg-10">
 
-                    <form class="mb-5" enctype="multipart/form-data" action="{{ route('nearmiss.submitresp') }}" method="post" files="true">
+                    <form data-safety-workflow-form class="mb-5" enctype="multipart/form-data" action="{{ route('nearmiss.submitresp') }}" method="post" files="true">
+                        @if(request()->boolean('_dialog'))
+                            <input type="hidden" name="_dialog" value="1">
+                        @endif
                         {{csrf_field()}}
 
                         @foreach($data as $dat)
@@ -87,7 +76,7 @@
                         <div class="form-group" style="display:inline-block;width:49%;">
                             <label for="date" class="col-sm-12 col-form-label" style="font-size:13px;">Target&nbsp;Date</label>
                             <div class="col-sm-12">
-                                <input type="date" class="js-datepicker form-control" style="font-size:13px;" id="date" name="duedate" data-week-start="1" data-autoclose="true" data-today-highlight="true" data-date-format="dd/mm/yy" placeholder="dd/mm/yy" value="{{$dat->targetdate}}" readonly>
+                                <input type="date" class="form-control" style="font-size:13px;" id="date" name="duedate" data-week-start="1" data-autoclose="true" data-today-highlight="true" data-date-format="dd/mm/yy" placeholder="dd/mm/yy" value="{{$dat->targetdate}}" readonly>
                             </div>
                         </div>
                         <div class="form-group" style="display:inline-block;width:49%;">
@@ -99,7 +88,7 @@
                         <div class="form-group" style="display:inline-block;width:49%;">
                             <div class="col-sm-12">
                                 <label for="impl_status" class="col-sm-12 col-form-label" style="font-size:13px;">Responsibility<span class="text-danger">*</span></label>
-                                <select class="form-control" name="resp" required="true" style="font-size:13px;">
+                                <select data-people-select class="form-control" name="resp" required="true" style="font-size:13px;">
                                     <option value=" {{$dat->responsibility}}" style="font-size:13px;"> {{$resname}}</option></br>
                                     @if(count($user)>0)
                                     @foreach($user as $u)
@@ -116,7 +105,7 @@
                         <div class="form-group" style="display:inline-block;width:49%;">
                             <label for="reviewauthority" class="col-sm-12 col-form-label" style="font-size:13px;">Action review authority</label>
                             <div class="col-sm-12">
-                                <select class="js-select2 form-control" id="example-select2-multiple" name="reviewauthority[]" style="font-size:13px;" multiple>
+                                <select data-people-select class="js-select2 form-control" id="example-select2-multiple" name="reviewauthority[]" style="font-size:13px;" multiple>
                                     <option value=" {{$dat->reviewauthority}}" selected="" style="font-size:13px;">
                                         @foreach($reviewauthority as $r)
                                         @foreach($issuereviewers as $i)
@@ -236,7 +225,8 @@
 
     </div>
 
-    @endsection
+    </div>
+@endsection
     @section('js')
     <script>
         let CSRF_TOKEN = $('meta[name="csrf-token"]').attr('content');

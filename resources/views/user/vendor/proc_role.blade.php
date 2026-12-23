@@ -1,5 +1,6 @@
 @extends('pages.datatables')
 @section('content')
+<link rel="stylesheet" href="{{ asset('css/vendor-workspace.css') }}?v={{ filemtime(public_path('css/vendor-workspace.css')) }}">
 <!doctype html>
 <html lang="en">
 <head>
@@ -45,7 +46,7 @@
                                 
                                 <div class="col-lg-10">
                                     <!-- Form Horizontal - Default Style -->
-                                    <form name="form" class="mb-5" action="{{url('/user/vendor/submit')}}" onsubmit="return validation()" method="POST">
+                                    <form data-vendor-fields name="form" class="mb-5" action="{{url('/user/vendor/submit')}}" onsubmit="return validation()" method="POST">
                                         {{csrf_field()}}
                                         @if(count($errors) >0 )
                             @foreach($errors->all() as $error)
@@ -73,8 +74,6 @@
                                                 <button type="submit" style="margin-left:550px;" class="btn btn-primary">Submit</button>
                                             </div>
                                         </div>
-                 @endforeach
-            @endif
         </form>
                     </div>
                    

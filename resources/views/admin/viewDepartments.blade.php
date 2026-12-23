@@ -163,7 +163,7 @@
                                                         <div class="form-group row">
 
                                                             <div class="col-sm-12">
-                                                                <select class="form-control" id="owner_id_{{$id}}"
+                                                                <select data-people-select class="form-control" id="owner_id_{{$id}}"
                                                                     name="owner_id" style="font-size:13px" required>
                                                                     <option value="0">Please select division owner</option>
                                                                     @if(count($user)>0)
@@ -313,7 +313,7 @@
 
                         <div class="form-group">
                             <label for="divisionowner" class="col-form-label" style="font-size:12px;"> Division Owner <span style="color:red">*</span></label>
-                            <select class="form-control" id="division_owner" name="division_owner" style="font-size:12px" required>
+                            <select data-people-select class="form-control" id="division_owner" name="division_owner" style="font-size:12px" required>
                                 <option value="">Please select division owner</option>
                             </select>
                         </div>                  
@@ -370,7 +370,7 @@
 
                     <div class="form-group">
                         <label for="divisionowner" class="col-form-label" style="font-size:12px;"> Division Owner <span style="color:red">*</span></label>
-                        <select class="form-control" id="division_owner" name="division_owner" style="font-size:12px" required>
+                        <select data-people-select class="form-control" id="division_owner" name="division_owner" style="font-size:12px" required>
                             <option value="">Please select division owner</option>
                             @if(count($user)>0)
                             @foreach($user as $use)
@@ -436,7 +436,7 @@
 
                         <div class="form-group">
                             <label for="subdivisionowner" class="col-form-label" style="font-size:12px;"> Subdivision Owner <span style="color:red">*</span></label>
-                            <select class="form-control" id="sub_division_owner" name="sub_division_owner" style="font-size:12px" required>
+                            <select data-people-select class="form-control" id="sub_division_owner" name="sub_division_owner" style="font-size:12px" required>
                                 <option value="">Please select subdivision owner</option>
                             </select>
                         </div>                  
@@ -611,7 +611,7 @@
                                 <label for="title" class="col-sm-12 col-form-label" style="font-size:12px;">Select HOD <span style="color:red">*</span>
                                 </label>
                                 <div class="col-sm-12">
-                                    <select class="form-control" id="hod" name="hod" onchange="ddlselect()"
+                                    <select data-people-select class="form-control" id="hod" name="hod" onchange="ddlselect()"
                                         style="font-size:12px" required>
                                         <option value="">Please select HOD</option>
                                         @if(count($user)>0)

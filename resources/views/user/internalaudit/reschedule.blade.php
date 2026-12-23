@@ -1,15 +1,17 @@
 @extends('layouts.backend')
 @section('content')
-        <!doctype html>
-<html lang="en">
+<div class="content risk-module-page audit-workspace risk-form-page" data-audit-legacy="reschedule">
+@include('user.audit.shared.legacy',['auditLegacyView'=>'user.internalaudit.reschedule'])
+<div class="audit-legacy-content">
 
-<body>
+
+
+
 
 <!-- Hero -->
 <div class="bg-body-light">
     <div class="content content-full">
-        <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center"
-             style="height:0px;">
+        <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center">
 
             <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
                 <ol class="breadcrumb breadcrumb-alt">
@@ -29,7 +31,7 @@
 
 <!-- Page Content -->
 <div class="content">
-    <main>
+
     <!-- Horizontal -->
     <div class="block block-rounded">
 
@@ -38,7 +40,7 @@
 
                 <div class="col-lg-10">
 
-                    <form class="mb-5" action="{{route('user.internalaudit.rescheduleRecord', $audit->id)}}" enctype="multipart/form-data"
+                    <form data-draft-module="audit" class="risk-module-form mb-5" action="{{route('user.internalaudit.rescheduleRecord', $audit->id)}}" enctype="multipart/form-data"
                           method="post">
                         {{ csrf_field() }}
 
@@ -57,23 +59,23 @@
                             </div>
                         @endif
 
-                        <div class="form-group" style="display:inline-block;width:49%;">
-                            <label class="col-sm-12 col-form-label" for="id" style="font-size: 13px;">Audit
+                        <div class="form-group">
+                            <label class="col-sm-12 col-form-label" for="id">Audit
                                 id</label>
                             <div class="col-sm-12">
                                 {{ Form::text('id',$audit->aud_id,array('class'=>'form-control','Readonly','style'=>'font-size: 13px')) }}
                             </div>
                         </div>
 
-                        <div class="form-group" style="display:inline-block;width:49%;">
-                            <label class="col-sm-12 col-form-label" for="Auditdep" style="font-size: 13px;">Department</label>
+                        <div class="form-group">
+                            <label class="col-sm-12 col-form-label" for="Auditdep">Department</label>
                             <div class="col-sm-12">
 
                                 {{ Form::text('Auditdep',$audit->departmentObj->departmentname ,array('class'=>'form-control','Readonly','style'=>'font-size: 13px')) }}
                             </div>
                         </div>
-                        <div class="form-group" style="display:inline-block;width:98.5%;">
-                            <label class="col-sm-12 col-form-label" for="Auditscope" style="font-size: 13px;">Scope</label>
+                        <div class="form-group">
+                            <label class="col-sm-12 col-form-label" for="Auditscope">Scope</label>
                             <div class="col-sm-12">
 
 
@@ -83,42 +85,42 @@
 
 
 
-                        <div class="form-group" style="display:inline-block;width:49%;">
-                            <label class="col-sm-12 col-form-label" for="auditors" style="font-size: 13px;">Auditors</label>
+                        <div class="form-group">
+                            <label class="col-sm-12 col-form-label" for="auditors">Auditors</label>
                             <div class="col-sm-12">
                                 {{ Form::text('Audittors',$audit->auditors,array('class'=>'form-control','Readonly','style'=>'font-size: 13px')) }}
                             </div>
                         </div>
-                        <div class="form-group" style="display:inline-block;width:49%;">
-                            <label class="col-sm-12 col-form-label" for="contact" style="font-size: 13px;">Auditee</label>
+                        <div class="form-group">
+                            <label class="col-sm-12 col-form-label" for="contact">Auditee</label>
                             <div class="col-sm-12">
 
                                 {{ Form::text('Auditcont',$audit->contact ,array('class'=>'form-control','Readonly','style'=>'font-size: 13px')) }}
                             </div>
                         </div>
-                        <div class="form-group" style="display:inline-block;width:98.5%;">
-                            <label class="col-sm-4 col-form-label" for="Auditfocus" style="font-size: 13px;">Focus</label>
+                        <div class="form-group">
+                            <label class="col-sm-4 col-form-label" for="Auditfocus">Focus</label>
                             <div class="col-sm-8">
 
                                 {{ Form::textarea('Auditfocus',$audit->focus,array('class'=>'form-control','rows' => 4,'Readonly','style'=>'font-size: 13px')) }}
                             </div>
                         </div>
-                        <div class="form-group" style="display:inline-block;width:49%;">
-                            <label class="col-sm-12 col-form-label" for="date" style="font-size: 13px;">From
+                        <div class="form-group">
+                            <label class="col-sm-12 col-form-label" for="date">From
                                 date</label>
                             <div class="col-sm-12">
-                                <input type="date" style="font-size: 13px;" class="js-datepicker form-control"
+                                <input type="date" class="form-control"
                                        id="date" name="date" data-week-start="1" data-autoclose="true"
                                        data-today-highlight="true" data-date-format="dd/mm/yy"
                                        value="{{ $audit->date }}">
                             </div>
                         </div>
 
-                        <div class="form-group" style="display:inline-block;width:49%;">
-                            <label class="col-sm-12 col-form-label" for="enddate" style="font-size: 13px;">To
+                        <div class="form-group">
+                            <label class="col-sm-12 col-form-label" for="enddate">To
                                 date</label>
                             <div class="col-sm-12">
-                                <input type="date" style="font-size: 13px;" class="js-datepicker form-control"
+                                <input type="date" class="form-control"
                                        id="date" name="enddate" data-week-start="1" data-autoclose="true"
                                        data-today-highlight="true" data-date-format="dd/mm/yy"
                                        value="{{$audit->enddate }}">
@@ -126,11 +128,10 @@
                         </div>
 
 
-                        <div class="form-group" style="display:inline-block;width:49%;">
-                            <label class="col-sm-12 col-form-label" for="time"
-                                   style="font-size: 13px;">Time</label>
+                        <div class="form-group">
+                            <label class="col-sm-12 col-form-label" for="time">Time</label>
                             <div class="col-sm-12">
-                                <input class="form-control" style="font-size: 13px;" type="time" name="time"
+                                <input class="form-control" type="time" name="time"
                                        value="{{ $audit->time }}">
                             </div>
                         </div>
@@ -138,8 +139,7 @@
 
 
                         <div>
-                            <button for="submittl" type="submit" class="btn btn-primary"
-                                    style="font-size:13px; margin-left:90%;" data-toggle="click-ripple"
+                            <button for="submittl" type="submit" class="btn btn-primary" data-toggle="click-ripple"
                                     onclick="return confirm('Are you sure to submit the request?')">Reschedule
                             </button>
 
@@ -152,10 +152,10 @@
 
         </div>
     </div>
-    </main>
+
 </div>
-</body>
-</html>
+
+
 <div class="modal fade" id="one-modal-apps" tabindex="-1" role="dialog" aria-labelledby="one-modal-apps"
      aria-hidden="true">
     <div class="modal-dialog modal-sm" role="document">
@@ -245,8 +245,10 @@
 <!-- END Apps Modal -->
 
 
-</body>
-</html>
+
+
+</div>
+</div>
 @endsection
 
 

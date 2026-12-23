@@ -48,7 +48,7 @@
                 <div class="alert alert-danger" id="dangerBtn" style="display:none">
                 </div>
                 <div class="form-group">
-                    <select id="dept" name="dept" class="form-control @error('dept') is-invalid  @enderror" style="font-size: 13px;" required>
+                    <select data-people-select id="dept" name="dept" class="form-control @error('dept') is-invalid  @enderror" style="font-size: 13px;" required>
                         <option value="0" selected="selected"> Select a user...</option>
                         @foreach($users as $u)
                         <option value="{{$u->id}}">{{$u->name}}</option>

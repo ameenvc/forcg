@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class GovernanceHubDraftContentRichText extends Model
 {
+    use \App\Models\Concerns\RendersGovernanceImages;
+
     protected $fillable = [
         'content_id',
         'responsibility',

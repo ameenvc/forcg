@@ -18,7 +18,7 @@
                 <div class="row">                                
                     <div class="col-lg-12">
                         @foreach($types as $c)
-                            <form class="mb-5" method="POST" action="{{url('/admin/updateTypeCorAction')}} " onsubmit="return validation()" enctype="multipart/form-data" >
+                            <form class="mb-5" method="POST" action="{{url('/admin/updateTypeCorAction')}}" enctype="multipart/form-data" >
                                {{csrf_field()}}
                                 @if(Session::has('msg'))
                                     <div class="alert alert-primary">
@@ -28,10 +28,13 @@
                                 @endif
                                 <div class="row">
                                     <div class="col-sm-2 mb-2">
-                                        <label class="col-form-label" style="font-size: 13px;" for="type">Type</label>
+                                        <label class="col-form-label" style="font-size: 13px;" for="input01">Type</label>
                                     </div>
                                     <div class="col-sm-6 mb-2">
-                                        <input type="text" class="form-control"  style="font-size: 13px;"   id="input01"  name="name" value= "{{$c->name}}"  >
+                                        <input type="text" class="form-control"  style="font-size: 13px;"   id="input01"  name="name" value="{{ old('name', $c->name) }}" required maxlength="255">
+                                        @error('name')
+                                            <p class="text-danger mt-1">{{ $message }}</p>
+                                        @enderror
                                     </div>
                                     <div class="col-sm-4 mb-2">
                                         <input type="submit" name="update" class="btn btn-primary" style="font-size:10px;" value="Update">

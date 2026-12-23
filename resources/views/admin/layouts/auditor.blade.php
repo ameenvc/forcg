@@ -40,7 +40,7 @@
                 </div>
                 <div class="form-group">
                     @if($auditor)
-                    <select id="auditor" name="auditor" class="form-control @error('auditor') is-invalid  @enderror" style="font-size: 13px;" required="Please">
+                    <select data-people-select id="auditor" name="auditor" class="form-control @error('auditor') is-invalid  @enderror" style="font-size: 13px;" required="Please">
                         <option value="0" selected="selected"> Select a user...</option>
                         @foreach($auditor_users as $u)
                         <option value="{{$u->id}},{{ $auditor->id}}">{{$u->name}}</option>

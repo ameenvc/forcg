@@ -1,5 +1,9 @@
 @extends('layouts.backend')
 @section('content')
+<div class="content risk-module-page document-workspace" data-document-page="editchangerequest">
+@include('user.document.shared.header',['documentTitle'=>'Edit change request'])
+@include('user.document.shared.request-workflow')
+
 <!doctype html>
 <html lang="en">
 <body>
@@ -69,10 +73,10 @@
                                         <input type="text" style="font-size: 13px;" class="form-control" id="document" name="document" value="{{$masterdata->document}}" Readonly=''>
                                     </td>
                                     <td class="text-center ">
-                                        <input type="text" style="font-size: 13px;" class="form-control" id="revnumber" name="revnumber" value="{{$masterdata->revnumber}}" Readonly=''>
+                                        <input type="text" style="font-size: 13px;" class="form-control" id="revnumber" name="revnumber" value="{{ $masterdata->approvedRevision()['number'] ?? '—' }}" Readonly=''>
                                     </td>
                                     <td class="text-center ">
-                                        <input type="text" style="font-size: 13px;" class="form-control" id="erevdate" name="erevdate" value="{{$masterdata->erevdate}}" Readonly=''>
+                                        <input type="text" style="font-size: 13px;" class="form-control" id="erevdate" name="erevdate" value="{{ \App\Helpers\DocumentDate::display($masterdata->approvedRevision()['date']) }}" Readonly=''>
                                     </td>
                                 </tr>
                                 
@@ -93,13 +97,13 @@
                                 <label class="col-sm-4 col-form-label" style="font-size: 13px;" for="documents">Attachments (Documents)</label>
                                 <div class="col-sm-8" style="font-size: 13px;">
                                     {{$masterdata->documents}}
-                                    <a style="margin-left:5px;font-size:11px;width: 80px;" class="btn btn-success" href="{{asset("storage/documents/".$masterdata->documents)}}" download="{{$masterdata->documents}}">Download</a>    
+                                    <a style="margin-left:5px;font-size:11px;width: 80px;" class="btn btn-success" href="{{asset("storage/documents/" . rawurlencode($masterdata->documents))}}" download="{{$masterdata->documents}}">Download</a>
                                 </div>
                             </div>
                             @endif 
 
                             <div class="form-group row">
-                                <label class="col-sm-4 col-form-label" style="font-size: 13px;" for="documents">Change Document(avoid '#' and '&' in file names)</label>
+                                <label class="col-sm-4 col-form-label" style="font-size: 13px;" for="documents">Change Document</label>
                                 <div class="col-sm-8">
                                     <input type="file" class="form-control" style="font-size: 13px;" name="document_attachments[]" multiple> 
                                 </div>
@@ -117,7 +121,9 @@
                             <input type ="hidden" name="hod" value="{{$masterdata->hod}}">
                             <input type ="hidden" name="type" value="{{$masterdata->type}}">
                             <input type ="hidden" name="id" value="{{$masterdata->id}}">
-                            <button for="submittl" type="submit" onclick=" return confirm('Do you want to proceed?')" class="btn btn-primary" style="font-size:13px;margin-left:74%;">Update</button>
+                            <div class="d-flex justify-content-end">
+                                    <button type="submit" class="btn document-primary" onclick="return confirm('Update this request?')">Update</button>
+                                </div>
                         </div>
                     </form>
 
@@ -184,11 +190,11 @@
                         <div class="col-6">
 
                             <!-- Payments -->
-                            <a class="block block-rounded block-link-shadow bg-body mb-2" href="{{ route('doc.explorer')}}">
+                            <a class="block block-rounded block-link-shadow bg-body mb-2" href="{{ route('doc.files')}}">
                                 <div class="block-content text-center">
                                     <i class="fa fa-folder-open fa-2x text-primary"></i>
                                     <p class="font-w600 font-size-sm mt-2 mb-3">
-                                        Explorer
+                                        Document files
                                     </p>
                                 </div>
                             </a>
@@ -214,4 +220,6 @@
     </div>
 </div>
 </html>
+
+</div>
 @endsection

@@ -53,7 +53,7 @@
                                 <span>{{ $number }}</span>
                             </td>
                             <td style="font-size:10px" class="text-left">
-                                <span><img src="{{ ($u->profile_picture && File::exists(public_path('/storage/profile/'.$u->profile_picture))) ? asset("storage/profile/".$u->profile_picture) : asset('/images/avatar10.jpg')}}" class="avatar"></span>
+                                <span><img src="{{ ($u->profile_picture && File::exists(public_path('/storage/profile/'.$u->profile_picture))) ? asset("storage/profile/".$u->profile_picture) : asset('/images/avatar10.jpg')}}" class="avatar"></span> @include('shared.people.badges', ['badgeEmployeeId' => $u->id])
                             </td>
                             @if($u->employeeid==0)
                             <td style="font-size:10px" class="text-left">

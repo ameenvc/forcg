@@ -1,221 +1,48 @@
 @extends('pages.datatables')
 
 @section('head')
-@include('user.objectives.common.page_loader')
-@endsection
-@section('exportadd')
-
-<div class="input-group input-group-sm">
-    <a href="" class="btn btn-sm btn-dual" style="margin-left:0;" onclick="return fnCovertTable('print')">
-        <i class="fa fa-print  fa-1x" style="color:grey"></i>
-    </a>
-</div>
-<div class="input-group input-group-sm">
-    <button type="button" class=" btn-sm btn-dual btn btn-default dropdown-toggle mr-0 mb-0" style="margin-left:8px; " data-toggle="dropdown">
-        <i class="fa fa-file-export fa-1x" style="color:grey;"></i>
-    </button>
-    <ul class="dropdown-menu" role="menu" style="min-width:10px;text-align:center;">
-        <li>
-            <!--change route as below-->
-            {{-- <form method="post" action="{{url('/user/convert/file/'.'tvalue1')}}" style="margin-bottom: 0">
-                @csrf
-                <button onclick="return fnCovertTable('pdf')" style="width:50px;  font-size:10px;border:none;background-color:white;">Pdf</button>
-                <!--change hidden input type id as below-->
-                <input type="hidden" id="tvalue1" name="tvalue1" />
-            </form> --}}
-            <button onclick="onClickExport('pdf')" style="width:50px;  font-size:10px;border:none;background-color:white;">Pdf</button>
-        </li>
-        <li><button onclick="onClickExport('excel')" style="width:50px;  font-size:10px;border:none;background-color:white;">Excel</button></li>
-        <li><button onclick="onClickExport('word')" style="width:50px;  font-size:10px;border:none;background-color:white;">Word</button></li>
-    </ul>
-</div>
-<div class="input-group input-group-sm">
-    <a href="{{ url('/user/objectives/folders') }}" class="btn btn-secondary" style="font-size:11px;width: 150px;margin-left:9px;">Main Page</a>
-</div>
-@endsection
-@section('css_before')
-<style>
-    .main-img-aud-container {
-        position: relative;
-        text-align: center;
-    }
-    .avatar-dot {
-        height: 20px;
-        width: 20px;
-        background-color: #E5E4E2;
-        border-radius: 50%;
-        line-height:2.5em;
-        font-size:8px;
-    }
-
-    .avatar-dropdown {
-        position: relative;
-        display: inline-block;
-    }
-    .avatar-dropdown-content {
-        display: none;
-        position: absolute;
-        right: 0;
-        padding-bottom:15px;
-        padding-right:5px;
-        background-color: #ffffff;
-        min-width: 220px;
-        box-shadow:  0px 0px 15px;background-color: #ffffff;
-        z-index: 1;
-        font-family:'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    }
-    .avatar-dropdown-content a {
-        color: black;
-        padding-top:12px;
-        padding-left:15px;
-        text-decoration: none;
-        display: block;
-        font-size:12px;
-    }
-    .avatar-dropdown-content a:hover {background-color: #ffffff;}
-    .avatar-dropdown:hover .avatar-dropdown-content {display: block;}
-    .avatar-dropdown:hover .avatar-dot {background-color: #E5E4E2;}
-    @media screen and (max-width: 2000px) {
-        .top-right {
-            position: absolute;
-            top: -10px;
-            margin-left:80px !important;
-        }
-
-    }
-    @media screen and (max-width: 1800px) {
-        .top-right {
-            position: absolute;
-            top: -10px;
-            margin-left:85px !important;
-        }
-
-    }
-    @media screen and (max-width: 1600px) {
-        .top-right {
-            position: absolute;
-            top: -10px;
-            margin-left:65px !important;
-        }
-
-    }
-    @media screen and (max-width: 1500px) {
-        .top-right {
-            position: absolute;
-            top: -10px;
-            margin-left:54px !important;
-        }
-    }
-    @media screen and (max-width: 1400px) {
-        .top-right {
-            position: absolute;
-            top: -10px;
-            margin-left:45px !important;
-        }
-    }
-    @media screen and (max-width: 1320px) {
-        .top-right {
-            position: absolute;
-            top: -10px;
-            margin-left:42px !important;
-        }
-    }
-    @media screen and (max-width: 1230px) {
-        .top-right {
-            position: absolute;
-            top: -10px;
-            margin-left:38px !important;
-        }
-    }
-    @media screen and (max-width: 1090px) {
-        .top-right {
-            position: absolute;
-            top: -10px;
-            margin-left:34px !important;
-
-        }
-    }
-
-    @media screen and (max-width: 900px) {
-        .top-right {
-            position: absolute;
-            top: -10px;
-            margin-left:30px !important;
-        }
-    }
-    @media screen and (max-width: 600px) {
-        .top-right {
-            position: absolute;
-            top: -10px;
-            margin-left:30px !important;
-        }
-    }
-
-    @media screen and (max-width: 300px) {
-        .top-right {
-            position: absolute;
-            top: -10px;
-            margin-left:35px !important;
-        }
-    }
-    .avatar-dropdown-content{
-        margin-left:120%;
-    }
-    table tr:first-child .avatar-dropdown-content{
-        top: 0;
-        margin-left:120%;
-    }
-    table tr:last-child .avatar-dropdown-content{
-        top: -170%;
-        margin-left:120%;
-    }
-    .dataTables_filter {
-        float: right !important;
-        text-align: right;
-    }
-</style>
-@endsection
-@section('css_after')
-    <link rel="stylesheet" href="{{ asset('css/register_filter.css') }}">
-    <link rel="stylesheet" href="{{asset('css/objectives/list_of_objective.css')}}">
-    <link rel="stylesheet" href="{{asset('js/plugins/select2/css/select2.min.css')}}">
-    <link rel="stylesheet" href="{{asset('css/style.css')}}">
-    <link rel="stylesheet" id="css-main" href="{{ mix('/css/oneui.css') }}">
 
 @endsection
+
+
+
 @section('content')
+@include('user.objectives.shared.assets')
+<div class="content objective-workspace risk-module-page">
+@include('user.objectives.shared.header', ['objectivePageTitle' => 'Objective register', 'objectivePageKind' => 'table'])
+@if(isset($cycleSummary))@include('user.objectives.insights.cycle-navigation',['filters'=>$cycleFilters,'cycleSummary'=>$cycleSummary])@endif
 <?php
 $data1=$data2=$data3=$data4=[];
 ?>
 <!-- Ends loading screen  -->
 <input type="hidden" value="a1" id="tabselected">
-<div class="content" style="width:100%">
-    <nav aria-label="breadcrumb">
-        <ol class="breadcrumb">
-            <li class="breadcrumb-item font-w700">{{ Session::get('objdept')}}</li>
-            <li class="breadcrumb-item">
-                Objectives
-            </li>
-        </ol>
-    </nav>
+<div class="content objective-module-page" style="width:100%">
+
     <div class="block block-rounded">
         <div class="block-content block-content-full">
             <!-- <div class="scrollable" id="content"> -->
+            <div class="objective-stage-filters" role="group" aria-label="Filter objectives by workflow stage">
+                <button type="button" class="objective-stage-filter" data-objective-stage="" aria-pressed="true">All objectives <span>{{ $data->count() }}</span></button>
+                @foreach(['Review Pending'=>'Pending review','Reviewed'=>'Awaiting approval','Approved'=>'Approved','Rejected'=>'Needs changes','Resubmit'=>'Resubmission'] as $stage=>$stageLabel)
+                <button type="button" class="objective-stage-filter" data-objective-stage="{{ $stage }}" aria-pressed="false">{{ $stageLabel }} <span>{{ $data->where('status',$stage)->count() }}</span></button>
+                @endforeach
+            </div>
+            <div id="objective-register-controls" class="objective-register-controls"></div>
             <div class="table-responsive" id="content">
                 <table class="table table-bordered table-striped table-vcenter js-dataTable-full" id="tabledata">
                     <thead>
                         <tr>
                             <th style="position:sticky;top:-1px;width:5%;"></th>
-                            <th class="text-center" style="font-size:10px;text-transform:capitalize;position:sticky;top:-1px;width:5%;">S.No</th>
+                            <th class="text-center" style="font-size:10px;text-transform:capitalize;position:sticky;top:-1px;width:5%;" data-objective-serial="true">S.No</th>
                             <th class="text-center" style="font-size:10px;text-transform:capitalize;position:sticky;top:-1px;width:5%;">ID</th>
-                            <td id="typeselectdata" class="text-center" data-orderable="false"
-                                style="width:8%;text-transform:capitalize;position:sticky;top:-1px;z-index: 1"></td>
+                            <td id="typeselectdata" class="text-center objective-type-cell" data-orderable="false"
+                                style="width:8%;text-transform:capitalize;position:sticky;top:-1px;z-index: 1">Type</td>
                             <th class="text-center" style="font-size:10px;text-transform:capitalize;position:sticky;top:-1px;width:25%;">Objective Name</th>
                             <th class="text-center" style="font-size:10px;text-transform:capitalize;position:sticky;top:-1px;width:10%;">Target</th>
                             <th class="text-center" style="width:6%;font-size:10px;text-transform:capitalize;position:sticky;top:-1px;">Achieved</th>
                             <th class="text-center" style="font-size:10px;text-transform:capitalize;position:sticky;top:-1px;width:10%;">Target Date</th>
                             <th class="text-center" style="font-size:10px;text-transform:capitalize;position:sticky;top:-1px; width:10%">
-                                <i class="far fa-user" style="font-size:14px;"></i>
+                                Responsible persons
                             </th>
 
                             <th class="text-center" style="font-size:10px;text-transform:capitalize;position:sticky;top:-1px;z-index: 1;width:5%;">Actions</th>
@@ -237,32 +64,24 @@ $data1=$data2=$data3=$data4=[];
                                 $todate=$value->todate;
                                 $objective_main_id = isset($cat) && $cat ? $cat.$value->count : '';
                             @endphp
-                        <tr data-id="{{$value->Oid}}">
+                        <tr data-id="{{$value->Oid}}" data-objective-status="{{ $value->status }}">
                             <td><input class="text-center font-size-sm chckbox" type="checkbox" id="{{ $value->Oid }}" data-status="{{ $value->status }}" data-id="{{ $value->Oid }}" name="id[]"></td>
-                            <td class="text-center" style="font-size:10px">{{$no=$no+1}}</td>
-                            <td class="text-center khar" style="font-size:10px">
-                                    @if($value->status=="Rejected")
-                                        <span class="badge badge-danger" style="font-size:10px" data-toggle="popover" data-content="Rejected">{{ $value->objective_id }}</span>
-                                    @elseif($value->status=="Review Pending")
-                                        <span class="badge badge-warning" style="font-size:10px" data-toggle="popover" data-content="Under Review">{{ $value->objective_id }}</span>
-                                    @elseif($value->status=="Reviewed")
-                                        <span class="badge badge-primary" style="font-size:10px" data-toggle="popover" data-content="Reviewed">{{ $value->objective_id }}</span>
-                                    @else
-                                        <span class="badge badge-success" style="font-size:10px" data-toggle="popover" data-content="Approved">{{ $value->objective_id }}</span>
-                                    @endif
+                            <td class="objective-serial">@include('shared.record-reference',['reference'=>++$no,'referenceUrl'=>route('user.objective.detail',$value->Oid)])</td>
+                            <td data-search="{{ $value->objective_id }} {{ $value->legacy_reference ?? '' }}" class="text-center khar" style="font-size:10px">
+                                @include('shared.record-reference',['reference'=>$value->objective_id,'referenceUrl'=>route('user.objective.detail',$value->Oid),'referenceTitle'=>$value->objective_id.' · '.$value->status])
                             </td>
-                            <td class="text-center" style="font-size:10px">
+                            <td class="text-center objective-type-cell" style="font-size:10px">
                                 <em class="text-muted">
                                     @if ($value->objectiveTypes)
-                                        {!! $value->objectiveTypes->pluck('name')->implode(',<br>') !!}
+                                        {{ $value->objectiveTypes->pluck('name')->implode(', ') }}
                                     @else
                                         {{''}}
                                     @endif
                                 </em>
                             </td>
-                            <td class="text-center" style="font-size:10px">
+                            <td class="text-center objective-name-cell" style="font-size:10px">
                                 <a href="{{route('user.objective.detail', ['id' => $value->Oid])}}">
-                                    <em >{{$value->objectives}}</em>
+                                    <em >{{$value->objectives}}</em>@if(isset($value->cycle_view))<small class="objective-register-cycle">{{ $value->cycle_view['label'] }}{{ $value->cycle_view['carried']?' · Carried forward':'' }}</small>@endif
                                 </a>
                             </td>
                             @if($value->unit=='No sign')
@@ -276,66 +95,20 @@ $data1=$data2=$data3=$data4=[];
                                 <td class='text-center'>--</td>
                             @endif
                             <td class="text-center" style="font-size:10px;">{{date('M/d/Y',strtotime($value->tardate))}}</td>
-                            <td class="text-center " style="font-size:10px;">
+                            <td class="objective-people-cell">
                                 @php
-                                    $firstResponsibleUser = null;
-                                    $remainingResponsibleUsers = null;
-                                    $responsibleUsers = getUsersFromEmailsOrNames($value->responsibility);
-                                    if ($responsibleUsers) {
-                                        $firstResponsibleUser = $responsibleUsers->first();
-                                        if ($responsibleUsers->count() > 1) {
-                                            $remainingResponsibleUsers = $responsibleUsers->skip(1);
-                                        }
-                                    }
+                                    $responsibilityTokens = array_map('trim', explode(',', (string)$value->responsibility));
+                                    $responsibleNames = $users->filter(function($person) use ($responsibilityTokens) { return in_array($person->email, $responsibilityTokens) || in_array($person->name, $responsibilityTokens) || in_array((string)$person->id, $responsibilityTokens, true); })->pluck('name');
                                 @endphp
-                                <div class="main-img-aud-container">
-                                    @if(isset($firstResponsibleUser))
-                                        <img
-                                            src="{{($firstResponsibleUser->profile_picture && File::exists(public_path('/storage/profile/'.$firstResponsibleUser->profile_picture))) ? asset('storage/profile/'.$firstResponsibleUser->profile_picture) : asset('/images/avatar10.jpg')}}"
-                                            class="avatar"
-                                            data-toggle="tooltip"
-                                            title="{{$firstResponsibleUser->name}}"/>
-
-                                        @if(isset($remainingResponsibleUsers))
-                                            <div class="top-right">
-                                                <div class="avatar-dropdown">
-                                                    <div class="avatar-dot text-center">+{{count($remainingResponsibleUsers)}} </div>
-                                                    <div class="avatar-dropdown-content">
-                                                        @foreach($remainingResponsibleUsers as $remainingResponsibleUser)
-                                                            @if($remainingResponsibleUser)
-                                                                <a href="#">
-                                                                    <div class="row">
-                                                                        <div class="col-3">
-                                                                            <img style="margin-bottom:5px;" src="{{($remainingResponsibleUser->profile_picture && File::exists(public_path('/storage/profile/'.$remainingResponsibleUser->profile_picture))) ? asset('storage/profile/'.$remainingResponsibleUser->profile_picture) : asset('/images/avatar10.jpg')}}" class="avatar" title="{{$remainingResponsibleUser->name}}"/>
-                                                                        </div>
-                                                                        <div class="col-9 text-left">
-                                                                            <span style="top: 50%;position: absolute;vertical-align:middle;margin-top:-1em;">{{ucfirst($remainingResponsibleUser->name)}}</span>
-                                                                        </div>
-                                                                    </div>
-                                                                </a>
-
-                                                            @endif
-                                                        @endforeach
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        @endif
-                                    @else
-                                    <img src="{{ asset('/images/avatar10.jpg') }}"
-                                            class="avatar"
-                                            data-toggle="tooltip" data-placement="top" title="--"
-                                            alt="No-avatar">
-                                    @endif
-                                </div>
+                                @forelse($responsibleNames as $responsibleName)<span class="objective-person">{{ $responsibleName }}</span>@empty<span class="text-muted">Not assigned</span>@endforelse
                             </td>
 
-                            <div class="dropdown font-size-sm">
-                                <td>
-                                    <div class="btn-group m-auto d-flex justify-content-center">
-                                        <a href="#" class="btn btn-sm btn-alt-primary" data-toggle="dropdown" data-placement="top" title="Actions" id="drop{{$value->Oid}}">
-                                            <i class="fa fa-fw fa-ellipsis-v" style="font-size:10px;cursor:pointer"></i>
-                                        </a>
-                                        <div class="dropdown-menu font-size-sm" aria-labelledby="dropdown-dropleft-outline-dark" id="dropdownMenu{{ $value->Oid }}">
+                            <td>
+                                    <div class="objective-row-actions">
+                                        <button type="button" class="btn objective-icon-button" data-toggle="dropdown" data-boundary="viewport" aria-haspopup="true" aria-expanded="false" aria-label="More actions for {{ $value->objective_id }}" id="drop{{$value->Oid}}">
+                                            <i class="fa fa-fw fa-ellipsis-v" aria-hidden="true"></i>
+                                        </button>
+                                        <div class="dropdown-menu font-size-sm" aria-labelledby="drop{{$value->Oid}}" id="dropdownMenu{{ $value->Oid }}">
                                             @php
                                                 $pre_by = null;
                                                 if($value->postedby!=null && $value->new_postedby==null){
@@ -350,44 +123,24 @@ $data1=$data2=$data3=$data4=[];
                                             @if($pre_by ==Auth::user()->email && $value->status=='Rejected')
                                             <a href="{{ url('/user/objectives/resubmit/'. $type .'/?val='.$rr)}}" style="font-size:10px" class="dropdown-item">Resubmit</a>
                                             @endif
-                                            @php
-                                                $rev = explode(',',$value->reviewers);
-                                                $rev = DB::table('users')->whereIn('id', $rev)->pluck('email')->toArray();
-                                                $reviewedEmails = [];
-                                                if($value->reviewed_by!=null && $value->new_reviewedby==null){
-                                                    $reviewedEmails[] = DB::table('users')->where('employeeid', $value->reviewed_by)->value('email');
-                                                }
-                                                $newReviewedEmail = explode(',', $value->new_reviewedby);
-                                                $reviewedEmails = array_merge($reviewedEmails, DB::table('users')->whereIn('id', $newReviewedEmail)->pluck('email')->toArray());
-                                                $reviewedEmails = array_unique($reviewedEmails);
-                                                $objective_reviewers = App\UserGate::where('key', 'objective-reviewer')->pluck('users_id')->unique()->toArray();
-                                                $objective_approvers = App\UserGate::where('key', 'objective-approver')->pluck('users_id')->unique()->toArray();
-                                                $current_user = DB::table('users')->where('email',Auth::user()->email)->value('id');
-                                            @endphp
-                                            @if($value->status=='Reviewed' && $current_user==$value->approver && in_array($value->approver,$objective_approvers))
+                                            @php($workflowAccess = app(\App\Services\ModuleWorkflowAccess::class))
+                                            @if($workflowAccess->objective($value,'approve'))
                                             <a href="{{ url('/user/objectives/approve/'. $type .'/?val='.$rr)}}" style="font-size:10px" class="dropdown-item">Approve</a>
                                             @endif
-                                            @if(in_array($value->status, ['Approved', 'Review Pending', 'Reviewed']))
-                                            <a href="{{ url('/user/objectives/add/'. $type .'/?val='.$rr)}}" class="dropdown-item" style="font-size:10px;">Add Report</a>
-                                                @if(Gate::allows('objective-change-responsible-person'))
-                                                   <a href="{{ route('objective.changeresponsibleperson',['id'=>$rr,'type'=>$type])}}" class="dropdown-item" style="font-size:10px;">
-                                                      Change Responsible Person
-                                                   </a>
-                                                @endif
+                                            @if($workflowAccess->objective($value,'report'))
+                                                <a href="{{ url('/user/objectives/add'.($type ? '/'.$type : '').'?val='.$rr) }}" class="dropdown-item" style="font-size:10px;">Add Report</a>
                                             @endif
-                                            @if(in_array(Auth::user()->email,$rev))
-                                                @if($value->status=='Review Pending' && !(in_array(Auth::user()->email,$reviewedEmails)))
-                                                @if(in_array($current_user,$objective_reviewers))
-                                                <a href="{{ url('/user/objectives/review/'.$type.'/?val='.$rr)}}" style="font-size:10px;" class="dropdown-item">Review</a>
-                                                @endif
-                                                @endif
+                                            @if($workflowAccess->objective($value,'responsibility'))
+                                                <a href="{{ route('objective.changeresponsibleperson',['id'=>$rr,'type'=>$type]) }}" class="dropdown-item" style="font-size:10px;">Change Responsible Person</a>
+                                            @endif
+                                            @if($workflowAccess->objective($value,'review'))
+                                                <a href="{{ url('/user/objectives/review'.($type ? '/'.$type : '').'?val='.$rr) }}" style="font-size:10px;" class="dropdown-item">Review</a>
                                             @endif
                                             @if(Auth::user()->email==$pre_by && $value->status=="Review Pending")
                                             <a href="{{ url('/user/objectives/editobjective/'.$type.'?val='.$rr)}}" class="dropdown-item" style="font-size:10px;">Edit</a>
                                             @endif
-                                            @if($ldate>=$todate)
-                                            <a href="{{ url('/user/objectives/repeat/'. $type .'/?val='.$rr)}}" class="dropdown-item" style="font-size:10px;">Repeat</a>
-                                            @endif
+                                                                                        <a href="{{ url('/user/objectives/repeat/'. $type .'/?val='.$rr)}}" class="dropdown-item" style="font-size:10px;">Repeat for another cycle</a>
+
                                             @if($value->status=='Review Pending' && Gate::allows('change-objective-reviewer-approver'))
                                             <a href="#" class="dropdown-item" style="font-size:10px;" data-toggle="modal" onclick="changeReviewerModal('{{$value->Oid}}','{{$value->objective_id}}','{{$value->reviewers}}')">Change Reviewer</a>
                                             @endif
@@ -396,16 +149,13 @@ $data1=$data2=$data3=$data4=[];
                                             @endif
 
                                         </div>
-                                        <a href="#" data-route="{{$value->Oid}}" class="btn btn-sm btn-alt-primary btn-view-detail" data-id="{{ $value->Oid }}" data-toggle="tooltip" data-placement="top" title="View">
-                                            <i class="far fa-eye text-center " style="font-size:10px;cursor:pointer"></i>
-                                        </a>
-                                        <a href="{{ url('/user/objectives/viewreport/'.$rr)}}" style="font-size:10px;text-decoration:none" class="btn btn-sm btn-alt-primary" data-toggle="tooltip" data-placement="top" title="Report">
-                                            <i class="si si-pie-chart fa-2x font-weight-bold " style="font-size:10px;top:5px !important"></i>
+                                        <button type="button" data-route="{{$value->Oid}}" class="btn objective-icon-button btn-view-detail" data-id="{{ $value->Oid }}" aria-label="View objective {{ $value->objective_id }}"><i class="far fa-eye" aria-hidden="true"></i></button>
+                                        <a aria-label="Performance report for {{ $value->objective_id }}" href="{{ url('/user/objectives/viewreport/'.$rr)}}" style="font-size:10px;text-decoration:none" class="btn btn-sm btn-alt-primary" data-toggle="tooltip" data-placement="top" title="Report">
+                                            <i class="si si-pie-chart fa-2x font-weight-bold " style="font-size:10px"></i>
                                         </a>
                                     </div>
 
                                 </td>
-                            </div>
                         </tr>
 
                         @endforeach
@@ -476,7 +226,7 @@ $data1=$data2=$data3=$data4=[];
                             <input type="hidden" name="Oid1" id="Oid1" value="">
                             <label for="reviewers" class="col-sm-12 col-form-label" style="font-size:13px;">Reviewers <span style="color:red">*</span></label>
                             <div class="col-sm-12">
-                                <select class="form-control" name="changereviewer[]" id="changeReviewer" style="font-size: 12px;width:100%;" multiple required data-placeholder="Choose Reviewers">
+                                <select data-people-select class="form-control" name="changereviewer[]" id="changeReviewer" style="font-size: 12px;width:100%;" multiple required data-placeholder="Choose Reviewers">
                                     @if(count($users)>0)
                                         @foreach($users as $user)
                                             @if(in_array($user->id,$objective_reviewers))
@@ -522,7 +272,7 @@ $data1=$data2=$data3=$data4=[];
                             <input type="hidden" name="Oid" id="Oid" value="">
                             <label for="responsible" class="col-sm-12 col-form-label" style="font-size:13px;">Approver <span style="color:red">*</span></label>
                             <div class="col-sm-12">
-                                <select class="form-control" name="changeapprover" id="changeApprover" style="font-size: 12px;width:100%;" required data-placeholder="Select Approver">
+                                <select data-people-select class="form-control" name="changeapprover" id="changeApprover" style="font-size: 12px;width:100%;" required data-placeholder="Select Approver">
                                     <option></option>
                                     @if(count($users)>0)
                                         @foreach($users as $user)
@@ -583,8 +333,8 @@ $data1=$data2=$data3=$data4=[];
             ids.push($(this.node()).data('id'));
         });
 
-        console.log(ids);
-        console.log(contextData);
+
+
 
         $.ajax({
             url: "{{ route('objective.exportData') }}",
@@ -660,7 +410,7 @@ $data1=$data2=$data3=$data4=[];
             let nameArr = values.split(',');
             let optionText = "";
             for (let i = 0; i < nameArr.length; i++) {
-                optionText += `<option value="${nameArr[i]}">${nameArr[i]}</option>`;
+                const option = document.createElement('option'); option.value = nameArr[i]; option.textContent = nameArr[i]; optionText += option.outerHTML;
             }
             $("#tabledata").one("preInit.dt", function() {
                 let table = $('#tabledata').DataTable();
@@ -675,21 +425,22 @@ $data1=$data2=$data3=$data4=[];
                         $(this).addClass('text-primary');
                         $("#" + dropdownId +  "option").css('color', 'black')
                     } else {
-                        location.reload();
+                        table.columns(columnIndex).search('').draw(); $(this).removeClass('text-primary');
                     }
                 });
             });
         }
 
         // Type
-        const typeNames = "{{ $allTypeNames }}";
+        const typeNames = @json($allTypeNames);
         createHeadingSelect('Type', 'typeselectdata', typeNames, 'type_dropdown', 3);
 
         // Responsible Person
         // const responsiblePersonNames = "{{-- $allResponsiblePersonNames --}}";
         // createHeadingSelect('Responsible Person', 'responsiblepersonselectdata', responsiblePersonNames, 'responsible_person_dropdown', 10);
     });
-    $('body').on('click', '.btn-view-detail', function () {
+    $('body').on('click', '.btn-view-detail', function (event) {
+        event.preventDefault();
         const id = $(this).attr('data-route');
         $.ajax({
             url : window.location.origin +`/user/objectives/${id}/show`,
@@ -707,7 +458,7 @@ $data1=$data2=$data3=$data4=[];
                 }
             },
             error: function () {
-                alert('Handle error');
+                alert('Unable to open this objective. Please try again.');
             }
         });
     });
@@ -827,7 +578,7 @@ $data1=$data2=$data3=$data4=[];
                                 window.location.reload();
                             }
                             , error: function(err) {
-                                console.log(err);
+                                Swal.fire('Decision not saved', err.responseJSON?.message || 'Refresh the register and try again.', 'error');
                             }
                         });
 
@@ -858,7 +609,7 @@ $data1=$data2=$data3=$data4=[];
                                 window.location.reload();
                             }
                             , error: function(err) {
-                                console.log(err);
+                                Swal.fire('Decision not saved', err.responseJSON?.message || 'Refresh the register and try again.', 'error');
                             }
                         });
 
@@ -873,7 +624,7 @@ $data1=$data2=$data3=$data4=[];
 
 
 
-        let years = "{{ $years }}".split(',');
+        let years = [];
         let year_text = "";
         let dept = "{{ Session::get('objdept')}}"
         let division = "{{ $division_name }}";
@@ -896,8 +647,8 @@ $data1=$data2=$data3=$data4=[];
         for (let i = 0; i < years.length; i++) {
             year_text += `<option value="${years[i]}">${years[i]}</option>`;
         }
-        $("#example").one("preInit.dt", function() {
-            let table = $('#example').DataTable();
+        $("#tabledata").one("preInit.dt", function() {
+            let table = $('#tabledata').DataTable();
             $button0 = $(`<button type="button" class="btn text-white mr-2 d-none" style="font-size: 13px;background-color:#118987" id="approve_button">Approve</button>`);
             $button_review = $(`<button type="button" class="btn btn-warning text-white mr-2 d-none" style="font-size: 13px;" id="review_button">Review</button>`);
             $button = $(`<select class="form-control" style="font-size: 13px;display: inline-block;width:100px;" id="year_dropdown">
@@ -916,33 +667,21 @@ $data1=$data2=$data3=$data4=[];
                     `);
 
 
-            $("#example_filter label").prepend($button);
-            $("#example_filter label").prepend($button0);
-            $("#example_filter label").prepend($button_review);
-            // $("#example_length").append($button1);
+            $("#objective-register-controls").append($(`<form method="get" class="objective-register-cycle-filter"><input type="hidden" name="period" value="all"><label for="register-cycle-year">Cycle start year</label><input type="number" class="form-control" id="register-cycle-year" name="year" min="1900" max="9998" placeholder="All cycles" value="{{ request('year') }}"><button type="submit" class="btn objective-secondary">Apply</button></form>`));
+            $("#objective-register-controls").append($button0);
+            $("#objective-register-controls").append($button_review);
+            // $("#tabledata_length").append($button1);
 
             $button.button();
             $button0.button();
             $button_review.button();
             $button1.button();
 
-            $("#year_dropdown").on('change', function() {
-                if ($(this).val()) {
-                    table.columns(8).search($(this).val()).draw();
-                } else {
-                    table.columns(8).search("").draw();
-                }
-            });
+
 
         });
 
     });
-
-    function autoResizeDiv(height) {
-        document.getElementById('content').style.height = (height) + 'px';
-    }
-    window.onresize = autoResizeDiv;
-    autoResizeDiv(window.innerHeight - 230);
     function changeApproverModal(id,objective_id,approver=null) {
         $('#changeApprover').select2();
         $('#Oid').val(id);
@@ -1087,6 +826,7 @@ $data1=$data2=$data3=$data4=[];
         });
     });
 </script>
+</div>
 @endsection
 @section('javascript')
 

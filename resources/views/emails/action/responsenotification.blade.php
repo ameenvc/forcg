@@ -1,4 +1,4 @@
-@component('mail::message')
+@component('mail::message', ['workflowModule' => 'auditmanagement'])
 Module: Audit Management.
 
 An issue is assigned to your department.
@@ -8,9 +8,6 @@ An issue with ID: <strong>{{$data['issueid']}}</strong> <br>Raised by: <strong>{
 Thanks,<br>
 {{ config('app.name') }}
 
-@component('mail::button', ['url' => $data['app_url'] . 'user/actionsystem/openissue' ])
-
-Propose Action
-@endcomponent
+@include('emails.shared.record-link',['notificationModule'=>'finding'])
 
 @endcomponent

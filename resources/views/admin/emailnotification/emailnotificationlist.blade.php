@@ -172,7 +172,7 @@
                             <div class="form-group">
                                 <label class="col-sm-12 col-form-label" style="font-size: 13px;" for="users">Select Users for Email Notification</label>
                                 <div class="col-sm-12">
-                                    <select class="js-select2 form-control selectm select_user" name ="email_users[]" id="email_users" style="font-size: 13px;width:100%;"  multiple  required>                        
+                                    <select data-people-select class="js-select2 form-control selectm select_user" name ="email_users[]" id="email_users" style="font-size: 13px;width:100%;"  multiple  required>
                                         @if(count($users)>0)
                                         @foreach($users as $value)
                                             <option value="{{$value->id}}"> {{$value->name}}</option>

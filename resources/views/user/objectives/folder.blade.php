@@ -1,123 +1,38 @@
 @extends('pages.datatables')
-@section('exportadd')
-<div class="input-group input-group-sm">
-    <a type="button" href="{{url('/user/objectives/addobjectives/'. $type)}}" class="btn btn-sm btn-dual" style="margin-left:0px;" style="">
-        <i class="fa fa-1x fa-plus" style="color:grey;"></i>
-    </a>
-</div>
-@endsection
 @section('content')
-<style>
-    body {
-        overflow-y: auto;
-    }
+@include('user.objectives.shared.assets')
+<div class="content objective-workspace risk-module-page objective-register-shell">
+@include('user.objectives.shared.header',['objectivePageTitle'=>'Objectives','objectivePageKind'=>'table','objectiveGlobalPage'=>true,'objectiveShowAi'=>false,'objectiveNav'=>'overview'])
+@php
+ $insightScope=array_intersect_key($filters ?? [],array_flip(['department','year','period','series']));
+ $insightLink=function($metric=null,$department=null)use($insightScope){return route('objectives.portfolio',array_filter(array_merge($insightScope,['metric'=>$metric],$department!==null?['department'=>$department]:[]),function($value){return $value!==null && $value!=='';}));};
+@endphp
 
-    .block-content-padding {
-        padding: 1rem 1.25rem 15px !important;
-    }
-
-    .icon-style {
-        flex-grow: 0 !important;
-        background: #147CC7;
-        border-radius: 10%;
-        padding-bottom: 5px;
-        width: 49px;
-        max-width: 49px;
-    }
-
-
-    .mt-10 {
-        margin-top: 10px !important;
-    }
-
-    .main-text-style {
-        margin-bottom: 0 !important;
-    }
-
-    .gray-text-style {
-        margin-bottom: 0 !important;
-        color: gray
-    }
-
-    .font-medium {
-        font-size: 1.5em;
-    }
-
-    .small-font {
-        font-size: 12px;
-    }
-
-</style>
-<div class="content" style="width:100%">
-    @if(Session::has('errmsg'))
-        <div class="alert alert-danger">
-            <a class="close" data-dismiss="alert">×</a>
-            {!!Session::get('errmsg')!!}
-        </div>
-    @endif
-    @if(Session::has('msg'))
-        <div class="alert alert-primary">
-            <a class="close" data-dismiss="alert">×</a>
-            {!!Session::get('msg')!!}
-        </div>
-    @endif
-    <!-- Dynamic Table Full -->
-    <div class="block block-rounded">
-        <div class="block-header">
-            <h3 class="block-title">
-                @if($type == null)
-                Departmental Objectives
-                @elseif($type == 'divisional')
-                Divisional objectives
-                @elseif($type == 'subdivisional')
-                SubDivisional Objectives
-                @endif
-            </h3>
-        </div>
-        <div class="block-content block-content-full">
-            <div style="overflow-x:hidden;overflow-y:auto;" id="content">
-                <div class="row gutters-tiny py-3 px-3">
-                    @if(count($departments)>0)
-                        @foreach($departments as $department)
-                            <div class="col-12 col-sm-6 col-md-4 col-lg-3">
-                                @php
-                                    $divisions_count = App\Division::where('department_id', $department->id)->count();
-                                @endphp
-                                @if($divisions_count > 0)
-                                <a class="block block-rounded block-link-shadow bg-body" href="{{ $department->numberOfObjectives ? '/user/objects/getsubdivsionfolder/'.$department->departmentname.'/'.$type : '#' }}">
-                                @else
-                                <a class="block block-rounded block-link-shadow bg-body" href="{{ $department->numberOfObjectives ? '/user/objectives/listofobjectives/'.$department->departmentname : '#'}}">
-                                @endif
-                                    <div class="block-content block-content-padding">
-                                        <div class="row">
-                                            <div class="col-auto icon-style">
-                                                <i class="{{$department->icon}} font-medium text-white mt-10 d-flex justify-content-center"></i>
-                                            </div>
-                                            <div class="col">
-                                                <p class="font-w600 font-size-sm main-text-style">
-                                                    {{$department->departmentname}}
-                                                </p>
-                                                <p class="small-font gray-text-style">
-                                                    Total {{ $department->numberOfObjectives}}, {{ $department->update_date != 'no report' ? 'Updated on' : ''}} {{ $department->update_date }}
-                                                </p>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </a>
-                            </div>
-                        @endforeach
-                    @endif
-                </div>
-            </div>
-        </div>
-    </div>
+<div class="content objective-module-page objective-overview">
+ @foreach(['errmsg'=>'danger','msg'=>'primary'] as $key=>$tone)@if(Session::has($key))<div class="alert alert-{{ $tone }}">{{ Session::get($key) }}</div>@endif @endforeach
+ <section class="block block-rounded"><div class="block-content">
+  <div class="objective-directory-toolbar"><div><h2 class="sr-only">Department overview</h2></div><div class="objective-directory-tools"><div class="objective-directory-search"><label class="sr-only" for="objective-department-search">Search departments</label><i class="fa fa-search" aria-hidden="true"></i><input class="form-control" id="objective-department-search" type="search" placeholder="Search departments…"></div><label class="sr-only" for="objective-department-scope">Department view</label><select id="objective-department-scope" class="form-control"><option value="active">With objectives</option><option value="attention">Needs attention</option><option value="all">All departments</option></select></div></div>
+  <div class="objective-overview-scope" aria-label="Objective scope and summary">
+ @include('user.objectives.insights.cycle-navigation',['cycleBaseUrl'=>route('user.objectives.folders')])
+ <div class="objective-summary-strip">
+  @foreach(['pending'=>'Awaiting decisions','unreported'=>'Approved without results'] as $key=>$label)<a href="{{ $insightLink($key==='total'?null:$key) }}"><span>{{ $label }}</span><strong>{{ $snapshot['totals'][$key] }}</strong><i class="fa fa-arrow-right" aria-hidden="true"></i></a>@endforeach
+ </div>
+  </div>
+  <div class="objective-overview-labels" aria-hidden="true"><span>Department</span><span>Objectives</span><span>Awaiting decisions</span><span>Period target met</span><span>Needs attention</span><span>Last updated</span><span></span></div>
+  <div class="objective-overview-list">
+   @foreach($snapshot['departments'] as $department)
+   @php $counts=$department['counts'];$attention=$counts['total']-$counts['met'];$counts['attention']=$attention;$departmentUrl=$department['id'] ? url('/user/objectives/listofobjectives/'.rawurlencode($department['name']).($type ? '/'.$type : '')).'?'.http_build_query(['period'=>$snapshot['period']]) : $insightLink(); @endphp
+   <article class="objective-overview-row" data-objective-department="{{ mb_strtolower($department['name']) }}" data-count="{{ $counts['total'] }}" data-attention="{{ $attention }}" @if(!$counts['total'])hidden @endif>
+    <div class="objective-department-name"><span class="objective-header-icon" aria-hidden="true"><i class="fa fa-building"></i></span><div><h3>@if($department['id'])<a href="{{ $departmentUrl }}">{{ $department['name'] }}</a>@else{{ $department['name'] }}@endif</h3>@if($department['id'])<a class="objective-structure-link" href="{{ url('/user/objects/getsubdivsionfolder/'.rawurlencode($department['name']).($type ? '/'.$type : '')).'?'.http_build_query(['period'=>$snapshot['period']]) }}">Divisions &amp; subdivisions</a>@endif</div></div>
+    @foreach(['total'=>'Objectives','pending'=>'Awaiting decisions','met'=>'Period target met','attention'=>'Needs attention'] as $key=>$label)<div class="objective-department-metric" data-label="{{ $label }}">@if($department['id'] && $counts[$key])<a class="objective-metric-{{ $key }}" href="{{ $insightLink($key==='total'?null:$key,$department['id']) }}" aria-label="{{ $department['name'] }}: {{ $counts[$key] }} {{ strtolower($label) }}">{{ $counts[$key] }}</a>@else<span>{{ $counts[$key] }}</span>@endif</div>@endforeach
+    <div class="objective-last-update" data-label="Last updated">{{ $department['last_update'] ? date('d M Y',strtotime($department['last_update'])) : 'No recorded updates' }}</div>
+    <a class="btn objective-secondary objective-open-department" href="{{ $departmentUrl }}" aria-label="Open {{ $department['name'] }} objectives">Open <i class="fa fa-arrow-right ml-1" aria-hidden="true"></i></a>
+   </article>
+   @endforeach
+  </div><p id="objective-department-empty" @if($snapshot['totals']['total'])hidden @endif>@if(!$snapshot['totals']['total'] && $snapshot['period']==='current')@if($snapshot['cycle_summary']['all'])No current-cycle objectives in this scope. Existing records remain available under Historical or All cycles. Open a record and use Repeat to start a new cycle.@else No objectives have been recorded yet. Add your first objective to start this cycle.@endif @else No matching departments. Try “All departments” or clear your search.@endif</p>
+ <div class="objective-cycle-totals"><span>Across all cycles:</span><a href="{{ route('objectives.portfolio',['period'=>'all']) }}"><strong>{{ $snapshot['cycle_summary']['all'] }}</strong> cycle records</a><a href="{{ route('objectives.portfolio',['period'=>'historical']) }}"><strong>{{ $snapshot['cycle_summary']['historical'] }}</strong> historical records</a><span><strong>{{ $snapshot['cycle_summary']['unique'] }}</strong> distinct objectives</span><span><strong>{{ $snapshot['cycle_summary']['recurring'] }}</strong> recurring series</span></div>
+  <p class="objective-method-note">Period results apply to approved objectives with a numeric reported actual and target, and a recorded increase/decrease direction. Needs attention includes unfinished decisions, requested changes and approved objectives without a met period target. Counts do not represent a department score.</p>
+ </div></section>
 </div>
-<script>
-    function autoResizeDiv(height) {
-        document.getElementById('content').style.height = (height) + 'px';
-    }
-    window.onresize = autoResizeDiv;
-    autoResizeDiv(window.innerHeight - 240);
-
-</script>
+</div>
 @endsection

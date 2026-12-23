@@ -2,1108 +2,501 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Facades\File;
-use App\Http\Controllers\Controller;
-use Illuminate\Support\Facades\Validator;
-use Illuminate\Support\Facades\Mail;
-
-
-
-
-// use Validator;
-use Auth;
-use DB;
-use App\User;
-use App\Admin;
-use App\Categories;
-use App\Departments;
-use App\Type;
 use App\EmployeeDetails;
-use App\Hrtraining;
-// use App\Notifications;
-use Form;
-use App\Issue;
-use App\vendor;
-use App\risk;
-use App\mng;
-use App\Riskareas;
-use App\Risknames;
-use App\Riskstrategy;
-use App\Notifier;
-use App\Representative;
-use App\Escalateriskreceiver;
-use App\Charts\RiskAnalysis;
 use App\HrJob;
-use DateTime;
-use Session;
-use App\Mail\Escalaterisk;
+use App\Hrtraining;
+use App\Services\PageLoadCounter;
 use Carbon\Carbon;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class HrController extends Controller
 {
-    /**
-     * Create a new controller instance.
-     *
-     * @return void
-     */
-
     public function __construct()
     {
         $this->middleware(['auth:web,admin', 'mfa']);
+        $this->middleware(function ($request, $next) {
+            abort_unless(auth('admin')->check() || Gate::any(['hr-all-pages', 'enable-all']), 403);
+            abort_unless((int) DB::table('modenadisable')->value('hr') === 1, 403);
+            return $next($request);
+        });
     }
 
-
-    /**
-     * Show the application dashboard.
-     *
-     * @return \Illuminate\Contracts\Support\Renderable
-     */
-    public function index()
+    public function register()
     {
-        return view('user.vendor.home');
+        app(PageLoadCounter::class)->record('hr');
+
+        return $this->page('register', [
+            'data' => HrJob::with('department')->latest('id')->get(),
+            'canManage' => $this->canManage(),
+        ]);
     }
 
-    //add job
-
-    public function addemp()
+    public function jobsearch(Request $request)
     {
-
-        $departments = Departments::all();
-        $hods = DB::table('departments')->pluck('hod');
-        // $sa = DB::table('supplierapprovers')->pluck('email');
-        $models = DB::table('modenadisable')->First();
-        return view('user.hr.addjob')->withDepartments($departments)->withHods($hods)->with('count', $count)->with('model', $models);
+        $keyword = $request->validate(['keyword' => 'nullable|string|max:200'])['keyword'] ?? '';
+        return redirect()->route('hr.register', ['keyword' => $keyword]);
     }
-    //add job
 
     public function addjob()
     {
-
-        $departments = Departments::all();
-        $hods = DB::table('departments')->pluck('hod');
-        $code = DB::table('jobcode')->value('code');
-        // $sa = DB::table('supplierapprovers')->pluck('email');
-        $exist = DB::table('hr_job')->get();
-        if ($code == "AutoGenerate JobCode") {
-            if ($exist->isEmpty()) {
-                $count = "10000";
-            } else {
-
-                // $c=$exist->job_code;
-                $c = DB::table('hr_job')->orderBy('id', 'desc')->first();
-                $jc = $c->job_code;
-                $count = (int)$jc + 1;
-            }
-        } else {
-            $count = "0";
-        }
-        // below code related to superadmin
-        $models = DB::table('modenadisable')->First();
-        return view('user.hr.addjob')->withDepartments($departments)->withHods($hods)->with('count', $count)->with('model', $models);
+        return $this->jobForm(null);
     }
 
-    public function insertjob(Request $req)
+    public function editJob(HrJob $job)
     {
+        return $this->jobForm($job);
+    }
 
-        $validator = Validator::make($req->all(), [
-            'respo' => ['required', 'string', 'max:2000'],
-            'code' => ['required']
-        ], [
-            'respo.max' => 'The Responsibilites may not be greater than 2000 characters.',
-            'code.required' => 'The job code field is required. Please enter a job code.'
+    private function jobForm(?HrJob $job)
+    {
+        return $this->page('addjob', [
+            'job' => $job,
+            'departments' => DB::table('departments')->orderBy('departmentname')->get(),
+            'automaticCode' => !$job && DB::table('jobcode')->value('code') === 'AutoGenerate JobCode',
+        ]);
+    }
+
+    public function insertjob(Request $request)
+    {
+        return $this->saveJob($request);
+    }
+
+    public function updateJob(Request $request, HrJob $job)
+    {
+        return $this->saveJob($request, $job);
+    }
+
+    private function saveJob(Request $request, ?HrJob $job = null)
+    {
+        $input = $request->validate([
+            'pos_title' => 'required|string|max:255', 'report' => 'required|string|max:255',
+            'dept' => 'required|integer|exists:departments,id',
+            'code' => 'nullable|string|max:255', 'respo' => 'required|string|max:2000',
+            'auth' => 'nullable|string|max:2000', 'account' => 'nullable|string|max:2000',
+            'hse' => 'nullable|string|max:2000', 'internal' => 'nullable|string|max:255',
+            'external' => 'nullable|string|max:255', 'qual' => 'nullable|string|max:255',
+            'skills' => 'nullable|string|max:255', 'exp' => 'nullable|string|max:255',
         ]);
 
-        if ($validator->fails()) {
-            //below code related to superadmin
-            $models = DB::table('modenadisable')->First();
-            return back()
-                ->withErrors($validator)
-                ->withInput()->with('model', $models);
-        } else {
-
-            $pos_title = $req->input('pos_title');
-            $report = $req->input('report');
-            $dept = $req->input('dept');
-            $code = $req->input('code');
-            $respo = $req->input('respo');
-            $auth = $req->input('auth');
-            $account = $req->input('account');
-            $hse = $req->input('hse');
-            $internal = $req->input('internal');
-            $external = $req->input('external');
-            $qual = $req->input('qual');
-            $skills = $req->input('skills');
-            $exp = $req->input('exp');
-            $prepared = $req->input('prepared_on');
-            date_default_timezone_set('Asia/Kuwait');
-            $created_date = date('d-m-Y h:i:s A', time());
-            $posted_id = Auth::user()->employeeid;
-
-            $data  = array(
-                'position_title' => $pos_title, 'reports_to' => $report, 'dept' => $dept, 'job_code' => $code,
-                'responsibilities' => $respo, 'job_authorities' => $auth, 'accountabilities' => $account,
-                'hse' => $hse, 'internal' => $internal, 'external' => $external, 'min_qual' => $qual, 'training_skills' => $skills, 'min_exp' => $exp, 'prepared_on' => $prepared, 'created_at' => $created_date, 'added_by' => $posted_id
-            );
-            // dd($data);
-            DB::table('hr_job')->insert($data);
-            Session::flash('msg', "Job added successfully");
-            // $models=DB::table('modenadisable')->First();
-            return redirect()->back();
-            // return view('/user/vendor/register');
-
-
-        }
-    }
-
-
-    //add training
-    public function addtraining()
-    {
-
-        $departments = Departments::all();
-        $hods = DB::table('departments')->pluck('hod');
-        $emp = DB::table('employee_details')->get();
-        $dep_details = DB::table('departments')->select('id','departmentname')->get();
-
-        // below code related to superadmin
-        $models = DB::table('modenadisable')->First();
-        return view('user.hr.addtraining')
-                               ->withDepartments($departments)->withemp($emp)->with('dep',$dep_details)
-                               ->withHods($hods)->with('model', $models);
-    }
-
-
-    public function inserttraining(Request $req)
-    {
-
-        $validator = Validator::make($req->all(), [
-            'in_out' => ['required'],
-            'periods' => ['required', 'date'],
-            'agency' => ['required_if:in_out,Outside']
-        ]);
-
-        if ($validator->fails()) {
-            // echo "<script> alert('Error Resubmit the form')</script>";
-            //below code related to superadmin
-            $models = DB::table('modenadisable')->First();
-            return back()
-                ->withErrors($validator)
-                ->withInput()->with('model', $models);
-        } else {
-
-           /* $empname = $req->input('empname');
-            if ($empname == null) {
-                $chkemp = "null";
+        DB::transaction(function () use ($input, $request, $job) {
+            $settings = DB::table('jobcode')->lockForUpdate()->first();
+            if (!$job && ($settings->code ?? null) === 'AutoGenerate JobCode') {
+                $code = max(9999, (int) DB::table('hr_job')->latest('id')->value('job_code')) + 1;
+                while (DB::table('hr_job')->where('job_code', (string) $code)->exists()) {
+                    $code++;
+                }
             } else {
-                $checkbox1 = $_POST['empname'];
-                $chkemp = "";
-                foreach ($checkbox1 as $chk1) {
-                    $chkemp .= $chk1 . " ";
+                $code = $input['code'] ?? null;
+                $duplicate = DB::table('hr_job')->where('job_code', $code);
+                if ($job) $duplicate->where('id', '!=', $job->id);
+                if ($code === null || ((!$job || $code !== $job->job_code) && $duplicate->exists())) {
+                    throw ValidationException::withMessages(['code' => 'Enter a unique job code.']);
                 }
             }
-            $position = $req->input('pos');
-            if ($position == null) {
-                $chkpos = "null";
+            $fields = [
+                'position_title' => $input['pos_title'], 'reports_to' => $input['report'],
+                'dept' => $input['dept'], 'job_code' => $code, 'responsibilities' => $input['respo'],
+                'job_authorities' => $input['auth'] ?? '', 'accountabilities' => $input['account'] ?? '',
+                'hse' => $input['hse'] ?? '', 'internal' => $input['internal'] ?? '', 'external' => $input['external'] ?? '',
+                'min_qual' => $input['qual'] ?? '', 'training_skills' => $input['skills'] ?? '',
+                'min_exp' => $input['exp'] ?? '', 'prepared_on' => today()->toDateString(),
+            ];
+            if ($job) {
+                abort_unless(DB::table('hr_job')->where('id', $job->id)->lockForUpdate()->first(), 404);
+                DB::table('hr_job')->where('id', $job->id)->update($fields + ['updated_at' => now()]);
+                $this->logActivity($request, 'Job description updated (record '.$job->id.').');
             } else {
-                $checkbox1 = $_POST['pos'];
-                $chkpos = "";
-                foreach ($checkbox1 as $chk1) {
-                    $chkpos .= $chk1 . " ";
-                }
+                DB::table('hr_job')->insert($fields + ['created_at' => now(), 'added_by' => $request->user()->employeeid]);
             }
+        });
 
-                $emp_number = $_POST['number'];
-                $chkempnum = "";
-                foreach($emp_number as $chk1)
-                {
-                    $chkempnum .= $chk1 . ",";
-                }
-               dd($chkempnum);
-               */
-
-              $empname = $req->input('empname');
-              if ($empname == null)
-               {
-                 $emp_name = "null";
-               }
-              else
-              {
-                $emp_name = implode(',',$req->empname);
-              }
-
-              $position = $req->input('pos');
-              if ($position == null)
-               {
-                 $emp_post = "null";
-               }
-              else
-              {
-                $emp_post = implode(',',$req->pos);
-              }
-
-               $emp_number = implode(',',$req->number);
-
-               //fetaching id from employee-details table
-               $employeenumber = $req->number;
-               $employeeid = array();
-               foreach($employeenumber as $val)
-               {
-                   $empid = EmployeeDetails::where('emp_number',$val)->value('id');
-                   array_push($employeeid,$empid);
-               }
-
-              $trainingempid = implode(',',$employeeid);
-
-
-               $emp_dept = $req->department;
-               $dept = array();
-               foreach($emp_dept as $dep)
-               {
-                  $empdepid = DB::table('departments')->where('departmentname',$dep)->value('id');
-                  array_push($dept,$empdepid);
-               }
-             $empdepart = implode(',',$dept) ;
-
-            $title = $req->input('title');
-            $type = $req->input('type');
-            /*if ($type == null) {
-                $chktype = "null";
-            } else {
-                $checkbox1 = $_POST['type'];
-                $chktype = "";
-                foreach ($checkbox1 as $chk1) {
-                    $chktype .= $chk1 . "<br>";
-                }
-            }*/
-            if ($type == null)
-             {
-                $chktype = "null";
-             }
-            else
-              {
-                $chktype = implode(',',$type);
-              }
-
-            $inhouse = $req->input('in_out');
-            $provider = $req->input('provider');
-            $agency = $req->input('agency');
-            $dur = $req->input('dur');
-            $periods = $req->input('periods');
-            $status = $req->input('status');
-            // $eval=$req->input('eval');
-            date_default_timezone_set('Asia/Kuwait');
-            $created_date = date('d-m-Y h:i:s A', time());
-            $posted_id = Auth::user()->employeeid;
-            $benefits = $req->input('benefits');
-            $data  = array(
-                'emp_name' => $emp_name,'emp_number' => $emp_number,'emp_department' => $empdepart,'position' => $emp_post, 'training_title' => $title, 'training_type' => $chktype,
-                'inhouse_outside' => $inhouse, 'training_provider' => $provider, 'training_agency' => $agency, 'training_duration' => $dur,
-                'periods' => $periods, 'benefits' => $benefits, 'status' => $status, 'created_at' => $created_date, 'posted_id' => $posted_id,'employee_id' => $trainingempid
-            );
-            //dd($data);
-            DB::table('hr_training')->insert($data);
-            Session::flash('msg', "Training schedule added successfully");
-            // $models=DB::table('modenadisable')->First();
-            return redirect()->back();
-            // return view('/user/vendor/register');
-
-            //superadmin related codes
-            //inserting values to activity table
-            // $activity="Inserted new Risk with Name as ".$riskname." and with area as ".$riskarea;
-            // $date=Carbon::now()->toDateTimeString();
-            // $date=Carbon::parse($date);
-            // $datas=array('name'=>Auth::user()->name,'email'=>Auth::user()->email,'date' => $date->format('Y-m-d'), 'time' => $date->format('H:i:s'),'activity'=>$activity,'type'=>'user');
-            // DB::table('viewactivity')->insert($datas);
-            //superadmin code ends
-            //     $code=strtoupper(substr($riskgroup,0,3));
-            //     $dep_id =$code.$count;
-            //     $data3 = array('grp_id' => $dep_id );
-            //     DB::table('risks')->where('count',$count)
-            //                         ->where('riskgroup', $riskgroup)
-            //                     ->update($data3);
-
-            //     Session::flash('msg',"Risk sent for approval Successfully");
-            // $models=DB::table('modenadisable')->First();
-            // return redirect()->back()->with('model',$models);
-        }
+        return redirect()->route('hr.register')->with('msg', $job ? 'Job description updated.' : 'Job description added.');
     }
 
-
-    //edit training
-    public function edittraining()
-    {
-
-        if (isset($_GET['val'])) {
-            $tid = $_GET['val'];
-            //$data = DB::table('hr_training')->where('id', $tid)->get();
-            $data = DB::table('hr_training')->where('id', $tid)->first();
-            $d = DB::table('departments')->get();
-            $dep = Departments::select('id','departmentname')->get();
-            $emp = EmployeeDetails::all();
-            // $strategy = DB::table('riskstrategies')->get();
-            $models = DB::table('modenadisable')->First();
-            //return view('user/hr/edittraining')->withData($data)->with('d', $d)->with('id', $tid)->with('model', $models);
-            return view('user.hr.edit_training')
-                               ->with('data',$data)->with('d', $d)->with('emp',$emp)
-                               ->with('id', $tid)->with('model', $models)->with('dep',$dep);
-        }
-    }
-    //update training
-    /*public function updatetraining(Request $req)
-    {
-        $id = $req->input('id');
-        $tid = DB::select('select * from hr_training where id = :id', ['id' => $id]);
-        $empname = $req->input('empname');
-        $position = $req->input('pos');
-        $title = $req->input('title');
-        $type = $req->input('type');
-        if ($type == null) {
-            $chktype = "null";
-        } else {
-            $checkbox1 = $_POST['type'];
-            $chktype = "";
-            foreach ($checkbox1 as $chk1) {
-                $chktype .= $chk1 . ",";
-            }
-        }
-        $inhouse = $req->input('in_outt');
-        $provider = $req->input('provider');
-        $agency = $req->input('agency');
-        $dur = $req->input('dur');
-        $periods = $req->input('periods');
-        $benefits = $req->input('benefits');
-        if ($inhouse == "Inhouse") {
-            $a = " ";
-        } else {
-            $a = $agency;
-        }
-
-        foreach ($tid as $row) {
-            $t1id = (string)$row->id;
-            if ($t1id == $id or $tid == null) {
-                DB::update('update hr_training set emp_name=:en,position=:pos,training_title=:title,training_type=:type,inhouse_outside=:inout,training_provider=:pro,training_agency=:agency,training_duration=:dur,periods=:pd,benefits=:ben where id = :tid', ['en' => $empname, 'pos' => $position, 'title' => $title, 'type' => $chktype, 'inout' => $inhouse, 'pro' => $provider, 'agency' => $a, 'dur' => $dur, 'pd' => $periods, 'ben' => $benefits, 'tid' => $id]);
-                return redirect('/user/hrtmgmt');
-            } else {
-                return redirect('/user/hrtmgmt');
-            }
-        }
-    }
-*/
-     public function updatetraining(Request $req)
-       {
-           $id = $req->editid;
-           $title = $req->input('title');
-           $inhouse = $req->input('in_out');
-           $type = $req->input('type');
-           if ($type == null)
-             {
-                $chktype = "null";
-             }
-           else
-            {
-               $chktype = implode(',',$type);
-            }
-
-          if($req->agency!=NULL)
-           {
-              $agency = $req->agency;
-           }
-          else
-          {
-            $agency = NULL;
-          }
-         $provider = $req->input('provider');
-         $dur = $req->input('dur');
-         $periods = $req->input('periods');
-         $status = $req->input('status');
-         $benefits = $req->input('benefits');
-
-         //fetching employee details from db
-           $empdetails = Hrtraining::where('id',$id)->first();
-           $empdbnum = $empdetails->emp_number;
-           $empdbname = $empdetails->emp_name;
-           $empdbpost = $empdetails->position;
-           $empdbdept = $empdetails->emp_department;
-           $empdbid = $empdetails->employee_id;
-
-
-
-            $empname = $req->input('empname');
-              if($empname[0]==null)
-              {
-                $emp_name = $empdbname;
-              }
-             else
-              {
-                $emp_named = implode(',',$req->empname);
-                $emp_name = $empdbname.','.$emp_named;
-              }
-
-              $position = $req->input('pos');
-              if ($position[0] == null)
-               {
-                 $emp_post = $empdbpost;
-               }
-              else
-              {
-                $emp_postd = implode(',',$req->pos);
-                $emp_post = $empdbpost.','.$emp_postd;
-              }
-
-               $emp_number = $req->number;
-                if ($emp_number[0] == null)
-                {
-                    $emp_number = $empdbnum;
-                }
-                else
-                {
-                    $emp_numd = implode(',',$req->number);
-                    $emp_number = $empdbnum.','.$emp_numd;
-                }
-
-               //fetaching id from employee_details table
-               $employeenumber = $req->number;
-               $employeeid = array();
-               foreach($employeenumber as $val)
-               {
-                   $empid = EmployeeDetails::where('emp_number',$val)->value('id');
-                   array_push($employeeid,$empid);
-               }
-
-              $empnm = $req->number;
-              if($empnm[0]==NULL)
-              {
-                $trainingempid = $empdbid;
-              }
-             else
-              {
-                $traingempid = implode(',',$employeeid);
-                $trainingempid = $empdbid.','.$traingempid;
-              }
-
-
-
-               $emp_dept = $req->department;
-               $dept = array();
-               foreach($emp_dept as $dep)
-               {
-                  $empdepid = DB::table('departments')->where('departmentname',$dep)->value('id');
-                  array_push($dept,$empdepid);
-               }
-
-             if($emp_dept[0]==NULL)
-             {
-                $empdepart = $empdbdept;
-             }
-             else
-             {
-                $empdepar = implode(',',$dept);
-                $empdepart = $empdbdept.','.$empdepar;
-             }
-
-             DB::table('hr_training')->where('id',$id)->update([
-                                  'emp_name' => $emp_name,
-                                  'emp_number' => $emp_number,
-                                  'emp_department' => $empdepart,
-                                  'position' => $emp_post,
-                                  'training_title' => $title,
-                                  'training_type' => $chktype,
-                                  'inhouse_outside' => $inhouse,
-                                  'training_provider' => $provider,
-                                  'training_agency' => $agency,
-                                  'training_duration' => $dur,
-                                  'periods' => $periods,
-                                  'benefits' => $benefits,
-                                  'status' => $status,
-                                  'employee_id' => $trainingempid,
-                                  'updated_at' => Carbon::now()->format('Y-m-d H:i:s')
-
-             ]);
-             Session::flash('msg', "Training Details Updated Successfully");
-             return redirect()->back();
-       }
-
-
-
-    //add questions
-    public function addqstns()
-    {
-        $data = DB::table('trainingdetails')->get();
-
-        // below code related to superadmin
-        $models = DB::table('modenadisable')->First();
-        return view('user.hr.addqstns')->withData($data)->with('model', $models);
-    }
-
-
-    public function insertqstns(Request $req)
-    {
-
-        $validator = Validator::make($req->all(), []);
-
-        if ($validator->fails()) {
-            // echo "<script> alert('Error Resubmit the form')</script>";
-            //below code related to superadmin
-            $models = DB::table('modenadisable')->First();
-            return back()
-                ->withErrors($validator)
-                ->withInput()->with('model', $models);
-        } else {
-
-            $q = $req->input('qstn');
-
-            $data  = array('item' => $q);
-            // dd($data);
-            DB::table('trainingdetails')->insert($data);
-            // Session::flash('msg',"Training schedule added successfully");
-            // $models=DB::table('modenadisable')->First();
-            return redirect()->back();
-        }
-    }
-
-    // remove qstn
-    public function CarryQstnID(Request $req)
-    {
-        $models = DB::table('modenadisable')->First();
-        if (isset($_GET['val'])) {
-            $id = $_GET['val'];
-            return $this->removeQstn($id)->with('model', $models);
-        }
-    }
-    public function removeQstn($id)
-    {
-        $models = DB::table('modenadisable')->First();
-        DB::delete('delete from trainingdetails where id = :tid', ['tid' => $id]);
-        return redirect('/user/hr/addqstn')->with('model', $models);
-    }
-
-    //edit question
-    //update training
-    public function updateqstns(Request $req)
-    {
-        $id = $req->input('id');
-        $qid = DB::select('select * from trainingdetails where id = :id', ['id' => $id]);
-        $item = $req->input('item');
-
-        foreach ($qid as $row) {
-            $q1id = (string)$row->id;
-            if ($q1id == $id or $qid == null) {
-                DB::update('update trainingdetails set item=:i where id = :qid', ['i' => $item, 'qid' => $id]);
-                return redirect('/user/hr/addqstn');
-            } else {
-                return redirect('/user/hr/addqstn');
-            }
-        }
-    }
-
-    //evaluate training
-    public function evaluate()
-    {
-        if (isset($_GET['val'])) {
-            $tid = $_GET['val'];
-            $data = DB::table('hr_training')->where('id', $tid)->get();
-            // $d=DB::table('departments')->get();
-            $q = DB::table('trainingdetails')->get();
-
-            // $strategy = DB::table('riskstrategies')->get();
-
-            $models = DB::table('modenadisable')->First();
-            return view('user/hr/evaluate')->withData($data)->with('q', $q)->with('id', $tid)->with('model', $models);
-        }
-    }
-
-    public function evalqstns(Request $req)
-    {
-        $validator = Validator::make($req->all(), []);
-
-        if ($validator->fails()) {
-            // echo "<script> alert('Error Resubmit the form')</script>";
-            //below code related to superadmin
-            $models = DB::table('modenadisable')->First();
-            return back()
-                ->withErrors($validator)
-                ->withInput()->with('model', $models);
-        } else {
-            $id = $req->input('id');
-            $tid = DB::select('select * from hr_training where id = :tid', ['tid' => $id]);
-            $c = $_POST['qstn'];
-            $count = 0;
-            foreach ($c as $chk1) {
-                $count = $count + 1;
-            }
-            $qn = $req->input('qn');
-            $chk2 = 0;
-            $chk = "";
-            $c1 = 0;
-            $c2 = 0;
-            $c3 = 0;
-            $c4 = 0;
-            $tot = 0;
-            $p = "";
-            $ind_perf = "";
-            $per = 0;
-            $ind = 0;
-            $tot_p = 0;
-            $tp = 0;
-            foreach ($c as $chk1) {
-                $chk .= $chk1 . "  ";
-                if ($chk1 == 0) {
-                    $c1 = $c1 + 1;
-                    $ind = ((1 * 0) / ($count * 0.3)) * 100;
-                } else if ($chk1 == 0.1) {
-                    $c2 = $c2 + 1;
-                    $ind = ((1 * 0.1) / ($count * 0.3)) * 100;
-                } else if ($chk1 == 0.2) {
-                    $c3 = $c3 + 1;
-                    $ind = ((1 * 0.2) / ($count * 0.3)) * 100;
-                } else {
-                    $c4 = $c4 + 1;
-                    $ind = ((1 * 0.3) / ($count * 0.3)) * 100;
-                }
-
-                $chk2 = $chk2 + $chk1;
-                // $per.=(($c1*0)+($c2*0.1)+($c3*0.2)+($c4*0.3)/($c1+$c2+$c3+$c4)*0.3)*100;
-                $ind_perf .= $ind . ",";
-                $tp += $tp + $tot_p;
-            }
-            $total_p = (($chk2) / ($qn * $count * 0.3)) * 100;
-            // $tot=$c1+$c2+$c3+$c4;
-            date_default_timezone_set('Asia/Kuwait');
-            $evaldate = date('d-m-Y h:i:s A', time());
-            $evalid = Auth::user()->employeeid;
-            // $data  = array('chek'=>$chk,'totalper'=>$total_p,'total'=>$chk2,'per' => $p);
-            // DB::table('formula')->insert($data);
-            // return redirect('/user/hr/register');
-
-
-            foreach ($tid as $row) {
-                $t1id = (string)$row->id;
-                if ($t1id == $id or $tid == null) {
-                    DB::update('update hr_training set status=:ts,evaluatedby=:te,evaluated_at=:tat where id = :tid', ['ts' => $total_p, 'te' => $evalid, 'tat' => $evaldate, 'tid' => $id]);
-                    return redirect('/user/hrtmgmt');
-                } else {
-                    return redirect('/user/hrtmgmt');
-                }
-            }
-        }
-    }
-
-
-    // register
-    public function register()
-    {
-
-        //below is superadmin related codes
-        $hr = DB::table('modpageload')->where('id', 1)->get();
-        if (sizeof($hr) == 0) {
-            DB::table('modpageload')->insert(['id' => 1, 'hr' => 1]);
-        } else {
-            $hr = DB::table('modpageload')->where('id', 1)->First();
-            $hr->hr = $hr->hr + 1;
-            DB::table('modpageload')->update(['hr' => $hr->hr]);
-        }
-        //end of superadmin codes
-        //Assessment
-
-        //job
-        $departments = DB::table('departments')->get();
-        $data = HrJob::get();
-
-        //training
-        $data1 = DB::table('hr_training')->get();
-        $tc = DB::table('trainingcoordinators')->get();
-        $u = DB::table('users')->pluck('email');
-
-        $mr = DB::table('representatives')->pluck('email');
-        $md = DB::table('managements')->pluck('email');
-        $models = DB::table('modenadisable')->First();
-        return view('user.hr.register')->with('model', $models)->with('data', $data)->with('mr', $mr)->with('md', $md)->with('users', $u)->with('data1', $data1)->with('tc', $tc);
-    }
     public function tregister()
     {
-        //job
-        $departments = DB::table('departments')->get();
-        $data = DB::table('hr_job')->get();
+        $sessions = Hrtraining::latest('id')->get();
+        $employees = $this->employees();
+        $byId = $employees->keyBy('id');
+        $byNumber = $employees->keyBy('emp_number');
+        $participants = collect();
+        $counts = ['All sessions' => $sessions->count(), 'Scheduled' => 0, 'Awaiting evaluation' => 0, 'Evaluated' => 0, 'Date missing' => 0];
 
-        //training
-        //$data1 = DB::table('hr_training')->get();
-        $data1 = Hrtraining::all();
-        $tc = DB::table('trainingcoordinators')->get();
-        $u = DB::table('users')->pluck('email');
+        foreach ($sessions as $training) {
+            $date = $this->dateInput($training->periods);
+            $training->hr_state = $this->trainingState($training->status, $date);
+            $counts[$training->hr_state]++;
 
-        $mr = DB::table('representatives')->pluck('email');
-        $md = DB::table('managements')->pluck('email');
-        $models = DB::table('modenadisable')->First();
-        return view('user.hr.trainingregister')->with('model', $models)->with('data', $data)->with('mr', $mr)->with('md', $md)->with('users', $u)->with('data1', $data1)->with('tc', $tc);
-    }
-
-    //update status for training schedule
-    public function updatestatus()
-    {
-        if (isset($_GET['val'])) {
-            $tid = $_GET['val'];
-            $data = DB::table('hr_training')->where('id', $tid)->get();
-            $d = DB::table('departments')->get();
-
-
-            // $strategy = DB::table('riskstrategies')->get();
-
-            $models = DB::table('modenadisable')->First();
-            return view('user/hr/updatestatus')->withData($data)->with('d', $d)->with('id', $tid)->with('model', $models);
-        }
-    }
-    //status update on clicking submit button
-    public function eval(Request $request)
-    {
-        $id = $request->input('id');
-        $tid = DB::select('select * from hr_training where id = :id', ['id' => $id]);
-        $status = $request->input('status');
-
-
-        foreach ($tid as $row) {
-            $t1id = (string)$row->id;
-            if ($t1id == $id or $tid == null) {
-                DB::update('update hr_training set status=:st where id = :tid', ['st' => $status, 'tid' => $id]);
-                return redirect('/user/hrtmgmt');
-            } else {
-                return redirect('/user/hrtmgmt');
-            }
-        }
-    }
-
-
-
-    //delete training request by mr
-    public function deletetraining()
-    {
-        if (isset($_GET['val'])) {
-            $id = $_GET['val'];
-
-            // inserting data to activities table
-            $name = DB::table('hr_training')->where('id', $id)->pluck('training_title');
-            $activity = "A training entry is Removed with Title " . $name;
-            $date = Carbon::now()->toDateTimeString();
-            $date = Carbon::parse($date);
-            $datas = array('name' => Auth::user()->name, 'email' => Auth::user()->email, 'date' => $date->format('Y-m-d'), 'time' => $date->format('H:i:s'), 'activity' => $activity, 'type' => 'admin');
-            DB::table('viewactivity')->insert($datas);
-
-            DB::delete('delete from hr_training where id = :tid', ['tid' => $id]);
-            // DB::delete('delete from objreport where Oid = :eid',['eid'=>$id]);
-
-            $models = DB::table('modenadisable')->First();
-            return redirect('/user/hrtmgmt')->with('model', $models);
-        }
-    }
-
-
-
-    //edit training by mr
-    public function edittraining_mr()
-    {
-
-        if (isset($_GET['val'])) {
-            $id = $_GET['val'];
-            $id = explode(',', $_GET['val']);
-            //    $vendor = Vendor::all();
-            // $purpose = Purpose::all();
-            $m = count($id);
-            $n = 0;
-            foreach ($id as $d) {
-                if ($n < $m) {
-                    $data[] = DB::table('hr_training')->where('id', $d)->first();
+            $ids = explode(',', (string) $training->employee_id);
+            $numbers = explode(',', (string) $training->emp_number);
+            $names = explode(',', (string) $training->emp_name);
+            $positions = explode(',', (string) $training->position);
+            $people = collect();
+            foreach (range(0, max(count($ids), count($numbers), count($names)) - 1) as $index) {
+                $id = trim($ids[$index] ?? '');
+                $number = trim($numbers[$index] ?? '');
+                $name = trim($names[$index] ?? '');
+                $employee = $byId->get($id) ?? $byNumber->get($number);
+                if (!$employee && $number === '' && ($name === '' || strtolower($name) === 'null')) {
+                    continue;
                 }
-                $n = $n + 1;
+                $people->push([
+                    'name' => $employee->emp_name ?? ($name ?: 'Participant unavailable'),
+                    'number' => $employee->emp_number ?? $number,
+                    'position' => $employee->emp_position ?? ($positions[$index] ?? ''),
+                    'department' => $employee->department_label ?? '',
+                ]);
+            }
+            $participants->put($training->id, $people);
+        }
+
+        return $this->page('trainingregister', [
+            'data1' => $sessions, 'participants' => $participants, 'trainingStates' => $counts,
+            'canManage' => $this->canManage(), 'canManageQuestions' => $this->canManageQuestions(),
+        ]);
+    }
+
+    public function employeelist()
+    {
+        $employees = $this->employees();
+        $trainingHistory = collect();
+        $idsByNumber = $employees->pluck('id', 'emp_number');
+        $knownIds = $employees->keyBy('id');
+        $sessions = DB::table('hr_training')->orderByDesc('periods')->orderByDesc('id')
+            ->get(['id', 'employee_id', 'emp_number', 'training_title', 'periods', 'status']);
+
+        foreach ($sessions as $session) {
+            $session->hr_state = $this->trainingState($session->status, $this->dateInput($session->periods));
+            $ids = array_map('trim', explode(',', (string) $session->employee_id));
+            $numbers = array_map('trim', explode(',', (string) $session->emp_number));
+            $employeeIds = [];
+            foreach (range(0, max(count($ids), count($numbers)) - 1) as $index) {
+                $id = $ids[$index] ?? '';
+                $id = $knownIds->has($id) ? $id : $idsByNumber->get($numbers[$index] ?? '');
+                if ($id) $employeeIds[$id] = $id;
+            }
+            foreach ($employeeIds as $id) {
+                if (!$trainingHistory->has($id)) $trainingHistory->put($id, collect());
+                $trainingHistory->get($id)->push($session);
             }
         }
 
-        $models = DB::table('modenadisable')->First();
-        return view('/user/hr/edittraining_mr')->withData($data)
-            ->with('id', $id)
-            ->with('model', $models);
+        return $this->page('employeelist_register', ['data' => $employees, 'trainingHistory' => $trainingHistory]);
     }
-    public function editmrtraining(Request $req)
+
+    public function emplist()
     {
-        $m = count($req->empname);
+        return redirect('/user/employeelist');
+    }
 
-        //    $empname = $req->input('empname');
+    public function addtraining()
+    {
+        return $this->trainingForm(null);
+    }
 
-        //    $pos=   $req->input('pos');
-        $title = $req->input('title');
-        $name = $req->input('name');
-        $dur = $req->input('dur');
-        $date = $req->input('date');
-        $ben = $req->input('ben');
-        $sno = $req->input('sno');
-        $m = count($sno);
-        $n = 0;
-        foreach ($sno as $d) {
-            if ($n < $m) {
-                $data2[] = DB::table('hr_training')->where('id', $d)->first();
+    public function edittraining(Request $request)
+    {
+        return $this->trainingForm($this->training($request));
+    }
+
+    private function trainingForm(?Hrtraining $training)
+    {
+        return $this->page('training-form', [
+            'training' => $training, 'employees' => $this->employees(),
+            'trainingDate' => $this->dateInput($training->periods ?? null),
+        ]);
+    }
+
+    public function inserttraining(Request $request)
+    {
+        return $this->saveTraining($request);
+    }
+
+    public function updatetraining(Request $request)
+    {
+        $id = $request->validate(['editid' => 'required|integer|min:1'])['editid'];
+        return $this->saveTraining($request, Hrtraining::findOrFail($id));
+    }
+
+    private function saveTraining(Request $request, ?Hrtraining $training = null)
+    {
+        $storedNumbers = array_values(array_filter(array_map('trim', explode(',', (string) ($training->emp_number ?? ''))), 'strlen'));
+        $request->validate([
+            'title' => 'required|string|max:255', 'in_out' => 'required|in:Inhouse,Outside',
+            'type' => 'nullable|array', 'type.*' => 'distinct|in:Induction,On Job,Awareness,Certificate,License,Competitive',
+            'provider' => 'required|string|max:255', 'agency' => 'required_if:in_out,Outside|nullable|string|max:255',
+            'dur' => 'required|string|max:255', 'periods' => 'required|date_format:Y-m-d',
+            'benefits' => 'nullable|string|max:2000',
+            'number' => ($training ? 'nullable' : 'required').'|array|max:200',
+            'number.*' => 'nullable|string|distinct',
+        ]);
+        $numbers = array_values(array_filter($request->input('number') ?? [], 'strlen'));
+        if ((!$training || !$request->boolean('participant_selection')) && !$numbers) {
+            if (!$training) throw ValidationException::withMessages(['number' => 'Select at least one employee.']);
+            $numbers = $storedNumbers;
+        }
+        $employees = EmployeeDetails::whereIn('emp_number', $numbers)->get()->keyBy('emp_number');
+        foreach ($numbers as $number) {
+            if (!$employees->has($number) && !in_array($number, $storedNumbers, true)) {
+                throw ValidationException::withMessages(['number' => 'Select employees from the directory.']);
             }
         }
-
-        foreach ($data2 as $dat) {
-            foreach ($sno as $s) {
-                if ($dat->id == $s && $n < $m) {
-                    DB::table('hr_training')->where('id', $s)
-                        ->update(array(
-                            'training_title'        => $req->title[$n],
-                            'training_provider'              => $req->name[$n],
-                            'training_duration'        => $req->dur[$n],
-                            'periods'              => $req->date[$n],
-                            'benefits'              => $req->ben[$n],
-
-
-                        ));
-                    //insert data to activity table superadmin code
-                    $activity = "Training schedule is  Edited and Updated with new Details  where  ID " . $s;
-                    $date = Carbon::now()->toDateTimeString();
-                    $date = Carbon::parse($date);
-                    $datas = array('name' => Auth::user()->name, 'email' => Auth::user()->email, 'date' => $date->format('Y-m-d'), 'time' => $date->format('H:i:s'), 'activity' => $activity, 'type' => 'user');
-                    DB::table('viewactivity')->insert($datas);
-                    //end of superadmin code
-
-                }
-            }
-            $n = $n + 1;
-        }
-        $models = DB::table('modenadisable')->First();
-        return redirect('/user/hrtmgmt')->with('model', $models);
-    }
-
-    //delete job request by mr
-    public function deletejob()
-    {
-        if (isset($_GET['val'])) {
-            $id = $_GET['val'];
-
-            // inserting data to activities table
-            $name = DB::table('hr_job')->where('id', $id)->pluck('position_title');
-            $activity = "A Job entry is Removed with Position Title " . $name;
-            $date = Carbon::now()->toDateTimeString();
-            $date = Carbon::parse($date);
-            $datas = array('name' => Auth::user()->name, 'email' => Auth::user()->email, 'date' => $date->format('Y-m-d'), 'time' => $date->format('H:i:s'), 'activity' => $activity, 'type' => 'admin');
-            DB::table('viewactivity')->insert($datas);
-
-            DB::delete('delete from hr_job where id = :jid', ['jid' => $id]);
-            // DB::delete('delete from objreport where Oid = :eid',['eid'=>$id]);
-
-            $models = DB::table('modenadisable')->First();
-            return redirect('/user/hrjmgmt')->with('model', $models);
-        }
-    }
-
-
-
-    //edit job by mr
-    public function editjob_mr()
-    {
-
-        if (isset($_GET['val'])) {
-            $id = $_GET['val'];
-            $id = explode(',', $_GET['val']);
-            //    $vendor = Vendor::all();
-            // $purpose = Purpose::all();
-            $m = count($id);
-            $n = 0;
-            foreach ($id as $d) {
-                if ($n < $m) {
-                    $data[] = DB::table('hr_job')->where('id', $d)->first();
-                }
-                $n = $n + 1;
+        $fields = [
+            'training_title' => $request->input('title'), 'inhouse_outside' => $request->input('in_out'),
+            'training_type' => implode(',', $request->input('type') ?? []), 'training_provider' => $request->input('provider'),
+            'training_agency' => $request->input('in_out') === 'Outside' ? $request->input('agency') : null,
+            'training_duration' => $request->input('dur'), 'periods' => $request->input('periods'),
+            'benefits' => $request->input('benefits') ?? '',
+        ];
+        // Replace participant snapshots only when the selected employee numbers change.
+        if (!$training || $numbers !== $storedNumbers) {
+            $fields['emp_number'] = implode(',', $numbers);
+            foreach (['employee_id'=>'id','emp_name'=>'emp_name','position'=>'emp_position','emp_department'=>'emp_department'] as $field=>$property) {
+                $original = explode(',', (string) ($training->{$field} ?? ''));
+                $fields[$field] = implode(',', array_map(function ($number) use ($employees, $property, $original, $storedNumbers) {
+                    $previousIndex = array_search($number, $storedNumbers, true);
+                    return $employees->get($number)->{$property} ?? ($previousIndex === false ? '' : ($original[$previousIndex] ?? ''));
+                }, $numbers));
             }
         }
+        if ($training) {
+            $fields['updated_at'] = now();
+            DB::table('hr_training')->where('id', $training->id)->update($fields);
+        } else {
+            DB::table('hr_training')->insert($fields + [
+                'posted_id' => $request->user()->employeeid, 'created_at' => now(),
+            ]);
+        }
 
-        $models = DB::table('modenadisable')->First();
-        return view('/user/hr/editjob_mr')->withData($data)
-            ->with('id', $id)
-            ->with('model', $models);
+        return redirect('/user/hrtmgmt')->with('msg', $training ? 'Training updated.' : 'Training scheduled.');
     }
-    public function editmrjob(Request $req)
+
+    public function evaluate(Request $request)
     {
-        $validator = Validator::make($req->all(), [
-            'title' => ['required','array'],
-            'title.*' => ['required', 'string'],
-            'pos' => ['required','array'],
-            'pos.*' => ['required', 'string'],
-            'name' => ['required','array'],
-            'name.*' => ['required', 'string'],
-        ], [
-            'title.required' => 'The job code field is required. Please enter a job code.',
-            'title.*.required' => 'Each job code value is required.',
-            'pos.required' => 'The position title field is required. Please enter a position title.',
-            'pos.*.required' => 'Each position title value is required.',
-            'name.required' => 'The reports to field is required. Please enter a value for reports to.',
-            'name.*.required' => 'Each reports to value is required.',
+        return $this->page('evaluate', [
+            'training' => $this->training($request),
+            'questions' => DB::table('trainingdetails')->orderBy('id')->get(),
+            'canManageQuestions' => $this->canManageQuestions(),
+        ]);
+    }
+
+    public function evalqstns(Request $request)
+    {
+        $input = $request->validate([
+            'id' => 'required|integer|exists:hr_training,id', 'qstn' => 'required|array',
+            'qstn.*' => 'required|in:0,0.1,0.2,0.3',
         ]);
 
-        if ($validator->fails()) {
-            //below code related to superadmin
-            $models = DB::table('modenadisable')->First();
-            return back()
-                ->withErrors($validator)
-                ->withInput()->with('model', $models);
-        } else {
-            $m = count($req->pos);
-
-            //  $empname = $req->input('empname');
-
-            $pos =   $req->input('pos');
-            $title = $req->input('title');
-            $name = $req->input('name');
-            $dur = $req->input('dur');
-            //  $date=$req->input('date');
-            //  $ben=$req->input('ben');
-            $sno = $req->input('sno');
-            $m = count($sno);
-            $n = 0;
-            foreach ($sno as $d) {
-                if ($n < $m) {
-                    $data2[] = DB::table('hr_job')->where('id', $d)->first();
-                }
+        DB::transaction(function () use ($input, $request) {
+            $ids = DB::table('trainingdetails')->orderBy('id')->pluck('id')->map(function ($id) { return (int) $id; })->all();
+            $answers = $input['qstn'];
+            if (!$ids || array_diff($ids, array_keys($answers)) || array_diff(array_keys($answers), $ids)) {
+                throw ValidationException::withMessages(['qstn' => 'Answer each current evaluation question before submitting.']);
             }
+            $this->recordScore($input['id'], round(array_sum($answers) / (count($ids) * 0.3) * 100, 2), $request);
+        });
 
-            foreach ($data2 as $dat) {
-                foreach ($sno as $s) {
-                    if ($dat->id == $s && $n < $m) {
-                        DB::table('hr_job')->where('id', $s)
-                            ->update(array(
-                                //  'emp_name'              =>$req->empname[$n],
-                                'position_title'                      => $req->pos[$n],
-                                'job_code'        => $req->title[$n],
-                                'reports_to'              => $req->name[$n],
-                                'prepared_on'        => $req->dur[$n],
-                                //  'periods'              =>$req->date[$n],
-                                //  'benefits'              =>$req->ben[$n],
+        return redirect('/user/hrtmgmt')->with('msg', 'Training evaluation saved.');
+    }
 
+    public function updatestatus(Request $request)
+    {
+        abort_unless($this->canManage(), 403);
+        return $this->page('updatestatus', ['training' => $this->training($request)]);
+    }
 
-                            ));
-                        //insert data to activity table superadmin code
-                        $activity = "Job schedule is  Edited and Updated with new Details  where  ID " . $s;
-                        $date = Carbon::now()->toDateTimeString();
-                        $date = Carbon::parse($date);
-                        $datas = array('name' => Auth::user()->name, 'email' => Auth::user()->email, 'date' => $date->format('Y-m-d'), 'time' => $date->format('H:i:s'), 'activity' => $activity, 'type' => 'user');
-                        DB::table('viewactivity')->insert($datas);
-                        //end of superadmin code
+    public function eval(Request $request)
+    {
+        abort_unless($this->canManage(), 403);
+        $input = $request->validate([
+            'id' => 'required|integer|exists:hr_training,id', 'status' => 'required|numeric|between:0,100',
+        ]);
+        $this->recordScore($input['id'], round((float) $input['status'], 2), $request);
+        return redirect('/user/hrtmgmt')->with('msg', 'Training score updated.');
+    }
 
-                    }
-                }
-                $n = $n + 1;
-            }
-            $models = DB::table('modenadisable')->First();
-            return redirect('/user/hrjmgmt')->with('model', $models);
+    private function recordScore(int $id, float $score, Request $request): void
+    {
+        DB::table('hr_training')->where('id', $id)->update([
+            'status' => $score, 'evaluatedby' => $request->user()->employeeid,
+            'evaluated_at' => now()->format('d-m-Y h:i:s A'),
+        ]);
+    }
+
+    public function addqstns()
+    {
+        abort_unless($this->canManageQuestions(), 403);
+        return $this->page('addqstns', ['data' => DB::table('trainingdetails')->orderBy('id')->get()]);
+    }
+
+    public function insertqstns(Request $request)
+    {
+        abort_unless($this->canManageQuestions(), 403);
+        $input = $request->validate(['qstn' => 'required|string|max:255']);
+        DB::table('trainingdetails')->insert(['item' => $input['qstn']]);
+        return back()->with('msg', 'Evaluation question added.');
+    }
+
+    public function CarryQstnID(Request $request)
+    {
+        abort_unless($this->canManageQuestions(), 403);
+        $input = $request->validate(['val' => 'required|integer|exists:trainingdetails,id']);
+        DB::table('trainingdetails')->where('id', $input['val'])->delete();
+        return back()->with('msg', 'Evaluation question deleted.');
+    }
+
+    public function updateqstns(Request $request)
+    {
+        abort_unless($this->canManageQuestions(), 403);
+        $input = $request->validate(['id' => 'required|integer|exists:trainingdetails,id', 'item' => 'required|string|max:255']);
+        DB::table('trainingdetails')->where('id', $input['id'])->update(['item' => $input['item']]);
+        return back()->with('msg', 'Evaluation question updated.');
+    }
+
+    public function deletejob(Request $request)
+    {
+        return $this->deleteRecord($request, 'hr_job', '/user/hrjmgmt', 'Job description');
+    }
+
+    public function deletetraining(Request $request)
+    {
+        return $this->deleteRecord($request, 'hr_training', '/user/hrtmgmt', 'Training session');
+    }
+
+    private function deleteRecord(Request $request, string $table, string $redirect, string $label)
+    {
+        abort_unless($this->canManage(), 403);
+        $id = $request->validate(['val' => 'required|integer|min:1'])['val'];
+        DB::transaction(function () use ($id, $table, $label, $request) {
+            abort_unless(DB::table($table)->where('id', $id)->delete(), 404);
+            $this->logActivity($request, $label.' deleted (record '.$id.').');
+        });
+        return redirect($redirect)->with('msg', $label.' deleted.');
+    }
+
+    public function editjob_mr(Request $request)
+    {
+        return $this->editDetails($request, 'hr_job', false);
+    }
+
+    public function edittraining_mr(Request $request)
+    {
+        abort_unless($this->canManage(), 403);
+        return $this->editDetails($request, 'hr_training', true);
+    }
+
+    private function editDetails(Request $request, string $table, bool $training)
+    {
+        $raw = $request->validate(['val' => 'required|string|regex:/^\d+(,\d+)*$/|max:600'])['val'];
+        $ids = array_unique(array_map('intval', explode(',', $raw)));
+        $records = DB::table($table)->whereIn('id', $ids)->orderBy('id')->get();
+        abort_unless($records->count() === count($ids), 404);
+        foreach ($records as $record) {
+            $record->edit_date = $this->dateInput($training ? $record->periods : $record->prepared_on);
         }
+        return $this->page('edit-details', ['records' => $records, 'training' => $training]);
     }
 
-    public function jobsearch(Request $req)
-
+    public function editmrjob(Request $request)
     {
-        //dd($req);
-        $status = DB::table('vendor')->get();
-        $departments = DB::table('departments')->get();
-        $data = DB::table('hr_job')->get();
-        //training
-        $data1 = DB::table('hr_training')->get();
-
-        //------------------search---------------
-        $departmentname = DB::table('departments')->pluck('departmentname');
-        $keyword = $req->input('keyword');
-
-        $data = DB::table('hr_job')
-            ->where(function ($query) use ($req) {
-                $query
-
-                    ->where('position_title', '=', $req->input('keyword'))
-                    ->orWhere('reports_to', '=', $req->input('keyword'))
-                    ->orWhere('dept', '=', $req->input('keyword'))
-                    ->orWhere('job_code', '=', $req->input('keyword'))
-                    ->orWhere('prepared_on', '=', $req->input('keyword'));
-                //   ->orWhere('job_authorities','=',$req->input('keyword'))
-                //   ->orWhere('accountabilities','=',$req->input('keyword'))
-                //   ->orWhere('hse','=',$req->input('keyword'))
-                //   ->orWhere('vendor_type','=',$req->input('keyword'))
-                //   ->orWhere('eval','=',$req->input('keyword'))
-                //   ->orWhere('status','=',$req->input('keyword'))
-
-
-            })
-            ->paginate(100)
-            ->setpath('');
-
-
-        $data->appends(array(
-            'department' => $req->input('keyword')
-        ));
-
-        //dd($data);
-        $models = DB::table('modenadisable')->First();
-        return view('user.hr.register', compact('data', 'departments'))->with('model', $models);
+        return $this->saveDetails($request, false);
     }
 
-
-
-
-    //filter
-    public function filtr(Request $req)
-
+    public function editmrtraining(Request $request)
     {
-        // $email=DB::table('riskreviewers')->pluck('email');
-        // $departments =DB::table('departments')->get();
-        // $mr = DB::table('representatives')->pluck('email');
-        $purpose = null;
-        $type = null;
-        $purpose = $req->input('purpose');
-        $type = $req->input('type');
-
-        $data = DB::table('vendor')->where(function ($query) use ($req) {
-            $query->where('vendor_group', '!=', 'null')
-                ->where('vendor_group', '=', $req->input('purpose'))
-                ->whereIn('status', ['Evaluated', 'Initial Evaluation', 'Due Evaluation', 'Near to Evaluation']);
-        })
-            ->orwhere(function ($query1) use ($req) {
-                $query1->where('vendor_type', '!=', 'null')
-                    ->where('vendor_type', '=', $req->input('rank'))
-                    ->whereIn('status', ['Evaluated', 'Initial Evaluation', 'Due Evaluation', 'Near to Evaluation']);
-            })
-            ->paginate(75)
-            ->setpath('');
-        $data->appends(array(
-            'vendor_group' => $req->input('purpose'),
-            'vendor_type' => $req->input('type'),
-        ));
-
-        $e = Auth::user()->email;
-        //   $riskowner=DB::select("select *  from risks");
-        //   // dd( $riskowner);
-        //   foreach($riskowner as $dat)
-        //   {
-
-
-        $data1 = DB::table('vendor')
-
-            ->where('vendor_group', '=', $e)
-            ->whereIn('status', ['Evaluated', 'Initial Evaluation', 'Due Evaluation', 'Near to Evaluation'])
-            ->paginate(75);
-        $dep = Departments::all();
-        $models = DB::table('modenadisable')->First();
-        return view('user.vendor.register', compact('data'))->with('model', $models);
+        abort_unless($this->canManage(), 403);
+        return $this->saveDetails($request, true);
     }
 
- //employeelist
-     public function employeelist()
-      {
-         $departments = DB::table('departments')->get();
-         $data = DB::table('employee_details')->get();
-         $mr = DB::table('representatives')->pluck('email');
-         $models = DB::table('modenadisable')->First();
-         return view('user.hr.employeelist_register')->with('model', $models)->with('data',$data)
-                                                     ->with('departments', $departments)->with('mr', $mr);
+    private function saveDetails(Request $request, bool $training)
+    {
+        $table = $training ? 'hr_training' : 'hr_job';
+        $fields = $training
+            ? ['title'=>'training_title','name'=>'training_provider','dur'=>'training_duration','date'=>'periods','ben'=>'benefits']
+            : ['pos'=>'position_title','title'=>'job_code','name'=>'reports_to','dur'=>'prepared_on'];
+        $rules = ['sno'=>'required|array|max:100','sno.*'=>'required|integer|distinct|exists:'.$table.',id'];
+        foreach ($fields as $input=>$column) {
+            $rules[$input] = 'required|array';
+            $rules[$input.'.*'] = in_array($column, ['prepared_on','periods'], true)
+                ? 'required|date_format:Y-m-d' : ($column === 'benefits' ? 'nullable|string|max:2000' : 'required|string|max:255');
+        }
+        $data = $request->validate($rules);
+        foreach ($fields as $input=>$column) {
+            if (array_keys($data[$input]) !== array_keys($data['sno'])) {
+                throw ValidationException::withMessages([$input => 'Submit the details for each selected record.']);
+            }
+        }
+        DB::transaction(function () use ($data, $fields, $table, $request, $training) {
+            DB::table($table)->whereIn('id', $data['sno'])->orderBy('id')->lockForUpdate()->get(['id']);
+            foreach ($data['sno'] as $index=>$id) {
+                $values = ['updated_at'=>now()];
+                foreach ($fields as $input=>$column) {
+                    $values[$column] = $data[$input][$index] ?? '';
+                }
+                if (!$training && DB::table($table)->where('job_code', $values['job_code'])->where('id', '!=', $id)->exists()) {
+                    throw ValidationException::withMessages(['title.'.$index => 'Enter a unique job code.']);
+                }
+                DB::table($table)->where('id', $id)->update($values);
+                $this->logActivity($request, ($training ? 'Training session' : 'Job description').' updated (record '.$id.').');
+            }
+        });
 
-      }
+        return redirect($training ? '/user/hrtmgmt' : '/user/hrjmgmt')->with('msg', 'Changes saved.');
+    }
 
+    private function logActivity(Request $request, string $message): void
+    {
+        DB::table('viewactivity')->insert([
+            'name' => $request->user()->name, 'email' => $request->user()->email,
+            'date' => today()->toDateString(), 'time' => now()->format('H:i:s'),
+            'activity' => $message, 'type' => auth('admin')->check() ? 'admin' : 'user',
+        ]);
+    }
 
+    private function canManage(): bool
+    {
+        return auth('admin')->check() || DB::table('representatives')->where('email', auth()->user()->email)->exists();
+    }
 
+    private function canManageQuestions(): bool
+    {
+        return auth('admin')->check() || DB::table('trainingcoordinators')->where('email', auth()->user()->email)->exists();
+    }
 
+    private function training(Request $request): Hrtraining
+    {
+        $id = filter_var($request->query('val'), FILTER_VALIDATE_INT, ['options'=>['min_range'=>1]]);
+        abort_unless($id, 404);
+        return Hrtraining::findOrFail($id);
+    }
+
+    private function employees()
+    {
+        $departments = DB::table('departments')->pluck('departmentname', 'id');
+        return EmployeeDetails::orderBy('emp_name')->orderBy('id')->get()->each(function ($employee) use ($departments) {
+            $department = $employee->emp_department;
+            $employee->department_label = is_numeric($department) ? $departments->get($department) : $department;
+        });
+    }
+
+    private function trainingState($score, string $date): string
+    {
+        if (is_numeric($score)) return 'Evaluated';
+        if ($date === '') return 'Date missing';
+        return $date > today()->toDateString() ? 'Scheduled' : 'Awaiting evaluation';
+    }
+
+    private function dateInput($value): string
+    {
+        $display = \App\Helpers\SafetyDisplay::date($value);
+        return $display === '—' ? '' : Carbon::createFromFormat('!d M Y', $display)->toDateString();
+    }
+
+    private function page(string $view, array $data = [])
+    {
+        return view('user.hr.'.$view, $data + ['model'=>DB::table('modenadisable')->first()]);
+    }
 }

@@ -1,4 +1,4 @@
-@component('mail::message')
+@component('mail::message', ['workflowModule' => 'auditmanagement'])
 Module: Audit Management<br/>
 
 <strong>{{$data['item']}}</strong><br/>

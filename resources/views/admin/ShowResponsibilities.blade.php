@@ -372,7 +372,7 @@
                         <x-user-delete-multiple-responsibility-notify :item="$complaint_responsibilities" :item-text="$complaint_responsibilities_text" :item-name="$complaint_responsibilities_name"  :users="$users" :user="$user->email" />
                         @endif
                         @if($show_context_module)
-                        <h3>Context</h3>
+                        <h3>{{ \App\Services\ContextRegister::MODULE_NAME }}</h3>
                         <x-user-delete-single-responsibility-notify :item="$context_reviewer" :item-users="$context_reviewer_users" :item-text="$context_reviewer_text" />
                         <x-user-delete-single-responsibility-notify :item="$context_approver" :item-users="$context_approver_users" :item-text="$context_approver_text" />
                         @endif
@@ -442,7 +442,7 @@
                     <div class="row ml-auto /*justify-content-center*/" style="position: relative;bottom:20px;">
                         <div class="mr-2 px-0">
                             <p class="text-danger font-weight-bold">Assign all Responsibilities to a single person</p>
-                            <select name="new_responsibility" id="new_responsibility" class="form-control @error('new_responsibility') is-invalid  @enderror" style="font-size: 13px;" required="Please">
+                            <select data-people-select name="new_responsibility" id="new_responsibility" class="form-control @error('new_responsibility') is-invalid  @enderror" style="font-size: 13px;" required="Please">
                                 <option value="0" selected="selected"> Select a user...</option>
                                 @foreach($users as $u)
                                 <option value="{{$u->id}}">{{$u->name}}</option>
@@ -480,7 +480,7 @@
                             <tr style="background-color:white">
                                 <td><span class="label label-success" style="font-size:11px">{{ $user->email }}</span></td>
                                 <td><span class="label label-success" style="font-size:11px">
-                                        <select id="division" name="division" class="form-control @error('division') is-invalid  @enderror" style="font-size: 13px;" required="Please">
+                                        <select data-people-select id="division" name="division" class="form-control @error('division') is-invalid  @enderror" style="font-size: 13px;" required="Please">
                                             <option value="0" selected="selected"> Select a user...</option>
                                             @foreach($users as $u)
                                             <option value="{{ $u->id }}">{{$u->name}}</option>
@@ -504,7 +504,7 @@
                             <tr style="background-color:white">
                                 <td><span class="label label-success" style="font-size:11px">{{ $user->email }}</span></td>
                                 <td><span class="label label-success" style="font-size:11px">
-                                        <select id="subdivision" name="subdivision" class="form-control @error('subdivision') is-invalid  @enderror" style="font-size: 13px;" required="Please">
+                                        <select data-people-select id="subdivision" name="subdivision" class="form-control @error('subdivision') is-invalid  @enderror" style="font-size: 13px;" required="Please">
                                             <option value="0" selected="selected"> Select a user...</option>
                                             @foreach($users as $u)
                                             <option value="{{ $u->id }}">{{$u->name}}</option>
@@ -542,7 +542,7 @@
                             <tr style="background-color:white">
                                 <td><span class="label label-success" style="font-size:11px">{{ $user->email }}</span></td>
                                 <td><span class="label label-success" style="font-size:11px">
-                                        <select id="auditee" name="auditee" class="form-control @error('auditee') is-invalid  @enderror" style="font-size: 13px;" required="Please">
+                                        <select data-people-select id="auditee" name="auditee" class="form-control @error('auditee') is-invalid  @enderror" style="font-size: 13px;" required="Please">
                                             <option value="0" selected="selected"> Select a user...</option>
                                             @foreach($users as $u)
                                             <option value="{{ $u->name }}">{{$u->name}}</option>
@@ -572,7 +572,7 @@
                             <tr style="background-color:white">
                                 <td><span class="label label-success" style="font-size:11px">{{ $user->name }}</span></td>
                                 <td><span class="label label-success" style="font-size:11px">
-                                        <select name="corrective_lead" id="corrective_lead" class="form-control @error('corrective_lead') is-invalid  @enderror" style="font-size: 13px;" required="Please">
+                                        <select data-people-select name="corrective_lead" id="corrective_lead" class="form-control @error('corrective_lead') is-invalid  @enderror" style="font-size: 13px;" required="Please">
                                             <option value="0" selected="selected"> Select a user...</option>
                                             @foreach($users as $u)
                                             <option value="{{$u->id}}">{{$u->name}}</option>
@@ -608,7 +608,7 @@
                             <tr style="background-color:white">
                                 <td><span class="label label-success" style="font-size:11px">{{ $user->email }}</span></td>
                                 <td><span class="label label-success" style="font-size:11px">
-                                        <select id="objective_resp" name="objective_resp" class="form-control @error('objective_resp') is-invalid  @enderror" style="font-size: 13px;" required="Please">
+                                        <select data-people-select id="objective_resp" name="objective_resp" class="form-control @error('objective_resp') is-invalid  @enderror" style="font-size: 13px;" required="Please">
                                             <option value="0" selected="selected"> Select a user...</option>
                                             @foreach($users as $u)
                                             <option value="{{ $u->email }}">{{$u->name}}</option>
@@ -646,7 +646,7 @@
                                 <td><span class="label label-success" style="font-size:11px">{{ $incident_leader->tleader }}</span></td>
                                 <td><span class="label label-success" style="font-size:11px">{{ $incident_leader->report_no }}</span></td>
                                 <td><span class="label label-success" style="font-size:11px">
-                                        <select id="incident_leader_select" name="incident_leader_select" class="form-control @error('incident_leader_select') is-invalid  @enderror" style="font-size: 13px;" required="Please">
+                                        <select data-people-select id="incident_leader_select" name="incident_leader_select" class="form-control @error('incident_leader_select') is-invalid  @enderror" style="font-size: 13px;" required="Please">
                                             <option value="0" selected="selected"> Select a user...</option>
                                             @foreach($incident_leader_users as $u)
                                             <option value="{{ $u->email }}">{{$u->name}}</option>
@@ -676,7 +676,7 @@
                             <tr style="background-color:white">
                                 <td><span class="label label-success" style="font-size:11px">{{ $user->email }}</span></td>
                                 <td><span class="label label-success" style="font-size:11px">
-                                        <select name="compliance_responsibility" id="compliance_responsibility" class="form-control @error('compliance_responsibility') is-invalid  @enderror" style="font-size: 13px;" required="Please">
+                                        <select data-people-select name="compliance_responsibility" id="compliance_responsibility" class="form-control @error('compliance_responsibility') is-invalid  @enderror" style="font-size: 13px;" required="Please">
                                             <option value="0" selected="selected"> Select a user...</option>
                                             @foreach($users as $u)
                                             <option value="{{$u->email}}">{{$u->name}}</option>
@@ -699,7 +699,7 @@
                         <x-single-plural-responsibility :item="$complaint_responsibilities" :item-text="$complaint_responsibilities_text" :item-name="$complaint_responsibilities_name" :item-select="$complaint_responsibilities_select" :users="$users" :user="$user->email" />
                         @endif
                         @if($show_context_module)
-                        <h3>Context</h3>
+                        <h3>{{ \App\Services\ContextRegister::MODULE_NAME }}</h3>
                         <x-single-responsibility :item="$context_reviewer" :item-users="$context_reviewer_users" :item-text="$context_reviewer_text" :item-select="$context_reviewer_select" />
                         <x-single-responsibility :item="$context_approver" :item-users="$context_approver_users" :item-text="$context_approver_text" :item-select="$context_approver_select" />
                         @endif
@@ -725,7 +725,7 @@
                             <tr style="background-color:white">
                                 <td><span class="label label-success" style="font-size:11px">{{ $user->email }}</span></td>
                                 <td><span class="label label-success" style="font-size:11px">
-                                        <select name="dcr" id="dcr" class="form-control @error('dcr') is-invalid  @enderror" style="font-size: 13px;" required="Please">
+                                        <select data-people-select name="dcr" id="dcr" class="form-control @error('dcr') is-invalid  @enderror" style="font-size: 13px;" required="Please">
                                             <option value="0" selected="selected"> Select a user...</option>
                                             @foreach($users as $u)
                                             <option value="{{$u->email}}">{{$u->name}}</option>
@@ -749,7 +749,7 @@
                             <tr style="background-color:white">
                                 <td><span class="label label-success" style="font-size:11px">{{ $user->email }}</span></td>
                                 <td><span class="label label-success" style="font-size:11px">
-                                        <select name="masterdoc" id="masterdoc" class="form-control @error('masterdoc') is-invalid  @enderror" style="font-size: 13px;" required="Please">
+                                        <select data-people-select name="masterdoc" id="masterdoc" class="form-control @error('masterdoc') is-invalid  @enderror" style="font-size: 13px;" required="Please">
                                             <option value="0" selected="selected"> Select a user...</option>
                                             @foreach($users as $u)
                                             <option value="{{$u->email}}">{{$u->name}}</option>
@@ -773,7 +773,7 @@
                             <tr style="background-color:white">
                                 <td><span class="label label-success" style="font-size:11px">{{ $user->email }}</span></td>
                                 <td><span class="label label-success" style="font-size:11px">
-                                        <select name="doc_approver" id="doc_approver" class="form-control @error('doc_approver') is-invalid  @enderror" style="font-size: 13px;" required="Please">
+                                        <select data-people-select name="doc_approver" id="doc_approver" class="form-control @error('doc_approver') is-invalid  @enderror" style="font-size: 13px;" required="Please">
                                             <option value="0" selected="selected"> Select a user...</option>
                                             @foreach($users as $u)
                                             <option value="{{$u->email}}">{{$u->name}}</option>
@@ -798,7 +798,7 @@
                             <tr style="background-color:white">
                                 <td><span class="label label-success" style="font-size:11px">{{ $user->email }}</span></td>
                                 <td><span class="label label-success" style="font-size:11px">
-                                        <select name="doc_reviewer" id="doc_reviewer" class="form-control @error('doc_reviewer') is-invalid  @enderror" style="font-size: 13px;" required="Please">
+                                        <select data-people-select name="doc_reviewer" id="doc_reviewer" class="form-control @error('doc_reviewer') is-invalid  @enderror" style="font-size: 13px;" required="Please">
                                             <option value="0" selected="selected">Select a user...</option>
                                             @foreach($users as $u)
                                             <option value="{{$u->email}}">{{$u->name}}</option>

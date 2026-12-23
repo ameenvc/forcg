@@ -1,64 +1,59 @@
 @extends('pages.datatables')
-@section('exportadd')
-<div class="input-group input-group-sm">
-                            <a href="" class="btn btn-sm btn-dual" style="margin-left:0px;" onclick="return fnCovertTable('print')">
 
-                                <i class="fa fa-print  fa-1x" style="color:grey"></i>
+@section('content')
+<div class="content risk-module-page audit-workspace risk-form-page" data-audit-legacy="auditlog">
+@include('user.audit.shared.legacy',['auditLegacyView'=>'user.internalaudit.auditlog'])
+<div class="audit-page-tools" aria-label="Audit page actions"><div class="audit-tools-group" data-audit-tools="exportadd">
+<div class="input-group input-group-sm">
+                            <a href="" class="btn btn-sm btn-dual" onclick="return fnCovertTable('print')">
+
+                                <i class="fa fa-print  fa-1x"></i>
 
                             </a>
   </div>
 <div class="input-group input-group-sm">
-<button type="button" class=" btn-sm btn-dual btn btn-default dropdown-toggle mr-0 mb-0" style="margin-left:8px; " data-toggle="dropdown">
-    <i class="fa fa-file-export fa-1x" style="color:grey;"></i>
+<button type="button" class=" btn-sm btn-dual btn btn-default dropdown-toggle mr-0 mb-0" data-toggle="dropdown">
+    <i class="fa fa-file-export fa-1x"></i>
 </button>
-<ul class="dropdown-menu" role="menu" style="min-width:10px;text-align:center;">
+<ul class="dropdown-menu" role="menu">
 <li>
     <!--change route as below-->
-        <form method="post" action="{{url('/user/convert/file/'.'tvalue3')}}" style="margin-bottom: 0px">
+        <form  class="" method="post" action="{{url('/user/convert/file/'.'tvalue3')}}">
             @csrf
-            <button onclick="return fnCovertTable('pdf')" style="width:60px;  font-size:10px;border:none;background-color:white;">Pdf</i></button>
+            <button onclick="return fnCovertTable('pdf')">Pdf</i></button>
                 <!--change hidden input type id as below-->
             <input type="hidden"  id="tvalue3" name="tvalue3"/>
         </form>
     </li>
-    <li><button  onclick="fnCovertTable('excel')" style="width:60px;  font-size:10px;border:none;background-color:white;">Excel</button></li>
-    <li><button  onclick="fnCovertTable('word')" style="width:60px;  font-size:10px;border:none;background-color:white;">Word</button></li>
+    <li><button  onclick="fnCovertTable('excel')">Excel</button></li>
+    <li><button  onclick="fnCovertTable('word')">Word</button></li>
 </ul>
 </div>
 
 <div class="input-group input-group-sm">
-<a type="button"  href="{{url('/user/internalaudit/addaudit')}}" class="btn btn-sm btn-dual" style="margin-left:8px;"  style="">
-<i class="fa fa-1x fa-plus" style="color:grey;"></i>
+<a type="button"  href="{{url('/user/internalaudit/addaudit')}}" class="btn btn-sm btn-dual">
+<i class="fa fa-1x fa-plus"></i>
 </a>
 </div>
-@endsection
-@section('content')
-<!doctype html>
-<html lang="en">
-    <head>
-        <style>
-        .move{
-            margin-left:5%;
-            position:absolute;
-            top:17%
-        }
-        body {
-            overflow-y: scroll;
-              }
-        </style>
-        </head>
-    <body>
+</div></div>
+<div class="audit-legacy-content">
+
+
+
+
+
+
     <?php $data=$data1=$data4=[]; ?>
     <input type="hidden" value="a3" id="tabselected">
-          <div class="content"style="width:100%">
-                   <div class="block block-rounded"style="margin-left:-1%;">
+          <div class="content">
+                   <div class="block block-rounded">
                        <div class="block-content block-content-full">
                             <div id="content" >
-                                <table class="move" width="65%">
+                                <table class="move">
                                     <tr>
                                     <th>
                                     <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
-                                            <ol class="breadcrumb breadcrumb-alt"style="margin-left:1%;">
+                                            <ol class="breadcrumb breadcrumb-alt">
                                                 <li class="breadcrumb-item">Audit Management</li>
                                                 <li class="breadcrumb-item" aria-current="page">
                                                     <a class="link-fx" href="">Audit Log</a>
@@ -72,18 +67,18 @@
 
                                 <thead>
                                     <tr>
-                                        <th class="text-center" style="font-size:10px;text-transform:capitalize;width: 5%;position:sticky;top:-1" >S.No</th>
-                                                    <th class="text-center" style="font-size:10px;text-transform:capitalize;width: 5%;position:sticky;top:-1" >Audit ID</th>
-                                                    <th class="text-center" style="font-size:10px;text-transform:capitalize;position:sticky;top:-1">Department</th>
-                                                    <th class="text-center" style="font-size:10px;text-transform:capitalize;position:sticky;top:-1">Date&nbsp&nbsp&nbsp&nbsp</th>
-                                                    <th class="text-center" style="font-size:10px;text-transform:capitalize;position:sticky;top:-1">Process Stage</th>
-                                                    <th class="text-center" style="font-size:10px;text-transform:capitalize;position:sticky;top:-1">Observations</th>
-                                                    <th class="text-center" style="font-size:10px;text-transform:capitalize;position:sticky;top:-1"> High</th>
-                                                    <th class="text-center" style="font-size:10px;text-transform:capitalize;position:sticky;top:-1">Moderate</th>
-                                                    <th class="text-center" style="font-size:10px;text-transform:capitalize;position:sticky;top:-1">Low</th>
-                                                    <th class="text-center" style="font-size:10px;text-transform:capitalize;position:sticky;top:-1">NCR Status</th>
-                                                    <th class="text-center" style="font-size:10px;text-transform:capitalize;width: 5%;position:sticky;top:-1">Actions</th>
-                                                     <th class="text-center" style="font-size:10px;text-transform:capitalize;width: 5%;position:sticky;top:-1">View</th>
+                                        <th class="text-center" >S.No</th>
+                                                    <th class="text-center" >Audit ID</th>
+                                                    <th class="text-center">Department</th>
+                                                    <th class="text-center">Date&nbsp&nbsp&nbsp&nbsp</th>
+                                                    <th class="text-center">Process Stage</th>
+                                                    <th class="text-center">Observations</th>
+                                                    <th class="text-center"> High</th>
+                                                    <th class="text-center">Moderate</th>
+                                                    <th class="text-center">Low</th>
+                                                    <th class="text-center">NCR Status</th>
+                                                    <th class="text-center">Actions</th>
+                                                     <th class="text-center">View</th>
 
                                     </tr>
                                 </thead>
@@ -112,20 +107,20 @@
 
                              ?>
                                     <tr>
-                                       <td class="text-center "style="font-size:10px;">{{$no=$no+1}}</td>
+                                       <td class="text-center ">{{$no=$no+1}}</td>
 
-                                        <td class="text-center "style="font-size:10px;">{{$value->aud_id}}</td>
+                                        <td class="text-center ">{{$value->aud_id}}</td>
 
 
-                                        <td class="font-w600 "style="font-size:10px;">
+                                        <td class="font-w600 ">
                                             <a href="#">{{$dept}}</a>
                                         </td>
 
-                                        <td class="d-none d-sm-table-cell "style="font-size:10px;">
+                                        <td class="d-none d-sm-table-cell ">
                                             <em class="text-muted">{{$value->date}}</em>
                                          </td>
 
-                                         <td class="d-none d-sm-table-cell"style="font-size:12px;">
+                                         <td class="d-none d-sm-table-cell">
                                          @if($value->status=="Completed")
                                          <span class="badge badge-warning">{{$value->status}}</span>
                                          @else
@@ -133,7 +128,7 @@
                                          @endif
                                          </td>
 
-                                        <td class="d-none d-sm-table-cell "style="font-size:10px;">
+                                        <td class="d-none d-sm-table-cell ">
                                             @if($opcount>0)
                                             <em class="text-muted">YES</em>
                                             @else
@@ -141,13 +136,13 @@
                                             @endif
                                          </td>
 
-                                         <td class="text-center "style="font-size:10px;">{{$hcount}}</td>
+                                         <td class="text-center ">{{$hcount}}</td>
 
-                                         <td class="text-center "style="font-size:10px;" >{{ $mcount}}</td>
+                                         <td class="text-center " >{{ $mcount}}</td>
 
-                                         <td class="text-center "style="font-size:10px;">{{ $lcount}}</td>
+                                         <td class="text-center ">{{ $lcount}}</td>
 
-                                         <td class="d-none d-sm-table-cell"style="font-size:12px;">
+                                         <td class="d-none d-sm-table-cell">
                                             @if($opcount>0)
                                             <span class="badge badge-danger">Open</span>
                                             @endif
@@ -160,15 +155,15 @@
 
                                          <div class="dropdown ">
 
-                                        <td class="font-w600 "class="text-center "style="font-size:10px;">
+                                        <td class="font-w600 "class="text-center ">
 
-                                            <button type="button"class="btn btn-primary dropdown-toggle" id="dropdown-default-primary"  style="font-size:10px;width: 70px;height:30px;" data-toggle="dropdown">Actions</button>
+                                            <button type="button"class="btn btn-primary dropdown-toggle" id="dropdown-default-primary" data-toggle="dropdown">Actions</button>
                                             <div class="dropdown-menu " aria-labelledby="dropdown-dropleft-outline-dark">
                                                 @if($value->status!='Permanently closed')
 
 
                                                     @if($ocount==$clcount)
-                                                        <a href="{{ url('/user/internalaudit/close?val='.$rr)}}" class="dropdown-item"style="font-size:10px;" onclick="return confirm('Are you sure to submit?')">Close Audit</a>
+                                                        <a href="{{ url('/user/internalaudit/close?val='.$rr)}}" class="dropdown-item" onclick="return confirm('Are you sure to submit?')">Close Audit</a>
                                                         @endif
                                                 @endif
                                                 </div>
@@ -178,7 +173,7 @@
                                     </td>
                                     </div>
                                     <td>
-                                        <button type="button" class="btn btn-primary" style="font-size:10px;width: 60px;height:30px" data-toggle="modal" data-id="{{ $value->id }}" data-target="#viewModal{{$value->id}}"><strong>View</strong> </button>
+                                        <a class="btn register-view-button audit-view-button" href="{{ route('audit.record',$value->id) }}" data-audit-preview title="View details" aria-label="View details">@include('user.audit.shared.icon',['auditIcon'=>'eye'])</a>
                                         <div id="viewModal{{$value->id}}" class="modal fadebd-example-modal-lg" tabindex="-1" role="dialog" aria-hidden="false">
                                         <div class="modal-dialog modal-lg">
                                             <div class="modal-content">
@@ -187,7 +182,7 @@
                                                 </div>
                                                 <table class="table table-striped">
                                                     <tr>
-                                                        <th style="width:70px">Audit id</th>
+                                                        <th>Audit id</th>
                                                         <td>{{ $value->aud_id }}</td>
                                                     </tr>
                                                     <tr>
@@ -284,7 +279,7 @@
                                                     </tr>
                                                 </table>
                                                 <div class="modal-footer">
-                                                    <button type="button" class="btn btn-primary"style="font-size:11px;" data-dismiss="modal">Close</button>
+                                                    <button type="button" class="btn btn-primary" data-dismiss="modal">Close</button>
 
 
                                                 </div>
@@ -332,7 +327,7 @@
                                     <div class="col-6">
                                         <!-- Products -->
                                         <a class="block block-rounded block-link-shadow bg-body" href="/user/auditschedule">
-                                            <div class="block-content text-center" style="height:130px">
+                                            <div class="block-content text-center">
                                                 <i class="far fa-list-alt fa-2x text-primary"></i>
                                                 <p class="font-w600 font-size-sm mt-2 mb-3">
                                                     Audit Schedule
@@ -344,7 +339,7 @@
                                     <div class="col-6">
                                         <!-- Sales -->
                                         <a class="block block-rounded block-link-shadow bg-body mb-0" href="/user/internalaudit/auditorslist">
-                                            <div class="block-content text-center"style="height:130px">
+                                            <div class="block-content text-center">
                                                 <i class="fas fa-address-card fa-2x text-primary"></i>
                                                 <p class="font-w600 font-size-sm mt-2 mb-3">
                                                    <br> Auditors List
@@ -356,7 +351,7 @@
                                     <div class="col-6">
                                         <!-- Payments -->
                                         <a class="block block-rounded block-link-shadow bg-body mb-0" href="/user/internalaudit/auditlog">
-                                            <div class="block-content text-center" style="height:130px">
+                                            <div class="block-content text-center">
                                                 <i class="fas fa-calendar-check fa-2x text-primary"></i>
                                                 <p class="font-w600 font-size-sm mt-2 mb-3">
                                                     <br>Audit Log
@@ -368,7 +363,7 @@
                                     <div class="col-6">
                                         <!-- Sales -->
                                         <a class="block block-rounded block-link-shadow bg-body mb-2" href="/user/internalaudit/closedaudits">
-                                            <div class="block-content text-center" style="height:130px">
+                                            <div class="block-content text-center">
                                                 <i class="fas fa-check-circle fa-2x text-primary"></i>
                                                 <p class="font-w600 font-size-sm mt-2 mb-3">
                                                     Closed Audits
@@ -380,7 +375,7 @@
                                     <div class="col-6">
                                         <!-- Sales -->
                                         <a class="block block-rounded block-link-shadow bg-body mb-0" href='/user/internalaudit/analysis'>
-                                            <div class="block-content text-center" style="height:130px">
+                                            <div class="block-content text-center">
                                                 <i class="fas fa-chart-bar fa-2x text-primary"></i>
                                                 <p class="font-w600 font-size-sm mt-2 mb-3">
                                                     Analysis
@@ -398,8 +393,10 @@
             <!-- END Apps Modal -->
 
             @include('exporting.forauditmanagement')
-    </body>
-</html>
+
+
+</div>
+</div>
 @endsection
 
 

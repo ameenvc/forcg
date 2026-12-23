@@ -3,7 +3,7 @@
 namespace App\Http\Requests\Customer;
 
 use Illuminate\Foundation\Http\FormRequest;
-use App\ModenaDisable;
+
 
 
 class ExcelUploadRequest extends FormRequest
@@ -26,16 +26,8 @@ class ExcelUploadRequest extends FormRequest
     public function rules()
     {
         return [
-            'excel_data' => 'required|mimes:xls,xlsx',
+            'excel_data' => 'required|file|mimes:xls,xlsx|max:5120',
         ];
     }
 
-    public function withValidator($validator)
-    {
-        if ($validator->fails()) {
-            $models = ModenaDisable::First();
-            return redirect()->back()->withErrors($validator->errors())->withInput()->with('model', $models);
-        }
-
-    }
 }

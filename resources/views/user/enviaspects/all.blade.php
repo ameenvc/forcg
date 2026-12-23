@@ -1,44 +1,12 @@
 @extends('pages.datatables')
-@section('exportadd')
-<div class="input-group input-group-sm">
-    <a href="" class="btn btn-sm btn-dual" style="margin-left:0px;" onclick="return fnCovertTable('print')">
-
-        <i class="fa fa-print  fa-1x" style="color:grey"></i>
-
-    </a>
-</div>
-<div class="input-group input-group-sm">
-    <button type="button" class=" btn-sm btn-dual btn btn-default dropdown-toggle mr-0 mb-0" style="margin-left:8px; " data-toggle="dropdown">
-        <i class="fa fa-file-export fa-1x" style="color:grey;"></i>
-    </button>
-    <ul class="dropdown-menu" role="menu" style="min-width:10px;text-align:center;">
-        <li>
-            <!--change route as below-->
-            <form method="post" action="{{url('/user/convert/file/'.'tvalue1')}}" style="margin-bottom: 0px">
-                @csrf
-                <button onclick="return fnCovertTable('pdf')" style="width:50px;  font-size:10px;border:none;background-color:white;">Pdf</button>
-                <!--change hidden input type id as below-->
-                <input type="hidden" id="tvalue1" name="tvalue1" />
-            </form>
-        </li>
-        <li><button onclick="fnCovertTable('excel')" style="width:50px;  font-size:10px;border:none;background-color:white;">Excel</button></li>
-        <li><button onclick="fnCovertTable('word')" style="width:50px;  font-size:10px;border:none;background-color:white;">Word</button></li>
-    </ul>
-</div>
-
-<div class="input-group input-group-sm">
-    <a type="button" href="{{url('/user/enviaspects/add')}}" class="btn btn-sm btn-dual" style="margin-left:8px;" style="">
-        <i class="fa fa-1x fa-plus" style="color:grey;"></i>
-    </a>
-</div>
-<div class="input-group input-group-sm">
-    <a href="{{ url('/user/enviaspects/folder') }}" class="btn btn-secondary" style="font-size:11px;width: 150px;margin-left:9px;">Main Page</a>
-</div>
-@endsection
 @section('content')
-
-<!doctype html>
-<html lang="en">
+@include('user.assessment.header', [
+    'assessmentModule' => 'Environmental Aspects',
+    'assessmentTitle' => 'Grouped aspects register',
+    'assessmentIcon' => 'layers',
+    'assessmentActive' => 'grouped',
+    'assessmentCreate' => url('user/enviaspects/add'),
+])
 
 <style>
     .header {
@@ -90,7 +58,6 @@
 </style>
 
 
-<body>
     <input type="hidden" value="a1" id="tabselected">
 
     <!-- END Hero -->
@@ -99,15 +66,18 @@
     <div class="content" style="width:100%">
         <!-- Dynamic Table Full -->
 
-        <div class="block block-rounded">
+        <div class="block block-rounded assessment-grouped-card">
 
             <div class="block-content block-content-full">
-                <div id="content">
+                <div class="assessment-grouped-controls justify-content-end">
+                    <div class="assessment-grouped-tools">@include('user.assessment.grouped-export-tools')</div>
+                </div>
+                <div id="content" class="table-responsive" tabindex="0" role="region" aria-label="Grouped aspects register">
                     <!-- DataTables init on table by adding .js-dataTable-full class, functionality is initialized in js/pages/be_tables_datatables.min.js which was auto compiled from _es6/pages/be_tables_datatables.js -->
                     @php
                     $no=0;
                     @endphp
-                    <table class="table table-bordered table-striped table-vcenter js-dataTable-full" style="position:relative;">
+                    <table class="assessment-register assessment-grouped-table risk-module-page table table-bordered table-vcenter js-dataTable-full" style="position:relative;">
                         @if(count($data)>0)
                         @foreach($data as $value)
                         @php
@@ -122,7 +92,7 @@
                         <thead>
                             @if(count($data2[$cats]))
                             <tr>
-                                <th colspan="8" style="font-size:10px;width: 75px;position:sticky;top:-1"> <label style="font-size: 12px;font-weight:bold;text-transform:capitalize;">Activity:</label><label style="font-size:11px;text-transform:capitalize;color:gray;">{{ $value->activity }}</label></th>
+                                <th colspan="8" style="font-size:10px;width: 75px;position:sticky;top:-1"> <label style="font-size: 12px;font-weight:bold;text-transform:capitalize;">Activity:</label><label style="font-size:11px;text-transform:capitalize;color:gray;">{{ $value->activity }}</label> @include('user.assessment.reference', ['environmentalReference' => true, 'itemReference' => false, 'referenceId' => $value->Eid])</th>
                                 @php
                                 $count=0;
                                 @endphp
@@ -157,73 +127,18 @@
                                 <div class="dropdown">
                                     <td></td>
                                     <td>
-                                        <button type="button" class="btn btn-primary" style="font-size:10px;" data-toggle="modal" data-id="{{$value->Eid}}" data-target="#viewModal{{$value->Eid}}"> <strong>view</strong> </button>
-                                        <div id="viewModal{{$value->Eid}}" class="modal fadebd-example-modal-lg" tabindex="-1" role="dialog" aria-hidden="false">
-                                            <div class="modal-dialog modal-lg">
-                                                <div class="modal-content">
-                                                    <div class="modal-header">
-                                                        <h2 class="modal-title">Detailed View</h2>
-                                                    </div>
-                                                    <table class="table table-striped">
-                                                        <tr>
-                                                            <th style="width:70px">Environmental aspects ID</th>
-                                                            <td>{{ $value->Eid }}</td>
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Activity</th>
-                                                            <td>{{ $value->activity }}</td>
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Location</th>
-                                                            <td>{{ $value->location }}</td>
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Team</th>
-                                                            <td>{{ $value->team }}</td>
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Department</th>
-                                                            <td class="text-primary">{{ $value->dept ? $value->dept->departmentname : '-'}}</td>
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Division</th>
-                                                            <td class="division-gray">{{ $value->division ? $value->division->name : '' }}</td>
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Subdivision</th>
-                                                            <td class="subdivision-brown">{{ $value->area ? $value->area->name : '' }}</td>
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Created date</th>
-                                                            <td>{{ $value->created_at }}</td>
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Created by(Employee ID)</th>
-                                                            <td>{{ $value->created_by }}</td>
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Reviewed date</th>
-                                                            <td>{{ $value->reviewed_at != null ? date('d-m-Y h:i:s A', strtotime($value->reviewed_at)) : '' }}</td>
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Reviewed by(Employee ID)</th>
-                                                            <td>{{ $value->reviewed_by }}</td>
-                                                        </tr>
-                                                    </table>
-                                                    <div class="modal-footer">
-                                                        <button type="button" class="btn btn-dark" data-dismiss="modal">Close</button>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
+                                        @include('user.assessment.preview-button', ['detailUrl' => request()->fullUrlWithQuery(['layout' => null, 'assessment' => $value->Eid]), 'previewItem' => null, 'previewLabel' => $value->activity])
                                     </td>
                                     @break
                                     @endif
                                     @endforeach
                                     @else
                                     <td>
-                                        <button type="button" class="btn btn-primary dropdown-toggle" id="dropdown-default-primary" style="font-size:10px;" data-toggle="dropdown">Actions</button>
-                                        <div class="dropdown-menu font-size-sm" aria-labelledby="dropdown-dropleft-outline-dark">
+                                        <button type="button" class="btn register-action-menu" data-toggle="dropdown" aria-label="Aspect actions" aria-expanded="false"><i class="fas fa-ellipsis-v" aria-hidden="true"></i></button>
+                                        <div class="dropdown-menu font-size-sm">
+                                            @if($dat->status === 'Reviewed' && in_array(Auth::user()->email, $hses->toArray()))
+                                                <a class="dropdown-item" href="{{ route('user.enviaspects.approve', ['id' => $rr]) }}">Approve assessment</a>
+                                            @endif
                                             <a class='dropdown-item' style="font-size:10px" href="{{url('/user/enviaspects/newedit?val='.$rr)}}"><i class="fas fa-edit" style="font-size:10px;"></i> Edit</a>
                                             <a class='dropdown-item' style="font-size:10px;" href="{{url('/user/enviaspects/addaspect?val='.$rr)}}"><i class="si si-plus" style="font-size:10px;"></i> Add Aspects</a>
                                             @if(Auth::user()->email==$dat->useremail)
@@ -231,12 +146,13 @@
                                             <a class='dropdown-item' style="font-size:10px;" href="{{url('/user/enviaspects/resubmit?val='.$rr)}}"><i class="fas fa-paper-plane" style="font-size:10px;"></i> Resubmit Aspects</a>
                                             @endif
                                             @endif
-                                            @foreach($delete as $del)
-                                            @if(Auth::user()->email==$del)
-                                            <a class='dropdown-item' style="font-size:10px;" href="{{url('/user/enviaspects/deleteaspect?val='.$rr)}}"><i class="fas fa-trash" style="font-size:10px;"></i> Delete Aspects</a>
-                                            <a class='dropdown-item' style="font-size:10px;" href="{{url('/user/enviaspects/deleteactivity?val='.$rr)}}" onclick="return confirm('Are you sure you want to delete entire activity');"><i class="far fa-trash-alt" style="font-size:10px;"></i> Delete Activity</a>
+                                            @if(Gate::allows('delete-enviaspect') || Gate::allows('delete-all') ||
+                                                (Auth::user()->email === $dat->useremail && in_array($dat->status, ['Review Pending', 'Rejected'], true)))
+                                                @if(in_array($dat->status, ['Review Pending', 'Rejected'], true))
+                                                    <a class="dropdown-item" href="{{ url('/user/enviaspects/deleteaspect?val='.$rr) }}">Delete aspects</a>
+                                                @endif
+                                                @include('user.assessment.archive-form', ['archiveModule' => 'enviaspects', 'archiveId' => $rr])
                                             @endif
-                                            @endforeach
                                             @foreach($dep as $d)
                                             @if($dat->status=='Reviewed' /*&& $value->department==$d */ && Gate::allows('enviaspect-secondary-review'))
                                             <a class='dropdown-item' style="font-size:10px;" href="{{url('/user/enviaspects/secondaryreview?val='.$rr)}}">
@@ -292,7 +208,7 @@
                             <tr style="background-color:white;">
                                 <td><input type="checkbox" id="{{ $dat->slno}}" name="id[]"></td>
                                 <td class="text-center " style="font-size:10px;width: 50px;">{{ $no=$no+1}}</td>
-                                <td class="text-center " style="font-size:10px;width: 50px;color:black">{{ $value->count }}/{{ $dat->aspect_id }}</td>
+                                <td class="text-center " style="font-size:10px;width: 50px;color:black">@include('user.assessment.reference', ['environmentalReference' => true, 'itemReference' => true, 'referenceId' => $dat->slno])</td>
                                 <td class="text-center " style="font-size:10px;width: 50px;"><em class="text-muted" style="font-size:10px">{{ $dat->enviaspects }}</em></td>
                                 <td class="text-center " style="font-size:10px;width: 50px;"><em class="text-muted" style="font-size:10px">{{ $dat->potential }}</em></td>
                                 @if($dat->HS=="HS")
@@ -312,25 +228,7 @@
                                     <span class="status status-success">
                                         {{$dat->HS}}</span></td>
                                 @endif
-                                @if($dat->status=="Rejected")
-                                <td class="text-center" style="font-size:12px">
-                                    <span class="status status-red">{{ $dat->status }}</span>
-
-                                </td>
-                                @elseif($dat->status=="Review Pending")
-                                <td class="text-center" style="font-size:12px;">
-                                    <span class="status status-warning">{{ $dat->status }}</span>
-
-                                </td>
-                                @elseif($dat->status == 'Reviewed')
-                                <td class="text-center" style="font-size:12px;">
-                                    <span class="status status-blue">Aspect reviewed</span>
-                                </td>
-                                @elseif($dat->status == 'Approved Aspect')
-                                <td class="text-center " style="font-size:12px;">
-                                    <span class="status status-success">Aspect approved</span>
-                                </td>
-                                @endif
+                                <td class="text-center">@include('shared.tables.workflow-status', ['workflowStatus' => $dat->status])</td>
                                 @if($dat->reviewed_at!=null)
                                 <td class="text-center " style="font-size:10px;width: 50px;">{{ date('d-m-Y h:i:s A', strtotime($dat->reviewed_at)) }}</td>
                                 @else
@@ -341,138 +239,7 @@
                                 <div class="dropdown">
                                     <td>
 
-                                        <button type="button" class="btn btn-primary" style="font-size:10px;width: 50px;" data-toggle="modal" data-id="{{$dat->slno }}" data-target="#viewModal{{$dat->slno}}"> <strong>view</strong> </button>
-                                        <div id="viewModal{{$dat->slno}}" class="modal fadebd-example-modal-lg" tabindex="-1" role="dialog" aria-hidden="false">
-                                            <div class="modal-dialog modal-lg">
-                                                <div class="modal-content">
-                                                    <div class="modal-header">
-                                                        <h2 class="modal-title">Detailed View</h2>
-                                                    </div>
-                                                    <table class="table table-striped">
-                                                        <tr>
-                                                            <th style="width:70px">Environmental aspects ID</th>
-                                                            <td>{{ $value->count }}/{{ $dat->aspect_id }}</td>
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Environmental aspects</th>
-                                                            <td>{{ $dat->enviaspects }}</td>
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Location</th>
-                                                            <td>{{ $dat->location }}</td>
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Team</th>
-                                                            <td>{{ $dat->team }}</td>
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Emergency</th>
-                                                            <td>{{ $dat->ER }}</td>
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Potential environmental</th>
-                                                            <td>{{ $dat->potential }}</td>
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Occurrence probability</th>
-                                                            <td>{{ $dat->A }}</td>
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Nature of consequence</th>
-                                                            <td>{{ $dat->B }}</td>
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Legal/Regulatory requirement</th>
-                                                            <td>{{ $dat->C }}</td>
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Quantity</th>
-                                                            <td>{{ $dat->D }}</td>
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Control measure</th>
-                                                            <td>{{ $dat->E }}</td>
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Total</th>
-                                                            <td>{{ $dat->total }}</td>
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Significance</th>
-                                                            @if($dat->HS=="HS")
-                                                            <td>
-
-                                                                <span class="badge badge-danger">
-
-                                                                    {{$dat->HS }}</span></td>
-                                                            @elseif($dat->HS=="MS")
-                                                            <td>
-
-                                                                <span class="badge badge-success">
-                                                                    {{$dat->HS}}</span></td>
-                                                            @else
-
-                                                            <td>
-                                                                <span class="badge badge-success">
-                                                                    {{$dat->HS}}</span></td>
-                                                            @endif
-                                                        </tr>
-
-                                                        <tr>
-                                                            <th>Process stage</th>
-                                                            @if($dat->status=="Rejected")
-                                                            <td>
-                                                                <span class="badge badge-danger">{{ $dat->status }}</span>
-
-                                                            </td>
-                                                            @elseif($dat->status=="Review Pending")
-
-                                                            <td>
-
-                                                                <span class="badge badge-warning">{{ $dat->status }}</span>
-                                                            </td>
-                                                            @elseif($dat->status == 'Reviewed')
-                                                            <td class="text-center " style="font-size:10px;">
-                                                                <span class="badge badge-primary">Aspect reviewed</span>
-                                                            </td>
-                                                            @elseif($dat->status == 'Approved Aspect')
-                                                            <td class="text-center " style="font-size:10px;">
-                                                                <span class="badge badge-success">Aspect approved</span>
-                                                            </td>
-                                                            @endif
-
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Review control</th>
-                                                            <td>{{ $dat->control }}</td>
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Reviewer proposal</th>
-                                                            <td>{{ $dat->proposechanges}}</td>
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Added date</th>
-                                                            <td>{{ $dat->created_at }}</td>
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Reviewed date</th>
-                                                            <td>{{ $dat->reviewed_at != null ? date('d-m-Y h:i:s A', strtotime($dat->reviewed_at)) : '' }}</td>
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Posted by(Employee ID)</th>
-                                                            <td>{{ $dat->posted_by }}</td>
-                                                        </tr>
-                                                        <tr>
-                                                            <th>Reviewed by(Employee ID)</th>
-                                                            <td>{{ $dat->reviewed_by }}</td>
-                                                        </tr>
-                                                    </table>
-                                                    <div class="modal-footer">
-                                                        <button type="button" class="btn btn-dark" data-dismiss="modal">Close</button>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
+                                        @include('user.assessment.preview-button', ['detailUrl' => request()->fullUrlWithQuery(['layout' => null, 'assessment' => $dat->Eid]), 'previewItem' => $dat->slno, 'previewLabel' => $dat->enviaspects])
                                     </td>
                                 </div>
                             </tr>
@@ -524,31 +291,7 @@
 
 
             <script>
-                $("#del").click(function() {
-                    var dataArr = new Array();
-                    if ($('input:checkbox:checked').length > 0) {
-                        $('input:checkbox:checked').each(function() {
-                            dataArr.push($(this).attr('id'));
-                            // console.log(dataArr);
-                            $.ajax({
-                                type: 'get'
-                                , url: "{{route('deleteenviaspects')}}" + "?val=" + $(this).attr('id')
-                                , success: function(response) {
-                                    // alert(response);
-                                    window.location.href = "{{url('/user/enviaspects/folder')}}";
-                                    //  redirect('/user/doc/masterlist')->withData($data);
-                                }
-                                , error: function(response) {
-                                    alert(errResponse);
-                                }
-                            });
-                        });
-
-                    } else {
-                        alert('No Record Selected');
-                    }
-                });
-
+                @include('user.assessment.delete-selected-script', ['deleteButton' => '#del', 'deleteRoute' => 'deleteenviaspects'])
             </script>
 
 
@@ -582,7 +325,7 @@
 
                             }
                             , error: function(response) {
-                                alert(errResponse);
+                                alert(response.responseJSON && response.responseJSON.message || "The item could not be deleted.");
                             }
                         });
 
@@ -597,7 +340,7 @@
             <!-- Opens from the modal toggle button in the header -->
             <div class="modal fade" id="one-modal-apps" tabindex="-1" role="dialog" aria-labelledby="one-modal-apps" aria-hidden="true">
                 <div class="modal-dialog modal-sm" role="document">
-                    <div class="modal-content">
+                    <div class="modal-content assessment-dialog">
                         <div class="block block-rounded block-themed block-transparent mb-0">
                             <div class="block-header bg-primary-dark">
                                 <h3 class="block-title">OPTIONS</h3>
@@ -647,32 +390,7 @@
             </div>
             <!-- END Apps Modal -->
 
-            @section('exportadd')
-            <div class="input-group input-group-sm">
-                <button type="button" class=" btn-sm btn-dual btn btn-default dropdown-toggle mr-0 mb-0" style="margin-left:8px; " data-toggle="dropdown">
-                    <i class="fa fa-file-export fa-1x" style="color:grey;"></i>
-                </button>
-                <ul class="dropdown-menu" role="menu" style="min-width:10px;text-align:center;">
-                    <li>
-                        <!--change route as below-->
-                        <form method="post" action="{{url('/user/convert/file/'.'tvalue1')}}" style="margin-bottom: 0px">
-                            @csrf
-                            <button onclick="return fnCovertTable('pdf')" style="width:60px;  font-size:10px"><i class="far fa-2x fa-file-pdf"></i></button>
-                            <!--change hidden input type id as below-->
-                            <input type="hidden" id="tvalue1" name="tvalue1" />
-                        </form>
-                    </li>
-                    <li><button onclick="fnCovertTable('excel')" style="width:60px;  font-size:10px"></i><i class="far fa-2x fa-file-excel"></i></button></li>
-                    <li><button onclick="fnCovertTable('word')" style="width:60px;  font-size:10px"><i class="far fa-2x fa-file-word"></i></button></li>
-                </ul>
-            </div>
 
-            <div class="input-group input-group-sm">
-                <a type="button" href="{{url('/user/enviaspects/add')}}" class="btn btn-sm btn-dual" style="margin-left:8px;" style="">
-                    <i class="fa fa-1x fa-plus" style="color:grey;"></i>
-                </a>
-            </div>
-            @endsection
             @section('sideitem')
             @foreach($mr as $mrs)
             @if(Auth::user()->email==$mrs)
@@ -692,7 +410,6 @@
             @endsection
             <!--  -->
             @include('exporting.forallenviaspects')
-</body>
 <script>
     function click1(x, l1, a2, l2) {
         document.getElementById('tabselected').value = x.id;
@@ -706,5 +423,5 @@
 
 </script>
 
-</html>
+
 @endsection

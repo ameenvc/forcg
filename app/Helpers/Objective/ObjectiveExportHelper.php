@@ -60,8 +60,8 @@ class ObjectiveExportHelper
         $htmlHeading = view('exporting.exportPdfHeading', compact('clientDetails'));
         $html = view('exporting.forObjectiveNew', compact('clientDetails', 'data', 'headers', 'contextData'))->render();
         $mpdf->SetFooter('{PAGENO} of {nbpg}');
-        if($clientDetails && $clientDetails->client_logo){
-            $mpdf->SetWatermarkImage(public_path('storage/clientlogos/'.$clientDetails->client_logo), 0.1);
+        if(app(\App\Services\ExportBranding::class)->resolve($clientDetails)['path']){
+            $mpdf->SetWatermarkImage(app(\App\Services\ExportBranding::class)->resolve($clientDetails)['path'], 0.1);
         }
         $mpdf->showWatermarkImage = true;
         $mpdf->SetHTMLHeader($htmlHeading);

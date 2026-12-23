@@ -25,9 +25,15 @@ class AddCrDocumentRequest extends FormRequest
     public function rules()
     {
         return [
-           // 'oppname' => 'max:300',
-            // 'oppdec' => 'max:300',
-            // 'Target date' =>'required'
+            'department'=>'required|integer|exists:departments,id',
+            'doctype'=>'nullable|required_without:other|integer|exists:doctypes,id',
+            'other'=>'nullable|string|max:255',
+            'reason'=>'required|string|max:10000',
+            'docu'=>'required|array|min:1|max:100',
+            'docu.*.ndocname'=>'required|string|max:255',
+            'docu.*.ndocnumber'=>'nullable|string|max:255',
+            'documents'=>'nullable|array|max:20',
+            'documents.*'=>'file|max:20480|mimes:pdf,doc,docx,xls,xlsx,csv,txt,png,jpg,jpeg',
         ];
     }
      /**

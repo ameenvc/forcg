@@ -1,4 +1,4 @@
-@component('mail::message')
+@component('mail::message', ['workflowModule' => 'calibration'])
 Module: Calibration Management.
 
 Dear {{ $data['name'] }},<br/>

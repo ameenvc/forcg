@@ -1,79 +1,29 @@
 @extends('pages.datatables')
 @section('content')
-<!doctype html>
-<html lang="en">
-
-<head>
-    <title></title>
-    <link rel="stylesheet" href="{{asset('css/user/vendor/history.css')}}">
-    <link rel="stylesheet" href="{{asset('css/user/vendor/gauge_chart.css')}}">
-    <link rel="stylesheet" href="{{asset('js/plugins/flatpickr/flatpickr.min.css')}}">
-</head>
-
-<body>
-
-    <div class="bg-body-light">
-        <div class="content content-full">
-            <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center" style="height:0;">
-
-                <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
-                    <ol class="breadcrumb breadcrumb-alt">
-                        <li class="breadcrumb-item">Vendor Management</li>
-                        <li class="breadcrumb-item" aria-current="page">
-                            <a class="link-fx" href="">Evaluation History</a>
-                        </li>
-                        <li class="breadcrumb-item" aria-current="page">
-                            <a class="link-fx" href="/user/vendormgmt">Back</a>
-                        </li>
-                    </ol>
-                </nav>
+<link rel="stylesheet" href="{{ asset('css/user/vendor/history.css') }}">
+<link rel="stylesheet" href="{{ asset('css/user/vendor/gauge_chart.css') }}">
+<div class="content cgbod-form risk-register risk-module-page vendor-page">
+    @include('user.vendor.workspace-header', ['vendorTitle' => 'Vendor evaluation history', 'vendorEmbeddedHeader' => true])
+    <div class="admin-home vendor-page-body">
+        <section class="admin-home-panel mb-3">
+            <div class="admin-home-panel-heading">
+                <h2>{{ $vendor->vendor_name }}</h2>
+                <a class="btn btn-sm btn-outline-primary" href="{{ route('vendor.detail', $vendor->id) }}">Vendor details</a>
             </div>
-        </div>
-    </div>
-    <!-- END Hero -->
-
-    <!-- Page Content -->
-    <div class="content">
-
-        <form class="mb-5" method="POST" id="eval">
-            {{csrf_field()}}
-            <!-- Dynamic Table Full -->
-            <div class="block block-rounded">
-
-                <div class="block-content block-content-full">
-
-                    <!-- DataTables init on table by adding .js-dataTable-full class, functionality is initialized in js/pages/be_tables_datatables.min.js which was auto compiled from _es6/pages/be_tables_datatables.js -->
-                    <table class="table table-bordered table-striped table-vcenter">
-                        <tbody>
-                            <tr>
-                                <td class="text-left blue-td">Vendor ID</td>
-                                <td class="text-center white-td">{{ $vendor->id }}</td>
-                                <td class="text-left blue-td">Vendor Name</td>
-                                <td class="text-center white-td">{{ $vendor->vendor_name }}</td>
-                                <td class="text-left blue-td">Location</td>
-                                <td class="text-center white-td">{{ $vendor->location }}</td>
-                            </tr>
-
-                            <tr>
-                                <td class="text-left blue-td">Type</td>
-                                <td class="text-center white-td">{{ $vendor->vendor_type }}</td>
-                                <td class="text-left blue-td">Frequency</td>
-                                <td class="text-center white-td">{{ $vendor->eval }}</td>
-                                <td class="text-left blue-td">Added Year</td>
-                                <td class="text-center white-td">{{ $vendor->created_at }}</td>
-                            </tr>
-
-                            <tr>
-                                <td class="text-left blue-td">Product/Service</td>
-                                <td class="text-center white-td">{{ $vendor->scope }}</td>
-                                <td class="text-center white-td"></td>
-                                <td class="text-center white-td"></td>
-                                <td class="text-center white-td"></td>
-                                <td class="text-center white-td"></td>
-                            </tr>
-                        </tbody>
-
-                    </table>
+            <dl class="vendor-history-summary">
+                @foreach(['Vendor ID' => 'VEN'.$vendor->id, 'Location' => $vendor->location,
+                    'Type' => ucfirst(str_replace('_', ' ', $vendor->vendor_type ?? '')),
+                    'Evaluation frequency' => \App\Services\VendorWorkflow::evaluationFrequencyLabel($vendor->eval),
+                    'Added' => \App\Helpers\SafetyDisplay::date($vendor->created_at), 'Product or service' => $vendor->scope] as $label => $value)
+                    <div><dt>{{ $label }}</dt><dd>{{ filled($value) ? $value : '—' }}</dd></div>
+                @endforeach
+            </dl>
+        </section>
+        <section class="admin-home-panel mb-3">
+            <div class="admin-home-panel-heading"><h2>Evaluation results</h2></div>
+            @if($data->isEmpty())
+                <p class="text-muted mb-0">No evaluation results have been recorded.</p>
+            @endif
                     @if(count($data) > 0)
                     <div class="table-responsive">
                         <table class="table table-bordered table-striped table-vcenter">
@@ -129,10 +79,16 @@
                                         @break
                                         @endswitch
                                     </td>
-                                    <div class="dropdown font-size-sm">
+                                    @if($dat->evaluation_cycle_id)
+                                        <td>
+                                            @if($cycleDecisionsReady && (auth('admin')->check() || Gate::allows('approve-vendor')))
+                                                <a href="{{ route('vendor.cycle.review', $dat->evaluation_cycle_id) }}">View submissions</a>
+                                            @endif
+                                        </td>
+                                    @else
                                         <td>
                                             <div class="btn-group m-auto d-flex justify-content-center">
-                                                <a href="#" class="btn btn-sm btn-alt-primary" data-toggle="dropdown" data-placement="top" title="Actions" id="drop{{$dat->id}}">
+                                                <a href="#" class="btn btn-sm btn-alt-primary" data-toggle="dropdown" data-display="static" title="Actions" id="drop{{$dat->id}}">
                                                     <i class="fa fa-fw fa-ellipsis-v" style="font-size:10px;cursor:pointer"></i>
                                                 </a>
 
@@ -143,12 +99,13 @@
                                                     <a href="{{ route('vendor.peval', ['val' => $dat->vendor_id, 'history_id' => $dat->id, 'reviewed' => 'reviewed'])}}" style="font-size:10px" class="dropdown-item" target="blank">Approve</a>
                                                     @endif
                                                 </div>
-                                                <a href="#" class="btn btn-sm btn-alt-primary" data-id="{{ $dat->id }}" data-toggle="tooltip" data-placement="top" title="View" onclick="ViewBtn({{$dat->id}})">
-                                                    <i class="far fa-eye text-center " style="font-size:10px;cursor:pointer"></i>
-                                                </a>
+                                                <button type="button" class="btn register-view-button" aria-label="View evaluation {{ $dat->id }}"
+                                                        title="View evaluation" onclick="ViewBtn({{ $dat->id }})">
+                                                    <i class="far fa-eye" aria-hidden="true"></i>
+                                                </button>
                                             </div>
 
-                                            <div id="viewModal{{$dat->id}}" class="modal fadebd-example-modal-lg" tabindex="-1" role="dialog" aria-hidden="false">
+                                            <div id="viewModal{{$dat->id}}" class="modal fade" tabindex="-1" role="dialog" aria-hidden="false">
 
                                                 <div class="modal-dialog modal-lg">
                                                     <div class="modal-content">
@@ -179,7 +136,7 @@
 
                                                                 </div>
 
-                                                                <input type="hidden" value="{{ implode(',', $dat->answers) }}" id="answers{{$dat->id}}" />
+                                                                <input type="hidden" value="{{ implode(',', $dat->answers ?? []) }}" id="answers{{$dat->id}}" />
 
                                                                 <table class="table table-bordered table-striped table-vcenter mt-3">
                                                                     <tbody>
@@ -187,7 +144,7 @@
                                                                             <td class="text-left" style="font-size:10px;padding:0.2rem!important;width:100px;background-color:#B1B1B1">Evaluation Period</td>
                                                                             <td class="text-left" style="font-size:10px;padding:0.2rem!important;">
 {{--                                                                                <label for="from_date_to"></label>--}}
-                                                                                <input type="text" class="js-flatpickr form-control bg-white" id="from_date_to" name="from_date_to" value="{{ $dat->evaluation_period ?  : 'Select Evaluation Period' }}" data-mode="range" data-min-date="today" disabled>
+                                                                                <input type="text" class="js-flatpickr form-control bg-white" id="from_date_to" name="from_date_to" value="{{ $dat->evaluation_period ?: '—' }}" data-mode="range" data-min-date="today" disabled>
                                                                             </td>
                                                                             <td class="text-left" style="font-size:10px;padding:0.2rem!important;background-color:#B1B1B1">Evaluated Date</td>
                                                                             <td class="text-left" style="font-size:10px;padding:0.2rem!important;width:123px;">{{ $dat->evaluation_date }}</td>
@@ -295,8 +252,7 @@
                                                 </div>
                                             </div>
                                         </td>
-                                    </div>
-
+                                    @endif
                                 </tr>
                                 @endforeach
 
@@ -308,77 +264,10 @@
                     </div>
                     @endif
 
-        </form>
+            @if($data->hasPages()){{ $data->appends(['val' => $vendor->id])->links() }}@endif
+        </section>
     </div>
-
-    <!-- END Dynamic Table Full -->
-
-
-    </div>
-    <!-- END Page Content -->
-    {{-- </main> --}}
-    <!-- END Main Container -->
-
-
-    <!-- END Footer -->
-
-    <!-- Apps Modal -->
-    <!-- Opens from the modal toggle button in the header -->
-    <div class="modal fade" id="one-modal-apps" tabindex="-1" role="dialog" aria-labelledby="one-modal-apps" aria-hidden="true">
-        <div class="modal-dialog modal-sm" role="document">
-            <div class="modal-content">
-                <div class="block block-rounded block-themed block-transparent mb-0">
-                    <div class="block-header bg-primary-dark">
-                        <h3 class="block-title">Options</h3>
-                        <div class="block-options">
-                            <button type="button" class="btn-block-option" data-dismiss="modal" aria-label="Close">
-                                <i class="si si-close"></i>
-                            </button>
-                        </div>
-                    </div>
-                    <div class="block-content block-content-full">
-                        <div class="row gutters-tiny">
-
-                            <div class="col-6">
-                                <!-- Products -->
-                                <a class="block block-rounded block-link-shadow bg-body" href="/user/vendormgmt">
-                                    <div class="block-content text-center" style="height:130px">
-                                        <i class="far fa-list-alt fa-2x text-primary"></i>
-                                        <p class="font-w600 font-size-sm mt-2 mb-3">
-                                            Register
-                                        </p>
-                                    </div>
-                                </a>
-                                <!-- END Products -->
-                            </div>
-                            <div class="col-6">
-                                <!-- Products -->
-                                <a class="block block-rounded block-link-shadow bg-body" href="/user/vendor/report">
-                                    <div class="block-content text-center" style="height:130px">
-                                        <i class="fas fa-chart-bar fa-2x text-primary"></i>
-                                        <p class="font-w600 font-size-sm mt-2 mb-3">
-                                            Vendor report
-                                        </p>
-                                    </div>
-                                </a>
-                                <!-- END Products -->
-                            </div>
-
-
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-    <!-- END Apps Modal -->
-
-
-</body>
-<script src="{{asset('js/jquery.min.js')}}"></script>
-
-<script src="{{asset('js/plugins/flatpickr/flatpickr.min.js')}}"></script>
-
+</div>
 
 <script src="{{asset('js/plugins/chart.js/Chart.bundle.min.js')}}"></script>
 
@@ -472,7 +361,7 @@
 
                 if (response.data.eval_hse.length) {
                     eval_hse_section_text = `<tr>
-                         <td colspan="10" class="font-weight-bold" style="font-size:12px">This section shall be filled by HSE Representative</td>
+                         <td colspan="10" class="font-weight-bold" style="font-size:12px">This section shall be filled by System and Compliance</td>
                      </tr>`;
 
 
@@ -508,7 +397,7 @@
 
                 if (response.data.eval_proc.length) {
                     eval_proc_section_text = `<tr>
-                         <td colspan="10" class="font-weight-bold" style="font-size:12px">This section shall be filled by Procurement Representative</td>
+                         <td colspan="10" class="font-weight-bold" style="font-size:12px">This section shall be filled by Supply Chain</td>
                      </tr>`;
 
 
@@ -636,6 +525,6 @@
 
 
 
-</html>
+
 
 @endsection

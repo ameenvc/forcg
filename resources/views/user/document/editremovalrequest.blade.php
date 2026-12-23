@@ -1,5 +1,9 @@
 @extends('layouts.backend')
 @section('content')
+<div class="content risk-module-page document-workspace" data-document-page="editremovalrequest">
+@include('user.document.shared.header',['documentTitle'=>'Edit removal request'])
+@include('user.document.shared.request-workflow')
+
 <!doctype html>
 <html lang="en">
 <body>
@@ -69,10 +73,10 @@
                                         <input type="text" class="form-control" style="font-size: 13px;" id="document" name="document" value="{{$masterdata->document}}" Readonly=''>
                                     </td>
                                     <td class="text-center font-size-sm">
-                                        <input type="text" class="form-control" style="font-size: 13px;" id="erevnumber" name="erevnumber" value="{{$masterdata->revnumber}}" Readonly=''>
+                                        <input type="text" class="form-control" style="font-size: 13px;" id="erevnumber" name="erevnumber" value="{{ $masterdata->approvedRevision()['number'] ?? '—' }}" Readonly=''>
                                     </td>
                                     <td class="text-center font-size-sm">
-                                        <input type="text" class="form-control" style="font-size: 13px;" id="erevdate" name="erevdate" value="{{$masterdata->erevdate}}" Readonly=''>
+                                        <input type="text" class="form-control" style="font-size: 13px;" id="erevdate" name="erevdate" value="{{ \App\Helpers\DocumentDate::display($masterdata->approvedRevision()['date']) }}" Readonly=''>
                                     </td>
                                 </tr>    
                             </tbody>
@@ -90,7 +94,9 @@
                                 <input type ="hidden" name="hod" value="{{$masterdata->hod}}">
                                 <input type ="hidden" name="type" value="{{$masterdata->type}}">
                                 <input type ="hidden" name="id" value="{{$masterdata->id}}">
-                                <button for="submittl" type="submit" onclick=" return confirm('Do you want to proceed?')" class="btn btn-primary" style="font-size:13px;margin-left:90%;">Update</button>
+                                <div class="d-flex justify-content-end">
+                                    <button type="submit" class="btn document-primary" onclick="return confirm('Update this request?')">Update</button>
+                                </div>
                             </div>
                     </form>
                 </div>
@@ -153,11 +159,11 @@
                         </div>
                         <div class="col-6">
                             <!-- Payments -->
-                            <a class="block block-rounded block-link-shadow bg-body mb-2" href="{{route('doc.explorer')}}">
+                            <a class="block block-rounded block-link-shadow bg-body mb-2" href="{{route('doc.files')}}">
                                 <div class="block-content text-center">
                                     <i class="fa fa-folder-open fa-2x text-primary"></i>
                                     <p class="font-w600 font-size-sm mt-2 mb-3">
-                                        Explorer
+                                        Document files
                                     </p>
                                 </div>
                             </a>
@@ -182,4 +188,6 @@
     </div>
 </div>
 </html>
+
+</div>
 @endsection

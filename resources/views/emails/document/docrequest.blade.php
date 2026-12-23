@@ -1,4 +1,4 @@
-@component('mail::message')
+@component('mail::message', ['workflowModule' => 'documentmanagement'])
 Module: Document Management.
 
 New document requested for HOD review.
@@ -10,6 +10,9 @@ Document type :<strong>{{$data['doctype']}} </strong><br>
 Department :<strong>{{$data['department']}} </strong><br>
 
 
+
+
+@include('emails.document.shared.record-link',['documentLinkKind'=>'request'])
 
 Thanks,<br>
 {{ config('app.name') }}

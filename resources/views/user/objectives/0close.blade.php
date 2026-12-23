@@ -221,7 +221,7 @@
                                     @if($model->contextmanagement==1)
                                     <li class="nav-main-item">
                                         <a class="nav-main-link" href="{{ url('/user/context/issuereg') }}">
-                                            <span class="nav-main-link-name">Context Management</span>
+                                            <span class="nav-main-link-name">{{ \App\Services\ContextRegister::MODULE_NAME }}</span>
                                         </a>
                                     </li>
                                     @endif

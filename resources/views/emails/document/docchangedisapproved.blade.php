@@ -1,4 +1,4 @@
-@component('mail::message')
+@component('mail::message', ['workflowModule' => 'documentmanagement'])
 Module: Document Management.
 
 Change requested document disapproved.
@@ -9,6 +9,9 @@ Document name: <strong>{{$data['document']}} </strong><br>
 Document type :<strong>{{$data['type']}} </strong><br>
 
 
+
+
+@include('emails.document.shared.record-link',['documentLinkKind'=>'master'])
 
 Thanks,<br>
 {{ config('app.name') }}

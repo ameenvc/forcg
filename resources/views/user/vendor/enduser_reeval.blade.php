@@ -1,5 +1,6 @@
 @extends('pages.datatables')
 @section('content')
+@include('user.vendor.workspace-header', ['vendorTitle' => 'End user evaluation'])
 <!doctype html>
 <html lang="en">
 <head>
@@ -47,7 +48,7 @@
                       <!--end of shift header to white background-->
                 @if(count($data)>0)
 				      @foreach($data as $dat)
-                     <form class="mb-5" action="{{url('/user/vendor/send')}}"  method="POST">
+                     <form class="vendor-form-panel" action="{{url('/user/vendor/send')}}"  method="POST">
                        {{csrf_field()}}
                     <!-- Dynamic Table Full -->
                     <div class="block block-rounded">
@@ -130,7 +131,7 @@
                         </div>
                         <div class="form-group row">
                                             <div class="col-sm-8 ml-auto">
-                                                <button type="submit" style="margin-left:550px;" class="btn btn-primary">Submit</button>
+                                                <button type="submit" class="btn btn-primary">Submit evaluation</button>
                                             </div>
                                         </div>
                  @endforeach

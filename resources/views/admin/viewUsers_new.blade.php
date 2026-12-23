@@ -10,6 +10,7 @@
 @endsection
 
 @section('content')
+<link rel="stylesheet" href="{{ asset('css/admin-home.css') }}?v={{ filemtime(public_path('css/admin-home.css')) }}">
     <style>
         .status {
             display: inline-block;
@@ -177,46 +178,6 @@
             border-color: #25499C !important;
             color: #252945 !important;
         } */
-        .btn-edit {
-            background-color: #25499C3D !important;
-            border-color: #25499C3D !important;
-            color: #252945 !important;
-        }
-        .btn-edit:hover {
-            background-color: #25499C3D !important;
-            border-color: #25499C3D !important;
-            color: #25499C !important;
-        }
-        .btn-manage {
-            background-color: #EE9F273D !important;
-            border-color: #EE9F273D !important;
-            color: #EE9F27 !important;
-        }
-        .btn-manage:hover {
-            background-color: #EE9F273D !important;
-            border-color: #EE9F273D !important;
-            color: #EE9F27 !important;
-        }
-        .btn-delete {
-            background-color: #AF1E1E3D !important;
-            border-color: #AF1E1E3D !important;
-            color: #AF1E1E !important;
-        }
-        .btn-delete:hover {
-            background-color: #AF1E1E3D !important;
-            border-color: #AF1E1E3D !important;
-            color: #AF1E1E !important;
-        }
-        .btn-restore {
-            background-color: #EE9F273D !important;
-            border-color: #EE9F273D !important;
-            color: #EE9F27 !important;
-        }
-        .btn-restore:hover {
-            background-color: #EE9F273D !important;
-            border-color: #EE9F273D !important;
-            color: #EE9F27 !important;
-        }
         .action-icon-restore {
             width: 16px !important;
             height: auto !important;
@@ -522,67 +483,6 @@
                 display: none !important;
             }
 
-            /* Ensure visible columns display properly */
-            .table-custom thead th:nth-child(2),
-            .table-custom thead th:nth-child(3),
-            .table-custom thead th:nth-child(4),
-            .table-custom thead th:nth-child(5),
-            .table-custom thead th:nth-child(6),
-            .table-custom thead th:nth-child(7),
-            .table-custom thead th:nth-child(8),
-            .table-custom thead th:nth-child(9),
-            .table-custom tbody td:nth-child(2),
-            .table-custom tbody td:nth-child(3),
-            .table-custom tbody td:nth-child(4),
-            .table-custom tbody td:nth-child(5),
-            .table-custom tbody td:nth-child(6),
-            .table-custom tbody td:nth-child(7),
-            .table-custom tbody td:nth-child(8),
-            .table-custom tbody td:nth-child(9) {
-                display: table-cell !important;
-            }
-
-            /* Column widths for better layout */
-            .table-custom thead th:nth-child(2),
-            .table-custom tbody td:nth-child(2) {
-                width: 4% !important;
-            }
-
-            .table-custom thead th:nth-child(3),
-            .table-custom tbody td:nth-child(3) {
-                width: 9% !important;
-            }
-
-            .table-custom thead th:nth-child(4),
-            .table-custom tbody td:nth-child(4) {
-                width: 8% !important;
-            }
-
-            .table-custom thead th:nth-child(5),
-            .table-custom tbody td:nth-child(5) {
-                width: 18% !important;
-            }
-
-            .table-custom thead th:nth-child(6),
-            .table-custom tbody td:nth-child(6) {
-                width: 20% !important;
-            }
-
-            .table-custom thead th:nth-child(7),
-            .table-custom tbody td:nth-child(7) {
-                width: 15% !important;
-            }
-
-            .table-custom thead th:nth-child(8),
-            .table-custom tbody td:nth-child(8) {
-                width: 13% !important;
-            }
-
-            .table-custom thead th:nth-child(9),
-            .table-custom tbody td:nth-child(9) {
-                width: 13% !important;
-            }
-
             /* Avatar images */
             .img-avatar24 {
                 width: 18px !important;
@@ -706,84 +606,68 @@
     </style>
 
     <!-- Page Content -->
-    <div class="content px-0" style="-webkit-print-color-adjust: exact">
-        <!-- Horizontal -->
-        <div class="block block-rounded page-content-container" style="background-color: #ffffff;">
-            <!-- Header Section -->
-            <div class="d-flex justify-content-between align-items-center d-flex-sx" style="background: #F5F5F5;">
-                <div class="d-flex d-flex-left p-2 px-5 px-5-sm align-items-center user-management-header">
-                    <span class="mr-2 font-weight-bold">User Management</span>
-                    <span style="font-size: 1rem; color: grey; padding-top: 0.2rem;">User Logs</span>
-                </div>
-                <div class="d-flex-right p-2 d-flex d-block px-5-sm">
-                    <div class="d-flex mr-4 border-right">
-                        @php
-                            $user_details= App\User::where('email',Auth::user()->email)->first();
-                            $profilePicture =  $user_details ? $user_details->profile_picture : '';
-                        @endphp
-                        @if ($profilePicture && file_exists(public_path('/storage/profile/'. $profilePicture)))
-                            <img class="img-avatar img-avatar48 mr-3" src="{{ asset('/storage/profile/' . $profilePicture) }}">
-                        @else
-                            <img class="img-avatar img-avatar48 mr-3" src=" {{ asset('/images/avatar10.jpg') }}" />
-                        @endif
-                    </div>
-                    <div class="d-flex align-items-center d-block-400">
-                        <div class="mr-2">
-                            <button class="btn btn-primary px-3" onclick="printPage();"
-                                    style="background: #252945; border-color:#252945; color: white; font-size: 12px">
-                                <i class="fa fa-print mr-2"></i> Print
-                            </button>
-                        </div>
-                        <div class="dropdown">
-                            <button type="button" class="btn btn-success btn-export dropdown-toggle"
-                                    id="dropdown-export" style="background: #252945; border-color:#252945; color: white; font-size: 12px"
-                                    data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                                <i class="fa fa-file-download mr-2"></i> Export
-                            </button>
-                            <div class="dropdown-menu font-size-sm" style="min-width: 5rem" aria-labelledby="dropdown-export">
-                                <a class="dropdown-item" href="javascript:void(0)" onclick="exportUsers('pdf')">PDF</a>
-                                <a class="dropdown-item" href="javascript:void(0)" onclick="exportUsers('excel')">Excel</a>
-                                <a class="dropdown-item" href="javascript:void(0)" onclick="exportUsers('word')">Word</a>
-                            </div>
+    <div class="content risk-module-page admin-home admin-user-directory">
+        <header class="admin-home-header">
+            <div><p class="admin-home-eyebrow">Administration</p><h1>User directory</h1><p>Manage approved accounts, module access, and assigned permissions.</p></div>
+            <a class="btn btn-outline-primary" href="{{ route('admin.successlogin') }}"><i class="fa fa-arrow-left" aria-hidden="true"></i> Admin overview</a>
+        </header>
+        @if(session('accessWarning'))<p class="alert alert-warning" role="alert">{{ session('accessWarning') }}</p>@endif
+        <section class="admin-home-panel page-content-container">
+            <div class="admin-home-panel-heading">
+                <h2>Accounts</h2>
+                <div class="admin-user-tools">
+                    <button type="button" class="btn btn-outline-primary btn-sm" onclick="printPage()"><i class="fa fa-print" aria-hidden="true"></i> Print</button>
+                    <div class="dropdown">
+                        <button type="button" id="dropdown-export" class="btn btn-outline-primary btn-sm dropdown-toggle" data-toggle="dropdown" aria-expanded="false"><i class="fa fa-download" aria-hidden="true"></i> Export</button>
+                        <div class="dropdown-menu dropdown-menu-right" aria-labelledby="dropdown-export">
+                            @foreach (['pdf' => 'PDF', 'excel' => 'Excel', 'word' => 'Word'] as $format => $label)
+                                <button type="button" class="dropdown-item" onclick="exportUsers('{{ $format }}')">{{ $label }}</button>
+                            @endforeach
                         </div>
                     </div>
                 </div>
             </div>
-
-            <!-- Main Content Area -->
-            <div class="mt-4 px-5 px-5-sm">
-                <div class="d-flex justify-content-between align-items-center mb-4">
-                    <h5 class="mb-0" style="font-size: 1rem;">All Users</h5>
-                </div>
-
+            <div>
                 <!-- User Type Tabs and Controls -->
-                <div class="d-flex justify-content-between align-items-center mb-4 d-flex-sm">
+                <div class="directory-toolbar">
                     <ul class="nav nav-tabs user-tabs mb-0" id="userTabs" role="tablist">
                         <li class="nav-item" role="presentation">
-                            <a class="nav-link active" id="active-users-tab" data-toggle="tab" href="#active-users" role="tab" aria-controls="active-users" aria-selected="true">Active Users({{ $users->count()}})</a>
+                            <a class="nav-link active" id="active-users-tab" data-toggle="tab" href="#active-users" role="tab" aria-controls="active-users" aria-selected="true">Active <span>{{ $users->count() }}</span></a>
                         </li>
                         <li class="nav-item" role="presentation">
-                            <a class="nav-link" id="deleted-users-tab" data-toggle="tab" href="#deleted-users" role="tab" aria-controls="deleted-users" aria-selected="false">Deleted Users({{ \App\User::onlyTrashed()->get()->count()}})</a>
+                            <a class="nav-link" id="deleted-users-tab" data-toggle="tab" href="#deleted-users" role="tab" aria-controls="deleted-users" aria-selected="false">Deleted <span>{{ $deletedUsers->count() }}</span></a>
                         </li>
                     </ul>
-                    <div class="d-flex align-items-center d-flex-tiny">
-                        <button class="btn btn-protected mr-3 mb-3" id="action-button" style="font-size: 14px; font-weight: 500;" onclick="changeHref()" disabled>
-                            <img src="{{ asset('images/icons/enable_disable_module.png') }}" class="action-icon mr-1"
-                            style="width: 12; height: 12;"
-                             alt="Enable/Disable"> Enable/Disable Modules
-                        </button>
-                        <div class="search-container mb-3">
+                    <div class="directory-filters">
+                        <div class="search-container">
                             <i class="fa fa-search"></i>
-                            <input type="text" class="form-control" placeholder="Search Users..." style="width: 10rem;">
+                            <input type="text" class="form-control" aria-label="Search users" placeholder="Search users…">
                         </div>
-                        <div class="ml-3 col-md-2-sm mb-3" style="margin-bottom: 0 !important;">
-                            <select id="page-limit-selector" class="form-control form-control-sm" style="font-size: 14px; height: 32px">
+                        <div id="directory-filters">
+                            <select class="form-control form-control-sm w-auto" id="directory-department" aria-label="Filter by department">
+                                <option value="">All departments</option>
+                            </select>
+                            <select class="form-control form-control-sm w-auto" id="directory-access" aria-label="Filter by user access">
+                                <option value="">All access levels</option>
+                                <option value="Admin">Admin</option>
+                                <option value="User">User</option>
+                            </select>
+                        </div>
+                        <label class="directory-page-size"><span>Rows</span>
+                            <select id="page-limit-selector" aria-label="Rows per page" class="form-control form-control-sm">
                                 <option value="25">25</option>
                                 <option value="50">50</option>
                                 <option value="100">100</option>
                             </select>
-                        </div>
+                        </label>
                     </div>
+                </div>
+
+                <div class="directory-selection" hidden>
+                    <span id="directory-selection-count" aria-live="polite"></span>
+                    <button type="button" class="btn btn-outline-primary" id="action-button" onclick="changeHref()" disabled>
+                        <i class="fa fa-key" aria-hidden="true"></i> Manage module access
+                    </button>
                 </div>
 
                 <!-- Tab Content -->
@@ -802,24 +686,21 @@
                             <table class="table table-custom" id="users-table">
                                 <thead>
                                     <tr>
-                                        <th width="3%">
-                                            <input type="checkbox" class="chckbox" data-id="all">
+                                        <th scope="col" class="directory-check-column">
+                                            <input type="checkbox" class="chckbox" data-id="all" aria-label="Select all users on this page">
                                         </th>
-                                        <th width="5%">No</th>
-                                        <th width="8%">EMP ID</th>
-                                        <th width="10%">Profile Image</th>
-                                        <th width="15%">Name</th>
-                                        <th width="15%">Email</th>
-                                        <th width="12%">Department</th>
-                                        <th width="10%">User Access</th>
-                                        <th width="10%">Registered On</th>
-                                        <th width="10%">Actions</th>
+                                        <th scope="col" class="directory-user-column">User</th>
+                                        <th scope="col">Employee ID</th>
+                                        <th scope="col">Email address</th>
+                                        <th scope="col">Department</th>
+                                        <th scope="col">Access level</th>
+                                        <th scope="col">Date registered</th>
+                                        <th scope="col">Account actions</th>
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    <?php $number = 1; ?>
+
                                     @foreach($users as $u)
-                                        {{csrf_field()}}
                                         <?php
                                             $dept = $u->deptid;
                                             $email = $u->email;
@@ -828,34 +709,38 @@
                                         ?>
                                         <tr>
                                             <td>
-                                                <input type="checkbox" class="chckbox" data-id="{{ $u->id }}">
+                                                <input type="checkbox" class="chckbox" data-id="{{ $u->id }}" aria-label="Select {{ $u->name }}">
                                             </td>
-                                            <td>{{ $number }}</td>
+                                            <td class="directory-identity"><div class="directory-person"><img class="img-avatar img-avatar24" src="{{ ($u->profile_picture && File::exists(public_path('/storage/profile/'.$u->profile_picture))) ? asset('storage/profile/'.$u->profile_picture) : asset('/images/avatar10.jpg') }}" alt="" loading="lazy">@include('shared.people.badges', ['badgeEmployeeId' => $u->id])<strong>{{ $u->name }}</strong></div></td>
                                             <td>{{ $u->employeeid == null ? 'Not Set' : $u->employeeid }}</td>
+                                            <td class="directory-email">{{ $u->email }}</td>
+                                            <td class="directory-department">{{ $u->deptid == NULL ? 'Not Set' : $u->deptid }}</td>
+                                            <td class="directory-access"><span class="directory-role {{ $u->type == 1 ? 'is-admin' : '' }}">{{ $u->type == 1 ? 'Admin' : 'User' }}</span></td>
+                                            <td>{{ $u->created_at ? date('d M Y', strtotime($u->created_at)) : '-' }}</td>
                                             <td>
-                                                <img class="img-avatar img-avatar24" src="{{ ($u->profile_picture && File::exists(public_path('/storage/profile/'.$u->profile_picture))) ? asset('storage/profile/'.$u->profile_picture) : asset('/images/avatar10.jpg') }}" alt="Profile">
-                                            </td>
-                                            <td>{{ $u->name }}</td>
-                                            <td>{{ $u->email }}</td>
-                                            <td>{{ $u->deptid == NULL ? 'Not Set' : $u->deptid }}</td>
-                                            <td>{{ $u->type == 1 ? 'Admin' : 'User' }}</td>
-                                            <td>{{ $u->created_at ? date('d-m-Y', strtotime($u->created_at)) : '-' }}</td>
-                                            <td>
-                                                <div class="action-buttons">
-                                                    <a href="{{ url('/admin/displayeditUsers?val='.$u->id.'&value='.$email) }}" class="btn btn-sm btn-edit" title="Edit">
-                                                        <img src="{{ asset('images/icons/stylus.png') }}" class="action-icon" alt="Edit">
+                                                <div class="dropdown directory-row-menu">
+                                                        <button type="button" class="btn btn-sm btn-outline-primary" data-toggle="dropdown" data-boundary="window" aria-expanded="false" aria-label="Account actions" title="Account actions"><i class="fa fa-ellipsis-h" aria-hidden="true"></i></button>
+                                                        <div class="dropdown-menu dropdown-menu-right">
+
+                                                    <a href="{{ url('/admin/manageRoles').'?'.http_build_query(['val' => $u->id]) }}" class="dropdown-item">
+                                                        <i class="fa fa-key" aria-hidden="true"></i> Workflow permissions
                                                     </a>
-                                                    <button type="button" class="btn btn-sm btn-delete" title="Delete" onclick="deleteUser({{ $u->id }})">
-                                                        <img src="{{ asset('images/icons/delete.png') }}" class="action-icon" alt="Delete">
-                                                    </button>
-                                                    <a href="{{ url('/admin/manageRoles?val='.$u->id.'&value='.$u->email) }}" class="btn btn-sm btn-manage" title="Manage">
-                                                        <img src="{{ asset('images/icons/manageuser.png') }}" class="action-icon" alt="Manage">
+                                                    <a href="{{ url('/admin/displayeditUsers').'?'.http_build_query(['val' => $u->id, 'value' => $email]) }}" class="dropdown-item" title="Edit account" aria-label="Edit account">
+                                                        <i class="fa fa-edit" aria-hidden="true"></i> Edit
                                                     </a>
-                                                </div>
+                                                    <a href="{{ route('admin.showResponsibilities', $u->id) }}" class="dropdown-item text-danger" title="Remove account" aria-label="Remove account">
+                                                        <i class="fa fa-trash" aria-hidden="true"></i> Remove
+                                                    </a>
+
+                                                                                                        </div>
+                                                    </div>
                                             </td>
                                         </tr>
-                                        <?php $number++; ?>
+
                                     @endforeach
+                                    <tr class="directory-no-results" style="display: none;">
+                                        <td colspan="8" class="text-center text-muted">No matching users</td>
+                                    </tr>
                                 </tbody>
                             </table>
                         </div>
@@ -879,59 +764,52 @@
                             <table class="table table-custom">
                                 <thead>
                                     <tr>
-                                        <th width="3%">
-                                            <input type="checkbox" class="chckbox" data-id="all">
+                                        <th scope="col" class="directory-check-column">
+                                            <input type="checkbox" class="chckbox" data-id="all" aria-label="Select all users on this page">
                                         </th>
-                                        <th width="5%">No</th>
-                                        <th width="8%">EMP ID</th>
-                                        <th width="10%">Profile Image</th>
-                                        <th width="15%">Name</th>
-                                        <th width="15%">Email</th>
-                                        <th width="12%">Department</th>
-                                        <th width="10%">User Access</th>
-                                        <th width="12%">Deleted On</th>
-                                        <th width="10%">Actions</th>
+                                        <th scope="col" class="directory-user-column">User</th>
+                                        <th scope="col">Employee ID</th>
+                                        <th scope="col">Email address</th>
+                                        <th scope="col">Department</th>
+                                        <th scope="col">Access level</th>
+                                        <th scope="col">Date removed</th>
+                                        <th scope="col">Account actions</th>
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    @php
-                                        $deletedUsers = \App\User::onlyTrashed()->orderBy('name', 'asc')->get();
-                                        $deletedNumber = 1;
-                                    @endphp
                                     @if($deletedUsers && count($deletedUsers) > 0)
                                         @foreach($deletedUsers as $du)
                                             <tr>
                                                 <td>
-                                                    <input type="checkbox" class="chckbox" data-id="{{ $du->id }}">
+                                                    <input type="checkbox" class="chckbox" data-id="{{ $du->id }}" aria-label="Select {{ $du->name }}">
                                                 </td>
-                                                <td>{{ $deletedNumber }}</td>
-                                                <td class="emp-id-deleted">{{ $du->employeeid == 0 ? 'Not Set' : $du->employeeid }}</td>
+                                                <td class="directory-identity"><div class="directory-person"><img class="img-avatar img-avatar24" src="{{ ($du->profile_picture && File::exists(public_path('/storage/profile/'.$du->profile_picture))) ? asset('storage/profile/'.$du->profile_picture) : asset('/images/avatar10.jpg') }}" alt="" loading="lazy"><strong>{{ $du->name }}</strong></div></td>
+                                            <td class="emp-id-deleted">{{ $du->employeeid == 0 ? 'Not Set' : $du->employeeid }}</td>
+                                            <td class="directory-email">{{ $du->email }}</td>
+                                                <td class="directory-department">{{ $du->deptid == NULL ? 'Not Set' : $du->deptid }}</td>
+                                                <td class="directory-access"><span class="directory-role {{ $du->type == 1 ? 'is-admin' : '' }}">{{ $du->type == 1 ? 'Admin' : 'User' }}</span></td>
+                                                <td>{{ $du->deleted_at ? date('d M Y', strtotime($du->deleted_at)) : '-' }}</td>
                                                 <td>
-                                                    <img class="img-avatar img-avatar24" src="{{ ($du->profile_picture && File::exists(public_path('/storage/profile/'.$du->profile_picture))) ? asset('storage/profile/'.$du->profile_picture) : asset('/images/avatar10.jpg') }}" alt="Profile">
-                                                </td>
-                                                <td>{{ $du->name }}</td>
-                                                <td>{{ $du->email }}</td>
-                                                <td>{{ $du->deptid == NULL ? 'Not Set' : $du->deptid }}</td>
-                                                <td>{{ $du->type == 1 ? 'Admin' : 'User' }}</td>
-                                                <td>{{ $du->deleted_at ? date('d-m-Y', strtotime($du->deleted_at)) : '-' }}</td>
-                                                <td>
-                                                    <div class="action-buttons">
-                                                        <button type="button" class="btn btn-sm btn-restore" title="Restore" onclick="restoreUser({{ $du->id }})">
-                                                            <img src="{{ asset('images/icons/settings_backup_restore_user.png') }}" class="action-icon" alt="Restore">
+                                                    <div class="dropdown directory-row-menu">
+                                                        <button type="button" class="btn btn-sm btn-outline-primary" data-toggle="dropdown" data-boundary="window" aria-expanded="false" aria-label="Account actions" title="Account actions"><i class="fa fa-ellipsis-h" aria-hidden="true"></i></button>
+                                                        <div class="dropdown-menu dropdown-menu-right">
+
+                                                        <button type="button" class="dropdown-item" title="Restore" onclick="restoreUser({{ $du->id }})">
+                                                            <i class="fa fa-undo" aria-hidden="true"></i> Restore
                                                         </button>
-                                                        <button type="button" class="btn btn-sm btn-delete" title="Delete Permanently" onclick="permanentDeleteUser({{ $du->id }})">
-                                                            <img src="{{ asset('images/icons/delete.png') }}" class="action-icon" alt="Delete">
+                                                        <button type="button" class="dropdown-item text-danger" title="Delete Permanently" onclick="permanentDeleteUser({{ $du->id }})">
+                                                            <i class="fa fa-trash" aria-hidden="true"></i> Delete permanently
                                                         </button>
+                                                                                                            </div>
                                                     </div>
                                                 </td>
                                             </tr>
-                                            @php $deletedNumber++; @endphp
+
                                         @endforeach
-                                    @else
-                                        <tr>
-                                            <td colspan="10" class="text-center text-muted">No deleted users found</td>
-                                        </tr>
                                     @endif
+                                    <tr class="directory-no-results" style="display: none;">
+                                        <td colspan="8" class="text-center text-muted">No matching users</td>
+                                    </tr>
                                 </tbody>
                             </table>
                         </div>
@@ -950,16 +828,11 @@
                     </div>
                 </div>
             </div>
-        </div>
+        </section>
     </div>
     <!-- END Page Content -->
 <script src="{{ asset('js/jquery.min.js') }}"></script>
 <script>
-
-    function deleteUser(id) {
-        // Redirect directly to showResponsibilities page (that page serves as the confirmation)
-        window.location.href = '{{ route("admin.showResponsibilities", ":id") }}'.replace(':id', id);
-    }
 
     function restoreUser(id) {
         Swal.fire({
@@ -1110,62 +983,36 @@
 <script>
     let CSRF_TOKEN = $('meta[name="csrf-token"]').attr('content');
 
-    let selected_ids = [];
-    let enable_disable_module_url = '{{ route("admin.enable_disable_module", ":ids") }}';
-    let ids = [];
+    const enableDisableModuleUrl = '{{ route("admin.enable_disable_module", ":ids") }}';
+    let ids = '';
 
-    $('.chckbox').on('change', function() {
-        let isSelectAll = $(this).data('id') === 'all';
-
-        if (isSelectAll) {
-            // Handle "Select All" checkbox
-            let isChecked = $(this).is(':checked');
-            $('.chckbox').not('[data-id="all"]').prop('checked', isChecked);
-        } else {
-            // Handle individual checkbox - update header checkbox state
-            updateHeaderCheckboxState();
+    $('.chckbox').on('change', function () {
+        if ($(this).data('id') === 'all') {
+            $(this).closest('table').find('tbody tr:visible .chckbox').prop('checked', this.checked);
         }
-
-        // Get all checked checkboxes (excluding the "select all" checkbox)
-        let checkedBoxes = $('.chckbox:checked').not('[data-id="all"]');
-
-        // Update selected_ids array with only checked items
-        selected_ids = checkedBoxes.map(function() {
-            return $(this).data('id');
-        }).get();
-
-        // Enable/disable the action button based on whether any items are selected
-        if (selected_ids.length > 0) {
-            $('#action-button').prop('disabled', false);
-        } else {
-            $('#action-button').prop('disabled', true);
-        }
-
-        // Update the ids string for the URL
-        ids = selected_ids.join(',');
-
-        console.log('Selected IDs:', selected_ids);
-        console.log('Action button disabled:', $('#action-button').prop('disabled'));
+        updateHeaderCheckboxState();
     });
 
     function updateHeaderCheckboxState() {
-        let totalCheckboxes = $('.chckbox').not('[data-id="all"]').length;
-        let checkedCheckboxes = $('.chckbox:checked').not('[data-id="all"]').length;
-
-        let headerCheckbox = $('.chckbox[data-id="all"]');
-
-        if (checkedCheckboxes === 0) {
-            // None checked - uncheck header
-            headerCheckbox.prop('checked', false);
-        } else if (checkedCheckboxes === totalCheckboxes) {
-            // All checked - check header
-            headerCheckbox.prop('checked', true);
-        } else {
-            // Some checked - uncheck header (partial selection)
-            headerCheckbox.prop('checked', false);
+        const tab = $('#userTabsContent > .tab-pane.active');
+        const visible = tab.find('tbody tr:visible .chckbox');
+        const checkedVisible = visible.filter(':checked').length;
+        tab.find('thead .chckbox').prop({
+            checked: !!visible.length && checkedVisible === visible.length,
+            indeterminate: checkedVisible > 0 && checkedVisible < visible.length
+        });
+        const selected = tab.find('tbody .chckbox:checked').map(function () { return $(this).data('id'); }).get();
+        ids = selected.join(',');
+        $('#directory-selection-count').text(selected.length + ' selected');
+        $('.directory-selection').prop('hidden', !selected.length);
+        const action = $('#action-button');
+        action.prop('disabled', !selected.length);
+        if (tab.is('#active-users')) {
+            action.html(selected.length === 1
+                ? '<i class="fa fa-key" aria-hidden="true"></i> Workflow permissions'
+                : '<i class="fa fa-th-large" aria-hidden="true"></i> Manage module access');
         }
     }
-
 
     // Custom pagination and search functionality
     let currentPage = 1;
@@ -1174,13 +1021,20 @@
     let filteredRows = [];
 
     $(document).ready(function() {
+        const departments = new Set($('.directory-department').map(function () {
+            return $(this).text().trim();
+        }).get().filter(Boolean));
+        Array.from(departments).sort((first, second) => first.localeCompare(second)).forEach(function (department) {
+            $('#directory-department').append(new Option(department, department));
+        });
+        $('#directory-filters select').on('change', filterDirectory);
         // Initialize pagination
         initializePagination();
 
         // Initialize header checkbox state
         updateHeaderCheckboxState();
 
-        // Enable/Disable Modules button is already in HTML, no need to add dynamically
+        // Manage module access button is already in HTML, no need to add dynamically
 
         // Handle page limit selector change
         $('#page-limit-selector').on('change', function() {
@@ -1212,7 +1066,7 @@
 
     function initializePagination() {
         // Get all table rows (excluding header)
-        allRows = $('#users-table tbody tr').toArray();
+        allRows = $('#users-table tbody tr:not(.directory-no-results)').toArray();
         filteredRows = [...allRows];
 
         // Show first page
@@ -1227,6 +1081,9 @@
 
         // Hide all rows first
         $('#users-table tbody tr').hide();
+        if (!filteredRows.length) {
+            $('#users-table .directory-no-results').show();
+        }
 
         // Show rows for current page
         for (let i = startIndex; i < endIndex && i < filteredRows.length; i++) {
@@ -1235,6 +1092,7 @@
 
         // Update pagination info
         updatePaginationInfo();
+        updateHeaderCheckboxState();
     }
 
     function generatePagination() {
@@ -1276,7 +1134,7 @@
     }
 
     function updatePaginationInfo() {
-        let startIndex = (currentPage - 1) * itemsPerPage + 1;
+        let startIndex = filteredRows.length ? (currentPage - 1) * itemsPerPage + 1 : 0;
         let endIndex = Math.min(currentPage * itemsPerPage, filteredRows.length);
 
         $('#showing-start').text(startIndex);
@@ -1284,17 +1142,25 @@
         $('#total-records').text(filteredRows.length);
     }
 
-    // Custom search functionality
-    $('.search-container input').on('keyup', function() {
-        let searchValue = $(this).val().toLowerCase();
+    $('.search-container input').on('input', filterDirectory);
+
+    function filterDirectory() {
+        const searchValue = $('.search-container input').val().trim().toLowerCase();
+        const department = $('#directory-department').val();
+        const access = $('#directory-access').val();
+
+        function matchesFilters(row) {
+            const user = $(row);
+            return user.children('td').not(':last-child').text().toLowerCase().includes(searchValue)
+                && (!department || user.find('.directory-department').text().trim() === department)
+                && (!access || user.find('.directory-access').text().trim() === access);
+        }
 
         // Check which tab is active
         if ($('#active-users').hasClass('active')) {
             // Filter active users rows
-            filteredRows = allRows.filter(function(row) {
-                let rowText = $(row).text().toLowerCase();
-                return rowText.indexOf(searchValue) > -1;
-            });
+            filteredRows = allRows.filter(matchesFilters);
+            $(allRows.filter(row => !filteredRows.includes(row))).find('.chckbox').prop('checked', false);
 
             // Reset to first page and show results
             currentPage = 1;
@@ -1302,43 +1168,28 @@
             generatePagination();
         } else if ($('#deleted-users').hasClass('active')) {
             // Filter deleted users rows
-            deletedFilteredRows = deletedAllRows.filter(function(row) {
-                let rowText = $(row).text().toLowerCase();
-                return rowText.indexOf(searchValue) > -1;
-            });
+            deletedFilteredRows = deletedAllRows.filter(matchesFilters);
+            $(deletedAllRows.filter(row => !deletedFilteredRows.includes(row))).find('.chckbox').prop('checked', false);
 
             // Reset to first page and show results
             deletedCurrentPage = 1;
             showDeletedUsersPage(1);
             generateDeletedUsersPagination();
         }
-    });
+    }
 
     function changeHref() {
-       console.log(ids);
+        if (!ids) return;
 
-       // Check if we're on deleted users tab
-       let currentTab = $('#userTabs .nav-link.active').attr('href');
-       let isDeletedUsers = currentTab === '#deleted-users';
-
-       if (isDeletedUsers) {
-           // Handle restore users functionality
-           if (ids && ids.length > 0) {
-               restoreMultipleUsers(ids);
-           } else {
-               Swal.fire({
-                   title: 'No Users Selected',
-                   text: 'Please select users to restore.',
-                   icon: 'warning',
-                   showConfirmButton: false,
-                   timer: 3000
-               });
-           }
-       } else {
-           // Handle enable/disable modules functionality
-       enable_disable_module_url = enable_disable_module_url.replace(':ids', ids);
-       window.location.replace(enable_disable_module_url);
-    }
+        if ($('#userTabs .nav-link.active').attr('href') === '#deleted-users') {
+            restoreMultipleUsers(ids);
+        } else if (ids.includes(',')) {
+            window.location.assign(enableDisableModuleUrl.replace(':ids', ids));
+        } else {
+            const permissions = new URL(@json(url('/admin/manageRoles')), window.location.href);
+            permissions.searchParams.set('val', ids);
+            window.location.assign(permissions.href);
+        }
     }
 
     function restoreMultipleUsers(ids) {
@@ -1411,22 +1262,25 @@
 
     function printPage() {
         // Hide elements that shouldn't be printed
-        $('.btn, .dropdown, .search-container, .pagination-container, #page-limit-selector').hide();
+        $('.btn, .dropdown, .search-container, .pagination-container, #page-limit-selector, #directory-filters').hide();
 
         $('.user-management-header').removeClass('px-5');
 
-        // Show all table rows before printing
-        $('#users-table tbody tr').show();
+        const showingDeleted = $('#deleted-users').hasClass('active');
+        $(showingDeleted ? deletedFilteredRows : filteredRows).show();
 
         // Print the page
         window.print();
 
         // Show elements again and restore pagination after printing
         setTimeout(function() {
-            $('.btn, .dropdown, .search-container, .pagination-container, #page-limit-selector').show();
+            $('.btn, .dropdown, .search-container, .pagination-container, #page-limit-selector, #directory-filters').show();
             $('.user-management-header').addClass('px-5');
-            // Restore the current page view
-            showPage(currentPage);
+            if (showingDeleted) {
+                showDeletedUsersPage(deletedCurrentPage);
+            } else {
+                showPage(currentPage);
+            }
         }, 1000);
     }
 
@@ -1445,14 +1299,15 @@
             var actionButton = $('#action-button');
 
             if (target === '#deleted-users') {
-                actionButton.html('<img src="{{ asset("images/icons/groupuser.png") }}" class="action-icon mr-2 action-icon-restore" alt="Restore"> Restore Users');
+                actionButton.html('<i class="fa fa-undo" aria-hidden="true"></i> Restore selected');
                 // Initialize deleted users pagination
                 initializeDeletedUsersPagination();
             } else if (target === '#active-users') {
-                actionButton.html('<img src="{{ asset("images/icons/enable_disable_module.png") }}" class="action-icon mr-2" alt="Enable/Disable"> Enable/Disable Modules');
                 // Re-initialize active users pagination
                 initializePagination();
             }
+            $('.search-container input').trigger('input');
+            updateHeaderCheckboxState();
         });
     });
 
@@ -1464,7 +1319,7 @@
 
     function initializeDeletedUsersPagination() {
         // Get all deleted users table rows
-        deletedAllRows = $('#deleted-users table tbody tr').toArray();
+        deletedAllRows = $('#deleted-users table tbody tr:not(.directory-no-results)').toArray();
         deletedFilteredRows = [...deletedAllRows];
 
         // Show first page
@@ -1479,6 +1334,9 @@
 
         // Hide all rows first
         $('#deleted-users table tbody tr').hide();
+        if (!deletedFilteredRows.length) {
+            $('#deleted-users table .directory-no-results').show();
+        }
 
         // Show rows for current page
         for (let i = startIndex; i < endIndex && i < deletedFilteredRows.length; i++) {
@@ -1487,6 +1345,7 @@
 
         // Update pagination info
         updateDeletedUsersPaginationInfo();
+        updateHeaderCheckboxState();
     }
 
     function generateDeletedUsersPagination() {

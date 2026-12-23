@@ -20,6 +20,28 @@
     </div>
 </div>
 
+@if($errors->has('energyperformance'))<div class="content"><div class="alert alert-warning" role="alert">{{ $errors->first('energyperformance') }}</div></div>@endif
+@if(isset($emergencyTrial) && !(int) $module->emergencyresponse)
+<div class="content">
+    <section class="card">
+        <div class="card-body">
+            <h2 class="h5">Emergency Response pilot</h2>
+            @if(session('emergency_trial_status')) <p role="status">{{ session('emergency_trial_status') }}</p> @endif
+            @if($emergencyTrial->requested_at) <p>A company user requested access on {{ $emergencyTrial->requested_at }}.</p> @endif
+            <form method="post" action="{{ route('superadmin.emergency.trial') }}">
+                @csrf
+                <label for="emergency-trial-mode">Access for this company</label>
+                <select name="mode" id="emergency-trial-mode" class="form-control mb-2">
+                    @foreach(['off'=>'Disabled', 'preview'=>'Preview and request access', 'trial'=>'Trial · five scenarios'] as $key => $label)
+                        <option value="{{ $key }}" {{ $emergencyTrial->mode === $key ? 'selected' : '' }}>{{ $label }}</option>
+                    @endforeach
+                </select>
+                <button class="btn btn-primary" type="submit">Save pilot setting</button>
+            </form>
+        </div>
+    </section>
+</div>
+@endif
 <form action="{{ route('superadmin.disenaconfirm')}}" method="post">
     @csrf
     <ul class="list-group push" style="margin-left:80px;margin-right:80px;margin-bottom:20px;margin-top:30px;">
@@ -237,7 +259,7 @@
             </div>
         </li>
         <li class="list-group-item d-flex justify-content-between align-items-center" style="font-size: 13px;">
-            Context Management
+            {{ \App\Services\ContextRegister::MODULE_NAME }}
             <div class="col-2">
                 <div class="custom-control custom-switch custom-control-primary custom-control-lg mb-2">
                     @if($module->contextmanagement>0)
@@ -250,6 +272,17 @@
                 </div>
             </div>
         </li>
+        @if(isset($module->change_log))
+        <li class="list-group-item d-flex justify-content-between align-items-center" style="font-size: 13px;">
+            {{ \App\Services\ContextRegister::CHANGE_LOG_NAME }}
+            <div class="col-2">
+                <div class="custom-control custom-switch custom-control-primary custom-control-lg mb-2">
+                    <input type="checkbox" class="custom-control-input" id="change_log" name="change_log" {{ $module->change_log ? 'checked' : '' }}>
+                    <label class="custom-control-label" for="change_log"><span class="sr-only">Enable Change Management</span></label>
+                </div>
+            </div>
+        </li>
+        @endif
         <li class="list-group-item d-flex justify-content-between align-items-center" style="font-size: 13px;">
             Vendor Management
             <div class="col-2">
@@ -377,6 +410,14 @@
                     @endif
                 </div>
             </div>
+        </li>
+        <li class="list-group-item d-flex justify-content-between align-items-center" style="font-size:13px;">
+            <div>Energy Management<small class="d-block text-muted">EnPIs, Energy Baselines, monitoring, analysis and IoT integrations.</small>
+            @if(!($energyModuleReady ?? false))<small class="d-block text-warning">Apply the Energy Management database migration to enable this module.</small>@endif</div>
+            <div class="col-2"><div class="custom-control custom-switch custom-control-primary custom-control-lg mb-2">
+                <input type="checkbox" class="custom-control-input" id="energyperformance" name="energyperformance" value="1" @if(($module->energyperformance??0)==1) checked @endif @if(!($energyModuleReady ?? false)) disabled @endif>
+                <label class="custom-control-label" for="energyperformance"><span class="sr-only">Enable Energy Management</span></label>
+            </div></div>
         </li>
         <li class="list-group-item  justify-content-between align-items-center">
             <div>

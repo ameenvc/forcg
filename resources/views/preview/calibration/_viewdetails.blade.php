@@ -1,44 +1,80 @@
+<style>
+    .hide {
+        display: none;
+    }
+</style>
+@php
+    $calibrationFields = App\Models\CalibrationField::get()->keyBy('field_name');
+@endphp
 @if($pageDetail->sub_module=='internal')
     <table class="table table-striped table-bordered">
         <thead></thead>
         <tbody class="sortable-field">
-            <tr data-index="{{array_shift($field_index)}}">
-                <td>
-                    <i class="drag-handle fa fa-grip-vertical"></i>
-                </td>
-                <td style="font-size:12px;">Instrument No</td>
-                <td style="font-size:12px;">xyz</td>
-            </tr>
-            <tr data-index="{{array_shift($field_index)}}">
-                <td>
-                    <i class="drag-handle fa fa-grip-vertical"></i>
-                </td>
-                <td style="font-size:12px;">Description</td>
-                <td style="font-size:12px;">xyz</td>
-            </tr>
-            <tr data-index="{{array_shift($field_index)}}">
-                <td>
-                    <i class="drag-handle fa fa-grip-vertical"></i>
-                </td>
-                <td style="font-size:12px;">Manufacturer</td>
-                <td style="font-size:12px;">xyz</td>
-            </tr>
+            @if ($calibrationFields['Instrument_no']->enable_field)
+                <tr data-index="{{array_shift($field_index)}}">
+                    <td>
+                        <i class="drag-handle fa fa-grip-vertical"></i>
+                    </td>
+                    <td style="font-size:12px;">{{$calibrationFields['Instrument_no']->field_display_label}}</td>
+                    <td style="font-size:12px;">xyz</td>
+                </tr>
+            @else
+                @php
+                    array_shift($field_index)
+                @endphp
+            @endif
+
+            @if ($calibrationFields['Instrument_desc']->enable_field)
+                <tr data-index="{{array_shift($field_index)}}">
+                    <td>
+                        <i class="drag-handle fa fa-grip-vertical"></i>
+                    </td>
+                    <td style="font-size:12px;">{{$calibrationFields['Instrument_desc']->field_display_label}}</td>
+                    <td style="font-size:12px;">xyz</td>
+                </tr>
+            @else
+                @php
+                    array_shift($field_index)
+                @endphp
+            @endif
+
+            @if ($calibrationFields['Instru_Manufacturer']->enable_field)
+                <tr data-index="{{array_shift($field_index)}}">
+                    <td>
+                        <i class="drag-handle fa fa-grip-vertical"></i>
+                    </td>
+                    <td style="font-size:12px;">{{$calibrationFields['Instru_Manufacturer']->field_display_label}}</td>
+                    <td style="font-size:12px;">xyz</td>
+                </tr>
+            @else
+                @php
+                    array_shift($field_index)
+                @endphp
+            @endif
+
             <tr data-index="{{array_shift($field_index)}}">
                 <td>
                     <i class="drag-handle fa fa-grip-vertical"></i>
                 </td>
                 <td style="font-size:12px;">Department</td>
                 <td style="font-size:12px;">
-                        xyz 
+                        xyz
                 </td>
             </tr>
-            <tr data-index="{{array_shift($field_index)}}">
-                <td>
-                    <i class="drag-handle fa fa-grip-vertical"></i>
-                </td>
-                <td style="font-size:12px;">Holder/Location</td>
-                <td style="font-size:12px;">xyz</td>
-            </tr>
+            @if ($calibrationFields['Holder']->enable_field)
+                <tr data-index="{{array_shift($field_index)}}">
+                    <td>
+                        <i class="drag-handle fa fa-grip-vertical"></i>
+                    </td>
+                    <td style="font-size:12px;">{{$calibrationFields['Holder']->field_display_label}}</td>
+                    <td style="font-size:12px;">xyz</td>
+                </tr>
+            @else
+                @php
+                    array_shift($field_index)
+                @endphp
+            @endif
+
             <tr data-index="{{array_shift($field_index)}}">
                 <td>
                     <i class="drag-handle fa fa-grip-vertical"></i>
@@ -46,13 +82,20 @@
                 <td style="font-size:12px;">Type</td>
                 <td style="font-size:12px;">xyz</td>
             </tr>
-            <tr data-index="{{array_shift($field_index)}}">
-                <td>
-                    <i class="drag-handle fa fa-grip-vertical"></i>
-                </td>
-                <td style="font-size:12px;">Range</td>
-                <td style="font-size:12px;">0-10</td>
-            </tr>
+            @if ($calibrationFields['Capacity']->enable_field)
+                <tr data-index="{{array_shift($field_index)}}">
+                    <td>
+                        <i class="drag-handle fa fa-grip-vertical"></i>
+                    </td>
+                    <td style="font-size:12px;">{{$calibrationFields['Capacity']->field_display_label}}</td>
+                    <td style="font-size:12px;">0-10</td>
+                </tr>
+            @else
+                @php
+                    array_shift($field_index)
+                @endphp
+            @endif
+
             <tr data-index="{{array_shift($field_index)}}">
                 <td>
                     <i class="drag-handle fa fa-grip-vertical"></i>
@@ -67,14 +110,21 @@
                 <td style="font-size:12px;">Standard Edition</td>
                 <td style="font-size:12px;">xyz</td>
             </tr>
-            <tr data-index="{{array_shift($field_index)}}">
-                <td>
-                    <i class="drag-handle fa fa-grip-vertical"></i>
-                </td>
-                <td style="font-size:12px;">Procedure</td>
-                <td style="font-size:12px;">xyz</td>
-            </tr>
-            
+            @if ($calibrationFields['Calib_procedure']->enable_field)
+                <tr data-index="{{array_shift($field_index)}}">
+                    <td>
+                        <i class="drag-handle fa fa-grip-vertical"></i>
+                    </td>
+                    <td style="font-size:12px;">{{$calibrationFields['Calib_procedure']->field_display_label}}</td>
+                    <td style="font-size:12px;">xyz</td>
+                </tr>
+            @else
+                @php
+                    array_shift($field_index)
+                @endphp
+            @endif
+
+
             <tr data-index="{{array_shift($field_index)}}">
                 <td>
                     <i class="drag-handle fa fa-grip-vertical"></i>
@@ -131,32 +181,79 @@
             {!!$fields!!}
             {!!$addonfield!!}
         </tbody>
-    </table>    
+    </table>
 @else
     <table class="table table-striped table-bordered">
         <thead></thead>
         <tbody class="sortable-field">
-            <tr data-index="{{array_shift($field_index)}}">
-                <td>
-                    <i class="drag-handle fa fa-grip-vertical"></i>
-                </td>
-                <td style="font-size:12px;">Instrument No</td>
-                <td style="font-size:12px;">xyz</td>
-            </tr>
-            <tr data-index="{{array_shift($field_index)}}">
-                <td>
-                    <i class="drag-handle fa fa-grip-vertical"></i>
-                </td>
-                <td style="font-size:12px;">Description</td>
-                <td style="font-size:12px;">xyz</td>
-            </tr>
-            <tr data-index="{{array_shift($field_index)}}">
-                <td>
-                    <i class="drag-handle fa fa-grip-vertical"></i>
-                </td>
-                <td style="font-size:12px;">Manufacturer</td>
-                <td style="font-size:12px;">xyz</td>
-            </tr>
+            @if ($calibrationFields['Instrument_no']->enable_field)
+                <tr data-index="{{array_shift($field_index)}}">
+                    <td>
+                        <i class="drag-handle fa fa-grip-vertical"></i>
+                    </td>
+                    <td style="font-size:12px;">{{$calibrationFields['Instrument_no']->field_display_label}}</td>
+                    <td style="font-size:12px;">xyz</td>
+                </tr>
+            @else
+                @php
+                    array_shift($field_index)
+                @endphp
+            @endif
+
+            @if ($calibrationFields['Instrument_desc']->enable_field)
+                <tr data-index="{{array_shift($field_index)}}">
+                    <td>
+                        <i class="drag-handle fa fa-grip-vertical"></i>
+                    </td>
+                    <td style="font-size:12px;">{{$calibrationFields['Instrument_desc']->field_display_label}}</td>
+                    <td style="font-size:12px;">xyz</td>
+                </tr>
+            @else
+                @php
+                    array_shift($field_index)
+                @endphp
+            @endif
+            @if ($calibrationFields['Instrument_desc']->enable_field)
+                <tr data-index="{{array_shift($field_index)}}">
+                    <td>
+                        <i class="drag-handle fa fa-grip-vertical"></i>
+                    </td>
+                    <td style="font-size:12px;">{{$calibrationFields['Instrument_desc']->field_display_label}}</td>
+                    <td style="font-size:12px;">xyz</td>
+                </tr>
+            @else
+                @php
+                    array_shift($field_index)
+                @endphp
+            @endif
+            @if ($calibrationFields['Instrument_desc']->enable_field)
+                <tr data-index="{{array_shift($field_index)}}">
+                    <td>
+                        <i class="drag-handle fa fa-grip-vertical"></i>
+                    </td>
+                    <td style="font-size:12px;">{{$calibrationFields['Instrument_desc']->field_display_label}}</td>
+                    <td style="font-size:12px;">xyz</td>
+                </tr>
+            @else
+                @php
+                    array_shift($field_index)
+                @endphp
+            @endif
+
+            @if ($calibrationFields['Instru_Manufacturer']->enable_field)
+                <tr data-index="{{array_shift($field_index)}}">
+                    <td>
+                        <i class="drag-handle fa fa-grip-vertical"></i>
+                    </td>
+                    <td style="font-size:12px;">{{$calibrationFields['Instru_Manufacturer']->field_display_label}}</td>
+                    <td style="font-size:12px;">xyz</td>
+                </tr>
+            @else
+                @php
+                    array_shift($field_index)
+                @endphp
+            @endif
+
             <tr data-index="{{array_shift($field_index)}}">
                 <td>
                     <i class="drag-handle fa fa-grip-vertical"></i>
@@ -166,20 +263,33 @@
                         xyz
                 </td>
             </tr>
-            <tr data-index="{{array_shift($field_index)}}">
-                <td>
-                    <i class="drag-handle fa fa-grip-vertical"></i>
-                </td>
-                <td style="font-size:12px;">Holder/Location</td>
-                <td style="font-size:12px;">xyz</td>
-            </tr>
-            <tr data-index="{{array_shift($field_index)}}">
-                <td>
-                    <i class="drag-handle fa fa-grip-vertical"></i>
-                </td>
-                <td style="font-size:12px;">Range</td>
-                <td style="font-size:12px;">0-10</td>
-            </tr>
+            @if ($calibrationFields['Holder']->enable_field)
+                <tr data-index="{{array_shift($field_index)}}">
+                    <td>
+                        <i class="drag-handle fa fa-grip-vertical"></i>
+                    </td>
+                    <td style="font-size:12px;">{{$calibrationFields['Holder']->field_display_label}}</td>
+                    <td style="font-size:12px;">xyz</td>
+                </tr>
+            @else
+                @php
+                    array_shift($field_index)
+                @endphp
+            @endif
+            @if ($calibrationFields['Capacity']->enable_field)
+                <tr data-index="{{array_shift($field_index)}}">
+                    <td>
+                        <i class="drag-handle fa fa-grip-vertical"></i>
+                    </td>
+                    <td style="font-size:12px;">{{$calibrationFields['Capacity']->field_display_label}}</td>
+                    <td style="font-size:12px;">xyz</td>
+                </tr>
+            @else
+                @php
+                    array_shift($field_index)
+                @endphp
+            @endif
+
             <tr data-index="{{array_shift($field_index)}}">
                 <td>
                     <i class="drag-handle fa fa-grip-vertical"></i>
@@ -187,21 +297,33 @@
                 <td style="font-size:12px;">Least count</td>
                 <td style="font-size:12px;">00</td>
             </tr>
-            <tr data-index="{{array_shift($field_index)}}">
-                <td>
-                    <i class="drag-handle fa fa-grip-vertical"></i>
-                </td>
-                <td style="font-size:12px;">Procedure</td>
-                <td style="font-size:12px;">xyz</td>
-            </tr>
+            @if ($calibrationFields['Calib_procedure']->enable_field)
+                <tr data-index="{{array_shift($field_index)}}">
+                    <td>
+                        <i class="drag-handle fa fa-grip-vertical"></i>
+                    </td>
+                    <td style="font-size:12px;">{{$calibrationFields['Calib_procedure']->field_display_label}}</td>
+                    <td style="font-size:12px;">xyz</td>
+                </tr>
+            @else
+                @php
+                    array_shift($field_index)
+                @endphp
+            @endif
 
-            <tr data-index="{{array_shift($field_index)}}">
-                <td>
-                    <i class="drag-handle fa fa-grip-vertical"></i>
-                </td>
-                <td style="font-size:12px;">Agency</td>
-                <td style="font-size:12px;">xyz</td>
-            </tr>
+            @if ($calibrationFields['Agency']->enable_field)
+                <tr data-index="{{array_shift($field_index)}}">
+                    <td>
+                        <i class="drag-handle fa fa-grip-vertical"></i>
+                    </td>
+                    <td style="font-size:12px;">{{$calibrationFields['Agency']->field_display_label}}</td>
+                    <td style="font-size:12px;">xyz</td>
+                </tr>
+            @else
+                @php
+                    array_shift($field_index)
+                @endphp
+            @endif
 
             <tr data-index="{{array_shift($field_index)}}">
                 <td>

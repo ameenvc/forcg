@@ -155,6 +155,7 @@ function fnCovertTable(type) {
     tab_text= tab_text.replace(/<input[^>]*>|<\/input>/gi, ""); // removes input params
 
     if(type=='excel') {
+            if(window.CGBODExportBranding){window.CGBODExportBranding.excel(tab.outerHTML);return false;}
         tab_text="<table border='1' style='border-collapse:collapse;' bordercolor='black' align='center'>";
         var textRange; var j=0;var i=0;
         tab = document.getElementById(exptable);// id of table
@@ -181,32 +182,33 @@ function fnCovertTable(type) {
         var msie = ua.indexOf("MSIE ");
         if (msie > 0 || !!navigator.userAgent.match(/Trident.*rv\:11\./)) {      // If Internet Explorer
             txtArea1.document.open("txt/html","replace");
-            txtArea1.document.write(tab_text);
+            txtArea1.document.write(window.CGBODExportBranding?window.CGBODExportBranding.html(tab_text):tab_text);
             txtArea1.document.close();
             txtArea1.focus();
             sa=txtArea1.document.execCommand("SaveAs",true,"Users_Export.xls");
         } else {                 //other browser not tested on IE 11
-            sa = window.open('data:application/vnd.ms-excel,' + encodeURIComponent(tab_text));
+            sa = window.open('data:application/vnd.ms-excel,' + encodeURIComponent(window.CGBODExportBranding?window.CGBODExportBranding.html(tab_text):tab_text));
         }
         return (sa);
     }
     else if(type=='word') {
+            if(window.CGBODExportBranding){window.CGBODExportBranding.word(tab.outerHTML);return false;}
         var ua = window.navigator.userAgent;
         var msie = ua.indexOf("MSIE ");
         if (msie > 0 || !!navigator.userAgent.match(/Trident.*rv\:11\./)) {      // If Internet Explorer
             txtArea1.document.open("txt/html","replace");
-            txtArea1.document.write(tab_text);
+            txtArea1.document.write(window.CGBODExportBranding?window.CGBODExportBranding.html(tab_text):tab_text);
             txtArea1.document.close();
             txtArea1.focus();
             sa=div.innerHTML.document.execCommand("SaveAs",true,"Users_Export.doc");
         } else {             //other browser not tested on IE 11
-            sa = window.open('data:application/msword,' + encodeURIComponent(tab_text));
+            sa = window.open('data:application/msword,' + encodeURIComponent(window.CGBODExportBranding?window.CGBODExportBranding.html(tab_text):tab_text));
         }
         return (sa);
     }
     else if(type=='print') {
         var oldPage=document.body.innerHTML;
-        document.body.innerHTML=tab_text;
+        document.body.innerHTML=window.CGBODExportBranding?window.CGBODExportBranding.html(tab_text):tab_text;
         window.print();
         document.body.innerHTML=oldPage;
     }

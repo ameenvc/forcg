@@ -1,4 +1,4 @@
-@component('mail::message')
+@component('mail::message', ['workflowModule' => 'opportunity'])
 Module: Opportunity
 <br><br>
 @if(isset($data['item']))

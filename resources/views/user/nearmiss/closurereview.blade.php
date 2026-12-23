@@ -1,27 +1,12 @@
 @extends('layouts.backend')
 @section('content')
-<!doctype html>
-<html lang="en">
-<body>
-    <!-- Hero -->
-    <div class="bg-body-light">
-        <div class="content content-full">
-            <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center" style="height:0px;">
+<div class="content safety-workspace safety-form cgbod-form">
+@include('user.safety.header', ['safetyModule' => 'nearmiss', 'safetyPage' => 'closurereview', 'safetyTitle' => 'Closure review'])
 
-                <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
-                    <ol class="breadcrumb breadcrumb-alt">
-                        <li class="breadcrumb-item">Near Miss</li>
-                        <li class="breadcrumb-item" aria-current="page">
-                            <a class="link-fx" href="">Closure Review</a>
-                        </li>
-                        <li class="breadcrumb-item" aria-current="page">
-                            <a class="link-fx" href="{{ route('nearmiss.index')}}">Back</a>
-                        </li>
-                    </ol>
-                </nav>
-            </div>
-        </div>
-    </div>
+
+
+    <!-- Hero -->
+
     <!-- END Hero -->
 
     <!-- Page Content -->
@@ -32,7 +17,7 @@
                 <div class="row">
                     <div class="col-lg-10">
                         <!-- Form Horizontal - Default Style -->
-                        <form class="mb-5" enctype="multipart/form-data" files="true">
+                        <form data-safety-workflow-form class="mb-5" enctype="multipart/form-data" files="true">
                             {{csrf_field()}}
                             <input type="hidden" name="posted" value="{{Auth::user()->email}}">
                             <input type="hidden" name="postedby" value="{{Auth::user()->employeeid}}">
@@ -163,14 +148,14 @@
 
 
                                                     @if(File::exists(public_path('/storage/nearmiss/'.$value1)))
-                                                    <td><a style="margin-left:70px;font-size:11px;width: 80px;" class="btn btn-success" href="{{asset("storage/nearmiss/".$value1)}}" download="{{$value1}}">Download</a></td>
+                                                    <td><a style="margin-left:70px;font-size:11px;width: 80px;" class="btn btn-success" href="{{asset("storage/nearmiss/" . rawurlencode($value1))}}" download="{{$value1}}">Download</a></td>
 
                                                     @else
-                                                    <td><a style="margin-left:70px;font-size:11px;width: 80px;" class="btn btn-success" href="{{asset("storage/issue_files/".$value1)}}" download="{{$value1}}">Download</a></td>
+                                                    <td><a style="margin-left:70px;font-size:11px;width: 80px;" class="btn btn-success" href="{{asset("storage/issue_files/" . rawurlencode($value1))}}" download="{{$value1}}">Download</a></td>
 
                                                     @endif
 
-                                                    {{-- <td><a style="margin-left:70px;font-size:11px;width: 80px;" class="btn btn-success"  href="{{asset("storage/nearmiss/".$value1)}}" href="{{asset("storage/issue_files/".$value1)}}" download="{{$value1}}" >Download</a></td> --}}
+                                                    {{-- <td><a style="margin-left:70px;font-size:11px;width: 80px;" class="btn btn-success"  href="{{asset("storage/nearmiss/" . rawurlencode($value1))}}" href="{{asset("storage/issue_files/" . rawurlencode($value1))}}" download="{{$value1}}" >Download</a></td> --}}
                                                 </tr>
                                             </tbody>
                                             @else
@@ -231,10 +216,10 @@
                                                     <td style="font-size:15px;width: 100%;">{{ $value2}}</td>
 
                                                     @if(File::exists(public_path('/storage/nearmiss/'.$value2)))
-                                                    <td><a style="margin-left:70px;font-size:11px;width: 80px;" class="btn btn-success" href="{{asset("storage/nearmiss/".$value2)}}" download="{{$value2}}">Download</a></td>
+                                                    <td><a style="margin-left:70px;font-size:11px;width: 80px;" class="btn btn-success" href="{{asset("storage/nearmiss/" . rawurlencode($value2))}}" download="{{$value2}}">Download</a></td>
 
                                                     @else
-                                                    <td><a style="margin-left:70px;font-size:11px;width: 80px;" class="btn btn-success" href="{{asset("storage/issue_files/".$value2)}}" download="{{$value2}}">Download</a></td>
+                                                    <td><a style="margin-left:70px;font-size:11px;width: 80px;" class="btn btn-success" href="{{asset("storage/issue_files/" . rawurlencode($value2))}}" download="{{$value2}}">Download</a></td>
 
                                                     @endif
                                                 </tr>
@@ -284,7 +269,7 @@
                 <div class="form-group" style="display:inline-block;width:49%;">
                     <label class="col-sm-12 col-form-label" for="date" style="font-size:13px;">Target date</label>
                     <div class="col-sm-12">
-                        <input type="date" class="js-datepicker form-control" id="date" name="targetdate" data-week-start="1" data-autoclose="true" data-today-highlight="true" data-date-format="dd/mm/yy" placeholder="dd/mm/yy" value="{{$dat->targetdate}}" style="font-size:13px;">
+                        <input type="date" class="form-control" id="date" name="targetdate" data-week-start="1" data-autoclose="true" data-today-highlight="true" data-date-format="dd/mm/yy" placeholder="dd/mm/yy" value="{{$dat->targetdate}}" style="font-size:13px;">
                     </div>
                 </div>
 
@@ -383,7 +368,6 @@
         <!-- </div>-->
     </div>
     <!-- END Apps Modal -->
-</body>
 
 <script type="text/javascript">
     $(document).ready(function() {
@@ -395,6 +379,5 @@
 
 </script>
 
-
-</html>
+</div>
 @endsection

@@ -14,36 +14,21 @@
 </style>
 @endsection
 @section('content')
+<div class="content safety-workspace safety-form cgbod-form">
+@include('user.safety.header', ['safetyModule' => 'nearmiss', 'safetyPage' => 'addissue', 'safetyTitle' => 'Report near miss'])
+
 <!-- Page Content -->
 <div class="content">
     <!-- Horizontal -->
     <div class="block block-rounded" style="box-shadow: 0px 0px 15px;background-color: #ffffff;">
-        <nav aria-label="breadcrumb" style="display: flex; justify-content: space-between; background: #f6f7f9;">
-            <ol class="breadcrumb">
-                <li class="breadcrumb-item font-w700">
-                    <a href="{{ route('nearmiss.index')}}" class="text-black">
-                       Near Miss
-                    </a>
-                </li>
-                <li class="breadcrumb-item" aria-current="page">
-                    Add Issue
-                </li>
-            </ol>
-        </nav>
+
         <div class="block-content block-content-full">
             <div class="row">
                 <div class="col-lg-12">
-                    <form class="mb-5" action="{{ route('nearmiss.insertissue') }}" enctype="multipart/form-data" method="POST" files="true">
+                    <form data-safety-workflow-form class="mb-5" action="{{ route('nearmiss.insertissue') }}" enctype="multipart/form-data" method="POST" files="true">
                         {{csrf_field()}}
                         <input type="hidden" name="posted" value="{{Auth::user()->email}}">
                         <input type="hidden" name="postedby" value="{{Auth::user()->employeeid}}">
-                        @if(count($errors) >0 )
-                        @foreach($errors->all() as $error)
-                        <div class='alert alert-warning'>
-                            {{ $error }}
-                        </div>
-                        @endforeach
-                        @endif
                         @if(Session::has('msg'))
                         <div class="alert alert-primary">
                             <a class="close" data-dismiss="alert">×</a>
@@ -51,6 +36,7 @@
                         </div>
                         @endif
                         <input type="hidden" class="form-control" id="name" style="font-size:13px;" name="name" value="{{Auth::user()->name}}" readonly="">
+                        @include('shared.forms.section-heading', ['number' => '1', 'headingId' => 'report-details', 'title' => 'Near miss details'])
                         <div class="row">
                             <div class="form-group col-sm-4">
                                 <label class="col-sm-12 col-form-label" style="font-size: 13px;" for="ques">Is this near miss responsible to you? <span style="color:red">*</span></label>
@@ -113,32 +99,35 @@
                             <div class="form-group col-sm-4">
                                 <label class="col-sm-12 col-form-label" for="title" style="font-size:13px;">Title<span class="text-danger">*</span></label>
                                 <div class="col-sm-12">
-                                    <input type="text" class="form-control" style="font-size:13px;" id="title" name="title" placeholder="Enter title.." required="true">
+                                    <input type="text" class="form-control" style="font-size:13px;" id="title" name="title" placeholder="Describe the near miss in a few words" value="{{ old('title') }}" required="true">
                                 </div>
                             </div>
 
+                            <div class="col-12 safety-form-section">
+                                @include('shared.forms.section-heading', ['number' => '2', 'headingId' => 'observation-evidence', 'title' => 'Description and evidence'])
+                            </div>
                             <div class="form-group col-sm-12">
-                                <label class="col-sm-12 col-form-label" style="font-size:13px;" for="observation">Observation<span class="text-danger">*</span></label>
+                                <label class="col-sm-12 col-form-label" style="font-size:13px;" for="observation">What happened<span class="text-danger">*</span></label>
                                 <div class="col-sm-12">
-                                    <textarea type="text" class="form-control" style="font-size:13px;" id="observation" name="observation" placeholder="Enter observation" required="true"></textarea>
+                                    <textarea type="text" class="form-control" style="font-size:13px;" id="observation" name="observation" placeholder="Enter observation" required="true">{{ old('observation') }}</textarea>
                                 </div>
                             </div>
                             <div class="form-group col-sm-12 d-none" id="correction_div">
                                 <label class="col-sm-12 col-form-label" for="correction" style="font-size:13px;">Correction <span class="text-danger">*</span></label>
                                 <div class="col-sm-12">
-                                    <textarea rows="3" class="form-control" id="correction" name="correction" style="font-size:13px;" placeholder="Enter correction"></textarea>
+                                    <textarea rows="3" class="form-control" id="correction" name="correction" style="font-size:13px;" placeholder="Enter correction">{{ old('correction') }}</textarea>
                                 </div>
                             </div>
                             <div class="form-group col-sm-12 d-none" id="rootcause_div">
                                 <label class="col-sm-12 col-form-label" for="rootcause" style="font-size:13px;">Root Cause<span class="text-danger">*</span></label>
                                 <div class="col-sm-12">
-                                    <textarea rows="3" class="form-control" id="rootcause" placeholder="Enter root cuase" name="rootcause" style="font-size:13px;"></textarea>
+                                    <textarea rows="3" class="form-control" id="rootcause" placeholder="Enter root cuase" name="rootcause" style="font-size:13px;">{{ old('rootcause') }}</textarea>
                                 </div>
                             </div>
                             <div class="form-group col-sm-12 d-none" id="correctiveaction_div">
                                 <label class="col-sm-12 col-form-label" for="correctiveaction" style="font-size:13px;">Corrective Action</label>
                                 <div class="col-sm-12">
-                                    <textarea rows="3" class="form-control" id="correctiveaction" name="correctiveaction" style="font-size:13px;" placeholder="Enter corrective action"></textarea>
+                                    <textarea rows="3" class="form-control" id="correctiveaction" name="correctiveaction" style="font-size:13px;" placeholder="Enter corrective action">{{ old('correctiveaction') }}</textarea>
                                 </div>
                             </div>
 
@@ -146,14 +135,14 @@
                                 <label class="col-sm-12 col-form-label" for="targetdate" style="font-size:13px;">Target Date <span class="text-danger">*</span>
                                 </label>
                                 <div class="col-sm-12">
-                                    <input type="date" class="js-datepicker form-control" style="font-size:13px;" id="targetdate" name="targetdate" required="true" data-week-start="1" data-autoclose="true" data-today-highlight="true" data-date-format="dd/mm/yy" placeholder="dd/mm/yy">
+                                    <input type="date" class="form-control" style="font-size:13px;" id="targetdate" name="targetdate" required="true" data-week-start="1" data-autoclose="true" data-today-highlight="true" data-date-format="dd/mm/yy" placeholder="dd/mm/yy">
                                 </div>
                             </div>
 
                             <div class="form-group col-sm-6">
                                 <label class="col-sm-12 col-form-label" style="font-size:13px;" for="responsibility">Responsibility <span class="text-danger">*</span></label>
                                 <div class="col-sm-12">
-                                    <select class="form-control js-select2" id="responsibility" name="responsibility" data-placeholder="Choose Responsibility" required="true" style="font-size:13px;width:100%;">
+                                    <select data-people-select class="form-control js-select2" id="responsibility" name="responsibility" data-placeholder="Choose Responsibility" required="true" style="font-size:13px;width:100%;">
                                         <option></option>
                                         @if(count($user)> 0 )
                                         @foreach($user as $use)
@@ -164,7 +153,7 @@
                                 </div>
                             </div>
                             <div class="form-group col-sm-6">
-                                <label class="col-sm-12 col-form-label" style="font-size:13px;" for="issue_file">Attach issue related files (avoid '#' and '&' in file names)</label>
+                                <label class="col-sm-12 col-form-label" style="font-size:13px;" for="issue_file">Attach issue related files</label>
                                 <div class="col-sm-12">
                                     <input type="file" class="form-control" style="font-size:13px;" id="issue_file" name="issue_file[]" multiple>
                                 </div>
@@ -172,13 +161,13 @@
                             <div class="form-group col-sm-12 d-none" id="agreedaction_div">
                                 <label class="col-sm-12 col-form-label" style="font-size:13px;" for="agreedaction">Recommended action</label>
                                 <div class="col-sm-12">
-                                    <textarea type="text" class="form-control" style="font-size:13px;" id="agreedaction" name="agreedaction" placeholder="Enter recommended action"></textarea>
+                                    <textarea type="text" class="form-control" style="font-size:13px;" id="agreedaction" name="agreedaction" placeholder="Enter recommended action">{{ old('agreedaction') }}</textarea>
                                 </div>
                             </div>
                             <div class="form-group col-sm-6">
-                                <label class="col-sm-12 col-form-label" for="frequency" style="font-size:13px;">Email reminder for action:</label>
+                                <label class="col-sm-12 col-form-label" for="frequency" style="font-size:13px;">Email reminders</label>
                                 <div class="col-sm-12">
-                                    <select class="js-select2 form-control" id="frequency" name="frequency[]" style="font-size:13px;" multiple data-placeholder="Choose Frequency">
+                                    <select data-email-reminder-choices class="form-control" id="frequency" name="frequency[]" style="font-size:13px;" multiple data-placeholder="Choose Frequency">
                                         <option></option>
                                         <option value=" Monthly"> Monthly</option><br>
                                         <option value=" Weekly"> Weekly</option><br>
@@ -189,7 +178,7 @@
                             <div class="form-group col-sm-6">
                                 <label class="col-sm-12 col-form-label" for="notification" style="font-size:13px;">Send notifications to:</label>
                                 <div class="col-sm-12">
-                                    <select class="js-select2 form-control" id="example-select2-multiple" style="font-size:13px;" name="notification[]" multiple data-placeholder="Choose Users">
+                                    <select data-people-select class="js-select2 form-control" id="example-select2-multiple" style="font-size:13px;" name="notification[]" multiple data-placeholder="Choose Users">
 
                                         @if(count($user)> 0 )
                                         @foreach($user as $use)
@@ -204,7 +193,7 @@
                             <div class="form-group col-sm-6">
                                 <label class="col-sm-12 col-form-label" for="reviewauthority" style="font-size:13px;">Action Review Authority<span class="text-danger">*</span></label>
                                 <div class="col-sm-12">
-                                    <select class="js-select2 form-control" id="reviewauthority" name="reviewauthority[]" style="font-size:13px;" multiple data-placeholder="Choose Action Review Authority" required>
+                                    <select data-people-select class="js-select2 form-control" id="reviewauthority" name="reviewauthority[]" style="font-size:13px;" multiple data-placeholder="Choose Action Review Authority" required>
                                         @if(count($issuereviewers)> 0 )
                                         @foreach($issuereviewers as $reviewers)
                                         <option value=" {{$reviewers->email}}" style="font-size:13px;"> {{ $reviewers->name }}</option><br>
@@ -227,7 +216,7 @@
                             </div>
                             <br>
                             <div class="form-group col-sm-12 text-right">
-                                    <button type="submit" class="btn btn-primary" onclick="return ddldd()" style="font-size:13px; ">Add</button>
+                                    <button type="submit" class="btn btn-primary" onclick="return ddldd()" style="font-size:13px; ">Submit near miss</button>
                             </div>
                         </div>
                     </form>
@@ -419,4 +408,5 @@
         });
     }
 </script>
+</div>
 @endsection

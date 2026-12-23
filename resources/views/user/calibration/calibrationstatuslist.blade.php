@@ -1,40 +1,13 @@
 @extends('pages.datatables')
+@section('record-workflow-module', 'calibration')
+@section('record-workflow-title', 'Calibration status')
+@section('record-workflow-register', 'true')
 @section('exportadd')
-<div class="input-group input-group-sm">
-    <a href="" class="btn btn-sm btn-dual" style="margin-left:0px;" onclick="return fnCovertTable('print')">
-        <i class="fa fa-print  fa-1x" style="color:grey"></i>
+@if(Gate::allows('add-calibration'))
+    <a href="{{ url('/user/calibration/addinstruments') }}" class="btn btn-primary register-add risk-header-button">
+        <i class="fa fa-plus" aria-hidden="true"></i> Add instrument
     </a>
-</div>
-<div class="input-group input-group-sm">
-    <button type="button" class=" btn-sm btn-dual btn btn-default dropdown-toggle mr-0 mb-0" style="margin-left:8px; "
-        data-toggle="dropdown">
-        <i class="fa fa-file-export fa-1x" style="color:grey;"></i>
-    </button>
-    <ul class="dropdown-menu" role="menu" style="min-width:10px;text-align:center;">
-        <li>
-            <!--change route as below-->
-            <form method="post" action="{{url('/user/convert/file/'.'tvalue1')}}" style="margin-bottom: 0px">
-                @csrf
-
-                <button title="Pdf" onclick="return fnCovertTable('pdf')"
-                    style="width:50px;  font-size:10px;border:none;background-color:white;">Pdf</button>
-                <!--change hidden input type id as below-->
-                <input type="hidden" id="tvalue1" name="tvalue1" />
-            </form>
-        </li>
-        <li><button title="Excel" onclick="fnCovertTable('excel')"
-                style="width:50px;  font-size:10px;border:none;background-color:white;">Excel </button></li>
-        <li><button title="Word" onclick="fnCovertTable('word')"
-                style="width:50px;  font-size:10px;border:none;background-color:white;">Word </button></li>
-    </ul>
-</div>
-
-<div class="input-group input-group-sm">
-    <a type="button" href="{{url('/user/calibration/addinstruments')}}" class="btn btn-sm btn-dual"
-        style="margin-left:8px;" style="">
-        <i class="fa fa-1x fa-plus" style="color:grey;"></i>
-    </a>
-</div>
+@endif
 @endsection
 @section('content')
 <style>
@@ -44,50 +17,37 @@
         overflow-y: scroll;
     }
 </style>
-<input type="hidden" value="a1" id="tabselected">
+
 <!-- Page Content -->
 
 <div class="content" style="width:100%;">
     <!-- Dynamic Table Full -->
-    <div class="block block-rounded" style="height:600px;">
+    <div class="block block-rounded">
         <div class="block-content block-content-full">
             <div class="table-responsive scrollable" style="height:550px;">
-                <table class="move" id="navtable"style="margin-left:670px;width:25%;">
-                    <tr>
-                        <th>
-                            <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
-                                <ol class="breadcrumb breadcrumb-alt" style="margin-right:-200px;margin-bottom:-250px;">
-                                    <li class="breadcrumb-item" style="margin-left:-600px;margin-top:-4px">Calibration Management</li>
-                                    <li class="breadcrumb-item" aria-current="page" style="margin-top:-4px">
-                                        <a class="link-fx" href="">Register</a>
-                                    </li>
-                                </ol>
-                            </nav>
-                        </th>
-                    </tr>
-                </table>
+
                 <!-- DataTables init on table by adding .js-dataTable-full class, functionality is initialized in js/pages/be_tables_datatables.min.js which was auto compiled from _es6/pages/be_tables_datatables.js -->
-                <table class="table table-bordered table-striped table-vcenter js-dataTable-full">
+                <table class="table table-bordered table-striped table-vcenter js-dataTable-full record-register-table" data-operational-register="instruments">
                     <thead style="position: sticky; top: 0;z-index:5;background-color:#ffffff;">
                         <tr>
-                            <th style="width: 5%;position:sticky;top:-1"></th>
-                            <th class="text-center" style="width: 5%;font-size:10px;text-transform:capitalize;position:sticky;top:-1">S.No</th>
-                            <th class="text-center" style="width:5%;font-size:10px;text-transform:capitalize;position:sticky;top:-1">Instrument No</th>
+                            <th style="width: 5%;position:sticky;top:-1" data-orderable="false" data-searchable="false"></th>
+                            <th class="text-center" style="width: 5%;font-size:10px;text-transform:capitalize;position:sticky;top:-1" data-record-column="reference" data-record-ai-column="reference" data-visible="false" data-record-legacy-reference>Record ID</th>
+                            <th class="text-center" style="width:5%;font-size:10px;text-transform:capitalize;position:sticky;top:-1">Instrument number</th>
                             <th class="text-center" style="font-size:10px;text-transform:capitalize;position:sticky;top:-1">Description</th>
                             <th class="text-center" style="width: 15%;font-size:10px;text-transform:capitalize;position:sticky;top:-1">Department</th>
-                            <th style="font-size:10px;text-transform:capitalize;position:sticky;top:-1">Holder</th>
-                            <th style="font-size:10px;text-transform:capitalize;position:sticky;top:-1">Capacity</th>
+                            <th data-record-column-filter style="font-size:10px;text-transform:capitalize;position:sticky;top:-1">Custodian or location</th>
+                            <th style="font-size:10px;text-transform:capitalize;position:sticky;top:-1">Measuring range</th>
                             <th class="text-center" style="font-size:10px;width:100px;text-transform:capitalize;position:sticky;top:-1">Type</th>
-                            <th class="text-center" style="font-size:10px;width: 10%;text-transform:capitalize;position:sticky;top:-1">Agency</th>
-                            <th class="text-center" style="font-size:10px;width: 10%;text-transform:capitalize;position:sticky;top:-1">Frequency</th>
-                            <th class="text-center" style="font-size:10px;width: 10%;text-transform:capitalize;position:sticky;top:-1">Due Date</th>
+                            <th class="text-center" style="font-size:10px;width: 10%;text-transform:capitalize;position:sticky;top:-1">Calibration provider</th>
+                            <th class="text-center" style="font-size:10px;width: 10%;text-transform:capitalize;position:sticky;top:-1">Calibration frequency</th>
+                            <th class="text-center" style="font-size:10px;width: 10%;text-transform:capitalize;position:sticky;top:-1">Next calibration due</th>
                             <th class="text-center" style="font-size:10px;width: 10%;text-transform:capitalize;position:sticky;top:-1">Status</th>
-                            <th class="text-center" style="font-size:10px;text-transform:capitalize;position:sticky;top:-1">Actions</th>
+                            <th class="text-center" style="font-size:10px;text-transform:capitalize;position:sticky;top:-1" data-orderable="false" data-searchable="false">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
                         @if(count($data)>0)
-                        <?php $no=0;?>
+
 
                         @foreach($data as $key => $value)
                         @php
@@ -102,14 +62,14 @@
                         <tr>
                             <td><input class="checkbox" type="checkbox" id="{{ $value->Instrument_no}}" name="id[]"></td>
 
-                            <td class="text-center " style="font-size:10px;height:70px;"><span>{{ ++$no }}</td>
+                            <td class="text-center " style="font-size:10px;height:70px;"><span class="module-record-reference">{{ sprintf('CAL-%06d', $value->id) }}</span></td>
 
 
                             <td class="text-center " style="font-size:10px">
-                                <em class="text-muted" style="font-size:10px">{{ $value->Instrument_no }}</em>
+                                <a class="module-record-reference" href="{{ route('operational.detail', ['module' => 'calibration', 'id' => $value->id]) }}">{{ $value->Instrument_no }}</a>
                             </td>
                             <td class="text-center " style="font-size:10px">
-                                <em class="text-muted" style="font-size:10px">{{ $value->Instrument_desc }}</em>
+                                <a class="record-operational-title record-instrument-link" href="{{ route('operational.detail', ['module' => 'calibration', 'id' => $value->id]) }}">{{ $value->Instrument_desc ?: 'View instrument details' }}</a>
                             </td>
                             <td class="text-center " style="font-size:10px">
                                 <em class="text-muted" style="font-size:10px">
@@ -157,70 +117,62 @@
                             </td>
                             <td class="text-center" style="font-size:10px">
                                 @if($value->Status == \App\Calibration_instrument::UNDER_CALIBRATION_STATUS)
-                                    <span class="badge badge-primary">Under Calibration</span>
+                                    @include('shared.tables.workflow-status', ['workflowStatus' => 'Under Calibration', 'workflowTone' => 'active'])
                                 @else
                                     @if($value->Duedate==NULL)
-                                        <span class="badge badge-secondary" style="font-size:10px">Not Calibrated</span>
+                                        @include('shared.tables.workflow-status', ['workflowStatus' => 'Not Calibrated', 'workflowTone' => 'neutral'])
                                     @elseif($value->Duedate<$today_dt || $value->Status=="Expired")
                                         <?php // echo App\Http\Controllers\CalibrationController::statusExpired($value->Duedate);?>
-                                        <span class="badge badge-danger" style="font-size:10px">Expired</span>
+                                        @include('shared.tables.workflow-status', ['workflowStatus' => 'Expired', 'workflowTone' => 'danger'])
                                     @elseif($neartoexpiry<=$today_dt || $value->Status=="Near to expiry")
                                         <?php // echo App\Http\Controllers\CalibrationController::statusNeartoexpiry($value->Duedate);?>
-                                        <span class="badge badge-warning" style="font-size:10px">Near to expiry</span>
+                                        @include('shared.tables.workflow-status', ['workflowStatus' => 'Near to expiry', 'workflowTone' => 'warning'])
                                     @elseif($value->Duedate>$today_dt || $value->Status=="Calibrated")
                                         <?php // echo App\Http\Controllers\CalibrationController::statusCalibrated($value->Duedate);?>
-                                        <span class="badge badge-success" style="font-size:10px">Calibrated</span>
+                                        @include('shared.tables.workflow-status', ['workflowStatus' => 'Calibrated', 'workflowTone' => 'success'])
                                     @endif
                                 @endif
                             </td>
                             <td class="text-center" style="font-size:10px">
                                 <?php $id=$value->id; $insno=$value->Instrument_no;?>
                                 <div class="btn-group m-auto d-flex justify-content-center">
-                                    <a href="#" class="btn btn-sm btn-alt-primary" data-toggle="dropdown" data-placement="top" title="Actions" id="drop{{$id}}">
+                                    <a href="#" class="btn btn-sm btn-alt-primary register-action-menu" data-toggle="dropdown" data-placement="top" title="Actions" aria-label="Actions" id="drop{{$id}}">
                                         <i class="fa fa-fw fa-ellipsis-v" style="font-size:10px;cursor:pointer"></i>
                                     </a>
                                     <div class="dropdown-menu font-size-sm" aria-labelledby="dropdown-dropleft-outline-dark" id="dropdownMenu{{ $id }}">
+                                        @include('user.record-workflow.action-links', ['workflowActions' => app(\App\Services\RegisterWorkflowActions::class)->calibration($value, count($mr)>0, Gate::allows('edit-calibration'), $today_dt), 'workflowActionClass' => 'dropdown-item'])
                                         @if(count($mr)>0)
-                                            @if(Gate::allows('edit-calibration'))
-                                            <a href="{{url('/user/calibration/editins?val='.$id)}}" class="dropdown-item" style="font-size:10px">Edit Instrument Details</a>
-                                            @endif
-                                            @if(($value->Type=='Internal') || ($value->Type=='INTERNAL') || ($value->Type=='internal'))
-                                                @if(($value->Status=='Near to expiry') || ($value->Status==NULL) || ($value->Status=='Expired') || ($value->Duedate==$today_dt))
-                                                <a href="{{url('/user/calibration/internal?val='.$id)}}" class="dropdown-item" style="font-size:10px"> Add Report details</a>
-                                                @endif
-                                                <a href="{{url('/user/calibration/cal_log?val='.$id)}}" class="dropdown-item" style="font-size:10px">Calibration log</a>
-                                                <a href="{{url('/user/calibration/intrep?val='.$id)}}" class="dropdown-item" style="font-size:10px">Internal calibration </a>
-                                            @elseif(($value->Type=='External') || ($value->Type=='EXTERNAL') || ($value->Type=='external'))
-                                                <a href="{{url('/user/calibration/cal_logext?val='.$id)}}" class="dropdown-item" style="font-size:10px">Calibration log</a>
-                                                @if(($value->Status=='Near to expiry') || ($value->Status==NULL) || ($value->Status=="Expired") || ($value->Duedate==$today_dt))
-                                                <a href="{{url('/user/calibration/viewstatus?val='.$id)}}" class="dropdown-item" style="font-size:10px">Update calibration status</a>
-                                                @endif
+                                            @if(strcasecmp((string) $value->Type, 'Internal') === 0)
+                                                <a href="{{ url('user/calibration/cal_log?val='.$value->id) }}" class="dropdown-item">Calibration log</a>
+                                                <a href="{{ url('user/calibration/intrep?val='.$value->id) }}" class="dropdown-item">Internal calibration</a>
+                                            @elseif(strcasecmp((string) $value->Type, 'External') === 0)
+                                                <a href="{{ url('user/calibration/cal_logext?val='.$value->id) }}" class="dropdown-item">Calibration log</a>
                                             @endif
                                         @endif
                                     </div>
-                                    <a href="#" class="btn btn-sm btn-alt-primary" data-id="{{ $value->id }}" data-toggle="tooltip" data-placement="top" title="View" onclick="ViewBtn({{$value->id}})">
+                                    <a href="#" class="btn btn-sm btn-alt-primary register-view-button" data-id="{{ $value->id }}" data-toggle="tooltip" data-placement="top" title="View" aria-haspopup="dialog" aria-label="View {{ $value->Instrument_no }}" onclick="ViewBtn({{$value->id}})">
                                         <i class="far fa-eye text-center " style="font-size:10px;cursor:pointer"></i>
                                     </a>
 
                                 </div>
-                                <div id="viewModal{{$value->id}}" class="modal fadebd-example-modal-lg scrollable" tabindex="-1" role="dialog" aria-hidden="false">
+                                <div id="viewModal{{$value->id}}" class="modal fade risk-quick-view" tabindex="-1" role="dialog" aria-hidden="true" aria-labelledby="calibration-quick-title-{{ $value->id }}">
                                     <div class="modal-dialog modal-lg">
                                         <div class="modal-content">
-                                            <div class="modal-header">
-                                                <h2 class="modal-title">Detailed View</h2>
-                                            </div>
-                                            <table class="table table-striped">
-                                                <tr>
-                                                    <th style="width:70px">Instrument No</th>
-                                                    <td>{{ $value->Instrument_no }}</td>
-                                                </tr>
-                                                <tr>
-                                                    <th style="width:70px">Description</th>
-                                                    <td><?php echo nl2br($value->Instrument_desc )?></td>
-                                                </tr>
-                                                <tr>
-                                                    <th style="width:70px">Department</th>
-                                                    <td>
+                                            @include('user.record-workflow.quick-view-heading', ['quickViewLabel' => 'Instrument details', 'quickViewTitle' => $value->Instrument_no ?: 'Instrument details', 'quickViewTitleId' => 'calibration-quick-title-' . $value->id])
+                                            <div class="modal-body rq-body record-quick-view-body">
+                                            @include('user.calibration._instrument-image')
+                                            <section class="rq-section"><h3>Instrument overview</h3><dl class="rq-facts rq-operational-facts">
+                                                <div>
+                                                    <dt>Instrument number</dt>
+                                                    <dd><span class="module-record-reference">{{ $value->Instrument_no }}</span></dd>
+                                                </div>
+                                                <div class="rq-wide">
+                                                    <dt>Description</dt>
+                                                    <dd>{!! nl2br(e($value->Instrument_desc)) !!}</dd>
+                                                </div>
+                                                <div>
+                                                    <dt>Department</dt>
+                                                    <dd>
                                                         @if(is_numeric($value->Department))
                                                         @foreach($departments as $dep)
                                                         @if($value->Department==$dep->id)
@@ -231,40 +183,56 @@
                                                         @else
                                                         {{$value->Department }}
                                                         @endif
-                                                    </td>
-                                                </tr>
-                                                <tr>
-                                                    <th style="width:70px">Holder/Location</th>
-                                                    <td>{{ $value->Holder}}</td>
-                                                </tr>
-                                                <tr>
-                                                    <th style="width:70px">Type</th>
-                                                    <td>{{ $value->Type}}</td>
-                                                </tr>
-                                                <tr>
-                                                    <th style="width:70px">Capacity</th>
-                                                    <td>{{ $value->Capacity}}</td>
-                                                </tr>
-                                                <tr>
-                                                    <th style="width:70px">Procedure</th>
-                                                    <td><?php echo nl2br($value->Calib_procedure)?></td>
-                                                </tr>
+                                                    </dd>
+                                                </div>
+                                                <div>
+                                                    <dt>Custodian or location</dt>
+                                                    <dd>{{ $value->Holder}}</dd>
+                                                </div>
+                                                <div>
+                                                    <dt>Instrument manufacturer</dt>
+                                                    <dd>{{ $value->Instru_Manufacturer === 'no value' ? '—' : ($value->Instru_Manufacturer ?? '—') }}</dd>
+                                                </div>
+                                                <div>
+                                                    <dt>Least count</dt>
+                                                    <dd>{{ $value->least_count ?? '—' }}</dd>
+                                                </div>
+                                                <div>
+                                                    <dt>Standard edition</dt>
+                                                    <dd>{{ $value->standard_edition ?? '—' }}</dd>
+                                                </div>
+                                                <div>
+                                                    <dt>Acceptance criteria</dt>
+                                                    <dd>{{ $value->acceptance_criteria ?? '—' }}</dd>
+                                                </div>
+                                                <div>
+                                                    <dt>Type</dt>
+                                                    <dd>{{ $value->Type}}</dd>
+                                                </div>
+                                                <div>
+                                                    <dt>Measuring range</dt>
+                                                    <dd>{{ $value->Capacity}}</dd>
+                                                </div>
+                                                <div>
+                                                    <dt>Calibration procedure</dt>
+                                                    <dd><?php echo nl2br($value->Calib_procedure)?></dd>
+                                                </div>
                                                 @if(($value->Type=='Internal') || ($value->Type=='INTERNAL') || ($value->Type=='internal'))
-                                                <tr>
-                                                    <th style="width:70px">Agency</th>
-                                                    <td>--</td>
-                                                </tr>
+                                                <div>
+                                                    <dt>Calibration provider</dt>
+                                                    <dd>--</dd>
+                                                </div>
                                                 @elseif(($value->Type=='External') || ($value->Type=='EXTERNAL') || ($value->Type=='external'))
-                                                <tr>
-                                                    <th style="width:70px">Agency</th>
-                                                    <td>{{$value->Agency}}</td>
-                                                </tr>
-                                                <tr>
-                                                    <th>Attachments</th>
-                                                    <td>
+                                                <div>
+                                                    <dt>Calibration provider</dt>
+                                                    <dd>{{$value->Agency}}</dd>
+                                                </div>
+                                                <div class="rq-wide">
+                                                    <dt>Attachments</dt>
+                                                    <dd>
                                                         @if($value->extfile!=NULL)
                                                         <div class="col-sm-8">
-                                                            <button type="button" class="btn btn-secondary btn-small" style="font-size:13px;width: 150px;" data-toggle="modal"  data-id="{{ $value->id }}" data-target="#viewModal4{{$value->id}}"><strong>View Attachments</strong></button>
+                                                            <button type="button" class="btn btn-outline-primary record-attachment-button" data-toggle="modal"  data-id="{{ $value->id }}" data-target="#viewModal4{{$value->id}}"><strong>View Attachments</strong></button>
                                                             <div id="viewModal4{{$value->id}}" class="modal fadebd-example-modal-lg" tabindex="-1" role="dialog" aria-hidden="false">
                                                                 <div class="modal-dialog modal-lg">
                                                                     <div class="modal-content">
@@ -287,7 +255,7 @@
                                                                                             {{$value->extfile}}</td>
                                                                                         <td><a style="margin-left:70px;font-size:11px;width: 80px;"
                                                                                                 class="btn btn-success"
-                                                                                                href="{{asset("storage/calibration/".$value->extfile)}}"
+                                                                                                href="{{asset("storage/calibration/" . rawurlencode($value->extfile))}}"
                                                                                                 download="{{$value->extfile}}">Download</a>
                                                                                         </td>
                                                                                     </tr>
@@ -301,41 +269,44 @@
                                                         @else
                                                         <span style="color:red;font-size:13px;">No Attachments</span>
                                                         @endif
-                                                    </td>
-                                                </tr>
+                                                    </dd>
+                                                </div>
                                                 @endif
-                                                <tr>
-                                                    <th style="width:70px">Frequency</th>
-                                                    <td>{{$value->Frequency}}</td>
-                                                </tr>
+                                                <div>
+                                                    <dt>Calibration frequency</dt>
+                                                    <dd>{{$value->Frequency}}</dd>
+                                                </div>
 
-                                                <tr>
-                                                    <th style="width:70px">Due Date</th>
+                                                <div>
+                                                    <dt>Next calibration due</dt>
 
-                                                    <td>@if($value->Duedate=="1970-01-01")
+                                                    <dd>@if($value->Duedate=="1970-01-01")
                                                         &nbsp;&nbsp;
                                                         @else
                                                         {{ $dudateval }}
                                                         @endif
-                                                    </td>
-                                                </tr>
+                                                    </dd>
+                                                </div>
 
-                                                <tr>
-                                                    <th style="width:70px">Status</th>
+                                                <div>
+                                                    <dt>Status</dt>
                                                     @if($value->Duedate==NULL)
-                                                        <td><span class="badge badge-secondary">Not Calibrated</span></td>
+                                                        <dd>@include('shared.tables.workflow-status', ['workflowStatus' => 'Not Calibrated', 'workflowTone' => 'neutral'])</dd>
                                                     @elseif(($value->Duedate<$today_dt) || ($value->Status=="Expired"))
-                                                        <td><span class="badge badge-danger">Expired</span></td>
+                                                        <dd>@include('shared.tables.workflow-status', ['workflowStatus' => 'Expired', 'workflowTone' => 'danger'])</dd>
                                                     @elseif(($neartoexpiry<=$today_dt) || ($value->Status=="Near to expiry"))
-                                                        <td><span class="badge badge-warning">Near to expiry</span></td>
+                                                        <dd>@include('shared.tables.workflow-status', ['workflowStatus' => 'Near to expiry', 'workflowTone' => 'warning'])</dd>
                                                     @elseif(($value->Duedate>$today_dt || $value->Status=="Calibrated"))
-                                                        <td><span class="badge badge-success">Calibrated</span></td>
+                                                        <dd>@include('shared.tables.workflow-status', ['workflowStatus' => 'Calibrated', 'workflowTone' => 'success'])</dd>
                                                     @endif
-                                                </tr>
-                                            </table>
-                                            <div class="modal-footer">
-                                                <button type="button" class="btn btn-dark" data-dismiss="modal">Close</button>
+                                                </div>
+                                            </dl></section>
                                             </div>
+<footer class="modal-footer rq-footer">
+                                                @include('user.record-workflow.action-links', ['workflowActions' => app(\App\Services\RegisterWorkflowActions::class)->calibration($value, count($mr)>0, Gate::allows('edit-calibration'), $today_dt), 'workflowActionClass' => 'btn rq-button btn-outline-primary'])
+                                                <button type="button" class="btn rq-button rq-close" data-dismiss="modal">Close</button>
+                                                <a href="{{ route('operational.detail', ['module' => 'calibration', 'id' => $value->id]) }}" class="btn rq-button rq-primary">Open full record <i class="fa fa-arrow-right" aria-hidden="true"></i></a>
+                                            </footer>
                                         </div>
                                     </div>
                                 </div>
@@ -353,41 +324,6 @@
 <!-- END Page Content -->
 <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.4.1/jquery.min.js"></script>
 <script>
-    $("#del").click(function() {
-        mess1 = "Are you sure?";
-        x = confirm(mess1);
-        if (x == true) {
-            mess2 = 'Instrument Details will be deleted permanently,Press OK to continue.';
-            y = confirm(mess2);
-            if (y == true) {} else {
-                return false;
-            }
-        } else {
-            return false;
-        }
-        var dataArr = new Array();
-        if ($('input:checkbox:checked').length > 0) {
-            $('input:checkbox:checked').each(function() {
-                dataArr.push($(this).attr('id'));
-                // console.log(dataArr);
-                $.ajax({
-                    type: 'get',
-                    url: "{{route('deletecal')}}" + "?val=" + $(this).attr('id'),
-                    success: function(response) {
-                        // alert(response);
-                        window.location.href = "{{url('/user/calibrationmgmt')}}";
-                        //  redirect('/user/doc/masterlist')->withData($data);
-                    },
-                    error: function(response) {
-                        alert(errResponse);
-                    }
-                });
-            });
-
-        } else {
-            alert('No Record Selected');
-        }
-    });
 </script>
 
 <!-- END Main Container -->
@@ -438,11 +374,11 @@
         $('#viewModal' + id).modal('show');
     }
 </script>
-@include('exporting.forcalibration')
+
 @section('sideitem')
 @if(Gate::allows('delete-calibration') || Gate::allows('delete-all'))
 <div class="input-group input-group-sm ml-2">
-    <button type="button" class="btn btn-sm btn-dual" id="del" value=id[]>
+    <button type="button" class="btn btn-sm btn-dual" id="del" data-calibration-delete="{{ route('deletecal') }}" value=id[]>
         <i class="fas fa-1x fa-trash" style="color:red;"></i>
     </button>
 </div>

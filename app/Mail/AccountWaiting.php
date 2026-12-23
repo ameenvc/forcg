@@ -11,7 +11,7 @@ class AccountWaiting extends Mailable
 {
     use Queueable, SerializesModels;
 
-    public $subject = 'Your Account is Awaiting Approval - CGBOD';
+    public $subject = 'Your Account is Awaiting Approval - cgbod';
     public $data=array();
     
     /**

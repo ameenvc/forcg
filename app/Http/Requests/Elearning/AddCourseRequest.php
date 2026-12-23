@@ -30,13 +30,12 @@ class AddCourseRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:255'],
-            'labels' => [new CommaSeperatedStringRule()],
+            'labels' => ['bail', 'nullable', 'string', new CommaSeperatedStringRule()],
             'departments' => ['nullable', 'array'],
-            'deprtments.*' => [
-                'nullable',
-                'exists:departments,id'
+            'departments.*' => [
+                'required', 'integer', 'distinct', 'exists:departments,id'
             ],
-            'cover' => ['nullable', 'sometimes', 'image', 'mimes:png,jpg,jpeg']
+            'cover' => ['nullable', 'sometimes', 'image', 'mimes:png,jpg,jpeg', 'max:5120']
         ];
     }
      /**

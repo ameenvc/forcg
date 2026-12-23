@@ -51,7 +51,13 @@ class SendMailForAuditDelayCommand extends Command
             $auditDelayList = Audit::with('departmentObj')
                 ->whereNotNull('enddate')
                 ->where('enddate', '<', $currentDate)
-                ->where('status', '!=', 'Completed')
+                ->whereNotIn('status', ['Completed', 'Permanently closed', 'Rejected'])
+                ->when(\Illuminate\Support\Facades\Schema::hasColumn('audit', 'archived'), function ($query) {
+                    $query->where(function ($active) { $active->whereNull('archived')->orWhere('archived', '!=', 'YES'); });
+                })
+                ->when(\Illuminate\Support\Facades\Schema::hasColumn('audit', 'completed'), function ($query) {
+                    $query->where(function ($pending) { $pending->whereNull('completed')->orWhereRaw("UPPER(completed) <> 'YES'"); });
+                })
                 ->where('receive_mail_delay_flag', false)
                 ->get();
 
@@ -60,6 +66,7 @@ class SendMailForAuditDelayCommand extends Command
                 ->where('item', 'Audit delay notification')
                 ->where('is_blocked', false)
                 ->first();
+            if (!$emailNotification) return 0;
             $emailNotificationUsers = EmailNotificationsUserDetails::where('notification_id', $emailNotification->id)->get();
             $userData = [];
             if (count($emailNotificationUsers) > 0) {
@@ -83,6 +90,7 @@ class SendMailForAuditDelayCommand extends Command
                     'scope' => $audit->scope,
                     'from_date' => date('d-m-Y', strtotime($audit->date)),
                     'to_date' => date('d-m-Y', strtotime($audit->enddate)),
+                    'schedule_id' => $audit->id,
                     'audit_id' => $audit->aud_id
                 ];
 
@@ -94,6 +102,7 @@ class SendMailForAuditDelayCommand extends Command
                 if (count($userData) > 0) {
                     Log::channel('command')->info('extend email: ' . implode(',', $userData));
                     foreach ($userData as $receiver => $receiverName) {
+                        if ($receiverList->contains('email', $receiver)) continue;
                         $emailData['name'] = $receiverName;
                         Mail::to($receiver)->send(new AuditDelayNotification($emailData));
                     }

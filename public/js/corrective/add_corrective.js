@@ -13,6 +13,7 @@ $(document).ready(function() {
             $('#other_ncr').val('');
         }
     });
+    $('[name="ncr_question"]:checked').trigger('change');
     //Fetching previous NCR reference for select2 dropdown
     $('#previous_ncr_reference').select2({
         ajax: {

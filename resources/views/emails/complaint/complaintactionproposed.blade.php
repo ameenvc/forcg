@@ -1,4 +1,4 @@
-@component('mail::message')
+@component('mail::message', ['workflowModule' => 'complaintmanagement'])
 Module: Customer Complaint.
 
 Actions proposed.

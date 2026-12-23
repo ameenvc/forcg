@@ -39,7 +39,12 @@ function createSummernoteEditor(containerId, options = {}) {
             height: 200,
             dialogsInBody: true,
         }
-        $(containerId).summernote(options ? Object.assign(defaultOptions, options) : defaultOptions);
+        const editorOptions = { ...defaultOptions, ...options };
+        if (window.initDocumentRichText) {
+            window.initDocumentRichText($(containerId), editorOptions);
+        } else {
+            $(containerId).summernote(editorOptions);
+        }
 
         /**
          * -----------------------------------------------------------------------

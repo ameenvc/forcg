@@ -1,29 +1,12 @@
-@extends('layouts.backend')
+@extends(request()->boolean('_dialog') ? 'layouts.module-dialog' : 'layouts.backend')
 @section('content')
-<!doctype html>
-<html lang="en">
+<div class="content safety-workspace safety-form cgbod-form">
+@include('user.safety.header', ['safetyModule' => 'hseobservation', 'safetyPage' => 'suggestchanges', 'safetyTitle' => 'Request changes'])
 
-    <body>
+
 
                 <!-- Hero -->
-                <div class="bg-body-light">
-                    <div class="content content-full">
-                        <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center" style="height:0px;">
 
-                            <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
-                                <ol class="breadcrumb breadcrumb-alt">
-                                    <li class="breadcrumb-item">HSE Observations</li>
-                                    <li class="breadcrumb-item" aria-current="page">
-                                        <a class="link-fx" href="">Suggest Changes</a>
-                                    </li>
-                                    <li class="breadcrumb-item" aria-current="page">
-                                        <a class="link-fx" href="/user/hseobservation/issues">Back</a>
-                                    </li>
-                                </ol>
-                            </nav>
-                        </div>
-                    </div>
-                </div>
                 <!-- END Hero -->
 
                 <!-- Page Content -->
@@ -36,12 +19,16 @@
                             <!-- <div class="row">
                                 <div class="col-lg-8"> -->
                                     <!-- Form Horizontal - Default Style -->
-                                    <form action="{{route('hseobservation.suggestchanges')}}" method="post" >
+                                    <form data-safety-workflow-form action="{{route('hseobservation.suggestchanges')}}" method="post" >
+                                        @if(request()->boolean('_dialog'))
+                                            <input type="hidden" name="_dialog" value="1">
+                                        @endif
                                         {{csrf_field()}}
                                         <div class="jumbotron jumbotron-fluid">
                                             <div class="container">
 
-                                                <textarea rows="6"  class="form-control" name="remarks" style="font-size:13px; " required ></textarea>
+                                                <label class="col-form-label" for="safety-review-notes">Review notes</label>
+                    <textarea id="safety-review-notes" rows="6"  class="form-control" name="remarks" style="font-size:13px; " required>{{ old('remarks') }}</textarea>
                                                 <br>
 
                                                 <div class="form-group col-sm-12" style="display:inline-block;width:98.5%;">
@@ -51,8 +38,10 @@
                                                 </div>
 
                                                 <input type="hidden" name="id" value="{{$id}}">
-                                                <input type="submit" value="Submit"  class="btn btn-primary" style="font-size:13px;margin-left:83% " onclick="return confirm('Are You Sure To Submit')">
-                                                <input type="reset" value="Reset"   class="btn btn-primary" style="font-size:13px; ">
+                                                <div class="safety-response-footer mt-3">
+                                                    <button type="reset" class="btn btn-outline-primary">Reset</button>
+                                                    <button type="submit" class="btn btn-primary">Submit</button>
+                                                </div>
                                             </div>
                                         </div>
                                     </form>
@@ -163,7 +152,6 @@
     </div>
             <!-- END Apps Modal -->
 
-    </body>
 
-</html>
+</div>
 @endsection

@@ -7,10 +7,10 @@
         if (!$?.fn?.DataTable) { feedback.textContent = 'Table controls could not load. Refresh to try again.'; return; }
         const table = $('#tabledata').DataTable({
             responsive: false, autoWidth: false, order: [[0, 'asc']], pageLength: 25, lengthChange: false,
-            columnDefs: [{targets: 1, visible: false, searchable: false}, {targets: [0, 12], orderable: false, searchable: false},
-                ...['52px', '0px', '90px', '280px', '110px', '130px', '110px', '170px', '100px', '100px', '100px', '110px', '145px'].map((width, targets) => ({targets, width}))],
+            columnDefs: [{targets: [0, 1], visible: false, searchable: false}, {targets: [0, 12], orderable: false, searchable: false},
+                ...['52px', '0px', '120px', '280px', '110px', '130px', '110px', '170px', '100px', '100px', '100px', '110px', '145px'].map((width, targets) => ({targets, width}))],
             dom: 't<"register-table-footer"ip>',
-            language: {emptyTable: 'No closed risks yet. Closed records will appear here.', zeroRecords: 'No matching closed risks. Try another search or clear the filters.', info: 'Showing _START_–_END_ of _TOTAL_ closed risks', infoEmpty: 'No closed risks to show', infoFiltered: '(from _MAX_ total)', paginate: {previous: 'Previous', next: 'Next'}}
+            language: {emptyTable: 'No closed risks yet. Closed records will appear here.', zeroRecords: 'No matching closed risks. Try another search or clear the filters.', info: 'Showing _START_–_END_ of _TOTAL_ closed risks', infoEmpty: 'Showing 0–0 of 0 closed risks', infoFiltered: '(from _MAX_ total)', paginate: {previous: 'Previous', next: 'Next'}}
         });
         root.querySelectorAll('.register-table-footer').forEach(footer => get('closed-risk-footer').append(footer));
         const search = get('closed-risk-search'), filters = [...root.querySelectorAll('[data-closed-filter]')];
@@ -20,10 +20,14 @@
             get('closed-risk-clear').hidden = !search.value && !filters.some(field => field.value);
             const ids = matching.data().toArray().map(row => String(row[1]).trim());
             root.querySelectorAll('[data-closed-export]').forEach(link => { const url = new URL(link.dataset.closedExport, location.href); url.searchParams.set('ids', JSON.stringify(ids)); link.href = url.toString(); link.setAttribute('aria-disabled', String(!ids.length)); });
-            table.rows({page: 'current'}).every(function (_, __, offset) { table.cell(this.index(), 0).node().textContent = table.page.info().start + offset + 1; });
         }
         function filter() { filters.forEach(field => table.column(Number(field.dataset.closedFilter)).search(field.value ? '^' + $.fn.dataTable.util.escapeRegex(field.value) + '$' : '', true, false)); table.search(search.value).draw(); }
-        table.on('draw.dt', refresh); search.addEventListener('input', filter); filters.forEach(field => field.addEventListener('change', filter));
+        table.on('draw.dt', refresh);
+        search.addEventListener('input', filter);
+        search.addEventListener('search', () => {
+            if (table.search() !== search.value) filter();
+        });
+        filters.forEach(field => field.addEventListener('change', filter));
         get('closed-risk-clear').addEventListener('click', () => { search.value = ''; filters.forEach(field => { field.value = ''; }); filter(); });
         get('closed-risk-filter-toggle').addEventListener('click', event => { const panel = get('closed-risk-filters'); panel.hidden = !panel.hidden; event.currentTarget.setAttribute('aria-expanded', String(!panel.hidden)); });
         get('closed-risk-length').addEventListener('change', event => table.page.len(Number(event.target.value)).draw());

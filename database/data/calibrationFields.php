@@ -40,8 +40,8 @@ return [
         'enable_field' => 1,
         'field_name' => "Holder",
         'field_type' => "text",
-        'default_display_label' => "Instrument holder/location",
-        'field_display_label' => "Instrument holder/location",
+        'default_display_label' => "Custodian or location",
+        'field_display_label' => "Custodian or location",
         'field_is_mandatory' => 1,
         'updated_by' => 0,
         'order' => 4
@@ -50,8 +50,8 @@ return [
         'enable_field' => 1,
         'field_name' => "Capacity",
         'field_type' => "text",
-        'default_display_label' => "Instrument capacity/range",
-        'field_display_label' => "Instrument capacity/range",
+        'default_display_label' => "Measuring range",
+        'field_display_label' => "Measuring range",
         'field_is_mandatory' => 1,
         'updated_by' => 0,
         'order' => 5
@@ -60,8 +60,8 @@ return [
         'enable_field' => 1,
         'field_name' => "Agency",
         'field_type' => "text",
-        'default_display_label' => "Calibration agency",
-        'field_display_label' => "Calibration agency",
+        'default_display_label' => "Calibration provider",
+        'field_display_label' => "Calibration provider",
         'field_is_mandatory' => 0,
         'updated_by' => 0,
         'order' => 6

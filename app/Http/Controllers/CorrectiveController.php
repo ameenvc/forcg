@@ -71,8 +71,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth as FacadesAuth;
 use Illuminate\Support\Facades\File;
+use App\Services\ModuleMailer;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Validator;
 use Maatwebsite\Excel\Facades\Excel;
 use Mpdf\Mpdf;
@@ -93,6 +93,9 @@ class CorrectiveController extends Controller
     public function __construct()
     {
         $this->middleware(['auth:web,admin', 'mfa']);
+        $this->middleware(\App\Http\Middleware\RecordChangeHistory::class.':corrective,posted')->only(['update', 'updateopen', 'updateProposed']);
+        $this->middleware(\App\Http\Middleware\RecordChangeHistory::class.':corrective,id')->only(['postUpdatePercentage', 'submittresp', 'suggestchanges', 'resubmitissue', 'disapprove', 'actionreviewed_ok', 'notok_addremarks']);
+        $this->middleware(\App\Http\Middleware\RecordChangeHistory::class.':corrective,corrective_id')->only(['approvement', 'submitChangeInvestigationForm']);
         $this->selectColumn = [
             'id','issueid','title','category','type','financial_loss','potential_cost_savings','correction_responsibility',
             'frequency','duedate','investigation_date','correction_target_date','source','correction_department','area_id',
@@ -113,13 +116,35 @@ class CorrectiveController extends Controller
     {
         // $departments = Departments::all();
         $departments = Departments::where('is_active',true)->get();
-        $type = Type::all();
+        $type = Type::orderBy('order')->get();
         $user = User::where('approved', true)->orderBy('name')->get();
         $categories = Categories::orderBy('categoryname')->get();
         $issue_reviewers = Issuereviewer::pluck('email')->toArray();
         $detectionStages = CorrectiveDetectionStage::all();
         $detectionStageLabel = DetectionStageLabelModel::orderByDesc('created_at')->first();
         $models = DB::table('modenadisable')->First();
+        $vendorFollowUp = null;
+        if (request()->filled('vendor_evaluation_cycle')) {
+            $cycleId = request()->validate(['vendor_evaluation_cycle' => 'required|integer|min:1'])['vendor_evaluation_cycle'];
+            $cycleService = app(\App\Services\VendorEvaluationCycles::class);
+            $category = $cycleService->followUpCategory();
+            abort_unless($category && (auth('admin')->check() || \Illuminate\Support\Facades\Gate::allows('approve-vendor')), 403);
+            $cycle = DB::table('vendor_evaluation_cycles')->where('id', $cycleId)->first();
+            abort_unless($cycle, 404);
+            $vendor = Vendor::where('is_deleted', false)->findOrFail($cycle->vendor_id);
+            $vendorFollowUp = ['vendor' => $vendor->id, 'category' => $category,
+                'title' => 'Vendor evaluation follow-up · '.$vendor->vendor_name,
+                'observation' => 'Vendor VEN'.$vendor->id.' · Evaluation cycle '.$cycle->id];
+        }
+        if (request()->boolean('michael_draft') && Auth::user() instanceof User && (int) ($models->correctiveaction ?? 0) === 1
+            && !request()->filled('vendor_evaluation_cycle') && !session()->hasOldInput()) {
+            $draft = session()->get('michael.ncr_draft.'.Auth::id());
+            $fields = $draft['fields'] ?? [];
+            $required = ['title', 'observation', 'type', 'category', 'department', 'correction_target_date'];
+            if (($draft['expires'] ?? 0) >= now()->timestamp && !array_diff($required, array_keys($fields))) {
+                session()->flashInput(array_intersect_key($fields, array_flip(array_merge($required, ['responsibility']))));
+            }
+        }
         return view('user.corrective.addcorrective')->with([
             'departments' => $departments,
             'type' => $type,
@@ -127,7 +152,8 @@ class CorrectiveController extends Controller
             'issue_reviewers' => $issue_reviewers,
             'user' => $user,'detectionStages' => $detectionStages,
             'model' => $models,
-            'detectionStageLabel' => $detectionStageLabel
+            'detectionStageLabel' => $detectionStageLabel,
+            'vendorFollowUp' => $vendorFollowUp
         ]);
     }
     /**
@@ -399,6 +425,7 @@ class CorrectiveController extends Controller
         $responsibility_mandatory_check = in_array(Auth::user()->email, $issue_reviewers) ? 'required' : 'nullable';
         $rules = [
             'title' => 'required',
+            'type' => 'required|integer|exists:types,order',
             'observation' => 'required',
             'lead' => 'required_if:seperate,yes',
             'financial_loss' => 'nullable|string|max:32',
@@ -465,8 +492,8 @@ class CorrectiveController extends Controller
             $type = $req->input('type');
             $department = $req->input('department');
             $dep = DB::table('departments')->where('id', $department)->value('departmentname');
-            $division = $req->input('division');
-            $area = $req->input('area');
+            $division = (int) $req->input('division');
+            $area = $division ? (int) $req->input('area') : 0;
             $title = $req->input('title');
             $observation = $req->input('observation');
             $agreedaction = $req->input('agreedaction');
@@ -499,21 +526,7 @@ class CorrectiveController extends Controller
             $no_of_occurrence = $req->input('no_of_occurrence');
             $previous_ncr_reference = $req->input('previous_ncr_reference');
             $other_previous_ncr_reference = $previous_ncr_reference==0 ? $req->input('other_ncr') : null;
-            //-------------------------------Id generation part start-----------------------------------------
-            // Retrieve all records for today's date
-            $today = date('Y-m-d');
-            $todayLatestCorrective = Corrective::whereDate('created_at', $today)->orderByDesc('created_at')->first();
-            if ($todayLatestCorrective) {
-                $lastFormatValue = intval(substr($todayLatestCorrective->issueid, -4));
-                $formatValue = str_pad($lastFormatValue + 1, 4, '0', STR_PAD_LEFT);
-            } else {
-                $formatValue = "0001";
-            }
-            do {
-                $issueId = 'CA-' . date('Ymd') . '-' . $formatValue;
-                $formatValue = str_pad(intval($formatValue) + 1, 4, '0', STR_PAD_LEFT);
-            } while (Corrective::where('issueid', $issueId)->exists());
-            //------------------------------------Id generation part end ------------------------------------------
+            $issueId = app(\App\Services\PermanentModuleReferences::class)->next('corrective')[1];
             $data4 = array(
                 // 'count' => $count,
                 'issueid' => $issueId, 'is_previously_occurred' => $is_previously_occurred,
@@ -614,7 +627,7 @@ class CorrectiveController extends Controller
                             'issueid' => $issueId,
                             'duedate' => $investigation_date ? date("d/m/Y", strtotime($investigation_date)) : '',
                         );
-                        Mail::to($leaderemail)->send(new CorrectiveInvestigate($emaildata));
+                        ModuleMailer::sendAfterSave($leaderemail, new CorrectiveInvestigate($emaildata), 'correctiveaction', $new_corr->id);
                     }
                 }
                 //sending mail for participants and management participants
@@ -629,7 +642,7 @@ class CorrectiveController extends Controller
                             'issueid' => $issueId,
                             'duedate' => $investigation_date ? date("d/m/Y", strtotime($investigation_date)) : '',
                         ];
-                        Mail::to($userdatas)->send(new CorrectiveInvestigate($mailData));
+                        ModuleMailer::sendAfterSave($userdatas, new CorrectiveInvestigate($mailData), 'correctiveaction', $new_corr->id);
                     }
                 }
             } else {
@@ -649,14 +662,14 @@ class CorrectiveController extends Controller
                 $team_members = getNonDeletedUsersEmail($investigators);
                 if (count($team_members) > 0) {
                     //mail to team members
-                    Mail::to($team_members)->send(new CorrectiveTeamMembers($datateam));
+                    ModuleMailer::sendAfterSave($team_members, new CorrectiveTeamMembers($datateam), 'correctiveaction', $new_corr->id);
                 }
                 $correctiv_member_userdatas = EmailNotificationsUserDetails::where('notification_id', $corrective_member_emails->id)->get();
                 if (count($correctiv_member_userdatas) > 0) {
                     $adminaddedusers = $correctiv_member_userdatas->pluck('user_id')->toArray();
                     $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                     if (count($userdatas) > 0) {
-                        Mail::to($userdatas)->send(new CorrectiveTeamMembers($datateam));
+                        ModuleMailer::sendAfterSave($userdatas, new CorrectiveTeamMembers($datateam), 'correctiveaction', $new_corr->id);
                     }
                 }
 
@@ -698,11 +711,11 @@ class CorrectiveController extends Controller
                         );
                         if ($d->responsibility) {
                             $responsibilities = getNonDeletedUsersEmail(explode(',', $d->responsibility));
-                            Mail::to($responsibilities)->send(new CorrectiveResponseNotification($mailData));
+                            ModuleMailer::sendAfterSave($responsibilities, new CorrectiveResponseNotification($mailData), 'correctiveaction', $new_corr->id);
                         }
                         if ($d->correction_responsibility) {
                             $correction_responsibilities = getNonDeletedUsersEmail(explode(',', $d->correction_responsibility));
-                            Mail::to($correction_responsibilities)->send(new CorrectiveResponseNotification($mailData));
+                            ModuleMailer::sendAfterSave($correction_responsibilities, new CorrectiveResponseNotification($mailData), 'correctiveaction', $new_corr->id);
                         }
 
                         //sending mail for participants and management participants
@@ -711,7 +724,7 @@ class CorrectiveController extends Controller
                             $adminaddedusers = $corrective_respon_userdatas->pluck('user_id')->toArray();
                             $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                             if (count($userdatas) > 0) {
-                                Mail::to($userdatas)->send(new CorrectiveResponseNotification($mailData));
+                                ModuleMailer::sendAfterSave($userdatas, new CorrectiveResponseNotification($mailData), 'correctiveaction', $new_corr->id);
                             }
                         }
                     } else {
@@ -735,7 +748,7 @@ class CorrectiveController extends Controller
                             $noti = explode(',', $notification);
                             $noti = getNonDeletedUsersEmail($noti);
                             if (count($noti) > 0) {
-                                Mail::to($noti)->send(new CorrectiveAddIssue($mailData));
+                                ModuleMailer::sendAfterSave($noti, new CorrectiveAddIssue($mailData), 'correctiveaction', $new_corr->id);
                             }
                         }
 
@@ -745,7 +758,7 @@ class CorrectiveController extends Controller
                             $adminaddedusers = $corrective_add_userdatas->pluck('user_id')->toArray();
                             $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                             if (count($userdatas) > 0) {
-                                Mail::to($userdatas)->send(new CorrectiveAddIssue($mailData));
+                                ModuleMailer::sendAfterSave($userdatas, new CorrectiveAddIssue($mailData), 'correctiveaction', $new_corr->id);
                             }
                         }
                     } else {
@@ -772,7 +785,7 @@ class CorrectiveController extends Controller
                     );
                     $issue_rev_emails = getNonDeletedUsersEmail($issue_rev_emails);
                     if (count($issue_rev_emails) > 0) {
-                        Mail::to($issue_rev_emails)->send(new CorrectiveIssueAwaitingApproval($mailData));
+                        ModuleMailer::sendAfterSave($issue_rev_emails, new CorrectiveIssueAwaitingApproval($mailData), 'correctiveaction', $new_corr->id);
                     }
                     //sending mail for participants and management participants
                     $corrective_await_userdatas = EmailNotificationsUserDetails::where('notification_id', $corr_iss_await_emails->id)->get();
@@ -780,14 +793,18 @@ class CorrectiveController extends Controller
                         $adminaddedusers = $corrective_await_userdatas->pluck('user_id')->toArray();
                         $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                         if (count($userdatas) > 0) {
-                            Mail::to($userdatas)->send(new CorrectiveIssueAwaitingApproval($mailData));
+                            ModuleMailer::sendAfterSave($userdatas, new CorrectiveIssueAwaitingApproval($mailData), 'correctiveaction', $new_corr->id);
                         }
                     }
                 } else {
                     Session::flash('msg', 'Mail Sending Blocked for Corrective Issue Awaiting Approval');
                 }
             }
-            Session::flash('msg', "Issue created successfully");
+            $draftKey = (string) $req->input('_record_draft_key');
+            if (preg_match('/^new(?:-[a-z0-9-]+)?$/', $draftKey)) {
+                app(ModuleDraftController::class)->clearAssessmentDraft($req, 'corrective', $draftKey);
+            }
+            Session::flash('msg', "Corrective action saved");
             $models = DB::table('modenadisable')->first();
 
             return redirect()->back()->with('model', $models);
@@ -899,7 +916,7 @@ class CorrectiveController extends Controller
             }
         }
         $corrective = Corrective::with('postedByCorrective', 'postedByAdmin', 'teamLead')->findOrFail($data['corrective_id']);
-        $table = $this->getRootCauseTable($corrective);
+        $table = $this->getDetailActions($corrective);
         $attachments = $this->getAttachments($corrective);
         $processStage = $this->getProcessStage($corrective);
         if($processstage == "Actions Proposed- Review Awaiting"){
@@ -924,7 +941,7 @@ class CorrectiveController extends Controller
                 $emails = getNonDeletedUsersEmail($emails);
                 if (count($emails) > 0) {
                     try{
-                        Mail::to($emails)->send(new CorrectiveActionsProposed($mailData));
+                        ModuleMailer::sendAfterSave($emails, new CorrectiveActionsProposed($mailData), 'correctiveaction');
                     }catch(\Exception $e){
                         Log::error('Exception occuar while sending email to issue reviewers: '.$e->getMessage());
                     }
@@ -935,7 +952,7 @@ class CorrectiveController extends Controller
                     $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                     if (count($userdatas) > 0) {
                         try{
-                            Mail::to($userdatas)->send(new CorrectiveActionsProposed($mailData));
+                            ModuleMailer::sendAfterSave($userdatas, new CorrectiveActionsProposed($mailData), 'correctiveaction');
                         }catch(\Exception $e){
                             Log::error('Exception occuar while sending email to issue reviewers: '.$e->getMessage());
                         }
@@ -957,35 +974,20 @@ class CorrectiveController extends Controller
     public function submitChangeInvestigationForm(SubmitChangeInvestigationFormRequest $request)
     {
         $data = $request->validated();
-        $id = $data['corrective_id'];
+        DB::transaction(function () use ($data) {
+            $record = Corrective::lockForUpdate()->findOrFail($data['corrective_id']);
+            abort_unless(app(\App\Services\CorrectiveWorkQueue::class)->canManage($record, 'team'), 403);
+            $record->forceFill(['team_lead_id' => $data['lead'], 'is_team_changed' => true])->save();
 
-        Corrective::where('id', $id)->update([
-            'team_lead_id' => $data['lead'],
-            'is_team_changed' => true,
-            'updated_at' => now(),
-        ]);
+            $record->correctiveInvestigators()->delete();
+            foreach (array_unique($data['team_members'] ?? []) as $member) {
+                $record->correctiveInvestigators()->create(['user_id' => $member]);
+            }
+        });
 
-        $found = CorrectiveInvestigator::where('corrective_id', $id)->first();
-
-        if ($found) {
-            CorrectiveInvestigator::where('corrective_id', $id)->delete();
-        }
-
-        foreach ($data['team_members'] as $tm) {
-            CorrectiveInvestigator::where('corrective_id', $id)->insert([
-                'corrective_id' => $id,
-                'user_id' => $tm,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-        }
-
-        return [
-            'data' => null,
-            'error' => null,
-        ];
+        return response()->json(['message' => 'Investigation team updated.']);
     }
-    // public function viewlist(Request $request,string $type = null)
+    // public function viewlist(Request $request,?string $type = null)
     // {
     //     $today = date('Y-m-d');
     //     $postedby_image = null;
@@ -1401,15 +1403,9 @@ class CorrectiveController extends Controller
         $model = ModenaDisable::first();
         $today = date('Y-m-d');
         $typeForExport = $type;
+        $configuredOrder = request()->validate(['type_order' => 'nullable|integer|min:1|exists:types,order'])['type_order'] ?? null;
         //below is superadmin related code
-        $correctiveaction = DB::table('modpageload')->where('id', 1)->get();
-        if (sizeof($correctiveaction) == 0) {
-            DB::table('modpageload')->insert(['id' => 1, 'correctiveaction' => 1, 'riskmanagement' => 0, 'objectives' => 0, 'opportunity' => 0, 'compliance' => 0, 'enviaspects' => 0, 'auditmanagement' => 0, 'ohsrisk' => 0, 'documentmanagement' => 0]);
-        } else {
-            $correctiveaction = DB::table('modpageload')->where('id', 1)->First();
-            $correctiveaction->correctiveaction = $correctiveaction->correctiveaction + 1;
-            DB::table('modpageload')->update(['correctiveaction' => $correctiveaction->correctiveaction]);
-        }
+        app(\App\Services\PageLoadCounter::class)->record('correctiveaction');
         //superadmin code ends
         // ----------------------------- Corrective Configations-----------------------------
         $de = Auth::user()->email;
@@ -1425,7 +1421,33 @@ class CorrectiveController extends Controller
             'Low' => 3, 'OFI' => 3,
         ];
         // ── Open issues ─────
-        if ($type === null) {
+        $analysisFilters = request()->validate([
+            'analysis_scope' => 'nullable|in:open,overdue,in-review,awaiting,awaiting-closure,closed',
+            'from' => 'nullable|date_format:Y-m-d',
+            'to' => 'nullable|date_format:Y-m-d'.(request()->filled('from') ? '|after_or_equal:from' : ''),
+            'department' => 'nullable|integer|min:1',
+            'opened_year' => 'nullable|integer|between:1900,9998',
+        ]);
+        if (!empty($analysisFilters['analysis_scope']) && $analysisFilters['analysis_scope'] !== 'closed') {
+            $filtered = (clone $base)->whereRaw("LOWER(TRIM(COALESCE(status, ''))) NOT IN ('closed', 'closed after due')");
+            app(\App\Services\RecordWorkflowAnalysis::class)->applyFilters($filtered, $analysisFilters + ['type_order' => $configuredOrder], 'correction_department');
+            if ($analysisFilters['analysis_scope'] === 'awaiting') {
+                $filtered->where('processstage', 'Awaiting actions');
+            } elseif ($analysisFilters['analysis_scope'] === 'in-review') {
+                $filtered->whereIn('processstage', \App\Services\RecordWorkflowAnalysis::REVIEW_STAGES);
+            } elseif ($analysisFilters['analysis_scope'] === 'awaiting-closure') {
+                $filtered->where('processstage', 'Actions Completed');
+            } elseif ($analysisFilters['analysis_scope'] === 'overdue') {
+                $filtered->where('correction_target_date', '>=', '1000-01-01')
+                    ->where('correction_target_date', '<', today('Asia/Riyadh')->toDateString());
+            }
+            $openissues = $filtered->orderByDesc('created_at')->get();
+        } elseif ($configuredOrder !== null) {
+            $openissues = (clone $base)->where('type', (string) $configuredOrder)
+                ->where('approvement', 'yes')
+                ->where('status', '!=', 'closed')
+                ->get();
+        } elseif ($type === null) {
             $entryReviewIssues = (clone $base)
                 ->where(function ($q) {
                     $q->where('status', 'open')
@@ -1488,10 +1510,14 @@ class CorrectiveController extends Controller
         // ── Closed issues ───
         $closedissues = Corrective::with($relationData)
             ->whereIn('status', ['closed', 'closed after due'])
-            ->where('status', '!=', 'removed')
-            ->orderBy('created_at', 'desc')
-            ->get();
-        $typenames = Type::pluck('name')->toArray();
+            ->where('status', '!=', 'removed');
+        if (($analysisFilters['analysis_scope'] ?? null) === 'closed') {
+            app(\App\Services\RecordWorkflowAnalysis::class)->applyFilters(
+                $closedissues, $analysisFilters + ['type_order' => $configuredOrder], 'correction_department'
+            );
+        }
+        $closedissues = $closedissues->orderByDesc('created_at')->get();
+        $typenames = Type::orderBy('order')->pluck('name')->all();
         $openIds   = $openissues->pluck('id');
         $myOpenIds = $myopenissues->pluck('id');
         $closedIds = $closedissues->pluck('id');
@@ -1566,7 +1592,7 @@ class CorrectiveController extends Controller
         $commanData = [
             'issuereviewers' => DB::table('issuereviewers')->pluck('email')->toArray(),
             'departments' => Departments::all(),
-            'alltypenames' => implode(',', $typenames),
+            'alltypenames' => $typenames,
             'productUserPrefs' => [
                 'open' => $productColumnsDetails['open']['userPrefs'],
                 'my_open' => $productColumnsDetails['my_open']['userPrefs'],
@@ -2917,95 +2943,71 @@ class CorrectiveController extends Controller
     }
     // ** End of My Open page column configuration */
 
-    public function saveMultipleFiles($request, $id, $model, $field, $name)
+    public function correctiveActionAttachment(Request $request, int $id, \App\Services\AttachmentFiles $files)
     {
-        if ($request->hasFile($name)) {
-            $file_array = $request->file($name);
-            $array_len = count($file_array);
-            $file = [];
-            for ($i = 0; $i < $array_len; $i++) {
-                $file_size = $file_array[$i]->getClientOriginalName();
-                $new_file_name = $file_size;
-                $destination_path = public_path('storage/issue_files');
-                $file_array[$i]->move($destination_path, $new_file_name);
-                $file[] = $new_file_name;
-                $model::insert([
-                    'id' => $id,
-                    $field => $new_file_name,
-                ]);
-            }
-        }
+        $workQueue = app(\App\Services\CorrectiveWorkQueue::class);
+        abort_unless($workQueue->canManage(Corrective::findOrFail($id), 'attachment'), 403);
+
+        $count = $files->append($request, 'issue_files', [
+            'fileToUpload' => [(new \App\MultiplecorrAction)->getTable(), 'action_file'],
+            'fileToUpload1' => [(new \App\MultiplecorrIssue)->getTable(), 'issue_file'],
+        ], ['id' => $id], function () use ($id, $workQueue) {
+            $record = Corrective::lockForUpdate()->findOrFail($id);
+            abort_unless($workQueue->canManage($record, 'attachment'), 403);
+        });
+
+        return response()->json(['data' => null, 'uploaded' => $count]);
     }
-    public function correctiveActionAttachment(Request $request, $id)
+
+    public function openissue(Request $request, \App\Services\CorrectiveWorkQueue $workQueue)
     {
-        $this->saveMultipleFiles($request, $id, 'App\MultiplecorrAction', 'action_file', 'fileToUpload');
-        $this->saveMultipleFiles($request, $id, 'App\MultiplecorrIssue', 'issue_file', 'fileToUpload1');
-        return response()->json(['data' => null]);
-    }
-    public function openissue()
-    {
-        $issuedocs = DB::table('multiplecorr_issues')->get();
-        $actiondocs = DB::table('multiplecorr_actions')->get();
-        $issues2 = [];
-        $issuereviewers = DB::table('issuereviewers')->pluck('email');
-        $mr = DB::table('representatives')->pluck('email');
-        $de = Auth::user()->email;
-        $issues2 = Corrective::where(function ($q) use ($de) {
-            return $q->where('responsibility', 'LIKE', '%' . $de . '%')->orWhere('correction_responsibility', 'like', '%' . $de . '%');
-        })
-            ->whereIn('status', array('open', 'NULL'))
-            ->whereIn('processstage', array(
-                'Awaiting actions',
-                'Correction Proposed- RC Awaiting',
-                'Actions Proposed- Review Awaiting',
-                'RC Updated- Correction Awaiting',
-                'Action Reviewed, OK',
-                'Action Reviewed, Not OK',
-                'Need More Action',
-                'Actions Completed',
-            ))
-            ->orderBy('created_at', 'desc')
-            ->get();
-        $typenames = Type::pluck('name')->toArray();
-        $alltypenames = implode(',', $typenames);
-        $category_ids = Corrective::/*groupBy('category')->*/where('status', 'open')->pluck('category')->toArray();
-        $category_names = Categories::whereIn('id', $category_ids)->pluck('categoryname')->toArray();
-        if (Corrective::where('status', 'open')->whereIn('category', ['Legal Requirement','Incident Investigation','Management Review'])->exists()) {
-            $category_names[] = 'Legal Requirement,Incident Investigation,Management Review';
+        $user = Auth::user();
+        $reviewer = DB::table('issuereviewers')->where('email', $user->email)->exists();
+        $openedYear = $request->validate(['opened_year' => 'nullable|integer|between:1900,9998'])['opened_year'] ?? null;
+        $issues2 = $workQueue->records($user, $reviewer)
+            ->when($openedYear, fn ($query) => $query->whereYear('created_at', $openedYear))
+            ->with(['cat', 'typ', 'correctionDept'])
+            ->orderByDesc('created_at')->orderByDesc('id')->get();
+        $queue = $request->query('queue');
+        if (in_array($queue, \App\Services\CorrectiveWorkQueue::OVERVIEW_GROUPS, true)) {
+            $today = today('Asia/Riyadh')->toDateString();
+            $issues2 = $issues2->filter(function ($issue) use ($workQueue, $queue, $today) {
+                return in_array($queue, $workQueue->overviewGroups($issue, $today), true);
+            });
         }
-        $allcategoriesname = implode(',', array_unique($category_names));
-        $correctivedepts = Corrective::/*groupBy('department')->*/where('status', 'open')->pluck('department')->toArray();
-        $dept_names = Departments::whereIn('id', $correctivedepts)->pluck('departmentname')->toArray();
-        $alldeptnames = implode(',', array_unique($dept_names));
-        $yearvalues = Corrective::select(DB::raw('YEAR(correction_target_date) AS correction_year'))->where('status', 'open')->pluck('correction_year')->toArray();
+        $workflowActionsById = $issues2->mapWithKeys(function ($issue) use ($workQueue, $user, $reviewer) {
+            return [$issue->id => $workQueue->workflowActions($issue, $user, $reviewer)];
+        });
+        // Keep the existing date order within each group.
+        $issues2 = $issues2->partition(function ($issue) use ($workflowActionsById) {
+            return !empty($workflowActionsById[$issue->id]);
+        })->collapse();
 
-        $year_arr = array_values(array_filter((array_unique($yearvalues))));
-
-        sort($year_arr);
-        $years = implode(',', $year_arr);
-
-        $processstages = ['Awaiting actions', 'Action Approved',
+        $alltypenames = $issues2->pluck('typ.name')->filter()->unique()->sort()->values()->all();
+        $allcategoriesname = $issues2->map(function ($issue) {
+            return optional($issue->cat)->categoryname ?: (is_numeric($issue->category) ? null : $issue->category);
+        })->filter()->unique()->sort()->values()->all();
+        $alldeptnames = $issues2->pluck('correctionDept.departmentname')->filter()->unique()->sort()->values()->all();
+        $years = $issues2->pluck('correction_target_date')->filter()->map(function ($date) {
+            $timestamp = strtotime($date);
+            return $timestamp === false ? null : date('Y', $timestamp);
+        })->filter()->unique()->sort()->values()->all();
+        $allpstages = [
+            'Entry Under Review', 'Entry Rejected', 'Awaiting actions', 'Action Approved',
             'Action Rejected', 'Need More Action', 'Actions Completed',
             'Actions Proposed- Review Awaiting', 'Correction Proposed- RC Awaiting', 'RC Updated- Correction Awaiting',
         ];
-        $allpstages = implode(',', $processstages);
 
-        $models = DB::table('modenadisable')->First();
-
-        return view('user.corrective.openissue')->with([
-            'issues2' => $issues2,
-            'issuereviewers' => $issuereviewers,
-            'issuedocs' => $issuedocs,
-            'actiondocs' => $actiondocs,
-            'alltypenames' => $alltypenames,
-            'allcategoriesname' => $allcategoriesname,
-            'alldeptnames' => $alldeptnames,
-            'allpstages' => $allpstages,
-            'years' => $years,
-            'mr' => $mr,
-            'model' => $models,
-        ]);
+        return view('user.corrective.openissue', compact(
+            'issues2', 'workflowActionsById', 'alltypenames', 'allcategoriesname', 'alldeptnames', 'allpstages', 'years'
+        ))->with('model', DB::table('modenadisable')->first());
     }
+
+    public function workflowAnalysis(Request $request)
+    {
+        return app(\App\Services\RecordWorkflowAnalysis::class)->show($request, 'corrective');
+    }
+
     public function analysis()
     {
         $today = date('Y-m-d');
@@ -3066,7 +3068,7 @@ class CorrectiveController extends Controller
 
         $names = DB::table('types')->pluck('name');
         $implode_names = implode('/', $names->toArray());
-        $types = Type::all();
+        $types = Type::orderBy('order')->get();
         $open = Corrective::where('status', 'open')->get();
         $opencount = count($open);
 
@@ -3087,78 +3089,34 @@ class CorrectiveController extends Controller
         foreach ($trends as $key) {
             array_push($trend, $key->number);
         }
-        $dhigh = DB::select("select s.id,COUNT(r.type)AS number
-                           FROM  corrective AS r
-                           right JOIN departments AS s
-                           ON r.department= s.id
-                           and  r.type=1 and r.approvement='yes'and r.status='open'
-                           group by s.id
-                           order by s.departmentname ASC
-                          ");
-        $dmoderate = DB::select("select s.id,COUNT(r.type)AS number
-                            FROM corrective AS r
-                            right JOIN departments AS s
-                            ON r.department= s.id
-                            and r.type=2 and r.approvement='yes'and r.status='open'
-                            group by s.id
-                            order by s.departmentname ASC
-                            ");
-        $dlow = DB::select("select s.id,COUNT(r.type)AS number
-                            FROM  corrective AS r
-                            right JOIN departments AS s
-                            ON r.department= s.id
-                            and  r.type=3 and r.approvement='yes'and r.status='open'
-                            group by s.id
-                            order by s.departmentname ASC
-                        ");
-        $highd = [];
-        foreach ($dhigh as $key) {
-            array_push($highd, $key->number);
-        }
-        $moderated = [];
-        foreach ($dmoderate as $key) {
-            array_push($moderated, $key->number);
-        }
-        $lowd = [];
-        foreach ($dlow as $key) {
-            array_push($lowd, $key->number);
-        }
-        $totalhigh = DB::select("select s.id,COUNT(r.type)AS number
-                           FROM  corrective AS r
-                           right JOIN departments AS s
-                           ON r.department= s.id
-                           and  r.type=1
-                           group by s.id
-                           order by s.departmentname ASC
-                          ");
-        $totalmoderate = DB::select("select s.id,COUNT(r.type)AS number
-                            FROM corrective AS r
-                            right JOIN departments AS s
-                            ON r.department= s.id
-                            and r.type=2
-                            group by s.id
-                            order by s.departmentname ASC
-                            ");
-        $totallow = DB::select("select s.id,COUNT(r.type)AS number
-                            FROM  corrective AS r
-                            right JOIN departments AS s
-                            ON r.department= s.id
-                            and  r.type=3
-                            group by s.id
-                            order by s.departmentname ASC
-                        ");
-        $hightotal = [];
-        foreach ($totalhigh as $key) {
-            array_push($hightotal, $key->number);
-        }
-        $moderatetotal = [];
-        foreach ($totalmoderate as $key) {
-            array_push($moderatetotal, $key->number);
-        }
-        $lowtotal = [];
-        foreach ($totallow as $key) {
-            array_push($lowtotal, $key->number);
-        }
+        $departmentsByName = DB::table('departments')->orderBy('departmentname')->pluck('id');
+        $typeCounts = Corrective::query()
+            ->select('type', 'department')
+            ->selectRaw("COUNT(*) as total, SUM(CASE WHEN approvement = 'yes' AND status = 'open' THEN 1 ELSE 0 END) as open_total")
+            ->groupBy('type', 'department')
+            ->get()
+            ->groupBy('type')
+            ->map(function ($counts) {
+                return $counts->keyBy('department');
+            });
+        $typeDatasets = $types->map(function (Type $type) use ($departmentsByName, $typeCounts) {
+            $counts = $typeCounts->get($type->order, collect());
+            $colors = $type->chipColors();
+
+            return [
+                'label' => $type->name,
+                'backgroundColor' => $colors['background'],
+                'borderColor' => $colors['text'],
+                'borderWidth' => 1,
+                'stack' => 'types',
+                'open' => $departmentsByName->map(function ($id) use ($counts) {
+                    return (int) optional($counts->get($id))->open_total;
+                })->all(),
+                'total' => $departmentsByName->map(function ($id) use ($counts) {
+                    return (int) optional($counts->get($id))->total;
+                })->all(),
+            ];
+        });
         $ndue = Corrective::where('status', 'open')->where('correction_target_date', '<=', $today)->get();
         $nmdue = count($ndue);
         $awaitingactions = Corrective::wherein('processstage', array('Awaiting actions'))->get();
@@ -3363,6 +3321,7 @@ class CorrectiveController extends Controller
         $models = DB::table('modenadisable')->First();
         return view('user.corrective.analysis')->with('model', $models)
             ->with('types', $types)
+            ->with('typeDatasets', $typeDatasets)
             ->with('implode_names', $implode_names)
             ->with('data', $data)->with('nmdepts', $nmdepts)
             ->with('opencount', $opencount)->with('closecount', $closecount)
@@ -3380,12 +3339,6 @@ class CorrectiveController extends Controller
             ->with('depcode', json_encode($depcode, JSON_NUMERIC_CHECK))
             ->with('trend', json_encode($trend, JSON_NUMERIC_CHECK))
             ->with('year', json_encode($year, JSON_NUMERIC_CHECK))
-            ->with('highd', json_encode($highd, JSON_NUMERIC_CHECK))
-            ->with('moderated', json_encode($moderated, JSON_NUMERIC_CHECK))
-            ->with('lowd', json_encode($lowd, JSON_NUMERIC_CHECK))
-            ->with('hightotal', json_encode($hightotal, JSON_NUMERIC_CHECK))
-            ->with('moderatetotal', json_encode($moderatetotal, JSON_NUMERIC_CHECK))
-            ->with('lowtotal', json_encode($lowtotal, JSON_NUMERIC_CHECK))
             ->with('zero', json_encode($zero, JSON_NUMERIC_CHECK))
             ->with('two', json_encode($two, JSON_NUMERIC_CHECK))
             ->with('five', json_encode($five, JSON_NUMERIC_CHECK))
@@ -3423,8 +3376,8 @@ class CorrectiveController extends Controller
                 return array_map('trim', explode(',', $item));
             })->unique()->values()->toArray();
         $correctionResponsibilities = App\User::whereIn('email',$emails)->get();
-        $typenames = Type::pluck('name')->toArray();
-        $alltypenames = implode(',', $typenames);
+        $typenames = Type::orderBy('order')->pluck('name')->all();
+        $alltypenames = $typenames;
         $category_ids = Corrective::/*groupBy('category')->*/where('status', 'open')->pluck('category')->toArray();
         $category_names = Categories::whereIn('id', $category_ids)->pluck('categoryname')->toArray();
         // if (Corrective::where('status', 'open')->where('category', 'Legal Requirement')->exists()) {
@@ -3938,7 +3891,7 @@ class CorrectiveController extends Controller
             if(!in_array(Auth::user()->email, $correction_responsibility) || !in_array($data->processstage,['RC Updated- Correction Awaiting','Awaiting actions'])){
                 return redirect()->route('corrective.viewlist')->with('msg', 'You are not authorized to access propose action page.');
             }
-            $type = Type::all();
+            $type = Type::orderBy('order')->get();
 
             $responsible_persons = explode(',', $data->responsibility);
 
@@ -4176,7 +4129,7 @@ class CorrectiveController extends Controller
 
                 if (count($emails) > 0) {
                     try{
-                        Mail::to($emails)->send(new CorrectiveActionsProposed($mailData));
+                        ModuleMailer::sendAfterSave($emails, new CorrectiveActionsProposed($mailData), 'correctiveaction');
                     }catch(\Exception $e){
                         Log::error('Exception occuar while sending email to issue reviewers: '.$e->getMessage());
                     }
@@ -4187,7 +4140,7 @@ class CorrectiveController extends Controller
                     $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                     if (count($userdatas) > 0) {
                         try{
-                            Mail::to($userdatas)->send(new CorrectiveActionsProposed($mailData));
+                            ModuleMailer::sendAfterSave($userdatas, new CorrectiveActionsProposed($mailData), 'correctiveaction');
                         }catch(\Exception $e){
                             Log::error('Exception occuar while sending email to issue reviewers: '.$e->getMessage());
                         }
@@ -4236,7 +4189,7 @@ class CorrectiveController extends Controller
             $departments = Departments::where('is_active',true)
                                        ->orWhere('id',$data_dept)
                                        ->get();
-            $type = Type::all();
+            $type = Type::orderBy('order')->get();
             $user = User::where('approved', true)->get();
             $data = Corrective::with('cat')->where('id', '=', $id)->get();
             $categories = Categories::all();
@@ -4425,14 +4378,14 @@ class CorrectiveController extends Controller
                         'duedate' => $d->correction_target_date ? date("d/m/Y", strtotime($d->correction_target_date)) : '',
                     );
                     if (count($emails) > 0) {
-                        Mail::to($emails)->send(new CorrectiveResubmitIssue($mailData));
+                        ModuleMailer::sendAfterSave($emails, new CorrectiveResubmitIssue($mailData), 'correctiveaction');
                     }
                     $userdatas1 = EmailNotificationsUserDetails::where('notification_id', $mails1->id)->get();
                     if (count($userdatas1) > 0) {
                         $adminaddedusers = $userdatas1->pluck('user_id')->toArray();
                         $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                         if (count($userdatas) > 0) {
-                            Mail::to($userdatas)->send(new CorrectiveResubmitIssue($mailData));
+                            ModuleMailer::sendAfterSave($userdatas, new CorrectiveResubmitIssue($mailData), 'correctiveaction');
                         }
                     }
 
@@ -4456,11 +4409,11 @@ class CorrectiveController extends Controller
                     );
                     $responsibilities = getNonDeletedUsersEmail(explode(',', $d->responsibility));
                     if ($d->responsibility && count($responsibilities) > 0) {
-                        Mail::to($responsibilities)->send(new CorrectiveIssueResubmitNotification($mailData));
+                        ModuleMailer::sendAfterSave($responsibilities, new CorrectiveIssueResubmitNotification($mailData), 'correctiveaction');
                     }
                     $correction_responsibilities = $d->correction_responsibility ? getNonDeletedUsersEmail(explode(',', $d->correction_responsibility)) : [];
                     if ($d->correction_responsibility && count($correction_responsibilities) > 0) {
-                        Mail::to($correction_responsibilities)->send(new CorrectiveIssueResubmitNotification($mailData));
+                        ModuleMailer::sendAfterSave($correction_responsibilities, new CorrectiveIssueResubmitNotification($mailData), 'correctiveaction');
                     }
 
                     $userdatas1 = EmailNotificationsUserDetails::where('notification_id', $mails2->id)->get();
@@ -4468,7 +4421,7 @@ class CorrectiveController extends Controller
                         $adminaddedusers = $userdatas1->pluck('user_id')->toArray();
                         $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                         if (count($userdatas) > 0) {
-                            Mail::to($userdatas)->send(new CorrectiveIssueResubmitNotification($mailData));
+                            ModuleMailer::sendAfterSave($userdatas, new CorrectiveIssueResubmitNotification($mailData), 'correctiveaction');
                         }
                     }
 
@@ -4492,16 +4445,25 @@ class CorrectiveController extends Controller
             return redirect('/user/corrective/corrissues')->with('infoMsg', "Issue resubmitted successfully")->with('model', $models);
         }
     }
+    private function requirePendingEntryReview(Corrective $record): void
+    {
+        abort_unless($record->processstage === 'Entry Under Review', 409, 'This entry has already been reviewed. Return to the NCR register.');
+    }
+
     //Entry Review
     public function approve_()
     {
         if (isset($_GET['val'])) {
             $id = $_GET['val'];
+            $data = Corrective::findOrFail($id);
+            if ($data->processstage !== 'Entry Under Review') {
+                return redirect()->route('corrective.viewlist')->with('infoMsg', 'This NCR has already been reviewed.');
+            }
+            $data->load('cat');
             $user = User::where('approved', true)->orderBy('name')->get();
             $issue_reviewers = Issuereviewer::pluck('email')->toArray();
-            $type = Type::all();
+            $type = Type::orderBy('order')->get();
             // $departments = Departments::all();
-            $data = Corrective::with('cat')->findOrFail($id);
             $categories = Categories::whereNull('deleted_at')->orWhere('id', $data->category)->get();
             $departments = Departments::where('is_active', true)
                                         ->orWhere('id', $data->correction_department)
@@ -4541,6 +4503,7 @@ class CorrectiveController extends Controller
     {
         $id = $req->input("corrective_id");
         $corr = Corrective::with('ncrFieldValueRelation','processNcrFieldValueRelation','vendorNcrFieldValueRelation')->findOrFail($id);
+        $this->requirePendingEntryReview($corr);
         CorrectiveEscalation::firstOrCreate([
             'corrective_id' => $id,
         ]);
@@ -4598,7 +4561,7 @@ class CorrectiveController extends Controller
         $data['no_of_occurrence'] = $req->input('no_of_occurrence');
         $data['previous_ncr_reference'] = $req->input('previous_ncr_reference');
         $data['other_previous_ncr_reference'] = $req->input('previous_ncr_reference')==0 ? $req->input('other_ncr') : null;
-        Corrective::where('id', $id)->update($data);
+        abort_unless(Corrective::where('id', $id)->where('processstage', 'Entry Under Review')->update($data) === 1, 409, 'The entry has already been reviewed.');
         $this->saveOrUpdateNcrFieldFormData($req,$corr);
         $investigators = $req->input('investigation');
         $team_members = [];
@@ -4703,7 +4666,7 @@ class CorrectiveController extends Controller
                     );
                     $pemail = getNonDeletedUsersEmail($p->email);
                     if ($pemail) {
-                        Mail::to($pemail)->send(new CorrectiveIssueApprove($maildata1));
+                        ModuleMailer::sendAfterSave($pemail, new CorrectiveIssueApprove($maildata1), 'correctiveaction');
                     }
                 }
 
@@ -4724,11 +4687,11 @@ class CorrectiveController extends Controller
                     // Sending Mail(Responsibility Notification) To responsibile HOD
                     $responsible = getNonDeletedUsersEmail(explode(',', $data->responsibility));
                     if ($data->responsibility && count($responsible) > 0) {
-                        Mail::to($responsible)->send(new CorrectiveResponseNotification($mailData));
+                        ModuleMailer::sendAfterSave($responsible, new CorrectiveResponseNotification($mailData), 'correctiveaction');
                     }
                     $correction_responsible = $data->correction_responsibility ? getNonDeletedUsersEmail(explode(',', $data->correction_responsibility)) : [];
                     if ($data->correction_responsibility && count($correction_responsible) > 0) {
-                        Mail::to($correction_responsible)->send(new CorrectiveResponseNotification($mailData));
+                        ModuleMailer::sendAfterSave($correction_responsible, new CorrectiveResponseNotification($mailData), 'correctiveaction');
                     }
 
                     //sending mail for participants and management participants
@@ -4737,7 +4700,7 @@ class CorrectiveController extends Controller
                         $adminaddedusers = $corrective_respon_userdatas->pluck('user_id')->toArray();
                         $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                         if (count($userdatas) > 0) {
-                            Mail::to($userdatas)->send(new CorrectiveResponseNotification($mailData));
+                            ModuleMailer::sendAfterSave($userdatas, new CorrectiveResponseNotification($mailData), 'correctiveaction');
                         }
                     }
                 } else {
@@ -4759,7 +4722,7 @@ class CorrectiveController extends Controller
                     );
                     $noti = getNonDeletedUsersEmail(explode(',', $notification));
                     if ($notification && count($noti) > 0) {
-                        Mail::to($noti)->send(new CorrectiveAddIssue($notimaildata));
+                        ModuleMailer::sendAfterSave($noti, new CorrectiveAddIssue($notimaildata), 'correctiveaction');
                     }
                     //sending mail for participants and management participants
                     $corrective_add_userdatas = EmailNotificationsUserDetails::where('notification_id', $corrective_add_emails->id)->get();
@@ -4767,7 +4730,7 @@ class CorrectiveController extends Controller
                         $adminaddedusers = $corrective_add_userdatas->pluck('user_id')->toArray();
                         $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                         if (count($userdatas) > 0) {
-                            Mail::to($userdatas)->send(new CorrectiveAddIssue($notimaildata));
+                            ModuleMailer::sendAfterSave($userdatas, new CorrectiveAddIssue($notimaildata), 'correctiveaction');
                         }
                     }
                 } else {
@@ -4788,7 +4751,7 @@ class CorrectiveController extends Controller
                         'department' => $dept,
                     ];
                     if (count($userdatas) > 0) {
-                        Mail::to($userdatas)->send(new CorrectiveIssueApprove($mailData));
+                        ModuleMailer::sendAfterSave($userdatas, new CorrectiveIssueApprove($mailData), 'correctiveaction');
                     }
                 }
             } else {
@@ -4800,12 +4763,22 @@ class CorrectiveController extends Controller
         // echo "<script>alert('Issue approved successfully')</script>";
         $models = DB::table('modenadisable')->First();
 
+        if ($req->boolean('_dialog')) {
+            return view('shared.forms.task-saved', [
+                'message' => 'Entry approved successfully.',
+                'destination' => route('corrective.viewlist'),
+            ]);
+        }
+
         return redirect('/user/corrective/corrissues')->with('successMsg', 'Issue approved successfully')->with('model', $models);
 
     }
 
     public function disapprovereason(int $id)
     {
+        if (Corrective::findOrFail($id)->processstage !== 'Entry Under Review') {
+            return redirect()->route('corrective.viewlist')->with('infoMsg', 'This NCR has already been reviewed.');
+        }
         $models = ModenaDisable::first();
 
         return view('user.corrective.disapprove_reason')->with([
@@ -4816,7 +4789,8 @@ class CorrectiveController extends Controller
     //Entry Review Disapprove
     public function disapprove(Request $req)
     {
-        $id = $req->input("id");
+        $id = $req->validate(['id' => 'required|integer|min:1', 'disapprove_reason' => 'required|string'])['id'];
+        $this->requirePendingEntryReview(Corrective::findOrFail($id));
         $disapproval_reason = $req->input('disapprove_reason');
         $updated_at = date('d-m-Y h:i:s A', time());
 
@@ -4829,7 +4803,7 @@ class CorrectiveController extends Controller
             'entry_reviewed_by_date'=>now(),
             'updated_at' => now(),
         );
-        Corrective::where('id', $id)->update($data);
+        abort_unless(Corrective::where('id', $id)->where('processstage', 'Entry Under Review')->update($data) === 1, 409, 'The entry has already been reviewed.');
         //inserting values to activity table superadmin
         $activity = "Issue is 'Disapproved' and Process Stage is Updated to 'Rejected' where Issue Id is " . $id;
         $date = Carbon::now()->toDateTimeString();
@@ -4855,14 +4829,14 @@ class CorrectiveController extends Controller
                     'email_content' => $emails->email_content,
                 );
                 if (count($receiverdata) > 0) {
-                    Mail::to($receiverdata)->send(new CorrectiveDisapprove($mailData));
+                    ModuleMailer::sendAfterSave($receiverdata, new CorrectiveDisapprove($mailData), 'correctiveaction');
                 }
                 $userdatas1 = EmailNotificationsUserDetails::where('notification_id', $emails->id)->get();
                 if (count($userdatas1) > 0) {
                     $adminaddedusers = $userdatas1->pluck('user_id')->toArray();
                     $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                     if (count($userdatas) > 0) {
-                        Mail::to($userdatas)->send(new CorrectiveDisapprove($mailData));
+                        ModuleMailer::sendAfterSave($userdatas, new CorrectiveDisapprove($mailData), 'correctiveaction');
                     }
                 }
             }
@@ -4873,6 +4847,13 @@ class CorrectiveController extends Controller
 
         // echo "<script>alert('Issue disapproved successfully')</script>";
         $models = DB::table('modenadisable')->First();
+        if ($req->boolean('_dialog')) {
+            return view('shared.forms.task-saved', [
+                'message' => 'Entry rejected.',
+                'destination' => url('/user/corrective/corrissues'),
+            ]);
+        }
+
         return redirect('/user/corrective/corrissues')->with('dangerMsg', 'Issue was not approved')->with('model', $models);
 
     }
@@ -4884,7 +4865,7 @@ class CorrectiveController extends Controller
             $id = $_GET['val'];
             $corrective = Corrective::with('previousNcrReferenceRelation')->findOrFail($id);
             $corr_depts = explode(',', $corrective->department);
-            $type = Type::all();
+            $type = Type::orderBy('order')->get();
             //$departments = Departments::all();
             $departments = Departments::where('is_active',true)->get();
             $users = User::where('approved', true)->get();
@@ -4943,7 +4924,7 @@ class CorrectiveController extends Controller
     //update progress
     public function updatePercentage(int $id)
     {
-        $type = Type::all();
+        $type = Type::orderBy('order')->get();
         $departments = Departments::all();
         $users = User::where('approved', true)->get();
         $data = Corrective::findOrFail($id);
@@ -5310,25 +5291,25 @@ class CorrectiveController extends Controller
                     //Sending Mail To Responsible HOD
                     $responsible = getNonDeletedUsersEmail(explode(',', $data->responsibility));
                     if ($data->responsibility && count($responsible) > 0) {
-                        Mail::to($responsible)->send(new CorrectiveReviewStatusFoundOK($mailData));
+                        ModuleMailer::sendAfterSave($responsible, new CorrectiveReviewStatusFoundOK($mailData), 'correctiveaction');
                     }
                     $correction_responsible = getNonDeletedUsersEmail(explode(',', $data->correction_responsibility));
                     if ($data->correction_responsibility && count($correction_responsible) > 0) {
-                        Mail::to($correction_responsible)->send(new CorrectiveReviewStatusFoundOK($mailData));
+                        ModuleMailer::sendAfterSave($correction_responsible, new CorrectiveReviewStatusFoundOK($mailData), 'correctiveaction');
                     }
 
                     //Sending Mail(Notification) To Other HOD
                     $notification = $data->notification;
                     $noti = getNonDeletedUsersEmail(explode(',', $notification));
                     if ($notification && count($noti) > 0) {
-                        Mail::to($noti)->send(new CorrectiveReviewStatusFoundOK($mailData));
+                        ModuleMailer::sendAfterSave($noti, new CorrectiveReviewStatusFoundOK($mailData), 'correctiveaction');
                     }
                     $userdatas1 = EmailNotificationsUserDetails::where('notification_id', $mails->id)->get();
                     if (count($userdatas1) > 0) {
                         $adminaddedusers = $userdatas1->pluck('user_id')->toArray();
                         $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                         if (count($userdatas) > 0) {
-                            Mail::to($userdatas)->send(new CorrectiveReviewStatusFoundOK($mailData));
+                            ModuleMailer::sendAfterSave($userdatas, new CorrectiveReviewStatusFoundOK($mailData), 'correctiveaction');
                         }
                     }
                 } else {
@@ -5346,6 +5327,12 @@ class CorrectiveController extends Controller
 
             // Session::flash('msg', "Action reviewed successfully");
             $models = DB::table('modenadisable')->First();
+            if ($req->boolean('_dialog')) {
+                return view('shared.forms.task-saved', [
+                    'message' => 'Actions approved successfully.',
+                    'destination' => route('corrective.viewlist'),
+                ]);
+            }
             return redirect('/user/corrective/corrissues')->with('successMsg', 'Actions approved successfully')->with('model', $models);
 
         }
@@ -5363,8 +5350,10 @@ class CorrectiveController extends Controller
 
     public function notok_addremarks(Request $req)
     {
-        $action_remarks = $req->input('action_remarks');
-        $id = $req->input('id');
+        abort_unless(auth('admin')->check() || Issuereviewer::where('email', $req->user()->email)->exists(), 403);
+        $input = $req->validate(['id' => 'required|integer|min:1', 'action_remarks' => 'required|string|max:4000']);
+        $id = $input['id'];
+        $action_remarks = $input['action_remarks'];
 
         date_default_timezone_set('Asia/Kuwait');
         $updated_at = date('d-m-Y h:i:s A', time());
@@ -5377,73 +5366,88 @@ class CorrectiveController extends Controller
             'action_reviewed_by' => Auth::user()->employeeid,
             'action_reviewed_at' => now(),
         );
-        Corrective::where('id', $id)->update($data);
+        $updated = Corrective::where('id', $id)
+            ->whereIn('processstage', ['Actions Proposed- Review Awaiting', 'Actions Proposed'])->update($data);
 
-        $data1 = Corrective::where('id', $id)->get();
-        foreach ($data1 as $data) {
-            $dept = DB::table('departments')->where('id', $data->department)->value('departmentname');
-            $posted_emp = DB::table('users')->where('employeeid', $data->postedby)->pluck('name');
-            $name = '';
-            foreach ($posted_emp as $p) {
-                $name = $p;
-            }
+        try {
+            if ($updated) {
+                $data1 = Corrective::where('id', $id)->get();
+                foreach ($data1 as $data) {
+                    $dept = DB::table('departments')->where('id', $data->department)->value('departmentname');
+                    $posted_emp = DB::table('users')->where('employeeid', $data->postedby)->pluck('name');
+                    $name = '';
+                    foreach ($posted_emp as $p) {
+                        $name = $p;
+                    }
 
-            $mails = EmailNotification::where('module', 'correctiveaction')
-                ->where('item', 'Corrective Review Status Found Not OK')
-                ->where('is_blocked', false)
-                ->first();
-            if ($mails) {
-                $mailData = array(
-                    'issueid' => $data->issueid,
-                    'item' => $mails->item,
-                    'email_content' => $mails->email_content,
-                    'type' => $data->typ ? $data->typ->name : '',
-                    'remarks' => $action_remarks,
-                    'department' => $dept,
-                    'duedate' => $data->correction_target_date ? date("d/m/Y", strtotime($data->correction_target_date)) : '',
-                );
-                //Sending Mail To Responsible HOD
-                $responsible = getNonDeletedUsersEmail(explode(',', $data->responsibility));
-                if ($data->responsibility && count($responsible) > 0) {
-                    Mail::to($responsible)->send(new CorrectiveReviewStatusFoundNotOK($mailData));
-                }
-                $correction_responsible = getNonDeletedUsersEmail(explode(',', $data->correction_responsibility));
-                if ($data->correction_responsibility && count($correction_responsible) > 0) {
-                    Mail::to($correction_responsible)->send(new CorrectiveReviewStatusFoundNotOK($mailData));
-                }
+                    $mails = EmailNotification::where('module', 'correctiveaction')
+                        ->where('item', 'Corrective Review Status Found Not OK')
+                        ->where('is_blocked', false)
+                        ->first();
+                    if ($mails) {
+                        $mailData = array(
+                            'issueid' => $data->issueid,
+                            'item' => $mails->item,
+                            'email_content' => $mails->email_content,
+                            'type' => $data->typ ? $data->typ->name : '',
+                            'remarks' => $action_remarks,
+                            'department' => $dept,
+                            'duedate' => $data->correction_target_date ? date("d/m/Y", strtotime($data->correction_target_date)) : '',
+                        );
+                        //Sending Mail To Responsible HOD
+                        $responsible = getNonDeletedUsersEmail(explode(',', $data->responsibility));
+                        if ($data->responsibility && count($responsible) > 0) {
+                            ModuleMailer::sendAfterSave($responsible, new CorrectiveReviewStatusFoundNotOK($mailData), 'correctiveaction');
+                        }
+                        $correction_responsible = getNonDeletedUsersEmail(explode(',', $data->correction_responsibility));
+                        if ($data->correction_responsibility && count($correction_responsible) > 0) {
+                            ModuleMailer::sendAfterSave($correction_responsible, new CorrectiveReviewStatusFoundNotOK($mailData), 'correctiveaction');
+                        }
 
-                //Sending Mail(Notification) To Other HOD
-                $notification = $data->notification;
-                $noti = getNonDeletedUsersEmail(explode(',', $notification));
-                if ($notification && count($noti) > 0) {
-                    Mail::to($noti)->send(new CorrectiveReviewStatusFoundNotOK($mailData));
-                }
-                $userdatas1 = EmailNotificationsUserDetails::where('notification_id', $mails->id)->get();
-                if (count($userdatas1) > 0) {
-                    $adminaddedusers = $userdatas1->pluck('user_id')->toArray();
-                    $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
-                    if (count($userdatas) > 0) {
-                        Mail::to($userdatas)->send(new CorrectiveReviewStatusFoundNotOK($mailData));
+                        //Sending Mail(Notification) To Other HOD
+                        $notification = $data->notification;
+                        $noti = getNonDeletedUsersEmail(explode(',', $notification));
+                        if ($notification && count($noti) > 0) {
+                            ModuleMailer::sendAfterSave($noti, new CorrectiveReviewStatusFoundNotOK($mailData), 'correctiveaction');
+                        }
+                        $userdatas1 = EmailNotificationsUserDetails::where('notification_id', $mails->id)->get();
+                        if (count($userdatas1) > 0) {
+                            $adminaddedusers = $userdatas1->pluck('user_id')->toArray();
+                            $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
+                            if (count($userdatas) > 0) {
+                                ModuleMailer::sendAfterSave($userdatas, new CorrectiveReviewStatusFoundNotOK($mailData), 'correctiveaction');
+                            }
+                        }
+
+                    } else {
+                        Session::flash('msg', 'Mail Sending Blocked for Corrective Review Status Found Not OK');
                     }
                 }
 
-            } else {
-                Session::flash('msg', 'Mail Sending Blocked for Corrective Review Status Found Not OK');
+                //inserting values to activity table
+                $activity = "Action Reviwed and Process Stage is Updated to 'Action Reviwed,Not OK' where Issue Id is " . $id;
+                $date = Carbon::now()->toDateTimeString();
+                $date = Carbon::parse($date);
+                $now = Carbon::now()->format('Y-m-d H:i:s');
+                $datas = array('name' => Auth::user()->name, 'email' => Auth::user()->email, 'date' => $date->format('Y-m-d'), 'time' => $date->format('H:i:s'), 'activity' => $activity, 'type' => 'user', 'created_at' => $now, 'updated_at' => $now);
+                ViewActivity::insert($datas);
+                //end of superadmin code
+                // Session::flash('msg', "Suggested changes successfully");
+                $models = DB::table('modenadisable')->first();
             }
+        } catch (\Throwable $error) {
+            Log::error('NCR action rejection saved but post-save processing failed.', ['corrective_id' => $id, 'exception' => $error]);
         }
 
-        //inserting values to activity table
-        $activity = "Action Reviwed and Process Stage is Updated to 'Action Reviwed,Not OK' where Issue Id is " . $id;
-        $date = Carbon::now()->toDateTimeString();
-        $date = Carbon::parse($date);
-        $now = Carbon::now()->format('Y-m-d H:i:s');
-        $datas = array('name' => Auth::user()->name, 'email' => Auth::user()->email, 'date' => $date->format('Y-m-d'), 'time' => $date->format('H:i:s'), 'activity' => $activity, 'type' => 'user', 'created_at' => $now, 'updated_at' => $now);
-        ViewActivity::insert($datas);
-        //end of superadmin code
-        // Session::flash('msg', "Suggested changes successfully");
-        $models = DB::table('modenadisable')->first();
+        $message = $updated ? 'Action plan rejected.' : 'This action plan has already moved on.';
+        if ($req->boolean('_dialog')) {
+            return view('shared.forms.task-saved', [
+                'message' => $message,
+                'destination' => url('/user/corrective/corrissues'),
+            ]);
+        }
 
-        return redirect('/user/corrective/corrissues')->with('dangerMsg', "Actions were not approved")->with('model', $models);
+        return redirect('/user/corrective/corrissues')->with($updated ? 'dangerMsg' : 'infoMsg', $message);
     }
 
     //edit responsibility
@@ -5451,7 +5455,8 @@ class CorrectiveController extends Controller
     {
         if (isset($_GET['val'])) {
             $id = $_GET['val'];
-            $type = Type::all();
+            abort_unless(app(\App\Services\CorrectiveWorkQueue::class)->canManage(Corrective::findOrFail($id), 'responsibility'), 403);
+            $type = Type::orderBy('order')->get();
             //$departments = Departments::all();
             $data_dept = Corrective::where('id',$id)->value('correction_department');
             $departments = Departments::where('is_active',true)
@@ -5479,6 +5484,7 @@ class CorrectiveController extends Controller
     {
         $id = $req->input('id');
         $corrective = Corrective::findOrFail($id);
+        abort_unless(app(\App\Services\CorrectiveWorkQueue::class)->canManage($corrective, 'responsibility'), 403);
         $correction_resp = $req->input('correction_responsibility');
         $correction_resp_string = implode(',', $correction_resp);
         $correction_department = $req->input('correction_department');
@@ -5528,10 +5534,10 @@ class CorrectiveController extends Controller
             $resp = getNonDeletedUsersEmail($resp);
             $correction_resp = getNonDeletedUsersEmail($correction_resp);
             if ($resp && count($resp) > 0) {
-                Mail::to($resp)->send(new CorrectiveResponsibilityChanged($data));
+                ModuleMailer::sendAfterSave($resp, new CorrectiveResponsibilityChanged($data), 'correctiveaction');
             }
             if (count($correction_resp) > 0) {
-                Mail::to($correction_resp)->send(new CorrectiveResponsibilityChanged($data));
+                ModuleMailer::sendAfterSave($correction_resp, new CorrectiveResponsibilityChanged($data), 'correctiveaction');
             }
 
             $userdatas1 = EmailNotificationsUserDetails::where('notification_id', $emails->id)->get();
@@ -5547,7 +5553,7 @@ class CorrectiveController extends Controller
                     'duedate' => $duedate ? date("d/m/Y", strtotime($duedate)) : '',
                 ];
                 if (count($userdatas) > 0) {
-                    Mail::to($userdatas)->send(new CorrectiveResponsibilityChanged($mailData));
+                    ModuleMailer::sendAfterSave($userdatas, new CorrectiveResponsibilityChanged($mailData), 'correctiveaction');
                 }
             }
         } else {
@@ -5564,12 +5570,16 @@ class CorrectiveController extends Controller
         Session::flash('msg', "Responsibility edited successfully");
         $models = DB::table('modenadisable')->first();
 
+        if ($req->boolean('_dialog')) {
+            return view('shared.forms.task-saved', ['message' => 'Responsibility updated.']);
+        }
+
         return redirect()->back()->with('model', $models);
     }
 
     public function edit(int $id)
     {
-        $type = Type::all();
+        $type = Type::orderBy('order')->get();
         $users = User::where('approved', true)->get();
         $data = Corrective::with('cat')->where('id', $id)->get();
         $categories = Categories::all();
@@ -5720,50 +5730,55 @@ class CorrectiveController extends Controller
             $data['previous_ncr_reference'] = $r->input('previous_ncr_reference');
             $data['other_previous_ncr_reference'] = $r->input('previous_ncr_reference')==0 ? $r->input('other_ncr') : null;
             /**-------------------------------MOC Details: Start------------------------------------------------ */
-            if($is_moc_required=='yes'){
-                if(!$correctiveData->moc){
-                    //-------------------------------Id generation part start-----------------------------------------
-                    // Retrieve all records for today's date
-                    $today = date('Y-m-d');
-                    $todayLatestContextCrs = ContextCrs::whereDate('created_at', $today)->orderByDesc('created_at')->first();
-                    if ($todayLatestContextCrs) {
-                        $lastFormatValue = intval(substr($todayLatestContextCrs->crid, -4));
-                        $formatValue = str_pad($lastFormatValue + 1, 4, '0', STR_PAD_LEFT);
-                    } else {
-                        $formatValue = "0001";
+            if (!$correctiveData->canEditMocOnRecord() || !$r->filled('is_moc_required')) {
+                unset($data['is_moc_required'], $data['change_description']);
+            } else {
+                if($is_moc_required=='yes'){
+                    if(!$correctiveData->moc){
+                        //-------------------------------Id generation part start-----------------------------------------
+                        // Retrieve all records for today's date
+                        $today = date('Y-m-d');
+                        $todayLatestContextCrs = ContextCrs::whereDate('created_at', $today)->orderByDesc('created_at')->first();
+                        if ($todayLatestContextCrs) {
+                            $lastFormatValue = intval(substr($todayLatestContextCrs->crid, -4));
+                            $formatValue = str_pad($lastFormatValue + 1, 4, '0', STR_PAD_LEFT);
+                        } else {
+                            $formatValue = "0001";
+                        }
+                        do {
+                            $issueId = 'MOC-' . date('Ymd') . '-' . $formatValue;
+                            $formatValue = str_pad(intval($formatValue) + 1, 4, '0', STR_PAD_LEFT);
+                        } while (ContextCrs::where('crid', $issueId)->exists());
+                        //------------------------------------Id generation part end ------------------------------------------
+                        $contextData = [
+                            'created_at' => date('d-m-Y h:i:s A', time()),
+                            'updated_at' => date('d-m-Y h:i:s A', time()),
+                            'title' => $mocTitle,
+                            'initiator' => $currentUserDetails->id,
+                            'department' => $corr_department,
+                            'rev_authority' => $reviewAuthority,
+                            'appr_authority' => $approveAuthority,
+                            'postedby' => $currentUserDetails->employeeid,
+                            'crid' => $issueId,
+                        ];
+                        DB::table('context_crs')->insert($contextData);
+                        $data['moc_id'] = ContextCrs::where('crid',$issueId)->value('id');
+                    }else{
+                        ContextCrs::where('id',$correctiveData->moc_id)->update([
+                            'updated_at' => date('d-m-Y h:i:s A', time()),
+                            'title' => $mocTitle
+                        ]);
                     }
-                    do {
-                        $issueId = 'MOC-' . date('Ymd') . '-' . $formatValue;
-                        $formatValue = str_pad(intval($formatValue) + 1, 4, '0', STR_PAD_LEFT);
-                    } while (ContextCrs::where('crid', $issueId)->exists());
-                    //------------------------------------Id generation part end ------------------------------------------
-                    $contextData = [
-                        'created_at' => date('d-m-Y h:i:s A', time()),
-                        'updated_at' => date('d-m-Y h:i:s A', time()),
-                        'title' => $mocTitle,
-                        'initiator' => $currentUserDetails->id,
-                        'department' => $corr_department,
-                        'rev_authority' => $reviewAuthority,
-                        'appr_authority' => $approveAuthority,
-                        'postedby' => $currentUserDetails->employeeid,
-                        'crid' => $issueId,
-                    ];
-                    DB::table('context_crs')->insert($contextData);
-                    $data['moc_id'] = ContextCrs::where('crid',$issueId)->value('id');
                 }else{
-                    ContextCrs::where('id',$correctiveData->moc_id)->update([
-                        'updated_at' => date('d-m-Y h:i:s A', time()),
-                        'title' => $mocTitle
-                    ]);
+                    if($correctiveData->moc){
+                        DB::table('context_crs')->where('id',$correctiveData->moc_id)->delete();
+                    }
+                    $data['moc_id'] = null;
+                    $data['change_description'] = null;
                 }
-            }else{
-                if($correctiveData->moc){
-                    DB::table('context_crs')->where('id',$correctiveData->moc_id)->delete();
-                }
-                $data['moc_id'] = null;
-                $data['change_description'] = null;
+                /**-------------------------------Moc Details: End------------------------------------------------ */
+
             }
-            /**-------------------------------Moc Details: End------------------------------------------------ */
 
             Corrective::where('id', $id)->update($data);
             $this->saveOrUpdateNcrFieldFormData($r,$corrective);
@@ -5786,14 +5801,14 @@ class CorrectiveController extends Controller
                     );
                     $emails = getNonDeletedUsersEmail(IssueReviewer::pluck('email')->toArray());
                     if (count($emails) > 0) {
-                        Mail::to($emails)->send(new CorrectiveUpdated($mailData));
+                        ModuleMailer::sendAfterSave($emails, new CorrectiveUpdated($mailData), 'correctiveaction');
                     }
                     $userdatas1 = EmailNotificationsUserDetails::where('notification_id', $emailsNotifi->id)->get();
                     if (count($userdatas1) > 0) {
                         $adminaddedusers = $userdatas1->pluck('user_id')->toArray();
                         $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                         if (count($userdatas) > 0) {
-                            Mail::to($userdatas)->send(new CorrectiveUpdated($mailData));
+                            ModuleMailer::sendAfterSave($userdatas, new CorrectiveUpdated($mailData), 'correctiveaction');
                         }
                     }
 
@@ -5821,7 +5836,7 @@ class CorrectiveController extends Controller
 
     public function editProposed(int $id)
     {
-        $type = Type::all();
+        $type = Type::orderBy('order')->get();
         $departments = Departments::all();
         $users = User::where('approved', true)->get();
         $data = Corrective::with('cat')->where('id', $id)->get();
@@ -5979,51 +5994,56 @@ class CorrectiveController extends Controller
             $data['no_of_occurrence'] = $r->input('no_of_occurrence');
             $data['previous_ncr_reference'] = $r->input('previous_ncr_reference');
             $data['other_previous_ncr_reference'] = $r->input('previous_ncr_reference')==0 ? $r->input('other_ncr') : null;
-            if($is_moc_required=='yes'){
-                if(!$corrective->moc){
-                    //-------------------------------Id generation part start-----------------------------------------
-                    // Retrieve all records for today's date
-                    $today = date('Y-m-d');
-                    $todayLatestContextCrs = ContextCrs::whereDate('created_at', $today)->orderByDesc('created_at')->first();
-                    if ($todayLatestContextCrs) {
-                        $lastFormatValue = intval(substr($todayLatestContextCrs->crid, -4));
-                        $formatValue = str_pad($lastFormatValue + 1, 4, '0', STR_PAD_LEFT);
-                    } else {
-                        $formatValue = "0001";
+            if (!$corrective->canEditMocOnRecord() || !$r->filled('is_moc_required')) {
+                unset($data['is_moc_required'], $data['change_description']);
+            } else {
+                if($is_moc_required=='yes'){
+                    if(!$corrective->moc){
+                        //-------------------------------Id generation part start-----------------------------------------
+                        // Retrieve all records for today's date
+                        $today = date('Y-m-d');
+                        $todayLatestContextCrs = ContextCrs::whereDate('created_at', $today)->orderByDesc('created_at')->first();
+                        if ($todayLatestContextCrs) {
+                            $lastFormatValue = intval(substr($todayLatestContextCrs->crid, -4));
+                            $formatValue = str_pad($lastFormatValue + 1, 4, '0', STR_PAD_LEFT);
+                        } else {
+                            $formatValue = "0001";
+                        }
+                        do {
+                            $issueId = 'MOC-' . date('Ymd') . '-' . $formatValue;
+                            $formatValue = str_pad(intval($formatValue) + 1, 4, '0', STR_PAD_LEFT);
+                        } while (ContextCrs::where('crid', $issueId)->exists());
+                        //------------------------------------Id generation part end ------------------------------------------
+                        $contextData = [
+                            'created_at' => date('d-m-Y h:i:s A', time()),
+                            'updated_at' => date('d-m-Y h:i:s A', time()),
+                            'title' => $mocTitle,
+                            'initiator' => $currentUserDetails->id,
+                            'department' => $corrective->correction_department,
+                            'rev_authority' => $reviewAuthority,
+                            'appr_authority' => $approveAuthority,
+                            'postedby' => $currentUserDetails->employeeid,
+                            'crid' => $issueId,
+                        ];
+                        DB::table('context_crs')->insert($contextData);
+                        $data['moc_id'] = ContextCrs::where('crid',$issueId)->value('id');
+                    }else{
+                        ContextCrs::where('id',$corrective->moc_id)->update([
+                            'updated_at' => date('d-m-Y h:i:s A', time()),
+                            'title' => $mocTitle
+                        ]);
                     }
-                    do {
-                        $issueId = 'MOC-' . date('Ymd') . '-' . $formatValue;
-                        $formatValue = str_pad(intval($formatValue) + 1, 4, '0', STR_PAD_LEFT);
-                    } while (ContextCrs::where('crid', $issueId)->exists());
-                    //------------------------------------Id generation part end ------------------------------------------
-                    $contextData = [
-                        'created_at' => date('d-m-Y h:i:s A', time()),
-                        'updated_at' => date('d-m-Y h:i:s A', time()),
-                        'title' => $mocTitle,
-                        'initiator' => $currentUserDetails->id,
-                        'department' => $corrective->correction_department,
-                        'rev_authority' => $reviewAuthority,
-                        'appr_authority' => $approveAuthority,
-                        'postedby' => $currentUserDetails->employeeid,
-                        'crid' => $issueId,
-                    ];
-                    DB::table('context_crs')->insert($contextData);
-                    $data['moc_id'] = ContextCrs::where('crid',$issueId)->value('id');
                 }else{
-                    ContextCrs::where('id',$corrective->moc_id)->update([
-                        'updated_at' => date('d-m-Y h:i:s A', time()),
-                        'title' => $mocTitle
-                    ]);
+                    if($corrective->moc){
+                        DB::table('context_crs')->where('id',$corrective->moc_id)->delete();
+                    }
+                    $data['moc_id'] = null;
+                    $data['change_description'] = null;
                 }
-            }else{
-                if($corrective->moc){
-                    DB::table('context_crs')->where('id',$corrective->moc_id)->delete();
-                }
-                $data['moc_id'] = null;
-                $data['change_description'] = null;
-            }
-            /**-------------------------------Moc Details: End------------------------------------------------ */
+                /**-------------------------------Moc Details: End------------------------------------------------ */
 
+
+            }
 
             Corrective::where('id', $id)->update($data);
             $this->saveOrUpdateNcrFieldFormData($r,$corrective);
@@ -6046,14 +6066,14 @@ class CorrectiveController extends Controller
                     );
                     $emails = getNonDeletedUsersEmail(IssueReviewer::pluck('email')->toArray());
                     if (count($emails) > 0) {
-                        Mail::to($emails)->send(new CorrectiveUpdated($mailData));
+                        ModuleMailer::sendAfterSave($emails, new CorrectiveUpdated($mailData), 'correctiveaction');
                     }
                     $userdatas1 = EmailNotificationsUserDetails::where('notification_id', $emailsNotifi->id)->get();
                     if (count($userdatas1) > 0) {
                         $adminaddedusers = $userdatas1->pluck('user_id')->toArray();
                         $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                         if (count($userdatas) > 0) {
-                            Mail::to($userdatas)->send(new CorrectiveUpdated($mailData));
+                            ModuleMailer::sendAfterSave($userdatas, new CorrectiveUpdated($mailData), 'correctiveaction');
                         }
                     }
 
@@ -6083,16 +6103,11 @@ class CorrectiveController extends Controller
         if (isset($_GET['val'])) {
             $id = $_GET['val'];
             $data = Corrective::with('previousNcrReferenceRelation')->where('id', $id)->get();
-            $correction_responsibility =  $data[0]->correction_responsibility ? explode(',',$data[0]->correction_responsibility) : [];
-            $rootcuase_responsibility =  $data[0]->responsibility ? explode(',',$data[0]->responsibility) : [];
-            $responsibility_array = array_merge($correction_responsibility,$rootcuase_responsibility);
-            if(!in_array(Auth::user()->email, $responsibility_array) || !in_array($data[0]->processstage,[
-                'Action Reviewed, OK','Action Reviewed, Not OK','Need More Action','Actions Completed',
-                'Actions Proposed- Review Awaiting','Correction Proposed- RC Awaiting'
-            ])){
+            abort_if($data->isEmpty(), 404);
+            if (!app(\App\Services\CorrectiveWorkQueue::class)->canEditResponse($data->first(), Auth::user())) {
                 return redirect()->route('corrective.viewlist')->with('msg', 'You are not authorized to access edit propose action page.');
             }
-            $type = Type::all();
+            $type = Type::orderBy('order')->get();
             //$departments = Departments::all();
             $departments = Departments::where('is_active',true)->get();
             $users = User::where('approved', true)->get();
@@ -6373,7 +6388,7 @@ class CorrectiveController extends Controller
                     $emails = getNonDeletedUsersEmail(IssueReviewer::pluck('email')->toArray());
                     if (count($emails) > 0) {
                         try{
-                            Mail::to($emails)->send(new CorrectiveUpdated($mailData));
+                            ModuleMailer::sendAfterSave($emails, new CorrectiveUpdated($mailData), 'correctiveaction');
                         }catch(\Exception $e){
                             Log::error('Exception occuar while sending email to issue reviewers: '.$e->getMessage());
                         }
@@ -6384,7 +6399,7 @@ class CorrectiveController extends Controller
                         $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                         if (count($userdatas) > 0) {
                             try{
-                                Mail::to($userdatas)->send(new CorrectiveUpdated($mailData));
+                                ModuleMailer::sendAfterSave($userdatas, new CorrectiveUpdated($mailData), 'correctiveaction');
                             }catch(\Exception $e){
                                 Log::error('Exception occuar while sending email to issue reviewers: '.$e->getMessage());
                             }
@@ -6416,7 +6431,7 @@ class CorrectiveController extends Controller
                     $emails = getNonDeletedUsersEmail(IssueReviewer::pluck('email')->toArray());
                     if (count($emails) > 0) {
                         try{
-                            Mail::to($emails)->send(new CorrectiveActionsProposed($mailData));
+                            ModuleMailer::sendAfterSave($emails, new CorrectiveActionsProposed($mailData), 'correctiveaction');
                         }catch(\Exception $e){
                             Log::error('Exception occuar while sending email to issue reviewers: '.$e->getMessage());
                         }
@@ -6427,7 +6442,7 @@ class CorrectiveController extends Controller
                         $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                         if (count($userdatas) > 0) {
                             try{
-                                Mail::to($userdatas)->send(new CorrectiveActionsProposed($mailData));
+                                ModuleMailer::sendAfterSave($userdatas, new CorrectiveActionsProposed($mailData), 'correctiveaction');
                             }catch(\Exception $e){
                                 Log::error('Exception occuar while sending email to issue reviewers: '.$e->getMessage());
                             }
@@ -6465,7 +6480,7 @@ class CorrectiveController extends Controller
     {
         if (isset($_GET['val'])) {
             $id = $_GET['val'];
-            $type = Type::all();
+            $type = Type::orderBy('order')->get();
             //$departments = Departments::all();
             $departments = Departments::where('is_active', true)->get();
             $users = User::where('approved', true)->get();
@@ -6578,25 +6593,25 @@ class CorrectiveController extends Controller
                     //Sending Mail To Responsible HOD
                     $responsible = getNonDeletedUsersEmail(explode(',', $data1->responsibility));
                     if ($data1->responsibility && count($responsible) > 0) {
-                        Mail::to($responsible)->send(new CorrectiveReviewStatusFoundNotOK($mailData));
+                        ModuleMailer::sendAfterSave($responsible, new CorrectiveReviewStatusFoundNotOK($mailData), 'correctiveaction');
                     }
                     $correction_responsible = getNonDeletedUsersEmail(explode(',', $data1->correction_responsibility));
                     if ($data1->correction_responsibility && count($correction_responsible) > 0) {
-                        Mail::to($correction_responsible)->send(new CorrectiveReviewStatusFoundNotOK($mailData));
+                        ModuleMailer::sendAfterSave($correction_responsible, new CorrectiveReviewStatusFoundNotOK($mailData), 'correctiveaction');
                     }
 
                     //Sending Mail(Notification) To Other HOD
                     $notification = $data1->notification;
                     $noti = getNonDeletedUsersEmail(explode(',', $notification));
                     if ($notification && count($noti) > 0) {
-                        Mail::to($noti)->send(new CorrectiveReviewStatusFoundNotOK($mailData));
+                        ModuleMailer::sendAfterSave($noti, new CorrectiveReviewStatusFoundNotOK($mailData), 'correctiveaction');
                     }
                     $userdatas1 = EmailNotificationsUserDetails::where('notification_id', $mails->id)->get();
                     if (count($userdatas1) > 0) {
                         $adminaddedusers = $userdatas1->pluck('user_id')->toArray();
                         $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                         if (count($userdatas) > 0) {
-                            Mail::to($userdatas)->send(new CorrectiveReviewStatusFoundNotOK($mailData));
+                            ModuleMailer::sendAfterSave($userdatas, new CorrectiveReviewStatusFoundNotOK($mailData), 'correctiveaction');
                         }
                     }
 
@@ -6634,25 +6649,25 @@ class CorrectiveController extends Controller
                     //Sending Mail To Responsible HOD
                     $responsible = getNonDeletedUsersEmail(explode(',', $data1->responsibility));
                     if ($data1->responsibility && count($responsible) > 0) {
-                        Mail::to($responsible)->send(new CorrectiveReviewStatusFoundOK($mailData));
+                        ModuleMailer::sendAfterSave($responsible, new CorrectiveReviewStatusFoundOK($mailData), 'correctiveaction');
                     }
                     $correction_responsible = getNonDeletedUsersEmail(explode(',', $data1->correction_responsibility));
                     if ($data1->correction_responsibility && count($correction_responsible) > 0) {
-                        Mail::to($correction_responsible)->send(new CorrectiveReviewStatusFoundOK($mailData));
+                        ModuleMailer::sendAfterSave($correction_responsible, new CorrectiveReviewStatusFoundOK($mailData), 'correctiveaction');
                     }
 
                     //Sending Mail(Notification) To Other HOD
                     $notification = $data1->notification;
                     $noti = getNonDeletedUsersEmail(explode(',', $notification));
                     if ($notification && count($noti) > 0) {
-                        Mail::to($noti)->send(new CorrectiveReviewStatusFoundOK($mailData));
+                        ModuleMailer::sendAfterSave($noti, new CorrectiveReviewStatusFoundOK($mailData), 'correctiveaction');
                     }
                     $userdatas1 = EmailNotificationsUserDetails::where('notification_id', $mails->id)->get();
                     if (count($userdatas1) > 0) {
                         $adminaddedusers = $userdatas1->pluck('user_id')->toArray();
                         $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                         if (count($userdatas) > 0) {
-                            Mail::to($userdatas)->send(new CorrectiveReviewStatusFoundOK($mailData));
+                            ModuleMailer::sendAfterSave($userdatas, new CorrectiveReviewStatusFoundOK($mailData), 'correctiveaction');
                         }
                     }
 
@@ -6671,6 +6686,13 @@ class CorrectiveController extends Controller
             }
 
             $models = DB::table('modenadisable')->first();
+            if ($req->boolean('_dialog')) {
+                return view('shared.forms.task-saved', [
+                    'message' => 'Changes requested.',
+                    'destination' => url('/user/corrective/corrissues'),
+                ]);
+            }
+
             return redirect('/user/corrective/corrissues')->with('msg', "Additional action has been requested before closure.")->with('model', $models);
         }
 
@@ -6678,19 +6700,36 @@ class CorrectiveController extends Controller
 
     public function closed(int $id, Request $request)
     {
-        $v = Validator::make($request->all(), [
-            //'source' => 'nullable|max:255',
-        ]);
-        if ($v->fails()) {
-            $models = DB::table('modenadisable')->First();
-            return redirect()->back()->withErrors($v->errors())->withInput()->with('model', $models);
-        } else {
-            $date = date('Y-m-d');
-            $corrective = Corrective::findOrFail($id);
+        abort_unless(auth('admin')->check() || Issuereviewer::where('email', $request->user()->email)->exists(), 403);
+        $corrective = Corrective::with('moc')->findOrFail($id);
+        abort_unless($corrective->processstage === 'Actions Completed', 409, 'This issue is not awaiting closure review.');
+        $review = app(\App\Services\RecordClosure::class);
+        $evidence = $review->evidence($request, false);
+        if ($review->needsFollowUp($evidence)) {
+            $review->apply($request, 'corrective', $corrective, $evidence, ['processstage' => 'Need More Action']);
+            session()->flash('msg', 'Verification recorded. The issue remains open for follow-up.');
+            return response()->json(['message' => 'Verification recorded. The issue remains open for follow-up.', 'destination' => route('corrective.viewlist')]);
+        }
+        $mocBlocker = $corrective->mocClosureBlocker();
+        abort_if($mocBlocker !== null, 422, $mocBlocker);
+
+        if ($corrective->is_req_rc_analysis_management_review === 'yes') {
+            $request->validate([
+                'rootcause' => 'required|array', 'rootcause.*' => 'required|string',
+                'correctiveaction' => 'required|array', 'correctiveaction.*' => 'required|string',
+                'responsibility' => 'required|array', 'department' => 'required|array',
+            ]);
+        }
+
+        DB::transaction(function () use ($id, $request, $corrective, $review, $evidence) {
+            if ($corrective->incident_id) {
+                DB::table('incident_reports')->where('id', $corrective->incident_id)->lockForUpdate()->first();
+            }
+
             $closedby = Auth::user()->employeeid;
             $correction = $request->input('correction');
-            $removedIssueFiles = json_decode($request->input('issueFiles'),true);
-            $removedActionFiles = json_decode($request->input('actionFiles'),true);
+            $removedIssueFiles = json_decode($request->input('issueFiles', '[]'), true) ?: [];
+            $removedActionFiles = json_decode($request->input('actionFiles', '[]'), true) ?: [];
             if(count($removedIssueFiles)>0){
                 $issueFiles = Corrective::where('id',$id)->value('file');
                 if($issueFiles && $issueFiles!="NULL"){
@@ -6719,7 +6758,7 @@ class CorrectiveController extends Controller
                 }
                 App\MultiplecorrAction::where('id', $id)->whereIn('action_file',$removedActionFiles)->delete();
             }
-            $vRemark = $request->input('vRemarks');
+            $vRemark = $evidence['verification_evidence'];
             $data = [
                 'status' => 'closed',
                 'processstage' => 'Accomplished',
@@ -6744,20 +6783,21 @@ class CorrectiveController extends Controller
                 $data['department'] = $department;
             }
 
-            Corrective::where('id', $id)->update($data);
+            $review->apply($request, 'corrective', $corrective, $evidence, $data);
 
-            //checking corrective status for incident reports and auto close incident
-            $incident_id = Corrective::where('id', $id)->select('incident_id')->First()->incident_id;
-            $open_status = DB::table('corrective')
-                ->where('incident_id', $incident_id)
-                ->where('status', 'open')
-                ->get();
+            if ($corrective->incident_id) {
+                $hasActiveActions = Corrective::where('incident_id', $corrective->incident_id)
+                    ->where(function ($query) {
+                        $query->whereNull('status')->orWhereRaw("LOWER(TRIM(status)) <> ?", ['closed']);
+                    })->exists();
 
-            if ($open_status->isEmpty()) {
-                $status = "Closed";
-                DB::table('incident_reports')->where('id', $incident_id)->update(['reviewed' => $status]);
+                if (!$hasActiveActions) {
+                    DB::table('incident_reports')->where('id', $corrective->incident_id)->update(['reviewed' => 'Closed']);
+                }
             }
+        });
 
+        try {
             //inserting values to activity table
             $activity = "Issue is Closed with Status updated as 'Closed' and Process Stage Updated as Accomplished where Issue Id is " . $id;
             $date = Carbon::now()->toDateTimeString();
@@ -6790,7 +6830,7 @@ class CorrectiveController extends Controller
                     $responsible = getNonDeletedUsersEmail(explode(',', $data->responsibility));
                     if ($data->responsibility && count($responsible) > 0) {
                         try {
-                            Mail::to($responsible)->send(new CorrectiveIssueClosed($mailData));
+                            ModuleMailer::sendAfterSave($responsible, new CorrectiveIssueClosed($mailData), 'correctiveaction');
                         } catch (\Exception $e) {
                             Log::error('Exception occurred while sending email to users: ' . $e->getMessage());
                         }
@@ -6798,7 +6838,7 @@ class CorrectiveController extends Controller
                     $correction_responsible = getNonDeletedUsersEmail(explode(',', $data->correction_responsibility));
                     if ($data->correction_responsibility && count($correction_responsible) > 0) {
                         try {
-                            Mail::to($correction_responsible)->send(new CorrectiveIssueClosed($mailData));
+                            ModuleMailer::sendAfterSave($correction_responsible, new CorrectiveIssueClosed($mailData), 'correctiveaction');
                         } catch (\Exception $e) {
                             Log::error('Exception occurred while sending email to users: ' . $e->getMessage());
                         }
@@ -6809,7 +6849,7 @@ class CorrectiveController extends Controller
                     $noti = getNonDeletedUsersEmail(explode(',', $notification));
                     if ($notification && count($noti) > 0) {
                         try {
-                            Mail::to($noti)->send(new CorrectiveIssueClosed($mailData));
+                            ModuleMailer::sendAfterSave($noti, new CorrectiveIssueClosed($mailData), 'correctiveaction');
                         } catch (\Exception $e) {
                             Log::error('Exception occurred while sending email to users: ' . $e->getMessage());
                         }
@@ -6820,7 +6860,7 @@ class CorrectiveController extends Controller
                         $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                         if (count($userdatas) > 0) {
                             try {
-                                Mail::to($userdatas)->send(new CorrectiveIssueClosed($mailData));
+                                ModuleMailer::sendAfterSave($userdatas, new CorrectiveIssueClosed($mailData), 'correctiveaction');
                             } catch (\Exception $e) {
                                 Log::error('Exception occurred while sending email to users: ' . $e->getMessage());
                             }
@@ -6833,13 +6873,39 @@ class CorrectiveController extends Controller
 
                 Session::flash('successMsg', "Issue closed successfully");
             }
+        } catch (\Throwable $error) {
+            Log::error('NCR closed but post-save processing failed.', ['corrective_id' => $id, 'exception' => $error]);
         }
+
+        return response()->json(['message' => 'Issue closed successfully.', 'destination' => route('corrective.viewlist', ['view' => 'closed'])]);
 
     }
 
     //delete request
+    public function deleteSelected(Request $request)
+    {
+        abort_unless(auth('admin')->check() || \Illuminate\Support\Facades\Gate::any(['delete-corrective', 'delete-all']), 403);
+        $ids = $request->validate(['ids' => 'required|array|min:1|max:100', 'ids.*' => 'required|integer|min:1|distinct'])['ids'];
+        DB::transaction(function () use ($ids) {
+            $records = Corrective::whereIn('id', $ids)->orderBy('id')->lockForUpdate()->pluck('id');
+            abort_unless($records->count() === count($ids), 409, 'One or more records changed. Refresh the register and try again.');
+            DB::table('incident_corrective')->whereIn('corrective_id', $records)->delete();
+            DB::table('corrective')->whereIn('id', $records)->delete();
+            $actor = Auth::user();
+            $now = now();
+            ViewActivity::insert($records->map(function ($id) use ($actor, $now) {
+                return ['name' => $actor->name, 'email' => $actor->email, 'date' => $now->toDateString(),
+                    'time' => $now->format('H:i:s'), 'activity' => 'Deleted NCR record '.$id, 'type' => 'user',
+                    'created_at' => $now, 'updated_at' => $now];
+            })->all());
+        });
+
+        return response()->noContent();
+    }
+
     public function delete()
     {
+        abort_unless(auth('admin')->check() || \Illuminate\Support\Facades\Gate::any(['delete-corrective', 'delete-all']), 403);
         if (isset($_GET['val'])) {
             $id = $_GET['val'];
             //inserting data to activities table
@@ -6867,7 +6933,7 @@ class CorrectiveController extends Controller
                                    ->orWhere('id',$data_dept)
                                    ->get();
         //$departments = Departments::all();
-        $type = Type::all();
+        $type = Type::orderBy('order')->get();
         $user = User::where('approved', true)->orderBy('name')->get();
         $categories = Categories::all();
         $issue_reviewers = Issuereviewer::pluck('email')->toArray();
@@ -7144,7 +7210,7 @@ class CorrectiveController extends Controller
                         'duedate' => $investigation_date ? date("d/m/Y", strtotime($investigation_date)) : '',
                     );
                     if ($leaderEmail != "") {
-                        Mail::to($leaderEmail)->send(new CorrectiveInvestigate($emaildata));
+                        ModuleMailer::sendAfterSave($leaderEmail, new CorrectiveInvestigate($emaildata), 'correctiveaction');
                     }
                 }
                 //sending mail for participants and management participants
@@ -7159,7 +7225,7 @@ class CorrectiveController extends Controller
                         'duedate' => $investigation_date ? date("d/m/Y", strtotime($investigation_date)) : '',
                     );
                     if (count($userdatas) > 0) {
-                        Mail::to($userdatas)->send(new CorrectiveInvestigate($mailData));
+                        ModuleMailer::sendAfterSave($userdatas, new CorrectiveInvestigate($mailData), 'correctiveaction');
                     }
                 }
 
@@ -7180,14 +7246,14 @@ class CorrectiveController extends Controller
                 //mail to team members
                 $team_members = getNonDeletedUsersEmail($investigators);
                 if (count($team_members) > 0) {
-                    Mail::to($team_members)->send(new CorrectiveTeamMembers($mailData));
+                    ModuleMailer::sendAfterSave($team_members, new CorrectiveTeamMembers($mailData), 'correctiveaction');
                 }
                 $correctiv_member_userdatas = EmailNotificationsUserDetails::where('notification_id', $corrective_member_emails->id)->get();
                 if (count($correctiv_member_userdatas) > 0) {
                     $adminaddedusers = $correctiv_member_userdatas->pluck('user_id')->toArray();
                     $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                     if (count($userdatas) > 0) {
-                        Mail::to($userdatas)->send(new CorrectiveTeamMembers($mailData));
+                        ModuleMailer::sendAfterSave($userdatas, new CorrectiveTeamMembers($mailData), 'correctiveaction');
                     }
                 }
 
@@ -7226,12 +7292,12 @@ class CorrectiveController extends Controller
                         // Sending Mail(Responsibility Notification) To responsibile HOD
                         $responsibilities = getNonDeletedUsersEmail(explode(',', $d->responsibility));
                         if ($d->responsibility && count($responsibilities) > 0) {
-                            Mail::to($responsibilities)->send(new CorrectiveResponseNotification($mailData));
+                            ModuleMailer::sendAfterSave($responsibilities, new CorrectiveResponseNotification($mailData), 'correctiveaction');
                         }
 
                         $correction_responsibilities = getNonDeletedUsersEmail(explode(',', $d->correction_responsibility));
                         if ($d->correction_responsibility && count($correction_responsibilities) > 0) {
-                            Mail::to($correction_responsibilities)->send(new CorrectiveResponseNotification($mailData));
+                            ModuleMailer::sendAfterSave($correction_responsibilities, new CorrectiveResponseNotification($mailData), 'correctiveaction');
                         }
 
                         //sending mail for participants and management participants
@@ -7240,7 +7306,7 @@ class CorrectiveController extends Controller
                             $adminaddedusers = $corrective_respon_userdatas->pluck('user_id')->toArray();
                             $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                             if (count($userdatas) > 0) {
-                                Mail::to($userdatas)->send(new CorrectiveResponseNotification($mailData));
+                                ModuleMailer::sendAfterSave($userdatas, new CorrectiveResponseNotification($mailData), 'correctiveaction');
                             }
                         }
                     } else {
@@ -7264,14 +7330,14 @@ class CorrectiveController extends Controller
                         );
                         $noti = getNonDeletedUsersEmail(explode(',', $notification));
                         if ($notification && count($noti) > 0) {
-                            Mail::to($noti)->send(new CorrectiveReopenIssue($data1));
+                            ModuleMailer::sendAfterSave($noti, new CorrectiveReopenIssue($data1), 'correctiveaction');
                         }
                         $userdatas1 = EmailNotificationsUserDetails::where('notification_id', $mails1->id)->get();
                         if (count($userdatas1) > 0) {
                             $adminaddedusers = $userdatas1->pluck('user_id')->toArray();
                             $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                             if (count($userdatas) > 0) {
-                                Mail::to($userdatas)->send(new CorrectiveReopenIssue($data1));
+                                ModuleMailer::sendAfterSave($userdatas, new CorrectiveReopenIssue($data1), 'correctiveaction');
                             }
                         }
 
@@ -7298,7 +7364,7 @@ class CorrectiveController extends Controller
                     );
                     $issue_rev_emails = getNonDeletedUsersEmail(IssueReviewer::pluck('email')->gtoArray());
                     if (count($issue_rev_emails) > 0) {
-                        Mail::to($issue_rev_emails)->send(new CorrectiveIssueAwaitingApproval($mailData));
+                        ModuleMailer::sendAfterSave($issue_rev_emails, new CorrectiveIssueAwaitingApproval($mailData), 'correctiveaction');
                     }
                     //sending mail for participants and management participants
                     $corrective_await_userdatas = EmailNotificationsUserDetails::where('notification_id', $corr_iss_await_emails->id)->get();
@@ -7306,7 +7372,7 @@ class CorrectiveController extends Controller
                         $adminaddedusers = $corrective_await_userdatas->pluck('user_id')->toArray();
                         $userdatas = User::whereIn('id', $adminaddedusers)->pluck('email')->toArray();
                         if (count($userdatas) > 0) {
-                            Mail::to($userdatas)->send(new CorrectiveIssueAwaitingApproval($mailData));
+                            ModuleMailer::sendAfterSave($userdatas, new CorrectiveIssueAwaitingApproval($mailData), 'correctiveaction');
                         }
                     }
                 } else {
@@ -7362,7 +7428,7 @@ class CorrectiveController extends Controller
     public function detail($id)
     {
         $models = DB::table('modenadisable')->first();
-        $corrective = Corrective::with('postedByCorrective', 'postedByAdmin', 'teamLead','previousNcrReferenceRelation')->findOrFail($id);
+        $corrective = Corrective::with('postedByCorrective', 'postedByAdmin', 'teamLead', 'previousNcrReferenceRelation', 'division', 'area', 'typ', 'cat', 'categoryDetectionStage', 'approvedByCorrective', 'actionReviewedByCorrective', 'closedByCorrective')->findOrFail($id);
         if (!$corrective->postedByCorrective) {
             $postedByAdmin = $corrective->postedByAdmin;
             $postedBy = $postedByAdmin ? User::where('email', $postedByAdmin->email)->first() : null;
@@ -7375,22 +7441,28 @@ class CorrectiveController extends Controller
         } else {
             $cat = $corrective->cat ? $corrective->cat->categoryname : '';
         }
+        $correctionOwners = User::whereIn('email', array_map('trim', explode(',', (string) $corrective->correction_responsibility)))
+            ->pluck('name')->implode(', ');
         $notificationEmail = explode(',', $corrective->notification);
         $notificationUsers = User::whereIn('email', $notificationEmail)->get();
         $frequency = $corrective->frequency ? explode(',', $corrective->frequency) : [];
-        $issue_reviewers = Issuereviewer::pluck('email')->toArray();
         $investigationTeams = CorrectiveInvestigator::with('user')->where('corrective_id', $corrective->id)->get();
         $investigationTeamIds = $investigationTeams->pluck('user_id')->toArray();
         $currentUser = User::where('email',Auth::user()->email)->value('id');
-        $rootcause = $this->getRootCauseTable($corrective);
+        $rootcause = $this->getDetailActions($corrective);
         $attachments = $this->getAttachments($corrective);
         $processStage = $this->getProcessStage($corrective);
+        $relatedIncident = $corrective->incident_id && (int) ($models->incidentreport ?? 0) === 1
+            && (auth('admin')->check() || \Illuminate\Support\Facades\Gate::any(['incident-all-pages', 'enable-all']))
+            ? $corrective->incidentReport : null;
+        $user = Auth::user();
+        $reviewer = DB::table('issuereviewers')->where('email', $user->email)->exists();
+        $workflowActions = app(\App\Services\CorrectiveWorkQueue::class)->workflowActions($corrective, $user, $reviewer);
         $ncrFields = $this->getProductNcrFields($corrective->category,'new-detail-page',$corrective->id);
-        $clientDetails = ClientDetail::first();
 
         return view('user.corrective.detail', compact(
-            'corrective', 'dept', 'cat', 'notificationUsers', 'frequency','investigationTeamIds','rootcause','clientDetails',
-            'attachments', 'investigationTeams', 'postedBy','issue_reviewers','currentUser','processStage','ncrFields'
+            'corrective', 'dept', 'cat', 'notificationUsers', 'frequency','investigationTeamIds','rootcause',
+            'attachments', 'investigationTeams', 'postedBy','currentUser','processStage','ncrFields','correctionOwners','workflowActions','relatedIncident'
         ))
             ->with('model', $models);
     }
@@ -7402,7 +7474,7 @@ class CorrectiveController extends Controller
         $corrective = Corrective::with('postedByCorrective', 'postedByAdmin','previousNcrReferenceRelation','cat')->findOrFail($id);
         if (!$corrective->postedByCorrective) {
             $postedByAdmin = $corrective->postedByAdmin;
-            $postedBy = User::where('email', $postedByAdmin->email)->first();
+            $postedBy = $postedByAdmin ? User::where('email', $postedByAdmin->email)->first() : null;
         } else {
             $postedBy = $corrective->postedByCorrective;
         }
@@ -7429,11 +7501,18 @@ class CorrectiveController extends Controller
             $breakPage = $countFields > 6 ? true : false;
         }
         $clientDetails = ClientDetail::first();
-        $pdf = \PDF::loadView('user.corrective.detail_pdf',
-            compact('corrective', 'dept', 'cat', 'notificationUsers', 'frequency','clientDetails',
-                'issuedocs', 'actiondocs', 'investigationTeams', 'postedBy','ncrFields', 'breakPage'
-            ))->setPaper('a4', 'portrait');
-        return $pdf->download('detail_' . $corrective->issueid . '.pdf');
+        $tempPath = storage_path('app/mpdf');
+        File::ensureDirectoryExists($tempPath);
+        $pdf = new Mpdf(['format' => 'A4', 'orientation' => 'P', 'tempDir' => $tempPath]);
+        $pdf->WriteHTML(view('user.corrective.detail_pdf', compact(
+            'corrective', 'dept', 'cat', 'notificationUsers', 'frequency', 'clientDetails',
+            'issuedocs', 'actiondocs', 'investigationTeams', 'postedBy', 'ncrFields', 'breakPage'
+        ))->render());
+
+        return response($pdf->Output('', 'S'), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="detail_' . $corrective->issueid . '.pdf"',
+        ]);
     }
 
     /**
@@ -7448,32 +7527,26 @@ class CorrectiveController extends Controller
         $responseData = [];
 
         try {
-            $models = DB::table('modenadisable')->first();
             $relationData = [
-                'correctionDept', 'division', 'area', 'teamLead','moc','previousNcrReferenceRelation',
-                'postedByCorrective', 'correctiveInvestigators', 'investigators', 'cat','entryReviewedByCorrective',
-                'approvedByCorrective', 'closedByCorrective', 'actionReviewedByCorrective', 'typ'
+                'correctionDept', 'cat', 'typ',
+                'postedByCorrective', 'entryReviewedByCorrective',
+                'closedByCorrective', 'actionReviewedByCorrective'
             ];
-            $users = User::where('approved',true)->get();
             $issue = Corrective::with($relationData)->findOrFail($id);
-            $correctionResponsibilities =  $users->whereIn('email',explode(',', $issue->correction_responsibility));
+            $correctionResponsibilities = User::where('approved', true)
+                ->whereIn('email', explode(',', (string) $issue->correction_responsibility))->get(['name']);
             $issueFilesArray = App\MultiplecorrIssue::where('id', $id)->where('issue_file','!=','NULL')->pluck('issue_file')->toArray();
             $actionFilesArray = App\MultiplecorrAction::where('id', $id)->where('action_file','!=','NULL')->pluck('action_file')->toArray();
             $issuedocs = $issue->file && $issue->file!="NULL" ? explode(',', $issue->file) : [];
             $actiondocs = $issue->action_file && $issue->action_file !="NULL" ? explode(',', $issue->action_file) : [];
             $issueFiles = array_unique(array_merge($issuedocs,$issueFilesArray));
             $actionFiles = array_unique(array_merge($actionFilesArray,$actiondocs));
-            $departments = Departments::all();
-            $responsibilityEmails = explode(',', $issue->responsibility);
-            $responsibleUser =  $users->whereIn('email', $responsibilityEmails);
+            $user = Auth::user();
+            $reviewer = DB::table('issuereviewers')->where('email', $user->email)->exists();
+            $workflowActions = app(\App\Services\CorrectiveWorkQueue::class)->workflowActions($issue, $user, $reviewer);
             $responseData['success'] = true;
-            $issue_reviewers = Issuereviewer::pluck('email')->toArray();
-
-            $ncrFields = $this->getProductNcrFields($issue->category,'view-detail',$issue->id);
-            $detectionStageLabel = DetectionStageLabelModel::orderByDesc('created_at')->first();
-            $responseData['view'] = \view('user.corrective._detail', compact(
-                'issue', 'models', 'correctionResponsibilities','issue_reviewers','users',
-                'departments', 'responsibleUser', 'issueFiles', 'actionFiles','ncrFields'
+            $responseData['view'] = view('user.corrective._detail', compact(
+                'issue', 'correctionResponsibilities', 'issueFiles', 'actionFiles', 'workflowActions'
             ))->render();
             $responseData['id'] = $issue->id;
         } catch (\Exception $exception) {
@@ -7545,9 +7618,11 @@ class CorrectiveController extends Controller
     {
         $responseData = [];
 
+        $issue = Corrective::findOrFail($id);
+        abort_unless(app(\App\Services\CorrectiveWorkQueue::class)->canManage($issue, 'team'), 403);
+        $issue->load('correctiveInvestigators');
         try {
             $models = DB::table('modenadisable')->first();
-            $issue = Corrective::with('correctiveInvestigators')->findOrFail($id);
             $users = User::where('approved', true)->get();
             $rr = $issue->id;
             $responseData['success'] = true;
@@ -7642,28 +7717,25 @@ class CorrectiveController extends Controller
         return response()->json($responseData);
     }
     /**
-     * Display the root cause table
+     * Render root causes and corrective actions for the detail view.
      */
-    private function getRootCauseTable(object $corrective): string
+    private function getDetailActions(object $corrective): string
     {
-        $rootcause = explode('$', $corrective->rootcause);
-        $correctiveaction = explode('$', $corrective->correctiveaction);
-        $responsibility = explode(',', $corrective->responsibility);
-        $department = explode(',', $corrective->department);
-        $target_date = explode(',', $corrective->target_date);
-        $count = 1;
-        $table = view('user.corrective._rootcause_table', compact(
-            'rootcause',
-            'department',
-            'responsibility',
-            'correctiveaction',
-            'target_date',
-            'corrective',
-            'count'
-        ))->render();
+        $rootcause = array_filter(explode('$', (string) $corrective->rootcause), static function ($value) {
+            return trim($value) !== '';
+        });
+        $correctiveaction = array_filter(explode('$', (string) $corrective->correctiveaction), static function ($value) {
+            return trim($value) !== '';
+        });
+        $responsibility = array_map('trim', explode(',', (string) $corrective->responsibility));
+        $department = array_map('trim', explode(',', (string) $corrective->department));
+        $target_date = explode(',', (string) $corrective->target_date);
+        $stepPeople = app(\App\Services\CorrectivePeopleLookup::class)->load($department, $responsibility);
 
-        // Return the HTML of root cause table
-        return $table;
+        return view('user.corrective._detail-actions', compact(
+            'rootcause', 'correctiveaction', 'responsibility', 'department', 'target_date',
+            'stepPeople'
+        ))->render();
     }
      /**
      * Display the Issue docs and Action docs
@@ -7689,7 +7761,7 @@ class CorrectiveController extends Controller
      */
     private function getProcessStage(object $corrective):string
     {
-        $processStage = view('user.corrective._process_stage', compact(
+        $processStage = view('user.corrective._detail-stage', compact(
             'corrective'
         ))->render();
 
@@ -7722,7 +7794,13 @@ class CorrectiveController extends Controller
     public function exportData(string $format, string $tab='open')
     {
         $clientDetails = ClientDetail::first();
-        $ids = json_decode($_GET['ids'], true);
+        $ids = json_decode((string) request()->query('ids', '[]'), true);
+        abort_unless(is_array($ids), 422, 'Select records to export.');
+        $filterSummary = trim(mb_substr((string) request()->query('filter_summary', ''), 0, 1800));
+        $departmentId = filter_var(request()->query('department'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($departmentId && ($departmentName = Departments::whereKey($departmentId)->value('departmentname'))) {
+            $filterSummary = str_ireplace('Department: '.$departmentId, 'Department: '.$departmentName, $filterSummary);
+        }
         $relationData = [
             'correctionDept', 'division', 'area', 'teamLead','ncrFieldValueRelation','processNcrFieldValueRelation',
             'postedByCorrective', 'correctiveInvestigators', 'investigators', 'cat','vendorNcrFieldValueRelation',
@@ -7770,6 +7848,7 @@ class CorrectiveController extends Controller
             'tableDetails' => $tableDetails,
             'userForResponsibility' => User::all(),
             'clientDetails' => $clientDetails,
+            'filterSummary' => $filterSummary,
         ];
         switch($tab){
             case "open" :
@@ -7871,8 +7950,8 @@ class CorrectiveController extends Controller
         $headerHtml = view('user.pdf_header', compact('commanData'))->render();
         $mpdf->SetHTMLHeader($headerHtml);
         $mpdf->SetFooter('{PAGENO} of {nbpg}');
-        if($commanData['clientDetails'] && $commanData['clientDetails']->client_logo){
-            $mpdf->SetWatermarkImage(public_path('storage/clientlogos/'.$commanData['clientDetails']->client_logo), 0.1);
+        if(app(\App\Services\ExportBranding::class)->resolve($commanData['clientDetails'])['path']){
+            $mpdf->SetWatermarkImage(app(\App\Services\ExportBranding::class)->resolve($commanData['clientDetails'])['path'], 0.1);
         }
         $mpdf->showWatermarkImage = true;
         $mpdf->WriteHTML($html);
@@ -7884,7 +7963,7 @@ class CorrectiveController extends Controller
             new CorrectiveExport(
                 $commanData,
                 $tab,
-                public_path('storage/clientlogos/'.$commanData['clientDetails']->client_logo)
+                app(\App\Services\ExportBranding::class)->resolve($commanData['clientDetails'])['path']
             ),
             $tab.'_ncr_and_corrective_actions.xlsx'
         );

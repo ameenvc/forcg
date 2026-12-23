@@ -1,8 +1,10 @@
-@extends('layouts.backend')
+@extends(request()->boolean('_dialog') ? 'layouts.module-dialog' : 'layouts.backend')
+@section('record-workflow-module', 'corrective')
+@section('record-workflow-title', 'Request changes')
 @section('content')
-<!doctype html>
-<html lang="en">
-<head>
+
+
+
     <style>
         .breadcrumb>li+li:before {
             display: none !important;
@@ -40,55 +42,40 @@
         }
 
     </style>
-</head>
-<body>
+
 
     <!-- Page Content -->
     <div class="content">
 
 
         <!-- Horizontal -->
-        <div class="block block-rounded" style="box-shadow: 0px 0px 15px;background-color: #ffffff;">
-            <nav aria-label="breadcrumb" style="display: flex; justify-content: space-between; background: #f6f7f9;">
-                <ol class="breadcrumb">
-                    <li class="breadcrumb-item font-w700">
-                        <a href="/user/corrective/corrissues" class="text-black">
-                            NCR & Corrective Actions
-                        </a>
-                    </li>
-                    <li class="breadcrumb-item" aria-current="page">
-                        Suggest Changes
-                    </li>
-                </ol>
-                {{-- <ol class="breadcrumb">
-                    <li class="breadcrumb-item">
-                        <a href="/user/corrective/corrissues">Corrective Management</a>
-                    </li>
-                </ol> --}}
-            </nav>
+        <div class="block block-rounded record-intake-card">
 
             <div class="block-content block-content-full">
                 <!-- <div class="row">
                                 <div class="col-lg-8"> -->
                 <!-- Form Horizontal - Default Style -->
-                <form action="{{route('corrective.suggestchanges')}}" method="post">
-                    {{csrf_field()}}
-                    <div class="jumbotron jumbotron-fluid">
-                        <div class="container">
-                            <input type="hidden" name="percent_status" value="{{ $status}}">
-                            <textarea rows="4" class="form-control" name="remarks" required></textarea>
-                            <br>
-
-                            <div class="form-group col-sm-12" style="display:inline-block;width:98.5%;">
-                                <label class="col-form-label" style="font-size: 13px;">Actions required to be modified again?</label>
-                                <input style="margin-right:4px;margin-left:10px;" type="radio" value="yes" id="yes2" name="action_modified" required><label style="font-size: 13px;">Yes</label>
-                                <input style="margin-right:4px;margin-left:10px;" type="radio" value="no" id="no2" name="action_modified"><label style="font-size: 13px;">No</label>
-                            </div>
-
-                            <input type="hidden" name="id" value="{{$id}}">
-                            <input type="submit" value="Submit" class="btn btn-primary" style="font-size:13px;margin-left:83% " onclick="return confirm('Are You Sure To Submit')">
-                            <input type="reset" value="Reset" class="btn btn-primary" style="font-size:13px;">
+                <form class="record-workflow-form risk-module-form" action="{{ route('corrective.suggestchanges') }}" method="post">
+                    @if(request()->boolean('_dialog'))
+                        <input type="hidden" name="_dialog" value="1">
+                    @endif
+                    @csrf
+                    <input type="hidden" name="id" value="{{ $id }}">
+                    <input type="hidden" name="percent_status" value="{{ $status }}">
+                    <div class="form-group">
+                        <label for="remarks">Requested changes</label>
+                        <textarea rows="4" class="form-control" id="remarks" name="remarks" required></textarea>
+                    </div>
+                    <fieldset class="form-group">
+                        <legend class="record-field-legend">Do the actions need to be revised? <span class="text-danger">*</span></legend>
+                        <div class="record-field-options">
+                            <label for="yes2"><input type="radio" id="yes2" name="action_modified" value="yes" required> Yes</label>
+                            <label for="no2"><input type="radio" id="no2" name="action_modified" value="no"> No</label>
                         </div>
+                    </fieldset>
+                    <div class="record-intake-actions">
+                        <button type="reset" class="btn btn-outline-primary">Reset</button>
+                        <button type="submit" class="btn btn-primary" onclick="return confirm('Are You Sure To Submit')">Submit</button>
                     </div>
                 </form>
                 <!-- END Form Horizontal - Default Style -->
@@ -171,8 +158,6 @@
             </div>
         </div>
 
-</body>
-
 <script src="{{ asset('js/jquery.min.js')}}"></script>
 <script type="text/javascript">
     // $(document).ready(function() {
@@ -182,6 +167,4 @@
 
 </script>
 
-
-</html>
 @endsection

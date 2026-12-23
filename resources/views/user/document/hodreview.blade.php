@@ -1,5 +1,9 @@
 @extends('layouts.backend')
 @section('content')
+<div class="content risk-module-page document-workspace" data-document-page="hodreview">
+@include('user.document.shared.header',['documentTitle'=>'Document controller review'])
+@include('user.document.shared.request-workflow')
+
 <!doctype html>
 <html lang="en">
 <body>
@@ -69,9 +73,9 @@
                                 </div>
                             </div>
                             <div class="form-group" style="display:inline-block;width:49%;">
-                                <label class="col-sm-12 col-form-label" style="font-size: 13px;" for="id">Requester id</label>
+                                <label class="col-sm-12 col-form-label" style="font-size: 13px;" for="requester-id">Requester ID</label>
                                 <div class="col-sm-12">
-                                    <input type="text" class="form-control" style="font-size: 13px;" id="id" name="id" value="{{$dat->rid}}" Readonly="">
+                                    <input type="text" class="form-control" style="font-size: 13px;" id="requester-id" value="{{$dat->rid}}" Readonly="">
                                 </div>
                             </div>
                             <div class="form-group" style="display:inline-block;width:49%;">
@@ -103,7 +107,7 @@
                                 <div class="col-sm-8" style="font-size: 13px;">
 
                                     <button type="button" class="btn btn-secondary" style="font-size: 13px;" data-toggle="modal" data-id="{{ $dat->id }}" data-target="#viewDocs{{$dat->id}}"><strong>Attachments</strong> </button>
-                                    <div id="viewDocs{{$dat->id}}" class="modal fadebd-example-modal-lg" tabindex="-1" role="dialog" aria-hidden="false">
+                                    <div id="viewDocs{{$dat->id}}" class="modal fade" tabindex="-1" role="dialog" aria-hidden="false">
                                         <div class="modal-dialog modal-lg">
                                             <div class="modal-content">
                                                 <div class="modal-header">
@@ -127,7 +131,7 @@
                                                             <tr>
                                                                 <td style="width: ;">{{ $no=$no+1}}</td>
                                                                 <td style="width: 100%;">{{ $doc->documents }}</td>
-                                                                <td><a style="margin-left:70px;font-size:11px;width: 80px;" class="btn btn-success" href="{{asset("storage/documents/".$doc->documents)}}" download="{{$doc->documents}}">Download</a></td>
+                                                                <td><a style="margin-left:70px;font-size:11px;width: 80px;" class="btn btn-success" href="{{asset("storage/documents/" . rawurlencode($doc->documents))}}" download="{{$doc->documents}}">Download</a></td>
 
                                                             </tr>
                                                         </tbody>
@@ -229,7 +233,7 @@
             </div>
         </div>
     </div>
-    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.4.1/jquery.min.js"></script>
+
     <script src="{{ asset('js/document/hodreview_script.js')}}"></script>
 </body>
 <!-- Apps Modal -->
@@ -287,11 +291,11 @@
                         </div>
                         <div class="col-6">
                             <!-- Payments -->
-                            <a class="block block-rounded block-link-shadow bg-body mb-2" href="{{ route('doc.explorer')}}">
+                            <a class="block block-rounded block-link-shadow bg-body mb-2" href="{{ route('doc.files')}}">
                                 <div class="block-content text-center">
                                     <i class="fa fa-folder-open fa-2x text-primary"></i>
                                     <p class="font-w600 font-size-sm mt-2 mb-3">
-                                        Explorer
+                                        Document files
                                     </p>
                                 </div>
                             </a>
@@ -316,4 +320,6 @@
     </div>
 </div>
 </html>
+
+</div>
 @endsection

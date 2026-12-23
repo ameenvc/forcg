@@ -6,11 +6,11 @@
         <!-- Horizontal -->
         <div class="block block-rounded">
             <div class="block-header">
-                <h3 class="block-title">Edit Context Severities</h3>
+                <h3 class="block-title">Edit change request severities</h3>
                 <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
                     <ol class="breadcrumb breadcrumb-alt">
                         <li class="breadcrumb-item" aria-current="page">
-                            <a class="link-fx" href="/admin/viewPurpose">Back</a>
+                            <a class="link-fx" href="{{ route('admin.change-log.settings') }}">Back</a>
                         </li>
                     </ol>
                 </nav>

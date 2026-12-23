@@ -367,6 +367,14 @@
     </style>
 </head>
 <body>
+@php
+ $documentBrand=app(\App\Services\ExportBranding::class)->resolve();
+@endphp
+<div style="margin-bottom:14px;border-bottom:1px solid #dce3ef;padding-bottom:10px;">
+@if($documentBrand['logo'])<img src="{{ $documentBrand['logo'] }}" alt="Company logo" style="max-width:110px;max-height:45px;vertical-align:middle;margin-right:14px;">@endif
+<strong>{{ $documentBrand['name'] }}</strong>
+</div>
+@include('exporting.brand-header')
 <footer>
     <div class="pagenum-container text-center" style="color:red;">
         <span class="pagenum"></span>

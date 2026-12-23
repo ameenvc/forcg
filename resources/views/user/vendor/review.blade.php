@@ -1,5 +1,6 @@
 @extends('layouts.multiselect')
 @section('content')
+@include('user.vendor.workspace-header', ['vendorTitle' => 'Review vendor'])
 <!doctype html>
 <html lang="en">
 <script>
@@ -45,7 +46,7 @@
                             <a class="link-fx" href="">Review Vendor</a>
                         </li>
                         <li class="breadcrumb-item" aria-current="page">
-                            <a class="link-fx" href="/user/vendormgmt">Back</a>
+                            <a class="link-fx" href="{{ route('vendor.my-evaluations') }}">Back</a>
                         </li>
                     </ol>
                 </nav>
@@ -66,7 +67,7 @@
 
                     <div class="col-lg-10">
                         <!-- Form Horizontal - Default Style -->
-                        <form name="form" class="mb-5" action="{{ route('vendor.review') }}" onsubmit="return validation()" method="POST">
+                        <form name="form" class="vendor-form-panel" action="{{ route('vendor.review') }}" onsubmit="return validation()" method="POST">
                             {{csrf_field()}}
                             @if(count($errors) >0 )
                             <ul class='alert alert-warning'>
@@ -83,6 +84,8 @@
                             </div>
                             @endif
                             <input type="hidden" value="{{ $vendor->id }}" name="vendor_id" />
+                            @include('user.vendor._intake-details')
+                            <div class="vendor-form-section"><h2>Company information</h2><p>Check the company details and qualification before sending the vendor for approval.</p></div>
                             <div class="form-group row">
                                 <label class="col-sm-4 col-form-label" for="vendorname" style="font-size:13px;">Vendor name<span class="text-danger">*</span></label>
                                 <div class="col-sm-8">
@@ -90,7 +93,7 @@
                                 </div>
                             </div>
                             <div class="form-group row">
-                                <label class="col-sm-4 col-form-label" for="vendorgroup" style="font-size:13px;">Purpose of addition<span class="text-danger">*</span></label>
+                                <label class="col-sm-4 col-form-label" for="vendorgroup" style="font-size:13px;">Reason for adding the vendor<span class="text-danger">*</span></label>
                                 <div class="col-sm-8">
                                     <input type="text" class="form-control" name="vendorgroup" id="vendorgroup" style="font-size:13px;" value="{{ $vendor->vendor_group }}" disabled />
                                 </div>
@@ -160,7 +163,7 @@
                                 </div>
                             </div>
                             <div class="form-group row {{ !$isNotCertified ? '' : 'd-none'}} cis-wrap">
-                                <label class="col-sm-4 col-form-label" for="vendor_iso" id="lbliso" style="font-size:13px;">Certified iso standards<span class="text-danger">*</span></label>
+                                <label class="col-sm-4 col-form-label" for="vendor_iso" id="lbliso" style="font-size:13px;">Certified ISO standards<span class="text-danger">*</span></label>
                                 <div class="col-sm-8">
                                     <div class="form-check">
                                         @foreach($certificateStandard as $s)
@@ -173,7 +176,7 @@
                                 </div>
                             </div>
                             <div class="form-group row {{ $isNotCertified ? '' : 'd-none'}} no-cis-wrap">
-                                <label class="col-sm-4 col-form-label" for="vendor_iso" id="lbliso" style="font-size:13px;">Certified iso standards<span class="text-danger">*</span></label>
+                                <label class="col-sm-4 col-form-label" for="vendor_iso" id="lbliso" style="font-size:13px;">Certified ISO standards<span class="text-danger">*</span></label>
                                 <div class="col-sm-8">
                                     <label class="form-check-label vendor_iso" style="font-size:13px;">
                                         Not certified
@@ -181,7 +184,7 @@
                                 </div>
                             </div>
                             <div class="form-group row">
-                                <label class="col-sm-4 col-form-label" for="vendor_yoe" id="lblyoe" style="font-size:13px;">Year of establishment</label>
+                                <label class="col-sm-4 col-form-label" for="vendor_yoe" id="lblyoe" style="font-size:13px;">Year established</label>
                                 <div class="col-sm-8">
                                     <select class="form-control js-select2" name="vendor_yoe" id="vendor_yoe" style="font-size:13px;width:100%" data-placeholder="Choose year">
                                         <option></option>
@@ -194,6 +197,7 @@
                                 </div>
                             </div>
 
+                            <div class="vendor-form-section"><h2>Qualification</h2><p>Record the vendor’s criticality and assessment requirements.</p></div>
                             <div class="form-group row">
                                 <label class="col-sm-4 col-form-label" for="vendortype" id="lbltype" style="font-size:13px;">Vendor type</label>
                                 <div class="col-sm-8">
@@ -212,26 +216,20 @@
                                 </div>
                             </div>
 
+                            <div class="vendor-form-section"><h2>Evaluation schedule</h2><p>Set how often this vendor should be evaluated.</p></div>
                             <div class="form-group row">
-                                <label class="col-sm-4 col-form-label" for="vendor_eval" id="lbleval" style="font-size:13px;">Frequency of evaluation</label>
+                                <label class="col-sm-4 col-form-label" for="vendor_eval" id="lbleval" style="font-size:13px;">Evaluation frequency</label>
                                 <div class="col-sm-8">
                                     <select class="form-control" name="vendor_eval" id="vendor_eval" style="font-size:13px;" placeholder="Choose Frequency">
                                         <option value="0">Choose</option>
-                                        <option value="quarterly" {{ $vendor->eval == 'quarterly' ? 'selected' : ''}}>Quarterly</option>
-                                        <option value="half_year" {{ $vendor->eval == 'half_year' ? 'selected' : ''}}>Half year</option>
-                                        <option value="one_year" {{ $vendor->eval == 'one_year' ? 'selected' : ''}}>One year</option>
-                                        <option value="one_half_year" {{ $vendor->eval == 'one_half_year' ? 'selected' : ''}}>1.5 year</option>
-                                        <option value="two_year" {{ $vendor->eval == 'two_year' ? 'selected' : ''}}>Two year</option>
-                                        <option value="three_year" {{ $vendor->eval == 'three_year' ? 'selected' : ''}}>Three year</option>
-                                        <option value="four_year" {{ $vendor->eval == 'four_year' ? 'selected' : ''}}>Four year</option>
-                                        <option value="five_year" {{ $vendor->eval == 'five_year' ? 'selected' : ''}}>Five year</option>
+                                        @include('user.vendor.frequency-options', ['selectedFrequency' => old('vendor_eval', $vendor->eval)])
                                     </select>
                                 </div>
                             </div>
 
 
                             <div class="form-group row">
-                                <label class="col-sm-4 col-form-label" for="vendor_trial" id="lbltrial" style="font-size:13px;">Any trial order made</label>
+                                <label class="col-sm-4 col-form-label" for="vendor_trial" id="lbltrial" style="font-size:13px;">Was a trial order placed?</label>
                                 <div class="col-sm-8">
                                     <select class="form-control" name="vendor_trial" id="vendor_trial" style="font-size:13px;">
                                         {{-- <option selected="" disabled value="0">Choose</option> --}}
@@ -305,7 +303,7 @@
                                 </div>
                             </div>
                             {{-- @if(in_array(Auth::user()->email, $hods)) --}}
-                            @if(Gate::allows('review-vendor'))
+                            @if(auth('admin')->check() || Gate::allows('review-vendor'))
                             <div class="form-group row">
                                 <label class="col-sm-4 col-form-label" for="vendorcomments" style="font-size:13px;">Added person Comments</label>
                                 <div class="col-sm-8">
@@ -321,9 +319,16 @@
                             @endif
                             <div class="form-group row">
                                 <div class="col-sm-8 ml-auto">
-                                    <button type="submit" class="btn btn-primary" style="font-size:13px;margin-left:440px;">Submit</button>
+                                    <button type="submit" class="btn btn-primary">Save review</button>
                                 </div>
                             </div>
+                        </form>
+                        <form class="vendor-form-panel" method="post" action="{{ route('vendor.return', $vendor->id) }}">
+                            @csrf
+                            <label for="vendor-return-reason">Reason for returning this vendor</label>
+                            <textarea class="form-control" id="vendor-return-reason" name="reason" required maxlength="1000">{{ old('reason') }}</textarea>
+                            @error('reason')<p class="text-danger">{{ $message }}</p>@enderror
+                            <button class="btn btn-outline-primary mt-3" type="submit">Return for changes</button>
                         </form>
                         <!-- END Form Horizontal - Default Style -->
 

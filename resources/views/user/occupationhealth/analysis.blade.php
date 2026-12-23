@@ -24,6 +24,7 @@
 
 <!-- Page Content -->
 <div class="content" style="padding-top:30px;width:96%;margin-left:25px;">
+    @include('shared.forms.analysis-toolbar')
     <div class="row row-deck">
         <div class="col-sm-6 col-xl-3">
             <div class="block block-rounded d-flex flex-column">

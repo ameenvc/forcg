@@ -24,6 +24,9 @@
         transition: color 0.15s ease-in-out, background-color 0.15s ease-in-out, border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
     }
 </style>
+@if(!empty($commanData['filterSummary']))
+    <p><strong>Applied filters:</strong> {{ $commanData['filterSummary'] }}</p>
+@endif
 @if(isset($commanData[$tab]) && count($commanData[$tab])>0)
     <table class="table2" border='1' style='border-collapse:collapse;' bordercolor='black'  align='center' 
            id="headerTableOpen">
@@ -150,7 +153,7 @@
                                 @if($issue->type=='' || $issue->type=='-')
                                     <span class="status status-blue">-</span>
                                 @elseif($issue->typ)
-                                    <span style="font-size:10px;background-color:{{ $issue->typ->background_color }};color:{{ $issue->typ->text_color}}" class="badge-class">{{$issue->typ ? $issue->typ->name : ''}}</span>
+                                    @include('user.corrective.common.type-badge', ['recordType' => $issue->typ, 'typeBadgeStyle' => 'font-size: 10px;'])
                                 @else
                                     <span class="status status-blue"></span>
                                 @endif

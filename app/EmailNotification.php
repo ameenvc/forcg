@@ -28,6 +28,16 @@ class EmailNotification extends Model
     const WEEKLY_STATUS = 'weekly';
     const MONTHLY_STATUS = 'monthly';
     const YEARLY_STATUS = 'yearly';
+    public function reminderIntervalDays(): int
+    {
+        return [
+            self::DAILY_STATUS => 1,
+            self::WEEKLY_STATUS => 7,
+            self::MONTHLY_STATUS => 30,
+            self::YEARLY_STATUS => 365,
+        ][$this->frequently] ?? max(1, (int) config('module_workflow.reminders.repeat_days', 7));
+    }
+
     /**
      * ------------------------------
      * Table name

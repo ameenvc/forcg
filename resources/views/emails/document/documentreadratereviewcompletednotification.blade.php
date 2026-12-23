@@ -9,7 +9,7 @@
         text-shadow: 0 0 1px #000;
     }
 </style>  
-@component('mail::message')
+@component('mail::message', ['workflowModule' => 'documentmanagement'])
 Module: Document Management
 
 Dear {{$data['rate_requested_user']}},
@@ -24,6 +24,9 @@ Here are the details:<br/>
  Thank you for your commitment to maintaining the highest standards.<br><br>
 
 
- Thanks,<br>
+
+@include('emails.document.shared.record-link',['documentLinkKind'=>'hub'])
+
+Thanks,<br>
 {{ config('app.name') }}
 @endcomponent

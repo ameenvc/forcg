@@ -1,50 +1,6 @@
 @extends('pages.datatables')
-@section('exportadd')
-
-<div class="input-group input-group-sm">
-    <a href="" class="btn btn-sm btn-dual" style="margin-left:0px;" onclick="return fnCovertTable('print')">
-
-        <i class="fa fa-print  fa-1x" style="color:grey"></i>
-
-    </a>
-</div>
-
-<div class="input-group input-group-sm">
-    <button type="button" class=" btn-sm btn-dual btn btn-default dropdown-toggle mr-0 mb-0" style="margin-left:8px; "
-        data-toggle="dropdown">
-        <i class="fa fa-file-export fa-1x" style="color:grey;"></i>
-    </button>
-    <ul class="dropdown-menu" role="menu" style="min-width:10px;text-align:center;">
-        <li>
-            <!--change route as below-->
-            <form method="post" action="{{url('/user/convert/file/'.'tvalue1')}}" style="margin-bottom: 0px">
-                @csrf
-                <button onclick="return fnCovertTable('pdf')"
-                    style="width:50px;  font-size:10px;border:none;background-color:white;">Pdf</button>
-                <!--change hidden input type id as below-->
-                <input type="hidden" id="tvalue1" name="tvalue1" />
-                <input type="hidden" name="paper" id="paper" value="a1">
-                <input type="hidden" name="orientation" id="orientation" value="portrait">
-                <input type="hidden" name="" id="current_user_name" value="{{ Auth::user()->name }}">
-            </form>
-        </li>
-        <li><button title="Excel" onclick="fnCovertTable('excel')" style="width:50px;font-size:10px;border:none;background-color:white;">Excel</button></li>
-        <li><button title="Word" onclick="fnCovertTable('word')" style="width:50px;font-size:10px;border:none;background-color:white;">Word</button></li>
-    </ul>
-</div>
-
-<div class="input-group input-group-sm">
-    <a type="button" href="{{route('addohsrisk', ['type' => $type])}}" class="btn btn-sm btn-dual"
-        style="margin-left:8px;" style="">
-        <i class="fa fa-1x fa-plus" style="color:grey;"></i>
-    </a>
-</div>
-<div class="input-group input-group-sm">
-    <a href="{{ url('/user/ohsrisk/folder') }}" class="btn btn-secondary"
-        style="font-size:11px;width: 150px;margin-left:9px;">Main Page</a>
-</div>
-@endsection
 @section('content')
+
 
 {{--<style>
     .header {
@@ -52,6 +8,7 @@
         margin-bottom: -3.6%;
     }
 </style>--}}
+
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://cdn.datatables.net/responsive/2.2.3/css/responsive.bootstrap.css">
 <link rel="stylesheet" href="https://cdn.datatables.net/responsive/2.2.3/js/dataTables.responsive.js">
@@ -101,34 +58,29 @@
         <!-- Page Content -->
 
         <div class="content" style="width:100%;">
+            <div class="assessment-connected-panel">
+@include('user.assessment.header', [
+    'assessmentModule' => 'Health & Safety Risk',
+    'assessmentTitle' => 'Activity risk register',
+    'assessmentIcon' => 'layers',
+    'assessmentActive' => 'grouped',
+    'assessmentCreate' => route('addohsrisk', ['type' => $type]),
+])
             <!-- Dynamic Table Full -->
-            <div class="block block-rounded" style="margin-left:-1%;">
+            <div class="block block-rounded assessment-grouped-card">
                 {{-- <div class="block-header">
                     <h3 class="block-title">Dynamic Table <small>Full</small></h3>
                 </div> --}}
                 <div class="block-content block-content-full" style="/*height:100vh;*/" id="main_div">
-                    <div style="oveflow-x:auto;oveflow-y:auto;">
-                        <table class="move" width="15%" style="margin-left:670px">
-                            <tr>
-
-                                <th>
-                                    <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
-                                        <ol class="breadcrumb breadcrumb-alt"
-                                            style="margin-right:-200px;margin-bottom:-250px;">
-                                            <li class="breadcrumb-item" style="margin-left:-678px;margin-top:-8px">
-                                                Department</li>
-                                            <li class="breadcrumb-item" aria-current="page" style="margin-top:-8px">
-                                                <a class="link-fx" href="">{{$dept}}</a>
-                                            </li>
-                                        </ol>
-                                    </nav>
-                                </th>
-                            </tr>
-
-
-                            <!-- DataTables init on table by adding .js-dataTable-full class, functionality is initialized in js/pages/be_tables_datatables.min.js which was auto compiled from _es6/pages/be_tables_datatables.js -->
-                            <table class="table table-bordered table-striped table-vcenter /*js-dataTable-full*/"
-                                style="position:relative;top: 35px">
+                    <div class="assessment-grouped-controls justify-content-end">
+                        <div class="assessment-grouped-tools">
+                            @include('user.assessment.grouped-export-tools')
+                            @include('user.assessment.matrix-toolbar', ['environmental' => false])
+                        </div>
+                    </div>
+                    <div class="table-responsive" tabindex="0" aria-label="Activity risk register" role="region">
+                            <table class="assessment-register risk-module-page table table-bordered table-striped table-vcenter /*js-dataTable-full*/"
+                                style="position:relative">
                                 @foreach($data1 as $value)
                                 <?php $no=0;?>
 
@@ -141,7 +93,7 @@
                                 <div class="modal" id="exampleModal{{$rr}}" role="dialog"
                                     aria-labelledby="modal-block-normal" aria-hidden="true">
                                     <div class="modal-dialog" role="document">
-                                        <div class="modal-content">
+                                        <div class="modal-content assessment-dialog">
                                             <div class="block block-rounded block-themed block-transparent mb-0">
                                                 <div class="block-header bg-primary-dark">
                                                     <h3 class="block-title">Change Risk owners</h3>
@@ -153,13 +105,10 @@
                                                     </div>
                                                 </div>
                                                 <div class="block-content font-size-sm">
-                                                    <div class="alert alert-success d-none" id="success{{ $rr }}">
-                                                        <a class="close" data-dismiss="alert">×</a>
-                                                        Successfully inserted
+                                                    <div class="alert alert-success" id="success{{ $rr }}" hidden>Risk owners updated.</div>
+                                                    <div class="alert alert-danger" hidden>
+                                                        <ul id="error{{ $rr }}"></ul>
                                                     </div>
-                                                    <ul class="alert alert-danger d-none" id="error{{ $rr }}">
-                                                        <a class="close" data-dismiss="alert">×</a>
-                                                    </ul>
 
                                                     @php
                                                     $ohs_riskowners = App\OhsRiskowner::where('ohs_id',
@@ -167,7 +116,7 @@
                                                     $logged_in_user = App\User::where('email',
                                                     auth()->user()->email)->first()->id;
                                                     @endphp
-                                                    <select class="form-control" id="owner{{ $rr }}"
+                                                    <select data-people-select class="form-control" id="owner{{ $rr }}"
                                                         style="font-size: 13px;" multiple required>
                                                         @foreach($users as $u)
                                                         <option value="{{$u->id}}" {{ ($ohs_riskowners->
@@ -194,15 +143,14 @@
                                         <th colspan="11"
                                             style="font-size:10px;width: 75px;text-transform:capitalize;position:sticky;top:-1">
                                             <label style="font-size: 12px;font-weight:bold;">Activity:</label><label
-                                                style="font-size:11px;color:gray;">{{ $value->activity }}</label>
+                                                style="font-size:11px;color:gray;">{{ $value->activity }}</label> @include('user.assessment.reference', ['environmentalReference' => false, 'itemReference' => false, 'referenceId' => $value->id])
                                         </th>
                                         <div class="dropdown">
                                             <td class="text-center">
-                                                <button type="button" class="btn btn-primary dropdown-toggle"
-                                                    style="font-size:10px;" id="dropdown-dropleft-outline-dark"
-                                                    data-toggle="dropdown">Actions</button>
+                                                <button type="button" class="btn register-action-menu" id="ohs-actions-{{ $rr }}"
+                                                    data-toggle="dropdown" aria-label="Actions for {{ $value->actid }}" aria-expanded="false"><i class="fas fa-ellipsis-v" aria-hidden="true"></i></button>
                                                 <div class="dropdown-menu font-size-sm"
-                                                    aria-labelledby="dropdown-dropleft-outline-dark">
+                                                    aria-labelledby="ohs-actions-{{ $rr }}">
                                                     <a class='dropdown-item'
                                                         href="{{ url('/user/ohsrisk/addmore/'.$type.'/?val='.$rr)}}"
                                                         style="font-size:10px;">Add Risk</a>
@@ -218,29 +166,10 @@
                                                         href="{{url('/user/ohsrisk/resubmit/'.$type.'/?val='.$rr)}}"
                                                         style="font-size:10px;">Resubmit </a>
                                                     @endif
-                                                    @if(Auth::user()->employeeid==$value->postedby &&
-                                                    $value->risk_status=='Review Pending')
-                                                    <a class='dropdown-item'
-                                                        href="{{url('/user/ohsrisk/deleteactivity?val='.$rr)}}"
-                                                        style="font-size:10px;"
-                                                        onclick="return confirm('Are you sure you want to delete entire activity');">Delete
-                                                        Activity</a>
+                                                    @if(Gate::allows('delete-health') || Gate::allows('delete-all') || $hses->contains(Auth::user()->email) ||
+                                                        (Auth::user()->employeeid && Auth::user()->employeeid == $value->postedby && in_array($value->risk_status, ['Review Pending', 'Rejected'], true)))
+                                                        @include('user.assessment.archive-form', ['archiveModule' => 'ohsrisk', 'archiveId' => $rr])
                                                     @endif
-                                                    @foreach($hses as $h)
-                                                    @if(Auth::user()->email==$h && $value->risk_status!='Review
-                                                    Pending')
-                                                    <a class='dropdown-item'
-                                                        href="{{url('/user/ohsrisk/deleteactivity?val='.$rr)}}"
-                                                        style="font-size:10px;"
-                                                        onclick="return confirm('Are you sure you want to delete entire activity');">Delete
-                                                        Activity</a>
-                                                    @endif
-                                                    @endforeach
-                                                    <!-- @foreach($mr as $m)
-                                                        <a class='dropdown-item'  href="{{url('/user/ohsrisk/deleterisk?val='.$rr)}}" style="font-size:10px;">Delete Risk</a>
-                                                        <a class='dropdown-item'  href="{{url('/user/ohsrisk/deleteactivity?val='.$rr)}}"  style="font-size:10px;" onclick="return confirm('Are you sure you want to delete entire activity');">Delete Activity</a>
-
-                                                    @endforeach   -->
                                                     {{-- @foreach($dep as $d) --}}
                                                     @if(/*in_array($value->department, $dep) &&
                                                     */$value->risk_status=='Reviewed' && (in_array($logged_in_user,
@@ -250,10 +179,6 @@
                                                         href="{{url('/user/ohsrisk/secondaryreview/'.$type.'/?val='.$rr)}}"
                                                         style="font-size:10px;">Periodic Review</a>
                                                     @endif
-                                                    {{--
-                                                    <!-- <a class='dropdown-item'  href="{{url('/user/ohsrisk/deleterisk?val='.$rr)}}" style="font-size:10px;">Delete Risk</a>
-                                                    <a class='dropdown-item' href="{{url('/user/ohsrisk/deleteactivity?val='.$rr)}}" style="font-size:10px;" onclick="return confirm('Are you sure you want to delete entire activity');">Delete Activity</a>
-                                                    -->--}}
                                                     {{-- @endforeach --}}
                                                     @if($value->risk_status=='Review Pending')
                                                     @foreach($hses as $h)
@@ -405,216 +330,10 @@
                                             <em class="text-muted" style="font-size:10px;">{{ $dat->monitor }}</em>
                                         </td>
                                         <td class="d-none d-sm-table-cell" style="font-size:12px;">
-                                            @if($dat->risk_status=="Rejected")
-                                            <span class="badge badge-danger">{{ $dat->risk_status }}</span>
-                                            @elseif($dat->risk_status=="Review Pending")
-                                            <span class="badge badge-warning">{{ $dat->risk_status }}</span>
-                                            @else
-                                            <span class="badge badge-success">{{ $dat->risk_status }}</span>
-                                            @endif
+                                            @include('shared.tables.workflow-status', ['workflowStatus' => $dat->risk_status])
                                         </td>
                                         <td class="text-center">
-                                            <button type="button" class="btn btn-primary" style="font-size:10px;"
-                                                data-toggle="modal" data-id="{{ $dat->id }}"
-                                                data-target="#viewModal2{{$dat->id}}"><strong>View</strong> </button>
-                                            <div id="viewModal2{{$dat->id}}" class="modal fadebd-example-modal-lg"
-                                                tabindex="-1" role="dialog" aria-hidden="false">
-                                                <div class="modal-dialog modal-lg">
-                                                    <div class="modal-content">
-                                                        <div class="modal-header">
-                                                            <h2 class="modal-title">Detailed View</h2>
-                                                        </div>
-                                                        <table class="table table-striped">
-                                                            <tr>
-                                                                <th class="text-left" style="width:70px;">Activity</th>
-                                                                <td class="text-left">{{ $dat->activity }}</td>
-                                                            </tr>
-                                                            <tr>
-                                                                <th class="text-left">Added at</th>
-                                                                <td class="text-left">{{ $dat->created_at }}</td>
-                                                            </tr>
-                                                            <tr>
-                                                                <th class="text-left">Last Reviewed</th>
-                                                                <td class="text-left">{{ $dat->reviewed != null ?
-                                                                    date('d-m-Y h:i:s A', strtotime($dat->reviewed))
-                                                                    : '' }}</td>
-                                                            </tr>
-                                                            <tr>
-                                                                <th class="text-left">Department</th>
-                                                                <td class="text-left">{{ $dat->dept ?
-                                                                    $dat->dept->departmentname : '-'}}</td>
-                                                            </tr>
-                                                            @if($type == 'divisional' || $type == 'subdivisional')
-                                                            <tr>
-                                                                <th class="text-left">Division</th>
-                                                                <td class="text-left">{{ $dat->division ?
-                                                                    $dat->division->name : ''}}</td>
-                                                            </tr>
-                                                            @endif
-                                                            @if($type == 'subdivisional')
-                                                            <tr>
-                                                                <th class="text-left">SubDivision</th>
-                                                                <td class="text-left">{{ $dat->area ? $dat->area->name :
-                                                                    ''}}</td>
-                                                            </tr>
-
-                                                            @endif
-                                                            <tr>
-                                                                <th class="text-left">Monitoring</th>
-                                                                <td class="text-left">{{ $dat->monitor }}</td>
-                                                            </tr>
-                                                            <tr>
-                                                                <th class="text-left">Type of Risk</th>
-                                                                <td class="text-left">{{ $dat->type }}</td>
-                                                            </tr>
-                                                            <tr>
-                                                                <th class="text-left">Legal</th>
-                                                                <td class="text-left">{{ $dat->legal }}</td>
-                                                            </tr>
-                                                            <tr>
-                                                                <th class="text-left">Location</th>
-                                                                <td class="text-left">{{ $dat->loc ? $dat->loc->name :
-                                                                    '-'}}</td>
-                                                            </tr>
-                                                            <tr>
-                                                                <th class="text-left">Risk Assessment Team</th>
-                                                                <td class="text-left">
-                                                                    @php
-                                                                    $ohs = App\Ohs::where('id', $dat->ohs_id)->first();
-                                                                    @endphp
-                                                                    @foreach($ohs->employees as $item)
-                                                                    {{ $item->employee ? $item->employee->emp_name :
-                                                                    '-'}},
-                                                                    @endforeach</td>
-
-                                                            </tr>
-
-                                                            <tr>
-                                                                <th class="text-left">Risk Owners</th>
-                                                                <td class="text-left">
-                                                                    @php
-                                                                    $ohs1 = App\Ohs::where('id', $dat->ohs_id)->first();
-                                                                    @endphp
-                                                                    @foreach($ohs1->riskowners as $item)
-                                                                    {{ $item->user ? $item->user->name : '-'}},
-                                                                    @endforeach
-                                                                </td>
-                                                            </tr>
-
-                                                            <tr>
-                                                                <th class="text-left">Posted By</th>
-                                                                <td class="text-left">{{$dat->postedby}}</td>
-                                                            </tr>
-                                                            <tr>
-                                                                <th class="text-left">R/NR/EM</th>
-                                                                <td class="text-left">{{ $dat->R_NR_EM }}</td>
-                                                            </tr>
-                                                            <tr>
-                                                                <th class="text-left">Hazards and their<br> sources</th>
-                                                                <td class="text-left">{{ $dat->hazards }}</td>
-                                                            </tr>
-                                                            <tr>
-                                                                <th class="text-left">How Will It Affect<br> And Whom?
-                                                                </th>
-                                                                <td class="text-left">{{ $dat->affect }}</td>
-                                                            </tr>
-                                                            <tr>
-                                                                <th class="text-left">Risk Control Measures<br> Already
-                                                                    In Use</th>
-                                                                <td class="text-left">{{ $dat->control }}</td>
-                                                            </tr>
-                                                            <tr>
-                                                                <th class="text-left">Original Risk With<br> Present
-                                                                    Controls</th>
-                                                                <td class="text-left">
-                                                                    <span style="margin-left:30px;">S: {{ $dat->OrS
-                                                                        }}</span>
-                                                                    <span style="margin-left:30px;">L: {{ $dat->OrL
-                                                                        }}</span>
-                                                                    @if( $dat->OrR > 0 && $dat->OrR < 4 ) <span
-                                                                        style="margin-left:30px;"
-                                                                        class="badge badge-success">R: {{ $dat->OrR
-                                                                        }}</span>
-                                                                        @elseif( $dat->OrR > 3 && $dat->OrR < 7 ) <span
-                                                                            style="margin-left:30px;"
-                                                                            class="badge badge-warning">R:{{ $dat->OrR
-                                                                            }}</span>
-                                                                            @elseif( $dat->OrR > 7 )
-                                                                            <span style="margin-left:30px;"
-                                                                                class="badge badge-danger">R: {{
-                                                                                $dat->OrR }}</span>
-                                                                            @endif
-                                                                </td>
-                                                            </tr>
-                                                            <tr>
-                                                                <th class="text-left">Additional Control<br> Measures
-                                                                    Needed</th>
-                                                                <td class="text-left">{{ $dat->additional }}</td>
-                                                            </tr>
-                                                            <tr>
-                                                                <th class="text-left">Residual Risk With<br> Additional
-                                                                    Controls</th>
-                                                                <td class="text-left"><span style="margin-left:30px;">S:
-                                                                        {{ $dat->RS }}</span>
-                                                                    <span style="margin-left:30px;">L: {{ $dat->RL
-                                                                        }}</span>
-
-                                                                    @if( $dat->RR > 0 && $dat->RR < 4 ) <span
-                                                                        style="margin-left:30px;"
-                                                                        class="badge badge-success">R: {{ $dat->RR
-                                                                        }}</span>
-                                                                        @elseif( $dat->RR > 3 && $dat->RR < 7 ) <span
-                                                                            style="margin-left:30px;"
-                                                                            class="badge badge-warning">R: {{ $dat->RR
-                                                                            }}</span>
-                                                                            @elseif( $dat->RR > 7 )
-                                                                            <span style="margin-left:30px;"
-                                                                                class="badge badge-danger">R: {{
-                                                                                $dat->RR }}</span>
-                                                                            @endif
-                                                                </td>
-
-                                                            </tr>
-                                                            <tr>
-                                                                <th class="text-left">Category</th>
-                                                                <td class="text-left">{{ $category }}</td>
-                                                            </tr>
-                                                            <tr>
-                                                                <th class="text-left">Proposed Change</th>
-                                                                <td class="text-left">{{ $dat->proposechange }}</td>
-                                                            </tr>
-                                                            <tr>
-                                                                <th class="text-left">Procedure Number</th>
-                                                                <td class="text-left">{{ $dat->proc_no}}</td>
-                                                            </tr>
-                                                            <tr>
-                                                                <th class="text-left">Procedure</th>
-                                                                <td class="text-left">{{ $dat->procedur }}</td>
-                                                            </tr>
-                                                            <tr>
-                                                                <th class="text-left">Process<br>Stage</th>
-                                                                </th>
-                                                                <td class="text-left" class="d-none d-sm-table-cell">
-                                                                    @if($dat->risk_status=="Rejected")
-                                                                    <span class="badge badge-danger">{{
-                                                                        $dat->risk_status }}</span>
-                                                                    @elseif($dat->risk_status=="Review Pending")
-                                                                    <span class="badge badge-warning">{{
-                                                                        $dat->risk_status }}</span>
-                                                                    @else
-                                                                    <span class="badge badge-success">{{
-                                                                        $dat->risk_status }}</span>
-                                                                    @endif
-                                                                </td>
-                                                            </tr>
-                                                        </table>
-                                                        <div class="modal-footer">
-                                                            <button type="button" class="btn btn-dark"
-                                                                data-dismiss="modal">Close</button>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </div>
+                                            @include('user.assessment.preview-button', ['detailUrl' => request()->is('user/ohsrisk/list/*', 'user/ohsrisk/list2/*') ? request()->fullUrlWithQuery(['layout' => null, 'assessment' => $value->id]) : url('user/ohsrisk/masterlist').'?assessment='.$value->id, 'previewItem' => $dat->id, 'previewLabel' => $dat->hazards])
                                         </td>
                                         <td>
                                             @foreach($hses as $h)
@@ -642,6 +361,7 @@
                     </div>
 
                 </div>
+            </div>
             </div>
             <!-- END Dynamic Table Full -->
         </div>
@@ -691,9 +411,9 @@
         }
 
         function changeRiskowner(id) {
-            let error_text = "";
-            let error_selector = $('#error' + id);
-            let success_selector = $('#success' + id);
+            const errorList = $('#error' + id);
+            const errorNotice = errorList.closest('.alert');
+            const successNotice = $('#success' + id);
             $.ajax({
                 type: 'post'
                 , data: {
@@ -706,25 +426,20 @@
                       'accept': 'application/json'
                 }
                 , success: function(response) {
-                    success_selector.removeClass('d-none');
-                    error_selector.addClass('d-none');
+                    successNotice.prop('hidden', false);
+                    errorNotice.prop('hidden', true);
                     setTimeout(function() {
                         window.location.reload();
                     }, 2000);
                 }
                 , error: function(err) {
-                    error_selector.removeClass('d-none');
-                    success_selector.addClass('d-none');
-                    if (err.status === 500) {
-                    error_text += `<li>Some server errors happened, we are trying to fix them soon.</li>`;
-                    } else if (err.status === 422) {
-                      $.each(err.responseJSON.errors, function(i) {
-                         $.each(err.responseJSON.errors[i], function(key, val) {
-                          error_text += '<li>' + val + '</li>';
-                       });
-                       });
-                   }
-                   error_selector.empty().append(error_text);
+                    const errors = err.status === 422 ? Object.values(err.responseJSON?.errors || {}).flat() : [];
+                    errorList.empty();
+                    (errors.length ? errors : ['Risk owners could not be updated. Please try again.']).forEach(message => {
+                        $('<li>').text(message).appendTo(errorList);
+                    });
+                    successNotice.prop('hidden', true);
+                    errorNotice.prop('hidden', false);
                 }
             });
 
@@ -733,30 +448,7 @@
     </script>
 
     <script>
-        $("#deleteohs").click(function() {
-            var dataArr = new Array();
-            if ($('input:checkbox:checked').length > 0) {
-                $('input:checkbox:checked').each(function() {
-                    dataArr.push($(this).attr('id'));
-                    $.ajax({
-                        type: 'get'
-                        , url: "{{route('deleteohs')}}" + "?val=" + $(this).attr('id')
-                        , success: function(response) {
-                            // alert(response);
-                            window.location.href = "{{url('/user/ohsrisk/folder')}}";
-                            //  redirect('/user/doc/masterlist')->withData($data);
-                        }
-                        , error: function(response) {
-                            alert(errResponse);
-                        }
-                    });
-                });
-
-            } else {
-                alert('No Record Selected');
-            }
-        });
-
+        @include('user.assessment.delete-selected-script', ['deleteButton' => '#deleteohs', 'deleteRoute' => 'deleteohs'])
     </script>
 
 
@@ -791,7 +483,7 @@
 
                     }
                     , error: function(response) {
-                        alert(errResponse);
+                        alert(response.responseJSON && response.responseJSON.message || "The item could not be deleted.");
                     }
                 });
 
@@ -805,7 +497,7 @@
     <div class="modal fade" id="one-modal-apps" tabindex="-1" role="dialog" aria-labelledby="one-modal-apps"
         aria-hidden="true">
         <div class="modal-dialog modal-sm" role="document">
-            <div class="modal-content">
+            <div class="modal-content assessment-dialog">
                 <div class="block block-rounded block-themed block-transparent mb-0">
                     <div class="block-header bg-primary-dark">
                         <h3 class="block-title">Options</h3>
@@ -868,7 +560,7 @@
 </div>
 <!-- END Page Container -->
 
-@include('exporting.forohsrisk')
+
 <!-- END Apps Modal -->
 <script>
     //javascript function for showing and hiding ohs risks

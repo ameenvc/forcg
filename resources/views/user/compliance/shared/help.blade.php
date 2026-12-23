@@ -1,0 +1,9 @@
+@once
+<div class="modal fade" id="compliance-help" tabindex="-1" role="dialog" aria-labelledby="compliance-help-title" aria-hidden="true"><div class="modal-dialog modal-lg" role="document"><div class="modal-content"><div class="modal-header"><h2 class="modal-title" id="compliance-help-title">Compliance Management</h2><button type="button" class="close" data-dismiss="modal" aria-label="Close help">&times;</button></div><div class="modal-body compliance-help-guide">
+<h3>Legal requirements</h3><p>Add the regulatory authority, legal document, specific requirement, department and responsible person. The assigned coordinator reviews the entry; compliance evaluation and periodic review remain separate steps.</p>
+<h3>Licences &amp; permits</h3><p>From an eligible legal record’s Actions menu, choose Add licence / permit. Record the responsible people, validity dates, reminders and evidence. Use Renew to record a renewal and its supporting files.</p>
+<h3>Find and export records</h3><p>Use status tabs, search and column filters to narrow the register. Columns changes what is displayed. PDF, Word and CSV reports include all matching rows across pages; they retain the report’s standard fields. Clear filters restores the full register.</p>
+<h3>Read the analysis</h3><p>Recorded legal status and licence validity show the current register snapshot. Evaluation completed is a recorded workflow status, not proof of ongoing control effectiveness. Missing information and unfamiliar statuses remain visible.</p>
+<h3>Permissions and evidence</h3><p>Available actions depend on your existing permissions, responsibility and record status. Attachments, review history and saved records stay with their original requirement.</p>
+</div><div class="modal-footer"><button type="button" class="btn compliance-secondary" data-dismiss="modal">Close</button></div></div></div></div>
+@endonce

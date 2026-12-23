@@ -1,4 +1,4 @@
-@component('mail::message')
+@component('mail::message', ['workflowModule' => 'occhealth'])
 Module: Occupational Health
 
 <strong>Injury Status Changed</strong><br/>

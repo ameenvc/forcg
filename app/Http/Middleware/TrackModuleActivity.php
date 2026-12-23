@@ -13,11 +13,14 @@ class TrackModuleActivity
     /** Controllers whose pages belong to a module, keyed by controller class basename. */
     const CONTROLLER_MODULES = [
         'RiskController' => 'riskmanagement',
+        'RiskKriController' => 'riskmanagement',
+        'RiskControlController' => 'riskmanagement',
         'RacmController' => 'riskmanagement',
         'MitigationController' => 'riskmanagement',
         'RiskCommentController' => 'riskmanagement',
         'CalibrationController' => 'calibration',
         'EnviaspectsController' => 'enviaspects',
+        'EnergyController' => 'energyperformance',
         'ObjectivesController' => 'objectives',
         'OpportunityController' => 'opportunity',
         'CorrectiveController' => 'correctiveaction',
@@ -27,11 +30,15 @@ class TrackModuleActivity
         'DocumentController' => 'documentmanagement',
         'GovernanceHubCommentController' => 'documentmanagement',
         'GovernanceHubDraftCommentController' => 'documentmanagement',
+        'AuditCatalogController' => 'auditmanagement',
+        'AuditModuleController' => 'auditmanagement',
+        'AuditWorkflowController' => 'auditmanagement',
         'InternalauditController' => 'auditmanagement',
         'ActionController' => 'auditmanagement',
         'ManagementReviewController' => 'managementreview',
         'EmergencyResponseController' => 'emergencyresponse',
         'IncidentReportController' => 'incidentreport',
+        'ChangeLogController' => 'change_log',
         'ContextController' => 'contextmanagement',
         'WasteController' => 'wastemanagement',
         'VendorController' => 'vendormanagement',
@@ -63,7 +70,7 @@ class TrackModuleActivity
         if (Auth::check()) {
             $user_id = User::where('email',Auth::user()->email)->value('id');
             $controller = class_basename($request->route()->getController());
-            $moduleName = self::CONTROLLER_MODULES[$controller] ?? null;
+            $moduleName = ($controller === 'ContextController' && $request->route('kind') === 'changes') ? 'change_log' : (self::CONTROLLER_MODULES[$controller] ?? null);
 
             if($moduleName){
                 ModuleActivity::updateOrCreate(

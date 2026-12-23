@@ -97,7 +97,7 @@
                                         <label class="col-sm-4 col-form-label" for="pmby"style="font-size: 13px;">PM by</label>
                                             <div class="col-sm-8">
                                                 <div class="form-group"style="color:#666666">
-                                                    <select class="js-select2 form-control"style="font-size: 13px;"required="true" id="pmby" name="pmby" style="width: 100%;" data-placeholder="Choose one..">
+                                                    <select data-people-select class="js-select2 form-control"style="font-size: 13px;"required="true" id="pmby" name="pmby" style="width: 100%;" data-placeholder="Choose one..">
                                                         <option selected="" disabled>Choose Name</option>
                                                         @if(count($users)> 0 )
                                                             @foreach($users as $value)
@@ -111,13 +111,13 @@
                                         <div class="form-group row">
                                             <label class="col-sm-4 col-form-label" for="lastdate"style="font-size: 13px;">Last PM date</label>
                                                 <div class="col-sm-8">
-                                                    <input type="date"style="font-size: 13px;" class="js-datepicker form-control"required="true" id="lastdate" name="lastdate" data-week-start="1" data-autoclose="true" data-today-highlight="true" data-date-format="dd/mm/yy" placeholder="dd/mm/yy">
+                                                    <input type="date"style="font-size: 13px;" class="form-control"required="true" id="lastdate" name="lastdate" data-week-start="1" data-autoclose="true" data-today-highlight="true" data-date-format="dd/mm/yy" placeholder="dd/mm/yy">
                                                 </div>
                                         </div>
                                         <div class="form-group row">
                                             <label class="col-sm-4 col-form-label" for="schedule"style="font-size: 13px;">Next PM schedule</label>
                                                 <div class="col-sm-8">
-                                                    <input type="date"style="font-size: 13px;" class="js-datepicker form-control"required="true" id="schedule" name="schedule" data-week-start="1" data-autoclose="true" data-today-highlight="true" data-date-format="dd/mm/yy" placeholder="dd/mm/yy">
+                                                    <input type="date"style="font-size: 13px;" class="form-control"required="true" id="schedule" name="schedule" data-week-start="1" data-autoclose="true" data-today-highlight="true" data-date-format="dd/mm/yy" placeholder="dd/mm/yy">
                                                 </div>
                                         </div>
 

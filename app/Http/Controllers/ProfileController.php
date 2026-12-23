@@ -19,15 +19,63 @@ class ProfileController extends Controller
         $this->middleware(['auth:web,admin', 'mfa']);
     }
 
-    public function edit(Request $request)
+    public function legacyProfile(Request $request)
     {
-        $models = DB::table('modenadisable')->First();
-        $user_id = User::where('email',Auth::user()->email)->value('id'); //this logic is used to combat both admin guard and user guard
-        $users = DB::table('users')->where('id',$user_id)->get();
-        $layout = $request->g == 'user'
-            ? 'layouts.backend'
-            : 'admin.nav';
-        return view('profile.edit', compact('layout', 'users'))->with('model', $models);
+        return redirect()->route($request->g === 'user' ? 'user.profile' : 'admin.profile');
+    }
+
+    public function userProfile()
+    {
+        return $this->showProfile('user');
+    }
+
+    public function adminProfile()
+    {
+        return $this->showProfile('admin');
+    }
+
+    private function showProfile(string $profileGuard)
+    {
+        $models = DB::table('modenadisable')->first();
+        $layout = $profileGuard === 'user' ? 'layouts.backend' : 'admin.nav';
+        $isProfileAdmin = Auth::guard('admin')->check();
+        $profilePrivilegeGroups = app(\App\Services\ProfilePrivileges::class)->groupedForActor(Auth::user());
+        $mfa = AppConfiguration::where('meta_key', 'enable_mfa')->first();
+        $account = app(\App\Services\ProfileAccountSummary::class)->forAccount(Auth::user(), Auth::guard('admin')->check(), $mfa);
+        $champion = null;
+        $onTimeStreak = null;
+        $employee = Auth::guard('web')->user();
+        if ($isProfileAdmin) {
+            $linked = User::where('email', Auth::guard('admin')->user()->email)->where('approved', 1)->limit(2)->get();
+            $employee = $linked->count() === 1 ? $linked->first() : null;
+        }
+        if ($employee instanceof User) {
+            $champion = app(\App\Services\ChampionEvidence::class)->forEmployee($models, $employee);
+            $active = array_keys(array_filter(config('my_board.modules', []),
+                fn ($meta, $key) => (int) ($models->{$key} ?? 0) === 1, ARRAY_FILTER_USE_BOTH));
+            if ($active) {
+                $onTimeStreak = app(\App\Services\MyBoard\MyBoardService::class)->snapshot($employee, $active)['on_time_streak'];
+            }
+        }
+        $quarterlyAwards = $employee instanceof User
+            ? app(\App\Services\QuarterlyChampionAwards::class)->ownAwards($employee->id) : collect();
+
+        $quarterlyAwardTitles = \App\Services\QuarterlyChampionAwards::TITLES;
+        $posterCompanyLogo = ($champion || !empty($onTimeStreak['earned']) || $quarterlyAwards->isNotEmpty())
+            ? app(\App\Services\ExportBranding::class)->resolve()['logo'] : null;
+        $linkedin = app(\App\Services\LinkedinConnection::class);
+        $linkedinSetupIssues = $linkedin->setupIssues();
+        $linkedinAvailable = $linkedinSetupIssues === [];
+        $linkedinPublishingReady = $linkedinAvailable && \Illuminate\Support\Facades\Schema::hasTable('linkedin_post_attempts');
+        if ($linkedinAvailable && !$linkedinPublishingReady) {
+            $linkedinSetupIssues[] = 'The LinkedIn publishing migration is pending.';
+        }
+        $signedInAccount = Auth::user();
+        $linkedinAccount = $linkedin->status($signedInAccount instanceof User ? 'web' : 'admin', (int) $signedInAccount->id);
+        $linkedinConnected = $linkedinAccount && \Carbon\Carbon::parse($linkedinAccount->expires_at)->isFuture();
+        $linkedinPublishing = $linkedinConnected && $linkedinPublishingReady;
+
+        return view('profile.edit', compact('layout', 'account', 'profileGuard', 'profilePrivilegeGroups', 'isProfileAdmin', 'champion', 'onTimeStreak', 'quarterlyAwards', 'quarterlyAwardTitles', 'posterCompanyLogo', 'linkedinAvailable', 'linkedinSetupIssues', 'linkedinAccount', 'linkedinConnected', 'linkedinPublishing'))->with('model', $models);
     }
 
     public function update(Request $request)
@@ -45,9 +93,11 @@ class ProfileController extends Controller
         } else {
             $id = User::where('email',Auth::user()->email)->value('id');
             if ($request->hasfile('profile_pic')) {
+                abort_unless($id, 403);
                 $avatar = $request->file('profile_pic');
                 $filename = $id . '_' . time() . '.' . $avatar->getClientOriginalExtension();
                 $destination_path = public_path('storage/profile');
+                if (!is_dir($destination_path)) mkdir($destination_path, 0755, true);
                 $avatar->move($destination_path, $filename);
                 Admin::where('email',Auth::user()->email)->update(['profile_picture' => $filename]);
                 User::where('id',$id)->update(['profile_picture'=>$filename]);
@@ -57,34 +107,13 @@ class ProfileController extends Controller
         }
     }
 
-    public function removeAvatar()
+    public function removeAvatar(Request $request)
     {
-        $id = User::where('email',Auth::user()->email)->value('id');
-        $data = User::where('id',$id)->first();
-        $textColor = 'FFFFFF';
-            $backgroundColors = [
-                '1F42AD',
-                '1F42AD',
-                'F5993D',
-                'E64C73',
-                'AD858F',
-                '9952E0',
-                '75ABBD',
-                'AD661F',
-                'C63939',
-                '0D80F2',
-                'E87DB3',
-                '7594F0',
-                '7DA1E8'
-            ];
-        $backgroundColorIndex = array_rand($backgroundColors);
-        $image = file_get_contents('https://ui-avatars.com/api/?name=' . rawurlencode(ucwords($data['name'])) . '&color=' . $textColor . '&background=' . $backgroundColors[$backgroundColorIndex] . '&rounded=true&bold=true');
-        $filename = (isset($data['employeeid']) && $data['employeeid'] ? $data['employeeid'] : rand(1000, 2000)) . '_' . time() . '.png';
-        file_put_contents(public_path('storage/profile') . '/' . $filename, $image);
-        User::where('id',$id)->update(['profile_picture' => $filename]);
-        Admin::where('email',$data->email)->update(['profile_picture' => $filename]);
-        session()->flash('msg', 'Image deleted successfully');
-        return redirect()->route('user.profile');
+        $email = Auth::user()->email;
+        User::where('email', $email)->update(['profile_picture' => null]);
+        Admin::where('email', $email)->update(['profile_picture' => null]);
+        return redirect()->route($request->g === 'user' ? 'user.profile' : 'admin.profile')
+            ->with('msg', 'Profile photo removed successfully');
     }
 
     public function passwordAndSecurity(Request $request)
@@ -95,7 +124,9 @@ class ProfileController extends Controller
             : 'admin.nav';
         $mfa = AppConfiguration::where('meta_key', 'enable_mfa')->first();
 
-        return view('profile.password_and_security', compact('layout', 'mfa'))->with('model', $models);
+        $profileGuard = $request->g == 'user' ? 'user' : 'admin';
+        $account = app(\App\Services\ProfileAccountSummary::class)->forAccount(Auth::user(), Auth::guard('admin')->check(), $mfa);
+        return view('profile.password_and_security', compact('layout', 'mfa', 'account', 'profileGuard'))->with('model', $models);
     }
 
     public function changePassword(Request $request)

@@ -1,4 +1,4 @@
-@component('mail::message')
+@component('mail::message', ['workflowModule' => 'contextmanagement'])
 Module: Context Management.
 
 Change in request has been reviewed.

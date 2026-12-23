@@ -79,7 +79,7 @@
                             <div class="form-group row">
                                 <label class="col-sm-4 col-form-label" for="hospital" style="font-size: 13px;">Date of Medical</label>
                                 <div class="col-sm-8">
-                                    <input type="date" class="js-datepicker form-control" id="medicaldate" name="medicaldate" data-week-start="1" data-autoclose="true" value="{{$medidate}}" data-date-format="dd/mm/yy" placeholder="dd/mm/yy" style="font-size: 13px;">
+                                    <input type="date" class="form-control" id="medicaldate" name="medicaldate" data-week-start="1" data-autoclose="true" value="{{$medidate}}" data-date-format="dd/mm/yy" placeholder="dd/mm/yy" style="font-size: 13px;">
                                 </div>
                             </div>
 
@@ -165,7 +165,7 @@
                         <div class="form-group row">
                             <label class="col-sm-4 col-form-label" for="hospital" style="font-size: 13px;">Date of Medical</label>
                             <div class="col-sm-8">
-                                <input type="date" class="js-datepicker form-control" id="medicaldate" name="medicaldate" data-week-start="1" data-autoclose="true" value="" data-date-format="dd/mm/yy" placeholder="dd/mm/yy" style="font-size: 13px;">
+                                <input type="date" class="form-control" id="medicaldate" name="medicaldate" data-week-start="1" data-autoclose="true" value="" data-date-format="dd/mm/yy" placeholder="dd/mm/yy" style="font-size: 13px;">
                             </div>
                         </div>
 

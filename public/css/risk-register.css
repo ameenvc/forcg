@@ -77,7 +77,7 @@
     overflow:visible;
 }
 .risk-register-card>.block-content {
-    padding:20px 22px 0;
+    padding:20px var(--register-card-gutter, 22px) 0;
 }
 .register-toolbar {
     display:flex;
@@ -293,7 +293,7 @@
     overflow:auto;
     max-height:min(68vh,720px);
     border-top:1px solid #e5eaf2;
-    margin:0 -22px;
+    margin:0 calc(-1 * var(--register-card-gutter, 22px));
     position:relative;
 }
 .risk-register #tabledata {
@@ -305,7 +305,7 @@
     margin:0!important;
     color:#536781;
 }
-.risk-register #tabledata th {
+.risk-register :is(#tabledata, .context-register-table) th {
     position:sticky;
     top:0;
     z-index:2;
@@ -320,7 +320,7 @@
     padding:12px 14px!important;
     white-space:nowrap;
 }
-.risk-register #tabledata td {
+.risk-register :is(#tabledata, .context-register-table) td {
     height:64px;
     box-sizing:border-box;
     border:0;
@@ -332,16 +332,16 @@
     line-height:18px;
     overflow:visible;
 }
-.risk-register #tabledata tbody tr:last-child td {
+.risk-register :is(#tabledata, .context-register-table) tbody tr:last-child td {
     border-bottom:0;
 }
-.risk-register #tabledata tbody tr:hover td {
+.risk-register :is(#tabledata, .context-register-table) tbody tr:hover td {
     background:#f7f9fe;
 }
-.risk-register #tabledata tr.is-selected td {
+.risk-register :is(#tabledata, .context-register-table) tr.is-selected td {
     background:#eef3ff;
 }
-.risk-register #tabledata .register-risk-name {
+.risk-register :is(#tabledata, .context-register-table) .register-risk-name {
     text-align:left!important;
 }
 .register-risk-name a {
@@ -426,65 +426,6 @@
     font-size:11px;
     font-weight:600;
 }
-.register-owner-more {
-    flex-shrink:0;
-}
-.register-owner-more summary {
-    display:grid;
-    place-items:center;
-    min-width:25px;
-    height:25px;
-    padding:0 4px;
-    border:1px solid #dce5f6;
-    border-radius:6px;
-    background:#f5f8ff;
-    color:#617eaf;
-    font-size:10px;
-    cursor:pointer;
-    list-style:none;
-}
-.register-owner-more summary::-webkit-details-marker {
-    display:none;
-}
-.register-owner-popover {
-    position:fixed;
-    z-index:30;
-    width:250px;
-    max-width:calc(100vw - 16px);
-    max-height:280px;
-    overflow:auto;
-    background:white;
-    border:1px solid #dce4f0;
-    border-radius:10px;
-    box-shadow:0 12px 35px #22375424;
-    padding:16px;
-    white-space:normal;
-}
-.register-owner-popover>strong {
-    font-size:11px;
-    color:#60738f;
-}
-.register-owner-popover ul {
-    list-style:none;
-    padding:0;
-    margin:8px 0 0;
-}
-.register-owner-popover li {
-    padding:8px 0;
-    border-top:1px solid #eff2f7;
-}
-.register-owner-popover li span {
-    display:block;
-    overflow-wrap:anywhere;
-    font-size:12px;
-    line-height:18px;
-    color:#3b5270;
-}
-.register-owner-popover small {
-    display:block;
-    font-size:10px;
-    color:#8493a8;
-}
 .register-muted {
     color:#8997a9;
     font-size:11px;
@@ -533,7 +474,7 @@
 .register-row-actions .btn-group {
     gap:4px;
 }
-.risk-register .register-action-menu,.risk-register .register-view-button {
+:is(.risk-register,.safety-register) :is(.register-action-menu,.register-view-button) {
     font-size:11px;
     min-height:30px;
     padding:5px 7px;
@@ -545,10 +486,10 @@
     align-items:center;
     gap:4px;
 }
-.risk-register .register-view-button {
+:is(.risk-register,.safety-register) .register-view-button {
     color:var(--cgbod-primary);
 }
-.risk-register .register-action-menu:hover,.risk-register .register-view-button:hover {
+:is(.risk-register,.safety-register) :is(.register-action-menu,.register-view-button):hover {
     background:#eaf0fc;
     border-color:#dbe5f8;
 }
@@ -559,14 +500,15 @@
     box-shadow:0 12px 30px #20334e18;
     min-width:180px;
 }
-.register-row-actions .dropdown-item {
+:is(.register-row-actions, .context-floating-menu) .dropdown-item {
+    font-family:var(--app-font, sans-serif);
     font-size:12px!important;
     padding:9px 15px;
 }
 .register-row-actions .dropdown-item i {
     font-size:12px!important;
 }
-.risk-register[data-density=compact] #tabledata td {
+.risk-register[data-density=compact] :is(#tabledata, .context-register-table) td {
     height:48px;
     padding-top:6px;
     padding-bottom:6px;
@@ -683,7 +625,7 @@
         font-size:10px;
     }
     .risk-register-card>.block-content {
-        padding:16px 14px 0;
+        padding:16px var(--register-card-gutter, 14px) 0;
     }
     .register-toolbar {
         flex-direction:column;
@@ -714,7 +656,7 @@
         margin-left:0;
     }
     .risk-table-scroll {
-        margin:0 -14px;
+        margin:0 calc(-1 * var(--register-card-gutter, 14px));
     }
     .register-table-footer {
         flex-direction:column;
@@ -786,7 +728,7 @@
 .register-table-footer {
     font-size:11px;
 }
-.register-owner-more summary:focus-visible {
+.audit-extra-people:focus-visible {
     outline:3px solid #b7c8f6;
     outline-offset:2px;
 }
@@ -798,7 +740,7 @@
         margin-left:0;
     }
     .risk-table-scroll {
-        margin:0 -14px;
+        margin:0 calc(-1 * var(--register-card-gutter, 14px));
         max-height:65vh;
     }
 }
@@ -858,18 +800,6 @@
         display:none;
     }
 }
-/* Rating filters share the view-options row instead of forming another panel. */
-.register-rating-tabs { display:flex; gap:4px; align-items:center; margin:0; padding:0; border:0; }
-.register-rating-tabs .register-summary-card { display:inline-flex; align-items:center; justify-content:center; gap:6px; height:32px; padding:0 10px; border:1px solid transparent; border-radius:7px; background:transparent; cursor:pointer; white-space:nowrap; }
-.register-rating-tabs .register-summary-label { font-size:12px; font-weight:500; color:#6b7c95; }
-.register-rating-tabs strong { font-size:11px; line-height:18px; min-width:20px; padding:0 4px; text-align:center; border-radius:4px; background:#f1f4f8; color:#65758e; font-weight:650; font-variant-numeric:tabular-nums; }
-.register-rating-tabs [data-tone=High] strong { background:#fff1f3; color:#b3445f; }
-.register-rating-tabs [data-tone=Moderate] strong { background:#fff7e8; color:#a16b1d; }
-.register-rating-tabs [data-tone=Low] strong { background:#eaf6f0; color:#27775c; }
-.register-rating-tabs .register-summary-card:hover { background:#f4f7fd; }
-.register-rating-tabs .register-summary-card[aria-pressed=true] { background:#edf3ff; border-color:#dce6fc; }
-.register-rating-tabs [aria-pressed=true] .register-summary-label { color:#365fd1; font-weight:600; }
-@media(max-width:767px) { .register-rating-tabs { width:100%; gap:2px; padding-bottom:2px; } .register-rating-tabs .register-summary-card { flex:1 0 auto; height:36px; padding:0 8px; gap:5px; } }
  .register-ai-modal {position:fixed;inset:0;z-index:1060;display:flex;align-items:flex-start;justify-content:center;padding:28px 18px;overflow:auto;background:rgba(25,40,67,.44);}
 .register-ai-dialog {position:relative;width:100%;max-width:900px;padding:30px!important;border-radius:16px;box-shadow:0 24px 80px #1626423d;}
 .register-ai-dialog .risk-review-heading {padding-right:28px;}
@@ -918,7 +848,6 @@ html[data-risk-theme=dark] .risk-page-banner p { color:#acbdd4; }
 html[data-risk-theme=dark] .register-navigation a[aria-current=page] { background:#283b60; color:#c6d3ff; }
 html[data-risk-theme=dark] .register-navigation a:hover { background:#23334e; }
 html[data-risk-theme=dark] #risk-register .register-toolbar-actions>#risk-register-ai-toggle { background:#24385b; border-color:#3c5177; color:#cad8ff; }
-html[data-risk-theme=dark] .register-rating-tabs .register-summary-card[aria-pressed=true] { background:#283b60; border-color:#40567e; }
 @media(max-width:1100px) { #risk-register .register-view-options #risk-match-count { margin-left:0; } #risk-register .register-toolbar { flex-wrap:wrap; } #risk-register .register-search { flex:1; } }
 @media(max-width:767px) {
     .register-header.risk-page-banner { padding:18px 18px 16px; gap:14px; }
@@ -938,12 +867,14 @@ html[data-risk-theme=dark] .register-rating-tabs .register-summary-card[aria-pre
 @media(max-width:767px) { .register-navigation #learn { display:none; } .register-navigation #learn_btn { min-width:32px; min-height:32px; } .register-navigation #learn_btn i { margin:0!important; } #risk-register .register-sort select { max-width:116px; } }
 @media(max-width:420px) { #risk-register .register-rating-tabs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px; overflow:visible; } #risk-register .register-rating-tabs .register-summary-card { justify-content:space-between; } }
 /* Native column-header filters keep filtering beside the corresponding data. */
-html body #main-container #risk-register table.risk-module-table .register-header-filter { display:block; width:100%; min-width:0; max-width:100%; border:1px solid transparent; border-radius:5px; padding:3px 0!important; font-size:12px!important; font-weight:600; line-height:18px; color:inherit!important; background:transparent!important; text-overflow:ellipsis; cursor:pointer; }
-html body #main-container #risk-register table.risk-module-table .register-header-filter:hover { color:#365fc4!important; }
-html body #main-container #risk-register table.risk-module-table .register-header-filter.is-filtered { color:#365fc4!important; }
-html body #main-container #risk-register table.risk-module-table .register-header-filter:focus-visible { outline:2px solid #7564d9; outline-offset:3px; }
+html body #main-container :is(#risk-register table.risk-module-table, .safety-register [data-safety-register], .vendor-risk-register table.risk-module-table) .register-header-filter { display:block; width:100%; min-width:0; max-width:100%; border:1px solid transparent; border-radius:5px; padding:3px 0!important; font-size:12px!important; font-weight:600; line-height:18px; color:inherit!important; background:transparent!important; text-overflow:ellipsis; cursor:pointer; }
+html body #main-container :is(#risk-register table.risk-module-table, .safety-register [data-safety-register], .vendor-risk-register table.risk-module-table) .register-header-filter:hover { color:#365fc4!important; }
+html body #main-container :is(#risk-register table.risk-module-table, .safety-register [data-safety-register], .vendor-risk-register table.risk-module-table) .register-header-filter.is-filtered { color:#365fc4!important; }
+html body #main-container :is(#risk-register table.risk-module-table, .safety-register [data-safety-register], .vendor-risk-register table.risk-module-table) .register-header-filter:focus-visible { outline:2px solid #7564d9; outline-offset:3px; }
 #risk-register[data-no-records=false] .risk-table-scroll { display:block; }
-html[data-risk-theme=dark] body #main-container #risk-register table.risk-module-table .register-header-filter.is-filtered { color:#c5d4ff!important; }
+html[data-risk-theme=dark] body #main-container :is(#risk-register table.risk-module-table, .safety-register [data-safety-register], .vendor-risk-register table.risk-module-table) .register-header-filter.is-filtered { color:#c5d4ff!important; }
+html[data-risk-theme=dark] body #main-container :is(#risk-register table.risk-module-table, .safety-register [data-safety-register], .vendor-risk-register table.risk-module-table) select.register-header-filter { color-scheme: dark; }
+html body #main-container :is(#risk-register table.risk-module-table, .safety-register [data-safety-register], .vendor-risk-register table.risk-module-table) .register-header-filter option { color: var(--module-ink, #26354d) !important; background: var(--module-surface, #fff); }
 /* Three toolbar actions remain after moving filters to their column headers. */
 @media(max-width:767px) { #risk-register .register-toolbar-actions { grid-template-columns:repeat(3,minmax(0,1fr)); } }
 /* Small page-specific identity icon, aligned with the title rather than the module label. */
@@ -965,4 +896,33 @@ html[data-risk-theme=dark] .register-title-icon { background:linear-gradient(135
 .risk-page-banner .register-add .fa-plus { display:grid; place-items:center; width:22px; height:22px; margin:0!important; border-radius:6px; background:#ffffff24; font-size:11px; flex:none; }
 .risk-page-banner .register-add:focus-visible { outline:3px solid #aa9ce9; outline-offset:3px; }
 
-.risk-register .register-view-button,.closed-risk-actions .register-view-button { width:34px; height:34px; min-height:34px; padding:0; justify-content:center; font-size:14px; }
+:is(.risk-register,.safety-register,.closed-risk-actions) .register-view-button { width:34px; height:34px; min-height:34px; padding:0; justify-content:center; font-size:14px; }
+
+.register-scope-note {margin:12px 0;color:var(--risk-muted,#687a95);font-size:13px}.register-scope-note a {margin-left:8px}
+
+/* Permanent references remain fully readable at the standard table scale. */
+.risk-register-table .register-id-text{min-width:11ch;text-overflow:clip}
+
+/* Keep the register readable at compact row density. */
+@media screen {
+    html body #main-container :is(#risk-register, .context-workspace) :is(#tabledata, .context-register-table) tbody :is(.register-cell-text, .register-owner-label > span) {
+        color: var(--cgbod-ink) !important;
+        font-size: var(--app-font-label) !important;
+        font-weight: 400 !important;
+        line-height: 18px !important;
+    }
+
+    html body #main-container #risk-register #tabledata tbody .register-risk-owner :is(.register-muted, .register-owner-label small) {
+        color: var(--cgbod-muted) !important;
+        font-size: var(--app-font-small) !important;
+        font-weight: 400;
+        line-height: 16px !important;
+    }
+
+    html body #main-container #risk-register #tabledata tbody :is(.register-risk-rating, .register-stage) .status {
+        font-size: var(--app-font-small) !important;
+        font-weight: 500 !important;
+        line-height: 16px !important;
+        padding: 4px 7px;
+    }
+}

@@ -52,7 +52,7 @@
                                     <label class="col-sm-4 col-form-label" style="font-size: 13px;" for="approver">approver</label>
                                 </div>
                                 <div class="col-sm-9">
-                                    <select id="approver" name="approver" class="form-control" style="font-size: 13px;" required>
+                                    <select data-people-select id="approver" name="approver" class="form-control" style="font-size: 13px;" required>
                                         <option value="0" selected="selected"> Select a user...</option>
                                         @foreach($users as $u)
                                         <option value="{{$u->id}}" {{ $target->approvers_id == $u->id ? 'selected' : ''}}>{{$u->name}}</option>

@@ -1,0 +1,51 @@
+@extends('layouts.multiselect')
+@section('content')
+<div class="content risk-module-page audit-workspace risk-form-page audit-program-page">
+@include('user.audit.shared.header',['auditTitle'=>'Schedule all departments','auditForm'=>true,'auditSubtitle'=>'Prepare once, review by department, then create the selected schedules.'])
+@include('user.audit.shared.errors')
+@if(!$plan)
+<form class="risk-module-form" data-draft-recovery="off" method="post" action="{{ route('audit.program.preview') }}">@csrf
+<section class="audit-form-section"><h2>Build your coverage plan</h2><p class="audit-help">Includes all {{ $departments->count() }} active departments. Each row reuses the latest usable department history before your start date. Missing details come from the defaults below or are left for review.</p>
+<div class="audit-fields-grid audit-date-grid">
+<div class="audit-field"><label for="program-start">First audit date *</label><input class="form-control" id="program-start" type="date" name="start_date" value="{{ old('start_date',now()->addWeek()->toDateString()) }}" required></div>
+<div class="audit-field"><label for="program-spacing">Days between starts *</label><input class="form-control" id="program-spacing" type="number" name="spacing" min="1" max="90" value="{{ old('spacing',1) }}" required></div>
+<div class="audit-field"><label for="program-week">Working week *</label><select class="form-control" id="program-week" name="working_week" required>@foreach(['calendar'=>'Calendar days','sun_thu'=>'Sunday to Thursday','mon_fri'=>'Monday to Friday'] as $value=>$label)<option value="{{ $value }}" @if(old('working_week','calendar')===$value)selected @endif>{{ $label }}</option>@endforeach</select></div>
+<div class="audit-field"><label for="program-time">Start time *</label><input class="form-control" id="program-time" type="time" name="time" value="{{ old('time','09:00') }}" required></div>
+</div><div class="audit-fields-grid mt-3">
+<div class="audit-field"><label for="program-scope">Common standards <span class="audit-help">optional</span></label><select class="form-control" id="program-scope" name="scope[]" multiple data-force-lookup="true">@foreach($standards as $standard)<option value="{{ $standard->name }}" @if(in_array($standard->name,old('scope',[])))selected @endif>{{ $standard->name }}</option>@endforeach</select><p class="audit-help">If selected, these replace historical standards for every department. Otherwise, each department keeps its valid historical scope.</p></div>
+<div class="audit-field"><label for="program-auditors">Common auditors <span class="audit-help">optional</span></label><select data-people-select class="form-control" id="program-auditors" name="auditor_ids[]" multiple data-force-lookup="true">@foreach($auditors as $auditor)<option value="{{ $auditor->id }}" @if(in_array($auditor->id,old('auditor_ids',[])))selected @endif>{{ $auditor->auditorsname }} · {{ $auditor->email }}</option>@endforeach</select><p class="audit-help">If selected, these replace historical auditors. Otherwise, only current roster matches are reused.</p></div>
+<div class="audit-field"><label for="program-hours">Common team effort (hours) <span class="audit-help">optional</span></label><input class="form-control" id="program-hours" name="budgeted" type="number" min="0.25" max="10000" step="0.25" value="{{ old('budgeted') }}" placeholder="Historical effort, otherwise 4 hours"><p class="audit-help">A starting estimate only. Confirm effort and auditor availability for every department.</p></div>
+</div><div class="audit-help-note"><strong>Before you create the schedules</strong><p>The preview shows suggested focus, auditees, dates and missing information. Departments already scheduled in the target year are skipped. An annual plan does not replace your risk-based audit programme or confirm auditor independence.</p></div>
+</section><div class="audit-form-actions"><a class="btn audit-secondary" href="{{ route('audit.workspace') }}">Cancel</a><button class="btn audit-primary" type="submit">Prepare all departments @include('user.audit.shared.icon',['auditIcon'=>'arrow-right'])</button></div></form>
+@else
+@php $eligibleCount=count(array_filter($plan['rows'],function($row){return empty($row['existing']);})); @endphp
+<section class="audit-panel"><h2>Review {{ $plan['year'] }} audit plan</h2><p>{{ count($plan['rows']) }} active departments · {{ count(array_filter($plan['rows'],function($row){return !empty($row['existing']);})) }} already scheduled in this year.</p>@if(!$eligibleCount)<p class="audit-help-note">Every active department already has a schedule in this year. No duplicate plan is needed. Open the register to review existing schedules.</p>@endif
+<p class="audit-help">Each department can be adjusted below. No schedule has been created yet. Focus copied from history is planning input, not approved criteria. Confirm the selected standard edition, scope, people and evidence.</p>
+@if($plan['conflicts'])<details class="audit-program-conflicts" open><summary>{{ count($plan['conflicts']) }} date-overlap checks</summary><p class="audit-help">These are date-based warnings, not confirmed time conflicts. Review actual start times, effort and availability.</p><ul>@foreach(array_slice($plan['conflicts'],0,50) as $warning)<li>{{ $warning }}</li>@endforeach</ul>@if(count($plan['conflicts'])>50)<p class="audit-help">Additional overlaps exist. Review all dates and assignments.</p>@endif</details>@endif
+<div class="audit-detail-toolbar"><a class="btn audit-secondary" href="{{ route('audit.program.create') }}">Change planning defaults</a><button class="btn audit-secondary" type="button" data-audit-program-select="all">Select eligible departments</button><button class="btn audit-secondary" type="button" data-audit-program-select="none">Clear selection</button><output class="audit-help" data-audit-program-count aria-live="polite"></output></div></section>
+<form class="risk-module-form audit-program-form" data-draft-recovery="off" method="post" action="{{ route('audit.program.store') }}">@csrf
+<input type="hidden" name="_submission_token" value="{{ old('_submission_token',(string)\Illuminate\Support\Str::uuid()) }}"><input type="hidden" name="plan_year" value="{{ $plan['year'] }}"><input type="hidden" name="expected_rows" value="{{ count($plan['rows']) }}">
+@foreach($plan['rows'] as $index=>$row)
+@php $selected=!empty($row['selected'])&&empty($row['existing']); @endphp
+<details class="audit-panel audit-program-row" data-audit-program-row @if($row['notes']&&!$row['existing'])open @endif>
+<summary><span class="audit-program-row-title">{{ $row['department_name'] }}</span><span class="audit-help">{{ $row['existing']?'Already scheduled · '.$row['existing']:($row['history']?'Based on '.$row['history']:'New planning draft') }}</span></summary>
+<input type="hidden" name="rows[{{ $index }}][department]" value="{{ $row['department'] }}">
+@if($row['existing'])<p class="audit-help mt-3">Skipped: this department already has a schedule in {{ $plan['year'] }}. Open the register to review it or schedule another audit individually if your programme requires one.</p>
+@else
+<div class="audit-program-row-body"><label class="audit-program-include"><input type="checkbox" name="rows[{{ $index }}][selected]" value="1" data-audit-program-include @if($selected)checked @endif> Include this department</label>
+@if($row['notes'])<ul class="audit-help">@foreach($row['notes'] as $note)<li>{{ $note }}</li>@endforeach</ul>@endif
+<fieldset data-audit-program-fields @if(!$selected)disabled @endif><legend class="sr-only">{{ $row['department_name'] }} schedule details</legend>
+<div class="audit-fields-grid audit-date-grid">@foreach(['date'=>['Start date','date'],'enddate'=>['End date','date'],'time'=>['Start time','time'],'budgeted'=>['Team effort (hours)','number']] as $field=>$definition)<div class="audit-field"><label for="program-{{ $index }}-{{ $field }}">{{ $definition[0] }} *</label><input class="form-control" id="program-{{ $index }}-{{ $field }}" type="{{ $definition[1] }}" name="rows[{{ $index }}][{{ $field }}]" value="{{ $row[$field] }}" required @if($field==='budgeted')min="0.25" max="10000" step="0.25"@endif @if($definition[1]==='date')min="{{ $plan['year'] }}-01-01" max="{{ $plan['year'] }}-12-31"@endif></div>@endforeach</div>
+<div class="audit-fields-grid mt-3">
+@foreach(['scope'=>['Standards',$standards],'auditor_ids'=>['Auditors',$auditors],'contact_ids'=>['Auditees',$users]] as $field=>$directory)<div class="audit-field"><label for="program-{{ $index }}-{{ $field }}">{{ $directory[0] }} *</label><select class="form-control" id="program-{{ $index }}-{{ $field }}" name="rows[{{ $index }}][{{ $field }}][]" multiple required data-force-lookup="true">@foreach($directory[1] as $person)@php $value=$field==='scope'?$person->name:$person->id; @endphp<option value="{{ $value }}" @if(in_array((string)$value,array_map('strval',(array)$row[$field])))selected @endif>{{ $field==='scope'?$person->name:($person->auditorsname??$person->name).' · '.$person->email }}</option>@endforeach</select></div>@endforeach
+<div class="audit-field audit-field-wide"><label for="program-{{ $index }}-focus">Focus &amp; acceptance criteria *</label><textarea id="program-{{ $index }}-focus" name="rows[{{ $index }}][focus]" class="form-control" rows="4" maxlength="65435" required>{{ $row['focus'] }}</textarea></div></div>
+<input type="hidden" name="rows[{{ $index }}][_complete]" value="1"></fieldset></div>
+@endif
+</details>
+@endforeach
+<section class="audit-panel"><label class="audit-program-include"><input type="checkbox" name="reviewed" value="1" @if($eligibleCount)required @else disabled @endif> I have reviewed the selected departments, dates, standard applicability, focus, auditor independence and availability.</label><p class="audit-help">Creates Planned schedules for acceptance. Existing schedules are never overwritten. The whole selected batch is validated before any new schedule is saved.</p></section>
+<div class="audit-form-actions"><a class="btn audit-secondary" href="{{ route('audit.workspace') }}">Cancel</a><button class="btn audit-primary" type="submit" @if(!$eligibleCount)disabled @endif>Create selected schedules @include('user.audit.shared.icon',['auditIcon'=>'check'])</button></div>
+</form>
+@endif
+</div>
+@endsection

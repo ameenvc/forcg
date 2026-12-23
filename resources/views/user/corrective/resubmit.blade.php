@@ -1,5 +1,7 @@
 @extends('layouts.multiselect')
 
+@section('record-workflow-module', 'corrective')
+@section('record-workflow-title', 'Resubmit corrective action')
 @section('content')
 
 <script src="https://unpkg.com/sweetalert/dist/sweetalert.min.js"></script>
@@ -68,94 +70,19 @@
 <!-- END Hero -->
 
 <!-- Page Content -->
-<div class="content" style="">
+<div class="content corrective-legacy-review">
     <!-- Horizontal -->
-    <div class="block block-rounded" style="box-shadow: 0px 0px 15px;background-color: #ffffff;">
-        <nav aria-label="breadcrumb" style="display: flex; justify-content: space-between; background: #f6f7f9;">
-            <ol class="breadcrumb">
-                <li class="breadcrumb-item font-w700">
-                    <a href="/user/corrective/corrissues" class="text-black">
-                        NCR & Corrective Actions
-                    </a>
-                </li>
-                <li class="breadcrumb-item" aria-current="page">
-                    Resubmit Issue
-                </li>
-            </ol>
-            {{-- <ol class="breadcrumb">
-                <li class="breadcrumb-item">
-                    <a href="/user/corrective/corrissues">Corrective Management</a>
-                </li>
-            </ol> --}}
-        </nav>
-        <div class="block-content block-content-full space-y-3">
-            <nav class="d-flex flex-column flex-lg-row items-center justify-content-between gap-2">
-                <a href="javascript:void(0)" class="btn btn-lg btn-alt-secondary bg-transparent w-100 text-start fs-sm d-flex align-items-center justify-content-between gap-3">
-                    <div class="flex-grow-0 rounded-circle border border-3 border-primary d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
-                        1
-                    </div>
-                    <div class="flex-grow-1 text-left ml-2">
-                        <div class="font-15">Resubmit Issue</div>
-                        <div class="fw-normal">Fill all required</div>
-                    </div>
-                </a>
-                @if(!in_array(Auth::user()->email, $issue_reviewers))
-                <a href="javascript:void(0)" class="btn btn-lg btn-alt-secondary bg-transparent w-100 text-start fs-sm d-flex align-items-center justify-content-between gap-3">
-                    <div class="flex-grow-0 rounded-circle bg-body-dark d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
-                        2
-                    </div>
-                    <div class="flex-grow-1 text-left ml-2">
-                        <div class="font-15">Entry Review</div>
-                        <div class="fw-normal">Open CA</div>
-                    </div>
-                </a>
-                @endif
-
-                <a href="javascript:void(0)" class="btn btn-lg btn-alt-secondary bg-transparent w-100 text-start fs-sm d-flex align-items-center justify-content-between gap-3">
-                    <div class="flex-grow-0 rounded-circle bg-body-dark d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
-                        {{!in_array(Auth::user()->email, $issue_reviewers) ? 3 : 2}}
-                    </div>
-                    <div class="flex-grow-1 text-left ml-2">
-                        <div class="font-15">ProposeAction</div>
-                        <div class="fw-normal">My Open CA</div>
-                    </div>
-                </a>
-                <a href="javascript:void(0)" class="btn btn-lg btn-alt-secondary bg-transparent w-100 text-start fs-sm d-flex align-items-center justify-content-between gap-3">
-                    <div class="flex-grow-0 rounded-circle bg-body-dark d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
-                        {{!in_array(Auth::user()->email, $issue_reviewers) ? 4 : 3}}
-                    </div>
-                    <div class="flex-grow-1 text-left ml-2">
-                        <div class="font-15">Review Action</div>
-                        <div class="fw-normal">Open CA</div>
-                    </div>
-                </a>
-                <a href="javascript:void(0)" class="btn btn-lg btn-alt-secondary bg-transparent w-100 text-start fs-sm d-flex align-items-center justify-content-between gap-3">
-                    <div class="flex-grow-0 rounded-circle bg-body-dark d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
-                        {{!in_array(Auth::user()->email, $issue_reviewers) ? 5 : 4}}
-                    </div>
-                    <div class="flex-grow-1 text-left ml-2">
-                        <div class="font-15">Update Progress</div>
-                        <div class="fw-normal">My Open CA</div>
-                    </div>
-                </a>
-                <a href="javascript:void(0)" class="btn btn-lg btn-alt-secondary bg-transparent w-100 text-start fs-sm d-flex align-items-center justify-content-between gap-3">
-                    <div class="flex-grow-0 rounded-circle bg-body-dark d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
-                        {{!in_array(Auth::user()->email, $issue_reviewers) ? 6 : 5}}
-                    </div>
-                    <div class="flex-grow-1 text-left ml-2">
-                        <div class="font-15">Closure Review</div>
-                        <div class="fw-normal">Open CA</div>
-                    </div>
-                </a>
-
-
-            </nav>
-        </div>
+    <div class="block block-rounded record-intake-card">
         <div class="block-content block-content-full">
             <div class="row">
                 <div class="col-lg-12">
                     <!-- Form Horizontal - Default Style -->
-                    <form class="mb-5" onsubmit="return approveIssueCorr(event)" action="{{url('/user/corrective/resubmit')}}" enctype="multipart/form-data" method="post" files="true">
+                    <form class="record-workflow-form risk-module-form mb-5" onsubmit="return approveIssueCorr(event)" action="{{url('/user/corrective/resubmit')}}" enctype="multipart/form-data" method="post" files="true">
+                        @include('shared.forms.section-heading', [
+                            'number' => '01', 'headingId' => 'corrective-resubmit-heading',
+                            'title' => 'Revise the nonconformity',
+                            'description' => 'Address the review feedback before submitting the NCR again.',
+                        ])
                         {{csrf_field()}}
                         <input type="hidden" name="postedby" value="{{Auth::user()->employeeid}}">
 
@@ -262,16 +189,16 @@
                             </div>
 
 
-                            <div class="form-group col-sm-6">
+                            <div class="form-group col-md-6 corrective-type-field">
                                 <label class="col-sm-12 col-form-label" for="type" style="font-size:13px;">Type <span class="text-danger">*</span></label>
                                 <div class="col-sm-12">
-                                    <select class="form-control js-select2" name="type" required="true" style="font-size:13px;">
+                                    <select data-choice-cards data-configured-type-cards data-corrective-compact-type aria-label="Type" class="form-control " name="type" required="true" style="font-size:13px;">
                                         @if($dat->type=='' || $dat->type=='-')
                                         <option value="-" selected>-</option>
                                         @endif
                                         @if(count($type)>0)
                                         @foreach($type as $typ)
-                                        <option value="{{$typ->order}}" style="font-size:13px;" {{ $dat->typ=== $typ->order  && ($dat->typ->name === $typ->name ) ? 'selected' : '' }}> {{$typ->name}}</option></br>
+                                        @include('user.corrective._type-option', ['typeOption' => $typ, 'selectedType' => old('type', $dat->type)])
                                         @endforeach
                                         @endif
                                     </select>
@@ -337,7 +264,7 @@
 
 
                             <div class="form-group col-sm-6">
-                                <label class="col-sm-12 col-form-label" for="action_file" style="font-size:13px;">Attach issue related files(avoid '#' and '&' in file names)</label>
+                                <label class="col-sm-12 col-form-label" for="action_file" style="font-size:13px;">Attach issue related files</label>
                                 <div class="col-sm-12">
                                     <input type="file" class="form-control" id="attachment" style="font-size: 13px;" name="file[]" multiple>
                                 </div>
@@ -345,9 +272,9 @@
                             <div class="form-group col-sm-6" id="attachmentsDiv">
                                 <label class="col-sm-12 col-form-label" for="download" style="font-size:13px;">Attached file</label>
                                 <div class="col-sm-12" >
-                                    <button type="button" class="btn btn-primary btn-small" style="font-size:12px;width: 150px;" data-toggle="modal" data-id="{{ $dat->id }}" data-target="#viewModal{{$dat->id}}"><strong>Attachments&nbsp(Issues)</strong> </button>
+                                    <button type="button" class="btn btn-outline-primary record-attachment-button" data-toggle="modal" data-id="{{ $dat->id }}" data-target="#viewModal{{$dat->id}}">View issue attachments</button>
                                     @if( count($actiondocs) > 0 )
-                                    <button type="button" class="btn btn-primary btn-small" style="font-size:12px;width: 157px;" data-toggle="modal" data-id="" data-target="#viewModal"><strong>Attachments&nbsp(Actions)</strong> </button>
+                                    <button type="button" class="btn btn-outline-primary record-attachment-button" data-toggle="modal" data-id="" data-target="#viewModal">View action attachments</button>
                                     @endif
                                     <div id="viewModal{{$dat->id}}" class="modal fadebd-example-modal-lg" tabindex="-1" role="dialog" aria-hidden="false">
                                         <div class="modal-dialog modal-lg">
@@ -376,7 +303,7 @@
                                                             <tr>
                                                                 <td style="font-size:10px; ;">{{ $sno=$sno+1}}</td>
                                                                 <td style="font-size:12px;">{{ $value1}}</td>
-                                                                <td><a style="font-size:11px;" class="btn btn-success" href="{{asset("storage/issue_files/".$value1)}}" download="{{$value1}}">Download</a>
+                                                                <td><a style="font-size:11px;" class="btn btn-success" href="{{asset("storage/issue_files/" . rawurlencode($value1))}}" download="{{$value1}}">Download</a>
                                                                     @if(Gate::allows('delete-corrective') || Gate::allows('delete-all') || in_array(Auth::user()->email,$issue_reviewers) || $dat->postedby==Auth::user()->employeeid)
                                                                     <button class="btn btn-secondary remove-issue-attachment" data-filename="{{ $value1 }}" style="font-size:11px;">Remove</button>
                                                                     @endif
@@ -434,7 +361,7 @@
                                                         <td style="font-size:10px; ;">{{ $n=$n+1}}</td>
                                                         <td style="font-size:12px;">{{ $value2}}</td>
                                                         <td>
-                                                            <a style="font-size:11px;" class="btn btn-success" href="{{asset("storage/issue_files/".$value2)}}" download="{{$value2}}">Download</a>
+                                                            <a style="font-size:11px;" class="btn btn-success" href="{{asset("storage/issue_files/" . rawurlencode($value2))}}" download="{{$value2}}">Download</a>
                                                             {{-- <button class="btn btn-secondary remove-action-attachment" data-filename="{{ $value2 }}" style="font-size:11px;">Remove</button> --}}
                                                         </td>
                                                     </tr>
@@ -461,13 +388,14 @@
                             <div class="form-group col-sm-6">
                                 <label class="col-sm-12 col-form-label" for="date" style="font-size:13px;">Recommended due date <span class="text-danger">*</span></label>
                                 <div class="col-sm-12">
-                                    <input type="date" class="js-datepicker form-control" style="font-size:13px;" id="date" name="duedate" data-week-start="1" data-autoclose="true" data-today-highlight="true" data-date-format="dd/mm/yy" placeholder="dd/mm/yy" value="{{$dat->correction_target_date}}" required>
+                                    <input type="date" class="form-control" style="font-size:13px;" id="date" name="duedate" data-week-start="1" data-autoclose="true" data-today-highlight="true" data-date-format="dd/mm/yy" placeholder="dd/mm/yy" value="{{$dat->correction_target_date}}" required>
                                 </div>
                             </div>
                         </div>
                         <div class="row">
-                            <div class="form-group col-sm-12 text-right">
-                                <button for="submittl" type="submit" class="btn btn-primary" style="font-size:13px;">Resubmit</button>
+                            <div class="record-intake-actions workflow-decision col-12" role="group" aria-label="Resubmission">
+                                <a class="btn workflow-decision-button workflow-decision-button--secondary" href="{{ route('corrective.viewlist') }}">Cancel</a>
+                                <button type="submit" class="btn workflow-decision-button workflow-decision-button--primary">Resubmit</button>
                             </div>
                         </div>
                         @endforeach

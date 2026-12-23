@@ -1,26 +1,10 @@
-@extends('layouts.multiselect')
+@extends(request()->boolean('_dialog') ? 'layouts.module-dialog' : 'layouts.multiselect')
+@section('record-workflow-module', 'incident')
+@section('record-workflow-title', 'Change investigators')
 @section('content')
 <!-- Main Container -->
 
 
-<div class="bg-body-light">
-    <div class="content content-full">
-        <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center" style="height:0px;">
-
-            <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
-                <ol class="breadcrumb breadcrumb-alt">
-                    <li class="breadcrumb-item">Incident Report</li>
-                    <li class="breadcrumb-item" aria-current="page">
-                        <a class="link-fx" href="">Add</a>
-                    </li>
-                    <li class="breadcrumb-item" aria-current="page">
-                        <a class="link-fx" href="/user/incidents/register">Back</a>
-                    </li>
-                </ol>
-            </nav>
-        </div>
-    </div>
-</div>
 
 
 <!-- END Hero -->
@@ -34,13 +18,17 @@
     </div>
     @endif
     <!-- Horizontal -->
-    <div class="block block-rounded">
+    <div class="block block-rounded record-intake-card">
         <div class="block-content block-content-full">
             <div class="row">
                 <div class="col-lg-10">
                     <!-- Form Horizontal - Default Style -->
                     <?php $f=0; ?>
-                    <form class="mb-5" action="{{route('changedInv')}}" method="POST" enctype="multipart/form-data">
+                    <form class="record-workflow-form risk-module-form mb-5" action="{{route('changedInv')}}" method="POST" enctype="multipart/form-data">
+                        @include('user.record-workflow.form-section', ['heading' => 'Investigation team', 'description' => 'Choose who will lead the investigation and who will support it.'])
+                        @if(request()->boolean('_dialog'))
+                            <input type="hidden" name="_dialog" value="1">
+                        @endif
                         @csrf
                         <div class="row">
                             <div class="form-group col-sm-6">
@@ -50,9 +38,9 @@
                                 </div>
                             </div>
                             <div class="form-group col-sm-6">
-                                <label class="col-sm-12 col-form-label" for="priority" style="font-size: 13px;">Team Leader</label>
+                                <label class="col-sm-12 col-form-label" for="priority" style="font-size: 13px;">Investigation lead</label>
                                 <div class="col-sm-12">
-                                    <select class="form-control" name="tleader" style="font-size: 13px;width:100%;" id="">
+                                    <select data-people-select class="form-control" name="tleader" style="font-size: 13px;width:100%;" id="">
                                         @foreach($usrs as $user)
                                         @if($investigators->tleader==$user->email)
                                         <option value="{{$user->email}}" selected>{{$user->name}}</option>
@@ -71,7 +59,7 @@
                         ?>
                         <div class="row">
                             <div class="form-group col-sm-6">
-                                <label class="col-sm-12 col-form-label" for="priority" style="font-size: 13px;">Team Members</label>
+                                <label class="col-sm-12 col-form-label" for="priority" style="font-size: 13px;">Investigation team</label>
                                 <div class="col-sm-12">
                                     <select class="form-control" name="tmembers[]" multiple style="font-size: 13px;width:100%;" id="sel_priority">
                                         @while(count($tmembers)>$x)

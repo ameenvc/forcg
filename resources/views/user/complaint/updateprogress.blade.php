@@ -1,4 +1,6 @@
 @extends('layouts.multiselect')
+@section('record-workflow-module', 'complaint')
+@section('record-workflow-title', 'Update resolution progress')
 @section('content')
 <style>
     .td-class{
@@ -48,89 +50,16 @@
         $isAdminResult = $isAdmin ? true : false;
     @endphp
     <!-- Horizontal -->
-    <div class="block block-rounded" style="box-shadow: 0px 0px 15px;background-color: #ffffff;">
-        <nav aria-label="breadcrumb" style="display: flex; justify-content: space-between; background: #f6f7f9;">
-            <ol class="breadcrumb">
-                <li class="breadcrumb-item font-w700">
-                    <a href="/user/complaintmgmt" class="text-black">
-                        Customer Complaint
-                    </a>
-                </li>
-                <li class="breadcrumb-item" aria-current="page">
-                    Update Progress
-                </li>
-            </ol>
-        </nav>
-        <div class="block-content block-content-full space-y-3">
-            <nav class="d-flex flex-column custom-flex-row flex-lg-row items-center justify-content-between gap-2">
-                <a href="javascript:void(0)" class="btn btn-lg btn-alt-secondary bg-transparent w-100 text-start fs-sm d-flex align-items-center justify-content-between gap-3">
-                    <div class="flex-grow-0 rounded-circle bg-primary text-white d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
-                        <i class="fa fa-fw fa-check"></i>
-                    </div>
-                    <div class="flex-grow-1 text-left ml-2">
-                        <div class="font-15">Add Complaint</div>
-                        <div class="fw-normal">Fill all required</div>
-                    </div>
-                </a>
-                <a href="javascript:void(0)" class="btn btn-lg btn-alt-secondary bg-transparent w-100 text-start fs-sm d-flex align-items-center justify-content-between gap-3">
-                    <div class="flex-grow-0 rounded-circle bg-primary text-white d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
-                        <i class="fa fa-fw fa-check"></i>
-                    </div>
-                    <div class="flex-grow-1 text-left ml-2">
-                        <div class="font-15">Entry Review</div>
-                        <div class="fw-normal">Complaint Register</div>
-                    </div>
-                </a>
-
-                <a href="javascript:void(0)" class="btn btn-lg btn-alt-secondary bg-transparent w-100 text-start fs-sm d-flex align-items-center justify-content-between gap-3">
-                    <div class="flex-grow-0 rounded-circle bg-primary text-white d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
-                        <i class="fa fa-fw fa-check"></i>
-                    </div>
-                    <div class="flex-grow-1 text-left ml-2">
-                        <div class="font-15">Propose Action</div>
-                        <div class="fw-normal">My Complaints</div>
-                    </div>
-                </a>
-                <a href="javascript:void(0)" class="btn btn-lg btn-alt-secondary bg-transparent w-100 text-start fs-sm d-flex align-items-center justify-content-between gap-3">
-                    <div class="flex-grow-0 rounded-circle bg-primary text-white d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
-                        <i class="fa fa-fw fa-check"></i>
-                    </div>
-                    <div class="flex-grow-1 text-left ml-2">
-                        <div class="font-15">Review Action</div>
-                        <div class="fw-normal">Complaint Register</div>
-                    </div>
-                </a>
-                <a href="javascript:void(0)" class="btn btn-lg btn-alt-secondary bg-transparent w-100 text-start fs-sm d-flex align-items-center justify-content-between gap-3">
-                    <div class="flex-grow-0 rounded-circle border border-3 border-primary d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
-                        5
-                    </div>
-                    <div class="flex-grow-1 text-left ml-2">
-                        <div class="font-15">Update Progress</div>
-                        <div class="fw-normal">My Complaints</div>
-                    </div>
-                </a>
-                <a href="javascript:void(0)" class="btn btn-lg btn-alt-secondary bg-transparent w-100 text-start fs-sm d-flex align-items-center justify-content-between gap-3">
-                    <div class="flex-grow-0 rounded-circle bg-body-dark d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
-                        6
-                    </div>
-                    <div class="flex-grow-1 text-left ml-2">
-                        <div class="font-15">Closure Review</div>
-                        <div class="fw-normal">Complaint Register</div>
-                    </div>
-                </a>
-
-
-            </nav>
-        </div>
+    <div class="block block-rounded record-intake-card">
         <div class="block-content block-content-full">
             <div class="row">
                 <div class="col-lg-12">
-                    <form class="mb-5" action="{{url('/user/complaint/updateprogresspost')}}" method="post" enctype="multipart/form-data">
+                    <form class="record-workflow-form risk-module-form mb-5" action="{{url('/user/complaint/updateprogresspost')}}" method="post" enctype="multipart/form-data">
 
                         {{csrf_field()}}
                         <?php
                             $activeComplaintTemplateId = $data->complaint_template_id;
-                            $complaintTemplateSectionFields = json_decode($data->complaint_template_section_field_rules, true);
+                            $complaintTemplateSectionFields = \App\Helpers\Complaint\ComplaintFormConfigurationHelper::savedFields($data->complaint_template_section_field_rules);
                         ?>
 
                         @if(count($errors) >0 )
@@ -233,8 +162,8 @@
                             </div>
                             {{-- @endif --}}
                             <div class="form-group col-sm-12" >
-                                <div class="table-responsive">
-                                    <div  style="overflow-x:auto; width:100%;">
+                                <div class="table-responsive record-complaint-action-table">
+                                    <div>
                                         <table class="table table-bordered table-striped table-vcenter" >
                                             <thead class="bg-white">
                                                 <tr>
@@ -246,8 +175,8 @@
                                                     @if($data->area_id)
                                                     <th class="text-center" style="font-size:11px;">Sub Division</th>
                                                     @endif
-                                                    <th class="text-center" style="font-size:11px;{{ $data->division_id==null && $data->area_id==null ? 'width: 15%' :'' }}">Responsibility</th>
-                                                    <th class="text-center" style="font-size:11px;{{ $data->division_id==null && $data->area_id==null ? 'width: 15%' : ''}}">Target date <span class="text-danger">{{in_array(Auth::user()->email, $issue_reviewers) ? "*" : ''}}<span></th>
+                                                    <th class="text-center" style="font-size:11px;{{ $data->division_id==null && $data->area_id==null ? 'width: 15%' :'' }}">Department and responsible person</th>
+                                                    <th class="text-center" style="font-size:11px;{{ $data->division_id==null && $data->area_id==null ? 'width: 15%' : ''}}">Target date <span class="text-danger">{{in_array(Auth::user()->email, $issue_reviewers) ? "*" : ''}}</span></th>
                                                     <th class="text-center" style="font-size:11px;{{ $data->division_id==null && $data->area_id==null ? 'width: 5%' : ''}}">Status</th>
                                                     <th></th>
                                                 </tr>
@@ -282,12 +211,12 @@
                                                         <input type="text" value="{{$resp}}" class="form-control" style="font-size:13px;" readonly>
                                                     </td>
                                                     <td class="td-class">
-                                                        <input type="Date" class="form-control" style="font-size: 13px;" readonly value="{{ $data->tardate}}">
+                                                        <input type="date" class="form-control" style="font-size: 13px;" readonly value="{{ $data->tardate}}">
                                                     </td>
                                                     <input type="hidden" name="correction_status" id="cor_status_val{{ $data->id }}" value="{{ $data->correction_status }}" />
                                                     <td class="td-class text-center" id="corr_status{{ $data->id }}">{{ $data->correction_status ? $data->correction_status . '%' : 0 }}</td>
                                                     <td>
-                                                        <a href="#" class="btn btn-sm btn-alt-primary" data-toggle="dropdown" id="dropdownChangeStatusCorr" style="border-radius: 0;" data-placement="top" data-toggle-second="tooltip" title="Click here to update status">
+                                                        <a href="#" class="btn btn-sm btn-alt-primary" data-toggle="dropdown" id="dropdownChangeStatusCorr" style="border-radius: 0;" data-placement="top" data-complaint-progress-help title="Update the completion status for this action">
                                                             <i class="fas fa-tasks" style="font-size:10px;cursor:pointer"></i>
                                                         </a>
                                                         <div class="dropdown-menu font-size-sm" aria-labelledby="dropdown-dropleft-outline-dark" id="dropdownChangeStatusCorr">
@@ -307,18 +236,18 @@
                                 </div>
                             </div>
                             <div class="form-group col-sm-12" >
-                                <div class="table-responsive">
-                                    <div  style="overflow-x:auto; width:100%;">
+                                <div class="table-responsive record-complaint-action-table">
+                                    <div>
                                         <table class="table table-bordered table-striped table-vcenter" >
                                             <thead class="bg-white">
                                                 <tr>
                                                     <th class="text-center" style="font-size:11px;width:1%;">S #</th>
                                                     <th class="text-center" style="font-size:11px;width:38%;">Root Cause</th>
                                                     <th class="text-center" style="font-size:11px;width:38%;">Corrective Action</th>
-                                                    <th class="text-center" style="font-size:11px;width:18%;">Responsibility</th>
+                                                    <th class="text-center" style="font-size:11px;width:18%;">Department and responsible person</th>
                                                     <th class="text-center" style="font-size:11px;width:8%;">Target Date</th>
                                                     <th style="font-size:11px;width:2%;">Status</th>
-                                                    <th style="font-size:11px;width:1%;"></th>
+                                                    <th scope="col"><span class="sr-only">Row actions</span></th>
                                                 </tr>
                                             </thead>
                                             <tbody id="dynamictable">
@@ -334,8 +263,7 @@
                                                 @endphp
                                                 @for($row=0;$row<count($rootcause);$row++)
                                                 <tr>
-                                                    <input type="hidden" name="rid[]" value="{{$rc_ids[$row]}}">
-                                                    <td><span style="font-size:11px;">{{++$num}}</span></td>
+                                                    <td><input type="hidden" name="rid[]" value="{{$rc_ids[$row]}}"><span style="font-size:11px;">{{++$num}}</span></td>
                                                     <td class="td-class"><textarea class="form-control" cols="25" name="rootcause[]" id="rootcause{{$num}}" rows="4" style="font-size:12px;" placeholder="Enter Root Cause">{{$rootcause[$row]}}</textarea></td>
                                                     <td class="td-class"><textarea class="form-control" cols="25" name="corrective_action[]" id="correctiveaction{{$num}}" rows="4" style="font-size:12px;" placeholder="Enter Corrective Action">{{$correctiveaction[$row]}}</textarea></td>
                                                     @php
@@ -353,7 +281,7 @@
                                                     <td class="td-class text-center" id="status{{$num}}" readonly>{{ $per_status[$row] ? $per_status[$row] . '%' : 0 }}</td>
 
                                                     <td>
-                                                        <a href="#" class="btn btn-sm btn-alt-primary" data-toggle="dropdown" id="dropdownChangeStatus{{--$data->id --}}" style="border-radius: 0;" data-placement="top" data-toggle-second="tooltip" title="Click here to update status">
+                                                        <a href="#" class="btn btn-sm btn-alt-primary" data-toggle="dropdown" id="dropdownChangeStatus{{--$data->id --}}" style="border-radius: 0;" data-placement="top" data-complaint-progress-help title="Update the completion status for this action">
                                                             <i class="fas fa-tasks" style="font-size:10px;cursor:pointer"></i>
                                                         </a>
                                                         <div class="dropdown-menu font-size-sm" aria-labelledby="dropdown-dropleft-outline-dark" id="dropdownChangeStatus{{--$data->id --}}">
@@ -398,7 +326,7 @@
                                 </div> --}}
                             </div>
                             <div class="form-group col-sm-12 col-md-6">
-                                <label class="col-sm-12 col-form-label" for="file" style="font-size: 13px;">Attach action related files(avoid '#' and '&' in file names)</label>
+                                <label class="col-sm-12 col-form-label" for="file" style="font-size: 13px;">Attach action related files</label>
                                 <div class="col-sm-12">
                                     <input type="file" class="form-control" id="file" style="font-size: 13px;" name="file[]" multiple>
                                 </div>
@@ -409,7 +337,7 @@
                                     @if(count($files)>0)
                                     <a data-toggle="modal"  data-target="#viewModal"  data-id="{{ $data->id }}" class="btn btn-secondary text-white btn-small col-sm-12" style="font-size:11px;width: 180px;"><strong>View Complaint Files</strong></a>
                                     @endif
-                                    <a class="btn btn-secondary btn-small text-white" style="font-size:11px;width: 180px;" data-toggle="modal" data-id="{{ $data->id }}" data-target="#viewModal10"><strong>View Attachments(Issues)</strong> </a>
+                                    <a class="btn btn-outline-primary d-inline-flex align-items-center justify-content-center text-center" data-toggle="modal" data-id="{{ $data->id }}" data-target="#viewModal10"><strong>View issue attachments</strong> </a>
                                     <div id="viewModal10" class="modal fadebd-example-modal-lg" tabindex="-1" role="dialog" aria-hidden="false">
                                         <div class="modal-dialog modal-lg">
                                             <div class="modal-content">
@@ -434,7 +362,7 @@
                                                             <tr>
                                                                 <td style="font-size:10px;">{{$sno=$sno+1}}</td>
                                                                 <td style="font-size:13px;width: 100%;">{{ $value1->issue_file}}</td>
-                                                                <td><a style="font-size:11px;width: 80px;" class="btn btn-success" href="{{asset("storage/complaint/".$value1->issue_file)}}" download="{{$value1->issue_file}}">Download</a></td>
+                                                                <td><a style="font-size:11px;width: 80px;" class="btn btn-success" href="{{asset("storage/complaint/" . rawurlencode($value1->issue_file))}}" download="{{$value1->issue_file}}">Download</a></td>
                                                             </tr>
                                                             @endforeach
                                                             @else
@@ -450,7 +378,7 @@
                                             </div>
                                         </div>
                                     </div>
-                                    <a class="btn btn-secondary btn-small text-white" style="font-size:11px;width: 180px;" data-toggle="modal" data-id="{{ $data->id }}" data-target="#viewModal5"><strong>View Attachments(Action)</strong> </a>
+                                    <a class="btn btn-outline-primary d-inline-flex align-items-center justify-content-center text-center" data-toggle="modal" data-id="{{ $data->id }}" data-target="#viewModal5"><strong>View action attachments</strong> </a>
                                     <div id="viewModal5" class="modal fadebd-example-modal-lg" tabindex="-1" role="dialog" aria-hidden="false">
                                         <div class="modal-dialog modal-lg">
                                             <div class="modal-content">
@@ -475,7 +403,7 @@
                                                             <tr>
                                                                 <td style="font-size:10px; ;">{{$sno=$sno+1}}</td>
                                                                 <td style="font-size:13px;width: 100%;">{{ $value1->action_file}}</td>
-                                                                <td><a style="font-size:11px;width: 80px;" class="btn btn-success" href="{{asset("storage/complaint/".$value1->action_file)}}" download="{{$value1->action_file}}">Download</a></td>
+                                                                <td><a style="font-size:11px;width: 80px;" class="btn btn-success" href="{{asset("storage/complaint/" . rawurlencode($value1->action_file))}}" download="{{$value1->action_file}}">Download</a></td>
                                                             </tr>
                                                             @endforeach
                                                             @else
@@ -530,7 +458,7 @@
                                                     <td style="font-size:10px; ;">{{ $o=$o+1}}</td>
                                                     <td style="font-size:13px;width:70%;">{{ $f}}</td>
                                                     <td style="width:100%;">
-                                                        <a style="font-size:11px;width: 80px;" class="btn btn-success" href="{{asset('storage/complaint/'.$f)}}" download="{{$f}}">Download</a>
+                                                        <a style="font-size:11px;width: 80px;" class="btn btn-success" href="{{asset('storage/complaint/' . rawurlencode($f))}}" download="{{$f}}">Download</a>
                                                     </td>
                                                 </tr>
                                                 @endforeach
@@ -680,4 +608,16 @@
             disableTextField('#job_history');
         });
     </script>
+@endsection
+
+@section('js_after')
+<script>
+    $(function () {
+        const hint = $('[data-complaint-progress-help]').first();
+        if (!hint.length || !$.fn.tooltip || sessionStorage.getItem('complaint-progress-help')) return;
+        sessionStorage.setItem('complaint-progress-help', '1');
+        hint.tooltip({trigger: 'manual', container: 'body'}).tooltip('show');
+        setTimeout(() => hint.tooltip('hide'), 3500);
+    });
+</script>
 @endsection

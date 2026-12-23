@@ -52,7 +52,7 @@ class SubmitInvestigationFormRequest extends FormRequest
                 return $query->where('is_email_verified', 1)->where('approved', 1);
             })],
             'target_date' => ['required', 'array'],
-            'target_date.*' => ['required', 'date'],
+            'target_date.*' => ['required', 'date_format:Y-m-d'],
         ];
     }
 

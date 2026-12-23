@@ -1,4 +1,7 @@
 @extends('layouts.multiselect')
+@section('record-workflow-module', 'opportunity')
+@section('record-workflow-title', 'Edit opportunity')
+@section('record-workflow-record', 'true')
 @section('content')
 <style>
     .breadcrumb>li+li:before {
@@ -18,29 +21,10 @@
 <!-- Page Content -->
 <div class="content">
     <!-- Horizontal -->
-    <div class="block block-rounded" style="box-shadow: 0px 0px 15px;background-color: #ffffff;">
-        <nav aria-label="breadcrumb" style="display: flex; justify-content: space-between; background: #f6f7f9;">
-            <ol class="breadcrumb">
-                <li class="breadcrumb-item font-w700">
-                    <a href="{{ route('opportunity.oppindex') }}" class="text-black">
-                        Opportunity
-                    </a>
-                </li>
-                <li class="breadcrumb-item" aria-current="page">
-                    Edit Opportunity
-                </li>
-            </ol>
-        </nav>
+    <div class="block block-rounded record-intake-card">
         <div class="block-content block-content-full">
             <div class="row">
                 <div class="col-lg-12">
-                    @if(count($errors) >0 )
-                        @foreach($errors->all() as $error)
-                        <div class='alert alert-warning'>
-                            {{ $error }}
-                        </div>
-                        @endforeach
-                    @endif
                     @if(Session::has('msg'))
                         <div class="alert alert-primary">
                             <a class="close" data-dismiss="alert">×</a>
@@ -49,7 +33,9 @@
                     @endif
                     @foreach($data as $dat1)
                         <!-- Form Horizontal - Default Style -->
-                        <form class="mb-5" action="{{url('/user/opportunity/updateopport')}}" enctype="multipart/form-data" method="POST" files="true" onsubmit="return validateChips()">
+                        <form class="record-workflow-form risk-module-form" action="{{url('/user/opportunity/updateopport')}}" enctype="multipart/form-data" method="POST" files="true" onsubmit="return validateChips()">
+                        <p class="record-intake-hint">Update the opportunity details, proposed action, and ownership.</p>
+                        @include('shared.forms.submission-errors')
                             {{csrf_field()}}
                             <input type="hidden" class="form-control" id="id" name="id" value="{{$dat1->id}}">
                             @php
@@ -101,7 +87,7 @@
                                 <div class="form-group col-sm-6">
                                     <label class="col-sm-12 col-form-label" style="font-size:13px;" for="type">Type<span class="text-danger {{$dat1->ohs=="Yes"?'':'d-none'}}" id="asterisk">*</span></label>
                                     <div class="col-sm-12" id="shipping_number" name="type">
-                                        <select class="form-control js-select2" style="font-size: 13px;width:100%;" id="type" name="type[]" data-placeholde="Choose Type" multiple data-placeholder="Choose Type" {{$dat1->ohs=="Yes"?'required':''}}>
+                                        <select data-choice-cards class="form-control " style="font-size: 13px;width:100%;" id="type" name="type[]" data-placeholde="Choose Type" multiple data-placeholder="Choose Type" {{$dat1->ohs=="Yes"?'required':''}}>
                                             @foreach($types as $type)
                                             <option value="{{$type->id}}" {{in_array($type->id,$storedTypes) ? 'selected' : ''}}>{{$type->name}}</option>
                                             @endforeach
@@ -134,10 +120,10 @@
                                     }
                                 @endphp
                                 <div class="form-group col-sm-4 {{count($divisions)>0 ? '' : 'd-none'}}" id="division">
-                                    <label class="col-sm-12 col-form-label" style="font-size:13px;" for="division">Division</label>
+                                    <label class="col-sm-12 col-form-label" style="font-size:13px;" for="division"> Responsible Division</label>
                                     <div class="col-sm-12">
                                         <select class="form-control js-select2" id="division_select" name="division" style="font-size: 13px;width:100%;" placeholder="Division" onchange="chooseArea($(this).val())">
-                                            <option value="0">Choose Division</option></br>
+                                            <option value="0">Choose Responsible Division</option></br>
                                             @if($divisions)
                                                 @foreach($divisions as $division)
                                                     <option value="{{$division->id}}" {{$dat1->division_id==$division->id?'selected':''}}> {{ $division->name }}</option></br>
@@ -148,10 +134,10 @@
                                     </div>
                                 </div>
                                 <div class="form-group col-sm-4 {{$divisions && $dat1->department && $dat1->division_id!=0 && count($subdivisions)>0 ? '' : 'd-none'}}" id="area">
-                                    <label class="col-sm-12 col-form-label" style="font-size:13px;" for="area">Sub Division</label>
+                                    <label class="col-sm-12 col-form-label" style="font-size:13px;" for="area">Responsible Sub Division</label>
                                     <div class="col-sm-12" id="action_number" name="action">
-                                        <select class="form-control js-select2" id="area_select" name="area" style="font-size: 13px;width:100%;" placeholder="Sub Division">
-                                            <option value="0">Choose Sub Division</option></br>
+                                        <select class="form-control js-select2" id="area_select" name="area" style="font-size: 13px;width:100%;" placeholder="Responsible Sub Division">
+                                            <option value="0">Choose Responsible Sub Division</option></br>
                                             @if($subdivisions)
                                                 @foreach($subdivisions as $subdivision)
                                                     <option value="{{$subdivision->id}}" {{$dat1->area_id==$subdivision->id?'selected':''}}> {{ $subdivision->name }}</option></br>
@@ -166,7 +152,7 @@
                                     <label class="col-sm-12 col-form-label" style="font-size:13px;" for="department">Responsible Person<span class="text-danger">*</span></label>
                                     <div class="col-sm-12">
                                         <div class="form-group" style="color:#666666">
-                                            <select class="js-select2 form-select w-100" style="font-size: 13px;width:100%;" id="responsible_person" name="responsible_person" required="true">
+                                            <select data-people-select class="js-select2 form-select w-100" style="font-size: 13px;width:100%;" id="responsible_person" name="responsible_person" required="true">
                                                 <option value="" selected disabled>Select Responsible Person</option>
                                                 @if(count($users)> 0 )
                                                 @foreach($users as $user)
@@ -243,10 +229,11 @@
                                     <label class="col-sm-12 col-form-label" style="font-size:13px;" for="opportunityapprover_id">Opportunity Approver<span class="text-danger">*</span></label>
                                     <div class="col-sm-12">
                                         <div class="form-group" style="color:#666666">
-                                            <select class="js-select2 form-select w-100" style="font-size: 13px;width:100%;" id="opportunityapprover_id" name="opportunityapprover_id" required="true">
+                                            <select data-people-select class="js-select2 form-select w-100" style="font-size: 13px;width:100%;" id="opportunityapprover_id" name="opportunityapprover_id" required="true">
                                                 <option value="" selected disabled>Select Approver</option>
                                                 @if(count($opportunityapprovers)> 0 )
                                                     @foreach($opportunityapprovers as $opportunityapprover)
+                                                        @continue(!$opportunityapprover->user)
                                                         <option value="{{$opportunityapprover->user->id}}" {{ $dat1->opportunityapprover_id == $opportunityapprover->user->id ? 'selected' : '' }}> {{ $opportunityapprover->user->name }}</option></br>
                                                     @endforeach
                                                 @endif
@@ -259,10 +246,11 @@
                                     <label class="col-sm-12 col-form-label" style="font-size:13px;" for="closurereviewer_id">Closure Reviewer<span class="text-danger">*</span></label>
                                     <div class="col-sm-12">
                                         <div class="form-group" style="color:#666666">
-                                            <select class="js-select2 form-select w-100" style="font-size: 13px;width:100%;" id="closurereviewer_id" name="closurereviewer_id" required="true">
+                                            <select data-people-select class="js-select2 form-select w-100" style="font-size: 13px;width:100%;" id="closurereviewer_id" name="closurereviewer_id" required="true">
                                                 <option value="" selected disabled>Select Reviewer</option>
                                                 @if(count($closurereviewers)> 0 )
                                                     @foreach($closurereviewers as $closurereviewer)
+                                                        @continue(!$closurereviewer->user)
                                                         <option value="{{$closurereviewer->user->id}}" {{ $dat1->closurereviewer_id == $closurereviewer->user->id ? 'selected' : '' }}> {{ $closurereviewer->user->name }}</option></br>
                                                     @endforeach
                                                 @endif
@@ -272,7 +260,7 @@
                                 </div>
 
                                 <div class="form-group col-sm-6">
-                                    <label class="col-sm-12 col-form-label" style="font-size:13px;" for="opp_file">Attach files (avoid '#' and '&' in file names)</label>
+                                    <label class="col-sm-12 col-form-label" style="font-size:13px;" for="opp_file">Attach files</label>
                                     <div class="col-sm-12">
                                         <input type="file" class="form-control" style="font-size:13px;" id="opp_file" name="opp_file[]" multiple>
                                     </div>
@@ -309,7 +297,7 @@
                                                                 <tr>
                                                                     <td style="font-size:10px; ;">{{ $sno=$sno+1}}</td>
                                                                     <td style="font-size:15px;width: 100%;">{{ $value1}}</td>
-                                                                    <td><a style="margin-left:70px;font-size:11px;width: 80px;" class="btn btn-success" href="{{asset("storage/opportunity/".$value1)}}" download="{{$value1}}">Download</a></td>
+                                                                    <td><a style="margin-left:70px;font-size:11px;width: 80px;" class="btn btn-success" href="{{asset("storage/opportunity/" . rawurlencode($value1))}}" download="{{$value1}}">Download</a></td>
                                                                 </tr>
                                                             </tbody>
                                                             @else

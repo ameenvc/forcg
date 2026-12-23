@@ -1,35 +1,9 @@
 @extends('layouts.multiselect')
 @section('content')
-<style>
-    .breadcrumb>li+li:before {
-        display: none !important;
-    }
-    .select2-results__options{
-        font-size:12px !important;
-    }
-    .breadcrumb {
-        font-size: 15px;
-        padding: 0.75rem 1.25rem;
-        background: #F6F7F9;
-        border-bottom-right-radius: 0;
-        border-bottom-left-radius: 0;
-    } 
-</style>
-<div class="content" style="width:100%;">
-    <!-- Horizontal -->
+@component('user.managementreview.frame', ['reviewTitle' => 'Add action plan', 'reviewIcon' => 'fa-tasks', 'reviewBack' => route('management.meetings')])
+
+<div class="content">
     <div class="block block-rounded">
-        <nav aria-label="breadcrumb" style="display: flex; justify-content: space-between; background: #f6f7f9;">
-            <ol class="breadcrumb">
-                <li class="breadcrumb-item font-w700">
-                    <a href="{{route('management.meetings')}}" class="text-black">
-                        Management Review
-                    </a>
-                </li>
-                <li class="breadcrumb-item" aria-current="page">
-                    Add Action Plans
-                </li>
-            </ol>
-        </nav>                       
         <div class="block-content block-content-full">
             <div class="row">                                
                 <div class="col-lg-12">
@@ -128,7 +102,7 @@
                             <div class="form-group col-sm-4">
                                 <label class="col-sm-12 col-form-label" for="responsibility" style="font-size:13px;">Responsibility <span class="text-danger">*</span> </label>
                                     <div class="col-sm-12">                                                           
-                                    <select class="form-control js-select2" name = "responsibility" id = "responsibility" style="font-size:13px;" required>    
+                                    <select data-people-select class="form-control js-select2" name = "responsibility" id = "responsibility" style="font-size:13px;" required>
                                             <option value="" selected disabled>Choose Responsibility</option>
                                         @if(count($users)> 0 )
                                             @foreach($users as $user)
@@ -153,15 +127,15 @@
                                 </div>
                             </div>
                             <div class="form-group col-sm-4">
-                                <label class="col-sm-12 col-form-label" for="issue_file" style="font-size:13px;">Attach issue related files(avoid '#' and '&' in file names)</label>
+                                <label class="col-sm-12 col-form-label" for="issue_file" style="font-size:13px;">Attach issue related files</label>
                                 <div class="col-sm-12">
                                     <input type="file" class="form-control" id="issue_file" style="font-size:13px;"  name="issue_file[]"  multiple>
                                 </div>
                             </div>
                             <div class="form-group col-sm-4"> 
-                                <label class="col-sm-12 col-form-label" for="frequency" style="font-size:13px;">Email reminder for action:</label>
+                                <label class="col-sm-12 col-form-label" for="frequency" style="font-size:13px;">Email reminders</label>
                                 <div class="col-sm-12">   
-                                    <select class="js-select2 form-control" style="font-size:13px;"  id="frequency" name = "frequency[]" style="width: 100%;" data-placeholder="Choose frequencies" multiple>
+                                    <select data-email-reminder-choices class="form-control" style="font-size:13px;"  id="frequency" name = "frequency[]" style="width: 100%;" data-placeholder="Choose frequencies" multiple>
                                         <option value=" Monthly" style="font-size:13px;"> Monthly</option><br>
                                         <option value=" Weekly" style="font-size:13px;"> Weekly</option><br>
                                         <option value=" 2 Days Before" style="font-size:13px;"> 2 days before</option><br>
@@ -171,7 +145,7 @@
                             <div class="form-group col-sm-4">
                                 <label class="col-sm-12 col-form-label" for="notification" style="font-size:13px;">Send notifications to:</label>
                                 <div class="col-sm-12">   
-                                    <select class="js-select2 form-control" style="font-size:13px;" id="example-select2-multiple" name="notification[]" style="width: 100%;" data-placeholder="Choose Persons" multiple>
+                                    <select data-people-select class="js-select2 form-control" style="font-size:13px;" id="example-select2-multiple" name="notification[]" style="width: 100%;" data-placeholder="Choose Persons" multiple>
                                         @if(count($users)> 0 )
                                             @foreach($users as $user)
                                                 <option value="{{$user->email}}" style="font-size:13px;"> {{ $user->name }}</option>
@@ -183,7 +157,7 @@
                             <div class="form-group col-sm-4">
                                 <label class="col-sm-12 col-form-label" for="date" style="font-size:13px;">Due date <span class="text-danger">*</span> </label>
                                 <div class="col-sm-12">
-                                    <input type="date" class="js-datepicker form-control" style="font-size:13px;" id="duedate" name="duedate" data-week-start="1" data-autoclose="true" data-today-highlight="true" data-date-format="dd/mm/yy" placeholder="dd/mm/yy" required>
+                                    <input type="date" class="form-control" style="font-size:13px;" id="duedate" name="duedate" data-week-start="1" data-autoclose="true" data-today-highlight="true" data-date-format="dd/mm/yy" placeholder="dd/mm/yy" required>
                                 </div>
                             </div>
                         </div>
@@ -287,4 +261,5 @@
         });
     }
 </script>                      
+@endcomponent
 @endsection

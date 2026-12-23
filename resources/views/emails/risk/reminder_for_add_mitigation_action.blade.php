@@ -1,4 +1,4 @@
-@component('mail::message')
+@component('mail::message', ['workflowModule' => 'riskmanagement'])
 Module: Enterprise Risk.
 
 <strong>Subject: </strong>Mitigation Action Missing for {{$data['risk_name']}}
@@ -12,9 +12,7 @@ Risk Level: <strong>{{$data['risklevel']}}</strong><br>
 Risk Description: <strong>{{$data['description']}}</strong><br>
 Added Date: <strong>{{$data['addeddate']}}</strong><br>
 
-@component('mail::button', ['url' => $data['app_url'] . 'user/riskmgmt?open_modal=true&id='.$data['riskid']])
-Link
-@endcomponent
+@include('emails.shared.record-link',['notificationModule'=>'risk'])
 
 Thanks & Regards,<br>
 {{ config('app.name') }}

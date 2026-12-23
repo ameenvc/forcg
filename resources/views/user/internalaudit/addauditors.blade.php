@@ -1,26 +1,20 @@
 {{--@extends('layouts.backend')--}}
 @extends('layouts.multiselect')
 @section('content')
-<!doctype html>
-<html lang="en">
+<div class="content risk-module-page audit-workspace risk-form-page" data-audit-legacy="addauditors">
+@include('user.audit.shared.legacy',['auditLegacyView'=>'user.internalaudit.addauditors'])
+<div class="audit-legacy-content">
 
-<style>
-.paragraph-style
-{
-    font-weight:bold;
-    font-size:20px;
-    color:#191e3b;
-    margin-top:30px;
-    margin-left:-1px;
-}
-</style>
 
-<body>
+
+
+
+
 
 <!-- Hero -->
 <div class="bg-body-light">
     <div class="content content-full">
-        <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center" style="height:0px;">
+        <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center">
             <!--<nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
                 <ol class="breadcrumb breadcrumb-alt">
                     <li class="breadcrumb-item">Auditors List</li>
@@ -43,13 +37,13 @@
 
 
                    <!-- Horizontal -->
-                    <div class="block block-rounded" style="box-shadow: 0 0 15px;background-color: #ffffff;">
+                    <div class="block block-rounded">
 
                         <div class="block-content block-content-full">
                             <div class="row">
 
                                 <div class="col-lg-10">
-            <form class="mb-5" action="{{url('/user/internalaudit/insertauditors')}}" method="post" enctype="multipart/form-data">
+            <form data-draft-module="audit" class="risk-module-form mb-5" action="{{url('/user/internalaudit/insertauditors')}}" method="post" enctype="multipart/form-data">
             {{csrf_field()}}
             @if(count($errors) >0 )
             @foreach($errors->all() as $error)
@@ -65,11 +59,11 @@
             </div>
         @endif
 
-                    <div class="form-group" style="display:inline-block;width:33%;">
-                        <label class="col-sm-12 col-form-label" for="auditorsemail"style="font-size: 13px;">Name of auditor<span class="text-danger">*</span></label>
+                    <div class="form-group">
+                        <label class="col-sm-12 col-form-label" for="auditorsemail">Name of auditor<span class="text-danger">*</span></label>
                         <div class="col-sm-12">
-                            <div class="form-group"style="color:#666666">
-                                <select class="js-select2 form-control"style="font-size: 13px;"required="true" id="auditorsemail" name="auditorsemail" style="width: 100%;" data-placeholder="Choose one..">
+                            <div class="form-group">
+                                <select data-people-select class="js-select2 form-control"required="true" id="auditorsemail" name="auditorsemail" data-placeholder="Choose one..">
                                     <option selected="" disabled>Choose Auditor</option>
                                     @if(count($users)> 0 )
                                         @foreach($users as $value)
@@ -84,60 +78,60 @@
                         </div>
                     </div>
 
-                    <div class="form-group" style="display:inline-block;width:33%;">
-                        <label class="col-sm-12 col-form-label" for="experience" style="font-size: 13px;">
+                    <div class="form-group">
+                        <label class="col-sm-12 col-form-label" for="experience">
                             Total Audit Experience
                         </label>
                         <div class="col-sm-12">
-                            <input type="text" style="font-size: 13px;"
+                            <input type="text"
                                    value="{{ old('experience') }}"
                                    class="form-control" id="experience"
                                    name="experience">
                         </div>
                     </div>
 
-                    <div class="form-group" style="display:inline-block;width:33%;">
-                        <label class="col-sm-12 col-form-label" for="overall_experience" style="font-size: 13px;">
+                    <div class="form-group">
+                        <label class="col-sm-12 col-form-label" for="overall_experience">
                             Overall Experience
                         </label>
                         <div class="col-sm-12">
-                            <input type="text" style="font-size: 13px;"
+                            <input type="text"
                                    value="{{ old('overall_experience') }}"
                                    class="form-control" id="overall_experience"
                                    name="overall_experience">
                         </div>
                     </div>
 
-                    <div class="form-group" style="display:inline-block;width:99%;">
-                        <label class="col-sm-12 col-form-label" for="certifications_licensing" style="font-size: 13px;">
+                    <div class="form-group">
+                        <label class="col-sm-12 col-form-label" for="certifications_licensing">
                             Certifications and Licensing(List all audit Certificates)<span class="text-danger">*</span>
                         </label>
                         <div class="col-sm-12">
-                            <textarea style="font-size: 13px;"
+                            <textarea
                                       class="form-control" id="certifications_licensing"
                                       name="certifications_licensing">{{ old('certifications_licensing') }}</textarea>
                         </div>
                     </div>
 
-                    <div class="form-group" style="display:inline-block;width:99%;">
-                        <label class="col-sm-12 col-form-label" for="specialization_area" style="font-size: 13px;">
+                    <div class="form-group">
+                        <label class="col-sm-12 col-form-label" for="specialization_area">
                             Area of Specialization
                         </label>
                         <div class="col-sm-12">
-                            <textarea style="font-size: 13px;"
+                            <textarea
                                       class="form-control" id="specialization_area"
                                       name="specialization_area">{{ old('specialization_area') }}</textarea>
                         </div>
                     </div>
 
-                    <div class="form-group" style="display:inline-block;width:99%;margin-top:-20px;">
-                            <label class="col-sm-12 col-form-label" for="file"style="font-size: 13px;">Attach certificates(avoid '#' and '&' in file names)</label>
+                    <div class="form-group">
+                            <label class="col-sm-12 col-form-label" for="file">Attach certificates</label>
                             <div class="col-sm-12">
-                                <input type="file"style="font-size: 13px;" class="form-control" name="file[]" multiple>
+                                <input type="file" class="form-control" name="file[]" multiple>
                             </div>
                     </div>
                     <div>
-                        <button type="submit" for="submit" class="btn btn-primary"style="font-size:13px; margin-left:89%;" data-toggle="click-ripple" onclick="return confirm('Are you sure to submit the request?')">Submit</button>
+                        <button type="submit" for="submit" class="btn btn-primary" data-toggle="click-ripple" onclick="return confirm('Are you sure to submit the request?')">Submit</button>
                     </div>
             </form>
 
@@ -146,9 +140,9 @@
 
         </div>
         </div>
-        </main>
-        </body>
-        </html>
+
+
+
         <div class="modal fade" id="one-modal-apps" tabindex="-1" role="dialog" aria-labelledby="one-modal-apps" aria-hidden="true">
                 <div class="modal-dialog modal-sm" role="document">
                     <div class="modal-content">
@@ -233,8 +227,10 @@
         <!-- END Apps Modal -->
 
 
-</body>
-</html>
+
+
+</div>
+</div>
 @endsection
 
 

@@ -169,6 +169,15 @@
     ?>
     <div class="content risk-register-page risk-workflow-page workflow-mitigation risk-module-page">
         @include('user.risks.register-header', ['registerPage' => 'mitigation', 'registerTitle' => 'Mitigation actions', 'registerDescription' => 'Assign mitigation actions, monitor progress, and review completion.'])
+    @isset($queue)
+        @php
+            $queueLabel = ['pending' => 'Pending mitigation actions', 'overdue' => 'Overdue actions', 'not_started' => 'Actions not started', 'closure' => 'Actions awaiting closure'][$queue];
+        @endphp
+        <p class="register-scope-note">
+            {{ $queueLabel }} on open risks · {{ $openedYear ? 'Risks created in '.$openedYear : 'All creation years' }}
+            <a href="{{ route('mitigations.index', $riskId ? ['riskId' => $riskId] : []) }}">Clear queue filter</a>
+        </p>
+    @endisset
         @if($riskId)<div class="workflow-scope" role="status">Showing actions for the selected risk. <a href="{{ route('risk.detail', $riskId) }}">Open risk details</a> to review the assessment and manage its actions. <a class="ml-2" href="{{ route('mitigations.index') }}">Show all actions</a></div>@endif
         <div class="block">
             <div class="block-content block-content-full">
@@ -188,13 +197,13 @@
                     @endif
                     <input type="hidden" value="a1" id="tabselected">
                     <table class="risk-module-table table table-striped table-vcenter js-dataTable-full" id="tabledata">
-                        <colgroup><col style="width:3%"><col style="width:3%"><col style="width:8%"><col style="width:24%"><col style="width:12%"><col style="width:10%"><col style="width:7%"><col style="width:8%"><col style="width:16%"><col style="width:9%"></colgroup>
+                        <colgroup><col style="width:3%"><col style="width:10%"><col style="width:24%"><col style="width:12%"><col style="width:10%"><col style="width:8%"><col style="width:8%"><col style="width:16%"><col style="width:9%"></colgroup>
                         <thead>
                             <tr>
                                 <td style="position:sticky;top:-1px; width: 5%"></td>
                                 <td class="text-center titleheading sorting" style="width:5%;"
                                     tabindex="0" aria-controls="tabledata" rowspan="1" colspan="1"
-                                    aria-label="S.No: activate to sort column ascending">S.No</td>
+                                    data-visible="false" data-orderable="false" data-searchable="false" aria-label="Internal row number">S.No</td>
                                 <td class="text-center titleheading sorting" style="width:5%;"
                                     tabindex="0" aria-controls="tabledata" rowspan="1" colspan="1"
                                     aria-label="Risk&nbspID: activate to sort column ascending">Action&nbspID</td>
@@ -220,10 +229,10 @@
                                            id="{{ $mitigation->id }}" name="id[]" aria-label="Select action {{ $mitigation->action_name }}">
                                 </td>
                                 <td class="text-center " style="font-size:10px;">
-                                    {{ $key + 1 }}
+                                    @include('shared.record-reference',['reference'=>$key+1,'referenceUrl'=>route('mitigations.detail',$mitigation->id)])
                                 </td>
-                                <td class="text-center " style="font-size:10px;">
-                                    {{ $mitigation->action_id }}
+                                <td data-search="{{ $mitigation->action_id }} {{ $mitigation->legacy_reference ?? '' }}" class="text-center " style="font-size:10px;">
+                                    @include('shared.record-reference',['reference'=>$mitigation->action_id,'referenceUrl'=>route('mitigations.detail',$mitigation->id)])
                                 </td>
                                 <td class="text-left" style="font-size:10px;">
                                     <a class="workflow-name" title="{{ $mitigation->action_name }}" href="{{ route('mitigations.detail', $mitigation->id) }}">
@@ -234,6 +243,7 @@
                                     <div class="workflow-owner">
                                         @if($mitigation->user)
                                         <img src="{{ $mitigation->user->avatar_path }}" class="avatar" alt="">
+                                        @include('shared.people.badges', ['badgeEmployeeId' => $mitigation->user->id])
                                         <span title="{{ $mitigation->user->name }}">{{ $mitigation->user->name }}</span>
                                         @else
                                         <span>Unassigned</span>
@@ -261,10 +271,10 @@
                                     @include('user.risks.mitigation._status')
                                 </td>
                                 <td class="text-center" style="font-size:10px;">
-                                    <div class="btn-group m-auto d-flex justify-content-center">
+                                    <div class="btn-group m-auto d-flex justify-content-center module-row-action-group">
                                         <!-- Action: Edit/Delete/Closure review/Reopen  -->
                                         <div class="dropdown">
-                                            <a href="#" class="btn btn-sm btn-alt-primary" data-toggle="dropdown" data-display="static" aria-haspopup="true" aria-expanded="false"
+                                            <a href="#" class="btn btn-sm btn-alt-primary module-row-icon" data-toggle="dropdown" data-display="static" aria-haspopup="true" aria-expanded="false"
                                                style="border-radius: 0;"
                                                data-placement="top" title="Actions" id="drop{{ $mitigation->id }}">
                                                 <i class="fa fa-fw fa-ellipsis-v" style="font-size:10px;cursor:pointer"></i>
@@ -272,7 +282,7 @@
                                             <div class="dropdown-menu font-size-sm" aria-labelledby="drop{{ $mitigation->id }}"
                                                  id="dropdownMenu{{ $mitigation->id }}">
                                                 @if(in_array($currentUserId, [$mitigation->created_by, $mitigation->owner])
-                                                    || in_array($currentUserId, $reviewerIds)
+                                                    || in_array($currentUserId, $reviewerIds) || Auth::guard('admin')->check()
                                                 )
                                                     <!-- Action: Edit -->
                                                     @if($mitigation->status != config('constants.risk_management.mitigation.closed'))
@@ -284,7 +294,7 @@
                                                         </a>
                                                     @endif
                                                     <!-- Action: Closure review -->
-                                                    @if ($mitigation->progress == 100 && $mitigation->status != config('constants.risk_management.mitigation.closed'))
+                                                    @if ($mitigation->progress == 100 && $mitigation->status != config('constants.risk_management.mitigation.closed') && app(\App\Services\ModuleWorkflowAccess::class)->mitigation($mitigation,'close'))
                                                         <a href="{{ route('mitigations.closure.review', $mitigation->id) }}"
                                                            class="dropdown-item"
                                                            style="font-size:10px;">
@@ -366,20 +376,22 @@
                                             @endif
                                         </div>
                                         <!-- Action: View detail -->
-                                        <a href="#" class="btn btn-sm btn-alt-primary"
+                                        <button type="button" class="btn btn-sm btn-alt-primary workflow-view-button"
                                            data-id="{{ $mitigation->id }}"
                                            data-toggle="modal"
-                                           data-placement="top" title="View mitigation action" aria-label="View mitigation action"
+                                           data-placement="top" title="View mitigation action" aria-label="View mitigation action: {{ $mitigation->action_name }}"
                                            data-target="#viewModal{{ $mitigation->id }}">
-                                            <i class="far fa-eye text-center " style="font-size:10px;cursor:pointer" ></i>
-                                        </a>
-                                        @include('user.risks.mitigation._mitigation_detail')
+                                            <i class="fa fa-eye" aria-hidden="true"></i>
+                                        </button>
                                     </div>
                                 </td>
                             </tr>
                             @endforeach
                         </tbody>
                     </table>
+                    @foreach($mitigations as $mitigation)
+                        @include('user.risks.mitigation._mitigation_detail')
+                    @endforeach
 
                 </div>
             </div>
@@ -493,20 +505,7 @@
                                 $('.mitigation-area').html(data.view)
                                 const modalEle = $(`#modal-mitigating-${data.risk_id}`);
                                 modalEle.modal('show');
-                                modalEle.find('.js-select2').each(function() {
-                                    const limitSelection = $(this).attr('data-limit-selection')
-                                    let dropdownParent = $(document.body);
-                                    if ($(this).parents('.modal.new-mitigating-popup:first').length !== 0) {
-                                        dropdownParent = $(this).parents('.modal.new-mitigating-popup:first');
-                                    }
-                                    $(this).select2({
-                                        dropdownParent: dropdownParent,
-                                        width: '100%',
-                                        tags: true,
-                                        multiple: true,
-                                        maximumSelectionLength: limitSelection ? limitSelection : 0
-                                    });
-                                });
+                                if (window.riskMitigationForms) window.riskMitigationForms.init(modalEle[0]);
                             } else {
                                 alert('Data is not found')
                             }

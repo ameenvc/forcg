@@ -1,14 +1,17 @@
 @extends('layouts.multiselect')
 @section('content')
-<!doctype html>
-<html lang="en">
+<div class="content risk-module-page audit-workspace risk-form-page" data-audit-legacy="editrequest">
+@include('user.audit.shared.legacy',['auditLegacyView'=>'user.internalaudit.editrequest'])
+<div class="audit-legacy-content">
 
-<body>
+
+
+
 
     <!-- Hero -->
     <div class="bg-body-light">
         <div class="content content-full">
-            <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center" style="height:0px;">
+            <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center">
 
                 <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
                     <ol class="breadcrumb breadcrumb-alt">
@@ -37,7 +40,7 @@
                 <div class="row">
 
                     <div class="col-lg-12">
-                        <form class="mb-5" action="{{url('/user/internalaudit/editrequest')}}" method="post">
+                        <form data-draft-module="audit" class="risk-module-form mb-5" action="{{url('/user/internalaudit/editrequest')}}" method="post">
                             {{ csrf_field() }}
 
                             @if(count($errors) >0 )
@@ -64,19 +67,19 @@
                             @if(count($data)>0)
                             <table class="table table-responsive table-bordered table-striped table-vcenter" id="dynamicTable">
                                 {{-- <table class="table table-responsive table-bordered table-striped table-vcenter" id="dynamicTable"> --}}
-                                <thead style="background-color:#FFFFFF">
+                                <thead>
                                     <tr>
-                                        <th class="text-center px-3" style="font-size:13px;width: 50px;text-transform:capitalize">&nbsp&nbspAudit&nbspID&nbsp&nbsp</th>
-                                        <th class="text-center" style="font-size:13px;width: 50px;text-transform:capitalize">&nbsp&nbsp&nbspDepartment&nbsp&nbsp&nbsp</th>
-                                        <th class="text-center px-6" style="font-size:13px;text-transform:capitalize">&nbspScope&nbspof&nbspAudit&nbsp</th>
-                                        <th class="text-center px-6" style="font-size:13px;text-transform:capitalize">Auditors</th>
-                                        <th class="text-center px-6" style="font-size:13px;text-transform:capitalize">Auditee</th>
-                                        <th class="text-center" style="font-size:13px;width: 50px;text-transform:capitalize">&nbsp&nbspQuarter&nbsp&nbsp</th>
-                                        <th class="text-center" style="font-size:13px;width: 50px;text-transform:capitalize">From Date</th>
-                                        <th class="text-center" style="font-size:13px;width: 50px;text-transform:capitalize">To Date</th>
-                                        <th class="text-center" style="font-size:13px;text-transform:capitalize">Time</th>
-                                        <th class="text-center" style="font-size:13px;width: 50px;text-transform:capitalize">Budgeted Hours</th>
-                                        <th class="text-center" style="font-size:13px;width: 50px;text-transform:capitalize">&nbspFocus/Standard&nbspRequirement/Chapter/Clause&nbsp</th>
+                                        <th class="text-center px-3">&nbsp&nbspAudit&nbspID&nbsp&nbsp</th>
+                                        <th class="text-center">&nbsp&nbsp&nbspDepartment&nbsp&nbsp&nbsp</th>
+                                        <th class="text-center px-6">&nbspScope&nbspof&nbspAudit&nbsp</th>
+                                        <th class="text-center px-6">Auditors</th>
+                                        <th class="text-center px-6">Auditee</th>
+                                        <th class="text-center">&nbsp&nbspQuarter&nbsp&nbsp</th>
+                                        <th class="text-center">From Date</th>
+                                        <th class="text-center">To Date</th>
+                                        <th class="text-center">Time</th>
+                                        <th class="text-center">Budgeted Hours</th>
+                                        <th class="text-center">&nbspFocus/Standard&nbspRequirement/Chapter/Clause&nbsp</th>
                                     </tr>
                                 </thead>
 
@@ -90,14 +93,14 @@
                                     @endphp
                                     <tr>
                                         <td class="text-center font-size-sm">
-                                            <input type="text" style="font-size:13px;" class="form-control" id="auditid{{ $dat1->id }}" name="auditid[]" Readonly="" value="{{$dat1->aud_id}}">
+                                            <input type="text" class="form-control" id="auditid{{ $dat1->id }}" name="auditid[]" Readonly="" value="{{$dat1->aud_id}}">
                                         </td>
 
                                         <td class="text-center font-size-sm">
-                                            <input type="text" style="font-size:13px;" class="form-control" id="department{{ $dat1->id }}" name="department[]" Readonly="" value="{{$dept}}">
+                                            <input type="text" class="form-control" id="department{{ $dat1->id }}" name="department[]" Readonly="" value="{{$dept}}">
                                         </td>
                                         <td class="text-center font-size-sm">
-                                            <select class="js-select2 form-control" style="font-size:13px;" required="true" id="scope{{ $dat1->id }}" name="scope{{ $dat1->id}}[]" placeholder="Choose Scope" multiple>
+                                            <select class="js-select2 form-control" required="true" id="scope{{ $dat1->id }}" name="scope{{ $dat1->id}}[]" placeholder="Choose Scope" multiple>
                                                 @if(count($standards)> 0 )
                                                 @foreach($standards as $value)
                                                 <option value="{{$value->name }}" {{ in_array($value->name, $standard_array)? 'selected':'' }}> {{ $value->name }}</option><br>
@@ -107,7 +110,7 @@
 
                                         </td>
                                         <td class="text-center font-size-sm">
-                                            <select class="js-select2 form-control" style="font-size:13px;" required="true" id="auditors{{ $dat1->id }}" name="auditors{{ $dat1->id}}[]" placeholder="Choose Auditors" multiple>
+                                            <select data-people-select class="js-select2 form-control" required="true" id="auditors{{ $dat1->id }}" name="auditors{{ $dat1->id}}[]" placeholder="Choose Auditors" multiple>
                                                 @if(count($auditors)> 0 )
                                                 @foreach($auditors as $value)
                                                 <option value="{{$value->auditorsname}}" {{ in_array($value->auditorsname, $selected_auditors)? 'selected':'' }}> {{ $value->auditorsname }}</option><br>
@@ -116,7 +119,7 @@
                                             </select>
                                         </td>
                                         <td class="text-center font-size-sm">
-                                            <select class="js-select2 form-control" style="font-size:13px;" required="true" id="auditee{{ $dat1->id }}" name="auditee{{ $dat1->id}}[]" placeholder="Choose Auditee" multiple>
+                                            <select data-people-select class="js-select2 form-control" required="true" id="auditee{{ $dat1->id }}" name="auditee{{ $dat1->id}}[]" placeholder="Choose Auditee" multiple>
                                                 @if(count($users)> 0 )
                                                 @foreach($users as $value)
                                                 <option value="{{$value->name}}" {{ in_array($value->name, $contact_array)? 'selected':'' }}> {{ $value->name }}</option><br>
@@ -125,30 +128,30 @@
                                             </select>
                                         </td>
 
-                                        <td class="text-center " style="font-size:13px;width:100px;">
-                                            <select class="form-control" id="select_type{{ $dat1->id }}" style="font-size: 13px;" name="quarter[]">
-                                                <option style="font-size: 13px;" selected="">{{$dat1->quarter}}</option>
-                                                <option style="font-size: 13px;" value=" {{'Q1'}}"> Q1</option><br>
-                                                <option style="font-size: 13px;" value=" {{'Q2'}}">Q2</option><br>
-                                                <option style="font-size: 13px;" value=" {{'Q3'}}"> Q3</option><br>
-                                                <option style="font-size: 13px;" value=" {{'Q4'}}">Q4</option><br>
+                                        <td class="text-center ">
+                                            <select class="form-control" id="select_type{{ $dat1->id }}" name="quarter[]">
+                                                <option selected="">{{$dat1->quarter}}</option>
+                                                <option value=" {{'Q1'}}"> Q1</option><br>
+                                                <option value=" {{'Q2'}}">Q2</option><br>
+                                                <option value=" {{'Q3'}}"> Q3</option><br>
+                                                <option value=" {{'Q4'}}">Q4</option><br>
                                             </select>
                                         </td>
                                         <td class="text-center font-size-sm">
-                                            <input type="date" style="font-size:13px;" class="form-control" id="date{{ $dat1->id }}" name="date[]" value="{{$dat1->date}}">
+                                            <input type="date" class="form-control" id="date{{ $dat1->id }}" name="date[]" value="{{$dat1->date}}">
                                         </td>
                                         <td class="text-center font-size-sm">
-                                            <input type="date" style="font-size:13px;" class="form-control" id="enddate{{ $dat1->id }}" name="enddate[]" value="{{$dat1->enddate}}">
+                                            <input type="date" class="form-control" id="enddate{{ $dat1->id }}" name="enddate[]" value="{{$dat1->enddate}}">
                                         </td>
                                         <td class="text-center font-size-sm">
-                                            <input type="time" style="font-size:13px;" class="form-control" id="time{{ $dat1->id }}" name="time[]" value="{{$dat1->time}}">
+                                            <input type="time" class="form-control" id="time{{ $dat1->id }}" name="time[]" value="{{$dat1->time}}">
                                         </td>
                                         <td class="text-center font-size-sm">
-                                            <input type="text" style="font-size:13px;" class="form-control" id="budget{{ $dat1->id }}" name="budget[]" value="{{$dat1->budgeted}}">
+                                            <input type="text" class="form-control" id="budget{{ $dat1->id }}" name="budget[]" value="{{$dat1->budgeted}}">
                                         </td>
 
                                         <td class="text-center font-size-sm">
-                                            <textarea type="text" style="font-size:13px;" class="form-control" id="focus{{ $dat1->id }}" name="focus[]" rows="5"> {{$dat1->focus}}</textarea>
+                                            <textarea type="text" class="form-control" id="focus{{ $dat1->id }}" name="focus[]" rows="5"> {{$dat1->focus}}</textarea>
                                         </td>
 
 
@@ -166,7 +169,7 @@
                             @endif
 
                             <div>
-                                <button for="submittl" type="submit" onclick=" return confirm('Do you want to proceed?')" class="btn btn-primary" style="font-size:13px;margin-left:90%;">Submit</button>
+                                <button for="submittl" type="submit" onclick=" return confirm('Do you want to proceed?')" class="btn btn-primary">Submit</button>
                             </div>
 
                         </form>
@@ -175,9 +178,9 @@
                 </div>
             </div>
         </div>
-        </main>
-</body>
-</html>
+
+
+
 <div class="modal fade" id="one-modal-apps" tabindex="-1" role="dialog" aria-labelledby="one-modal-apps" aria-hidden="true">
     <div class="modal-dialog modal-sm" role="document">
         <div class="modal-content">
@@ -262,6 +265,8 @@
 <!-- END Apps Modal -->
 
 
-</body>
-</html>
+
+
+</div>
+</div>
 @endsection

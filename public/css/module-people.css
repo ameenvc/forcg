@@ -1,0 +1,55 @@
+.module-person{display:inline-flex;align-items:center;gap:8px;max-width:100%;vertical-align:middle;line-height:1.5}
+.module-person-avatar{position:relative;display:inline-flex!important;align-items:center;justify-content:center;flex:0 0 30px;width:30px;height:30px;overflow:hidden;border-radius:50%;border:1px solid #dce2f6;background:linear-gradient(135deg,#e8f0ff,#efe7fb);color:#5964b1;font-family:inherit;font-size:11px;font-weight:500;line-height:1}
+.module-person-avatar>img{position:absolute;inset:0;width:100%!important;height:100%!important;object-fit:cover;border-radius:50%}
+.module-person-avatar>img[hidden]{display:none!important}
+.module-person-name{min-width:0;overflow-wrap:anywhere;font-size:inherit;font-weight:400}
+html[data-risk-theme=dark] .module-person-avatar{border-color:#4a587a;background:linear-gradient(135deg,#293b59,#403455);color:#d4d6ff}
+@media print{.module-person-avatar{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+.module-person-group{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px}
+
+html body select[data-people-select] + .select2-container {
+    display: block;
+    max-width: 100%;
+}
+
+html body select[data-people-select] + .select2-container .select2-selection {
+    min-height: 36px;
+    height: auto;
+    border: 1px solid var(--app-line, #d5deed);
+    border-radius: 7px;
+    background: var(--app-surface, #fff);
+    color: var(--app-text, #172c49);
+    font-size: 13px;
+}
+
+html body select[data-people-select] + .select2-container .select2-selection--single {
+    position: relative;
+    display: grid;
+    align-items: center;
+}
+
+html body select[data-people-select] + .select2-container .select2-selection--single .select2-selection__rendered {
+    padding-inline: 10px 28px;
+    color: var(--app-text, #172c49);
+    line-height: 1.5;
+}
+
+html body select[data-people-select] + .select2-container .select2-selection--single .select2-selection__arrow {
+    top: 0;
+    right: 6px;
+    height: 100%;
+}
+
+html body .module-people-dropdown {
+    border-color: var(--app-line, #d5deed);
+    background: var(--app-surface, #fff);
+    color: var(--app-text, #172c49);
+}
+
+html body .module-people-dropdown .select2-search__field {
+    padding: 6px 8px;
+    border: 1px solid var(--app-line, #d5deed);
+    border-radius: 5px;
+    background: var(--app-surface, #fff);
+    color: var(--app-text, #172c49);
+}

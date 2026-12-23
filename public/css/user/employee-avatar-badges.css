@@ -1,0 +1,23 @@
+.employee-avatar-badges { display: inline-flex; align-items: center; gap: .2rem; vertical-align: middle; margin-inline: .2rem; }
+.employee-avatar-badge { display: inline-grid; place-items: center; position: relative; width: 1.45rem; height: 1.45rem; border-radius: 50%; font-size: .73rem; background: #f0eafb; color: #5c369a; }
+.employee-avatar-badge-safety { background: #fff4cc; color: #755000; }
+.employee-avatar-badge-environment { background: #e4f6eb; color: #17603a; }
+.employee-avatar-badge-quality { background: #e8f1ff; color: #234e96; }
+.employee-avatar-badge-label { display: none; position: absolute; z-index: 10; top: calc(100% + .2rem); inset-inline-start: 0; white-space: nowrap; padding: .25rem .45rem; border-radius: .25rem; color: #fff; background: #202a40; font-size: .72rem; }
+.employee-avatar-badge:focus .employee-avatar-badge-label { display: block; }
+
+.register-owner-label > .register-owner-name-line {
+    display: flex;
+    align-items: center;
+    gap: .3rem;
+    overflow: visible;
+}
+.register-owner-name-line > .register-owner-name-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.register-owner-name-line > .employee-avatar-badges {
+    flex: 0 0 auto;
+    margin-inline: 0;
+}

@@ -8,8 +8,8 @@
     </div>
     @if(config('risk_ai.enabled'))
     <div class="risk-ai-mode-note">
-        @if(config('risk_ai.mode') === 'demo')
-        <span class="badge badge-warning">Example library</span> Live AI is not connected. Explore curated examples, then adapt them to your business.
+        @if(\App\Services\ModuleAiProvider::mode('risk_ai') === 'demo')
+        <span class="badge badge-warning">Local draft assistant</span> Live AI is not connected. Review the local drafting suggestions before use.
         @else
         <span class="badge badge-primary">AI mode</span> Suggestions use the topic and selected form context. Review them before use.
         @endif
@@ -42,8 +42,10 @@
         <div id="risk-ai-answer-feedback"></div>
     </div>
     @else
-    <p class="mb-0 mt-2">AI assistance is not available yet. Contact your administrator to enable it.</p>
+    <p class="mb-0 mt-2">Live AI is not enabled. Use the separate Example library button to browse starting points.</p>
     @endif
     </div>
 </div>
 <script src="{{ asset('js/risk-ai.js') }}?v={{ filemtime(public_path('js/risk-ai.js')) }}" defer></script>
+
+@include('shared.forms.example-modal',['exampleModule'=>'risk'])

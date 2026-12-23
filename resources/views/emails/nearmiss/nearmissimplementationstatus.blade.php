@@ -1,4 +1,4 @@
-@component('mail::message')
+@component('mail::message', ['workflowModule' => 'nearmiss'])
 Module: Near Miss.
 
 Implementation status is updated as 100% by the issue owner.

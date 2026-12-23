@@ -85,7 +85,6 @@
 
                 </div>
                 <div class="d-flex align-items-center">
-                    @yield('sideitem')
                     <div class="dropdown d-inline-block ml-2">
                         @if (\Route::current()->getName() == 'user.auditschedule')
                         <button type="button" class="btn btn-sm btn-dual width-150 video-btn" id="learn_audit_btn" data-toggle="modal" data-src="https://youtube.com/embed/VbQbGmkkm0c" data-target="#modal-learn-audit-module">
@@ -135,6 +134,7 @@
             </div>
         </header>
         <main id="main-container">
+            @include('shared.record-management-legacy')
             @yield('content')
         </main>
         <footer id="page-footer" class="bg-white">

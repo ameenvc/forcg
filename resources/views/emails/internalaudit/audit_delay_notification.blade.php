@@ -1,4 +1,4 @@
-@component('mail::message')
+@component('mail::message', ['workflowModule' => 'auditmanagement'])
 Module: Audit Management
 
 Dear {{ $data['name'] }},<br/>
@@ -13,4 +13,6 @@ Audit Id : {{ $data['audit_id'] }}<br>
 
 Thanks & Regards,<br>
 {{ config('app.name') }}
+
+@include('emails.internalaudit.schedule-link')
 @endcomponent

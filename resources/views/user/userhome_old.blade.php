@@ -170,7 +170,7 @@
                         <div class="col-md-6 col-xl-3">
                             <a class="block block-rounded block-themed" href="{{ url('/user/context/issuereg') }}" style="width:225px;height:235px">
                                 <div class="block-header bg-muted">
-                                    <h3 class="block-title">Context Management</h3>
+                                    <h3 class="block-title">{{ \App\Services\ContextRegister::MODULE_NAME }}</h3>
                                     <div class="block-options">
                                         <button type="button" class="btn-block-option">
                                             <i class="si si-settings fa-2x"></i>

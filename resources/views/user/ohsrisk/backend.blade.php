@@ -106,7 +106,7 @@
             'main-content-boxed'                        Full width Main Content with a specific maximum width (screen width > 1200px)
             'main-content-narrow'                       Full width Main Content with a percentage width (screen width > 1200px)
         -->
-    <div id="page-container" class="sidebar-o enable-page-overlay sidebar-dark side-scroll page-header-fixed main-content-narrow">
+    <div id="page-container" class="cgbod-shell sidebar-o enable-page-overlay sidebar-dark side-scroll page-header-fixed main-content-narrow">
         <!-- Side Overlay-->
         <aside id="side-overlay" class="font-size-sm">
             <!-- Side Header -->
@@ -339,7 +339,7 @@
                         @if($model->contextmanagement==1)
                         <li class="nav-main-item">
                             <a class="nav-main-link" href="{{ url('/user/context/issuereg') }}">
-                                <span class="nav-main-link-name">Context Management</span>
+                                <span class="nav-main-link-name">{{ \App\Services\ContextRegister::MODULE_NAME }}</span>
                             </a>
                         </li>
                         @endif
@@ -386,28 +386,25 @@
                 <div class="d-flex align-items-center">
                     <!-- Toggle Sidebar -->
                     <!-- Layout API, functionality initialized in Template._uiApiLayout()-->
-                    <button type="button" class="btn btn-sm btn-dual mr-2 d-lg-none" data-toggle="layout" data-action="sidebar_toggle">
+                    <button type="button" class="btn btn-sm btn-dual mr-2 d-lg-none" data-toggle="layout" data-action="sidebar_toggle" aria-label="Open navigation" title="Open navigation">
                         <i class="fa fa-fw fa-bars"></i>
                     </button>
                     <!-- END Toggle Sidebar -->
 
                     <!-- Toggle Mini Sidebar -->
                     <!-- Layout API, functionality initialized in Template._uiApiLayout()-->
-                    <button type="button" class="btn btn-sm btn-dual mr-2 d-none d-lg-inline-block" data-toggle="layout" data-action="sidebar_mini_toggle">
-                        <i class="fa fa-fw fa-ellipsis-v"></i>
+                    <button type="button" class="btn btn-sm btn-dual mr-2 d-none d-lg-inline-block" data-toggle="layout" data-action="sidebar_mini_toggle" aria-label="Expand or collapse navigation" title="Expand or collapse navigation">
+                        <i class="fa fa-fw fa-bars"></i>
                     </button>
                     <!-- END Toggle Mini Sidebar -->
 
                     <!-- Apps Modal -->
                     <!-- Opens the Apps modal found at the bottom of the page, after footer’s markup -->
-                    <button type="button" class="btn btn-sm btn-dual mr-2" data-toggle="modal" data-target="#one-modal-apps">
-                        <i class="fa fa-fw fa-cubes"></i>
-                    </button>
                     <!-- END Apps Modal -->
 
                     <!-- Open Search Section (visible on smaller screens) -->
                     <!-- Layout API, functionality initialized in Template._uiApiLayout() -->
-                    <button type="button" class="btn btn-sm btn-dual d-sm-none" data-toggle="layout" data-action="header_search_on">
+                    <button type="button" class="btn btn-sm btn-dual d-sm-none" data-toggle="layout" data-action="header_search_on" aria-label="Search" title="Search">
                         <i class="fa fa-fw fa-search"></i>
                     </button>
 
@@ -424,12 +421,11 @@
 
                 <!-- Right Section -->
                 <div class="d-flex align-items-center">
-                    @yield('sideitem')
                     <!-- END User Dropdown -->
                     <!-- User Dropdown -->
                     @include('shared.forms.theme-control')
                     <div class="dropdown d-inline-block ml-2">
-                        <button type="button" class="btn btn-sm btn-dual d-flex align-items-center" id="page-header-user-dropdown" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                        <button type="button" class="btn btn-sm btn-dual d-flex align-items-center" id="page-header-user-dropdown" aria-label="Open account menu" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                             <img class="rounded-circle" src="{{ asset('media/avatars/avatar10.jpg') }}" alt="Header Avatar" style="width: 21px;">
                             <span class="d-none d-sm-inline-block ml-2" style="white-space:nowrap">{{ Auth::user()->name }}</span>
                             <i class="fa fa-fw fa-angle-down d-none d-sm-inline-block ml-1 mt-1"></i>
@@ -441,31 +437,31 @@
                                 <p class="mb-0 text-white-50 font-size-sm">Web Developer</p>
                             </div>
                             <div class="p-2">
-                                <a class="dropdown-item d-flex align-items-center justify-content-between" href="javascript:void(0)">
+                                <a class="cgbod-account-action dropdown-item d-flex align-items-center justify-content-between" href="javascript:void(0)"><span class="cgbod-account-icon" aria-hidden="true">@include('user.audit.shared.icon',['auditIcon'=>'arrow-left'])</span>
                                     <span class="font-size-sm font-w500">Inbox</span>
                                     <span class="badge badge-pill badge-primary ml-2">3</span>
                                 </a>
-                                <a class="dropdown-item d-flex align-items-center justify-content-between" href="javascript:void(0)">
+                                <a class="cgbod-account-action dropdown-item d-flex align-items-center justify-content-between" href="javascript:void(0)"><span class="cgbod-account-icon" aria-hidden="true">@include('user.audit.shared.icon',['auditIcon'=>'users'])</span>
                                     <span class="font-size-sm font-w500">Profile</span>
                                     <span class="badge badge-pill badge-primary ml-2">1</span>
                                 </a>
-                                <a class="dropdown-item d-flex align-items-center justify-content-between" href="javascript:void(0)">
+                                <a class="cgbod-account-action dropdown-item d-flex align-items-center justify-content-between" href="javascript:void(0)"><span class="cgbod-account-icon" aria-hidden="true">@include('user.audit.shared.icon',['auditIcon'=>'arrow-left'])</span>
                                     <span class="font-size-sm font-w500">Settings</span>
                                 </a>
                                 <div role="separator" class="dropdown-divider"></div>
-                                <a class="dropdown-item d-flex align-items-center justify-content-between" href="javascript:void(0)">
+                                <a class="cgbod-account-action dropdown-item d-flex align-items-center justify-content-between" href="javascript:void(0)"><span class="cgbod-account-icon" aria-hidden="true">@include('user.audit.shared.icon',['auditIcon'=>'arrow-left'])</span>
                                     <span class="font-size-sm font-w500">Lock Account</span>
                                 </a>
-                                <a class="dropdown-item d-flex align-items-center justify-content-between" href="/user/home">
+                                <a class="cgbod-account-action dropdown-item d-flex align-items-center justify-content-between" href="/user/home"><span class="cgbod-account-icon" aria-hidden="true">@include('user.audit.shared.icon',['auditIcon'=>'arrow-left'])</span>
                                     <span class="font-size-sm font-w500">Home</span>
 
                                 </a>
 
                                 <!-- <div role="separator" class="dropdown-divider"></div> -->
-                                <a class="dropdown-item d-flex align-items-center justify-content-between" href="/user/change/password">
+                                <a class="cgbod-account-action dropdown-item d-flex align-items-center justify-content-between" href="/user/change/password"><span class="cgbod-account-icon" aria-hidden="true">@include('user.audit.shared.icon',['auditIcon'=>'lock'])</span>
                                     <span class="font-size-sm font-w500">Change Password</span>
                                 </a>
-                                <a class="dropdown-item d-flex align-items-center justify-content-between" href="{{ route('user.logout') }}">
+                                <a class="cgbod-account-action cgbod-account-logout dropdown-item d-flex align-items-center justify-content-between" href="{{ route('user.logout') }}"><span class="cgbod-account-icon" aria-hidden="true">@include('user.audit.shared.icon',['auditIcon'=>'arrow-right'])</span>
                                     <span class="font-size-sm font-w500">Logout</span>
                                 </a>
                             </div>
@@ -605,6 +601,7 @@
 
         <!-- Main Container -->
         <main id="main-container">
+            @include('shared.record-management-legacy')
             @yield('content')
         </main>
         <!-- END Main Container -->

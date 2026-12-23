@@ -52,3 +52,31 @@ html body #main-container .risk-register #tabledata .register-risk-rating {paddi
 html body #main-container :is(.highcharts-title,.highcharts-subtitle,.apexcharts-title-text,.apexcharts-subtitle-text) {font-family:var(--app-font)!important;}
 /* Legacy module styles naming Inter resolve to the same cached local font. */
 @font-face {font-family:Inter;src:url('../fonts/inter/CgbodInter-Variable.woff2') format('woff2');font-weight:400 700;font-style:normal;font-display:swap;}
+
+/* Form values share a type scale, including Select2 menus portalled to body. */
+:root {--app-font-control:14px;--app-font-control-weight:400;--app-font-choice-weight:500}
+html body :is(input.form-control,select.form-control,textarea.form-control,select.form-select,select.custom-select),
+html body .select2-container :is(.select2-selection__rendered,.select2-selection__placeholder,.select2-selection__choice,.select2-search__field),
+html body :is(.select2-dropdown,.select2-results__options,.select2-results__option,.select2-search__field) {
+    font-family:var(--app-font)!important;font-size:var(--app-font-control)!important;font-weight:var(--app-font-control-weight)!important;letter-spacing:0;line-height:1.5;
+}
+html body .select2-results__option {line-height:21px!important}
+html body .select2-results__group {font-family:var(--app-font)!important;font-size:12px!important;font-weight:600;line-height:1.5}
+html body .modal :is(label,legend,.col-form-label) {font-family:var(--app-font)!important;font-size:var(--app-font-label)!important;line-height:1.5}
+@media(max-width:767px){
+    html body :is(input.form-control,select.form-control,textarea.form-control,select.form-select,select.custom-select,.select2-search__field) {font-size:16px!important}
+}
+
+/* Override legacy inline UI fonts. Rich text, code, and icon glyphs retain their own styling. */
+html body :is(#page-container, #main-container, .modal, .swal2-container)
+    [style*="font-family" i]:is([style*="Arial" i], [style*="Helvetica" i], [style*="Roboto" i], [style*="Segoe UI" i], [style*="Verdana" i]):not(:where(
+        :is(.ck-content, .note-editable, .mce-content-body, [contenteditable="true"], .document-content, .document-rendered-content, .document-prose) *,
+        :is(.ck-content, .note-editable, .mce-content-body, [contenteditable="true"], .document-content, .document-rendered-content, .document-prose),
+        pre, code, kbd, samp, .font-monospace, [style*="monospace" i], .fa, .fas, .far, .fab, .fal, .fad, .si
+    )) {
+    font-family: var(--app-font) !important;
+}
+
+html body :is(.elfinder, .elfinder-dialog, .elfinder-contextmenu) {
+    font-family: var(--app-font);
+}

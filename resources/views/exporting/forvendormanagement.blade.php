@@ -9,7 +9,8 @@
             <th class="text-center" style="font-size:12px;width: 200px;text-transform:capitalize"><span style="font-size:10px;text-transform:capitalize">Year Of Establishment</span></th>
             <th class="text-center" style="font-size:12px;width: 50px;text-transform:capitalize"><span style="font-size:10px;text-transform:capitalize">Vendor Type</span></th>
             <th class="text-center" style="font-size:12px;width: 50px;text-transform:capitalize"><span style="font-size:10px;text-transform:capitalize">Frequency of Evaluation</span></th>
-            <th class="text-center" style="font-size:12px;width: 50px;text-transform:capitalize"><span style="font-size:10px;text-transform:capitalize">Status</span></th>
+            <th class="text-center" style="font-size:12px;width: 50px;text-transform:capitalize"><span style="font-size:10px;text-transform:capitalize">Approval status</span></th>
+            <th>Evaluation status</th>
             <th class="text-center" style="font-size:12px;width: 50px;text-transform:capitalize"><span style="font-size:10px;text-transform:capitalize">Approve Date</span></th>
             <th class="text-center" style="font-size:12px;width: 50px;text-transform:capitalize"><span style="font-size:10px;text-transform:capitalize">Scope of work/product/service</span></th>
             <th class="text-center" style="font-size:12px;width: 50px;text-transform:capitalize"><span style="font-size:10px;text-transform:capitalize">Address</span></th>
@@ -27,10 +28,6 @@
         </tr>
 
     </thead>
-    <?php $no=0;?>
-    <?php   $d=date("Y-m-d");
-                                        $t=date("Y-m-d",strtotime("-14 days"));
-                                ?>
     @foreach($data as $value)
     <?php $rr=$value->id; ?>
     <tbody>
@@ -40,22 +37,13 @@
             <td class="text-center " style="font-size:12px;width: 50px;"><span style="font-size:10px;width: 50px;">{{ $value->vendor_group }}</span></td>
             <td class="text-center " style="font-size:12px;width: 50px;"><span style="font-size:10px;width: 50px;">{{ $value->Yoe }}</span></td>
             <td class="text-center " style="font-size:12px;width: 50px;"><span style="font-size:10px;width: 50px;">{{ $value->vendor_type }}</span></td>
-            <td class="text-center " style="font-size:12px;width: 50px;"><span style="font-size:10px;width: 50px;">{{ $value->eval }}</span></td>
-            @if($value->status=="Evaluated")
-            <td class="text-center " style="font-size:12px;width: 50px;"><span style="font-size:10px;width: 50px;background-color:green">ReEvaluated</span></td>
-            @elseif($value->status!="Evaluated" && ($q==$d || $value->status=="Due Evaluation") )
-            <?php  echo App\Http\Controllers\VendorController::Dueevaluation($value->due_date); ?>
-            <td class="text-center " style="font-size:12px;width: 50px;"><span style="font-size:10px;width: 50px;background-color:red">Due Evaluation</span></td>
-            @elseif($value->status!="Evaluated" && ($z==$d || $value->status=="Near To Evaluation" ) )
-            <?php  echo App\Http\Controllers\VendorController::Neartoevaluate($value->due_date); ?>
-            <td class="text-center " style="font-size:12px;width: 50px;"><span style="font-size:10px;width: 50px;background-color:orange">Evaluation relevant date</span></td>
-            @else
-            <td class="text-center " style="font-size:12px;width: 50px;"><span style="font-size:10px;width: 50px;background-color:blue">Approved</span></td>
-            @endif
+            <td class="text-center " style="font-size:12px;width: 50px;"><span style="font-size:10px;width: 50px;">{{ \App\Services\VendorWorkflow::evaluationFrequencyLabel($value->eval) }}</span></td>
+                <td>{{ ucfirst(str_replace('_', ' ', app(\App\Services\VendorWorkflow::class)->approvalStatus($value))) }}</td>
+            <td>{{ app(\App\Services\VendorWorkflow::class)->evaluationStatus($value) }}</td>
 
             <td class="text-center " style="font-size:12px;width: 50px;"><span style="font-size:10px;width: 50px;">{{ $value->approved_date }}</span></td>
-            <td class="text-center " style="font-size:12px;width: 50px;"><span style="font-size:10px;width: 50px;"><?php echo nl2br( $value->scope)?></span></td>
-            <td class="text-center " style="font-size:12px;width: 50px;"><span style="font-size:10px;width: 50px;"><?php echo nl2br( $value->address)?></span></td>
+            <td class="text-center " style="font-size:12px;width: 50px;"><span style="font-size:10px;width: 50px;">{!! nl2br(e($value->scope)) !!}</span></td>
+            <td class="text-center " style="font-size:12px;width: 50px;"><span style="font-size:10px;width: 50px;">{!! nl2br(e($value->address)) !!}</span></td>
             <td class="text-center " style="font-size:12px;width: 50px;"><span style="font-size:10px;width: 50px;">{{ $value->location}}</span></td>
             <td class="text-center " style="font-size:12px;width: 50px;"><span style="font-size:10px;width: 50px;">{{ $value->contact }}</span></td>
             <td class="text-center " style="font-size:12px;width: 50px;">
@@ -126,6 +114,7 @@
         tab_text = tab_text.replace(/<img[^>]*>/gi, ""); // remove if u want images in your table
         tab_text = tab_text.replace(/<input[^>]*>|<\/input>/gi, ""); // reomves input params
         if (type == 'excel') {
+            if(window.CGBODExportBranding){window.CGBODExportBranding.excel(tab.outerHTML);return false;}
             tab_text = "<table border='1' style='border-collapse:collapse;' bordercolor='black'  align='center' >";
             var textRange;
             var j = 0;
@@ -145,35 +134,36 @@
             if (msie > 0 || !!navigator.userAgent.match(/Trident.*rv\:11\./)) // If Internet Explorer
             {
                 txtArea1.document.open("txt/html", "replace");
-                txtArea1.document.write(tab_text);
+                txtArea1.document.write(window.CGBODExportBranding?window.CGBODExportBranding.html(tab_text):tab_text);
                 txtArea1.document.close();
                 txtArea1.focus();
                 sa = txtArea1.document.execCommand("SaveAs", true, "Say Thanks to Sumit.xls");
             } else //other browser not tested on IE 11
-                sa = window.open('data:application/vnd.ms-excel,' + encodeURIComponent(tab_text));
+                sa = window.open('data:application/vnd.ms-excel,' + encodeURIComponent(window.CGBODExportBranding?window.CGBODExportBranding.html(tab_text):tab_text));
             return (sa);
         } else if (type == 'word') {
+            if(window.CGBODExportBranding){window.CGBODExportBranding.word(tab.outerHTML);return false;}
             var ua = window.navigator.userAgent;
             var msie = ua.indexOf("MSIE ");
             if (msie > 0 || !!navigator.userAgent.match(/Trident.*rv\:11\./)) // If Internet Explorer
             {
                 txtArea1.document.open("txt/html", "replace");
-                txtArea1.document.write(tab_text);
+                txtArea1.document.write(window.CGBODExportBranding?window.CGBODExportBranding.html(tab_text):tab_text);
                 txtArea1.document.close();
                 txtArea1.focus();
                 sa = div.innerHTML.document.execCommand("SaveAs", true, "Setilas.doc");
             } else //other browser not tested on IE 11
-                sa = window.open('data:application/msword,' + encodeURIComponent(tab_text));
+                sa = window.open('data:application/msword,' + encodeURIComponent(window.CGBODExportBranding?window.CGBODExportBranding.html(tab_text):tab_text));
 
             return (sa);
         } else if (type == 'print') {
             var oldPage = document.body.innerHTML;
-            document.body.innerHTML = tab_text;
+            document.body.innerHTML=window.CGBODExportBranding?window.CGBODExportBranding.html(tab_text):tab_text;
             window.print();
             document.body.innerHTML = oldPage;
         } else if (type == "screenshot") {
             oldpage = document.body.innerHTML;
-            document.body.innerHTML = tab_text;
+            document.body.innerHTML=window.CGBODExportBranding?window.CGBODExportBranding.html(tab_text):tab_text;
             document.body.innerHTML = document.body.innerHTML + "<br/><button value='10' style='float:right'  class='btn btn-success' onclick='saveme()' id='save' download='file-name.png'>Save</button><span></span><button style='float:right' class='btn btn-success' onclick='back()'>Back</button><a id='blank'></a>";
         } else if (type == "pdf") {
             tab_text = "<table border='1' style='border-collapse:collapse;' bordercolor='black'  align='center' >";

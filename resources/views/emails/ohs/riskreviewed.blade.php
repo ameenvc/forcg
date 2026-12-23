@@ -1,4 +1,4 @@
-@component('mail::message')
+@component('mail::message', ['workflowModule' => 'ohsrisk'])
 Module: Health & Safety Risks.
 
 Risk has been reviewed.

@@ -1,4 +1,4 @@
-@component('mail::message')
+@component('mail::message', ['workflowModule' => 'riskmanagement'])
 Module: Enterprise Risk.
 
 <strong>Subject: <strong>{{$data['item']}}</strong>

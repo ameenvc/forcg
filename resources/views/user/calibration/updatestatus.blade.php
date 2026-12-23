@@ -1,34 +1,27 @@
-@extends('layouts.multiselect')
+@extends(request()->boolean('_dialog') ? 'layouts.module-dialog' : 'layouts.multiselect')
+@section('record-workflow-module', 'calibration')
+@section('record-workflow-title', 'Update calibration status')
+@section('exportadd')
+<a class="btn btn-outline-primary risk-header-button" href="/user/calibrationmgmt?tab={{ request()->get('tab') }}&amp;rowId={{ request()->get('val') }}">
+    <i class="fa fa-arrow-left" aria-hidden="true"></i> Back
+</a>
+@endsection
 @section('content')
 <!-- Hero -->
-<div class="bg-body-light">
-    <div class="content content-full">
-        <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center"  style="height:0px;">
-
-            <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
-                <ol class="breadcrumb breadcrumb-alt">
-                    <li class="breadcrumb-item">Calibration Managemnt</li>
-                    <li class="breadcrumb-item" aria-current="page">
-                        <a class="link-fx" href="">Update details</a>
-                    </li>
-                    <li class="breadcrumb-item" aria-current="page">
-                        <a class="link-fx" href="/user/calibrationmgmt?tab={{ request()->get('tab') }}&rowId={{request()->get('val')}}">Back</a>
-                    </li>
-                </ol>
-            </nav>
-        </div>
-    </div>
-</div>
 <!-- END Hero -->
 <!-- Page Content -->
 <div class="content">
     <!-- Horizontal -->
-    <div class="block block-rounded">
+    <div class="block block-rounded record-intake-card">
         <div class="block-content block-content-full">
             <div class="row">
                 <div class="col-lg-10">
                     <!-- Form Horizontal - Default Style -->
-                    <form class="mb-5" action="{{url('/user/calibration/updatestatus')}}" onsubmit="return validation()" method="POST" enctype="multipart/form-data">
+                    <form class="record-workflow-form risk-module-form mb-5" action="{{url('/user/calibration/updatestatus')}}" onsubmit="return validation()" method="POST" enctype="multipart/form-data">
+                        @include('user.record-workflow.form-section', ['heading' => 'External calibration result', 'description' => 'Record the certificate and dates from the calibration provider.'])
+                        @if(request()->boolean('_dialog'))
+                            <input type="hidden" name="_dialog" value="1">
+                        @endif
                         {{csrf_field()}}
                         @if(count($errors) >0 )
                             @foreach($errors->all() as $error)
@@ -61,7 +54,7 @@
                             @endif
                         </div>
                         @php
-                            $calibrationFieldRules = json_decode($calibration->calibration_field_rules, true);
+                            $calibrationFieldRules = \App\Helpers\Calibration\CalibrationFormConfigurationHelper::fieldsForRecord($calibration->calibration_field_rules);
                         @endphp
                         <div class="row sortable-field">
                             @if ($calibrationFieldRules['Instrument_no']['enable_field'])
@@ -73,9 +66,9 @@
                                 </div>
                             @endif
                             <div class="form-group col-sm-6" data-index="{{array_shift($externalFieldIndex)}}">
-                                <label class="col-sm-12 col-form-label" for="riskdec" style="font-size: 13px;">Date of calibration <span class="text-danger">*</span></label>
+                                <label class="col-sm-12 col-form-label" for="riskdec" style="font-size: 13px;">Calibration date <span class="text-danger">*</span></label>
                                 <div class="col-sm-12">
-                                    <input type="date" class="form-control date-of-calibration"
+                                    <input type="date" data-date-display="d-M-Y" class="form-control date-of-calibration"
                                            data-route="{{ route('calibration.user.calculate.duedate', $calibration->id) }}"
                                            id="dateofcal" style="font-size: 13px;" name="dateofcal"
                                            required placeholder="Enter instrument description"></textarea>
@@ -102,9 +95,9 @@
                                 </div>
                             </div>
                             <div class="form-group col-sm-6" data-index="{{array_shift($externalFieldIndex)}}">
-                                <label class="col-sm-12 col-form-label"for="doctype"style="font-size: 13px;">Next due date</label>
+                                <label class="col-sm-12 col-form-label"for="doctype"style="font-size: 13px;">Next calibration due</label>
                                 <div class="col-sm-12">
-                                    <input type="date" style="font-size: 13px;"class="form-control" id="duedate" name="duedate" >
+                                    <input type="date" data-date-display="d-M-Y" style="font-size: 13px;"class="form-control" id="duedate" name="duedate" >
                                 </div>
                             </div>
                             {!!$externalCustomFields!!}
@@ -158,37 +151,8 @@
     </div>
 </div>
 <!-- END Apps Modal -->
-<script src="http://ajax.googleapis.com/ajax/libs/jquery/1.10.1/jquery.min.js"></script>
-<script>
-    $(document).ready(function () {
-        var savedOrder = @json($defaultFieldIndex);
-        var $container = $('.sortable-field');
-        var $allFields = $container.children('.form-group');
-        // Map of index to element
-        var fieldMap = {};
-        $allFields.each(function () {
-            var index = $(this).data('index');
-            if (index !== undefined) {
-                fieldMap[index] = $(this);
-            }
-        });
-        // Remove all fields from container
-        $allFields.detach();
-        // Append elements in saved order
-        if (Array.isArray(savedOrder)) {
-            savedOrder.forEach(function (index) {
-                if (fieldMap[index]) {
-                    $container.append(fieldMap[index]);
-                    delete fieldMap[index];
-                }
-            });
-        }
-        // Append remaining fields (not in savedOrder)
-        $.each(fieldMap, function (index, $el) {
-            $container.append($el);
-        });
-    });
-</script>
+<script src="{{ asset('js/jquery.min.js') }}"></script>
+@include('user.calibration._apply-field-order', ['fieldOrder' => $defaultFieldIndex, 'fieldSelector' => '.form-group'])
 <script>
     $(document).ready(function(){
         $("#externalfiles").hide();
@@ -264,7 +228,7 @@
 <script>
     function validation() {
         if(document.getElementById('department').value == 'none'){
-            alert('Choose a Department');
+            alert('Select a department');
             document.getElementById('department').focus();
             return false;
         }else if(document.getElementById('span').value == 'none'){
@@ -276,7 +240,7 @@
             document.getElementById('responsibility').focus();
             return false;
         }else if(document.getElementById('frequency').value == 'none'){
-            alert('Choose Frequency');
+            alert('Select a calibration frequency.');
             document.getElementById('frequency').focus();
             return false;
         }

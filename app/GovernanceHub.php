@@ -6,6 +6,13 @@ use Illuminate\Database\Eloquent\Model;
 
 class GovernanceHub extends Model
 {
+    public function scopeListed($query, ?int $documentTypeId = null)
+    {
+        return $query->where('governance_hubs.is_deleted', false)
+            ->join('doctypes', 'governance_hubs.doctype_id', '=', 'doctypes.id')
+            ->when($documentTypeId !== null, fn ($rows) => $rows->where('governance_hubs.doctype_id', $documentTypeId));
+    }
+
     protected $fillable = [
         'document_name',
         'document_number',

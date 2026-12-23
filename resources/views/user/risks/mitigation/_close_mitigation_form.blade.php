@@ -10,11 +10,9 @@
                 @csrf
                 @method('put')
                 <div class="modal-body m-body p-4">
-                    <div class="form-group" style="display:inline-block;width:99%;">
-                        <label class="text-center" style="color: red">
-                            Your mitigation action may have reduced a certain percentage of the likelihood, impact, or both,
-                            consequently, affecting the overall risk. Please update below, how much this mitigation action
-                            has contributed to risk reduction
+                    <div class="form-group" >
+                        <label class="text-muted">
+                            Review the evidence and select residual impact and likelihood for every active linked risk. The server calculates each final rating from the approved 3 × 3 matrix.
                         </label>
                     </div>
                     @include('user.risks.mitigation._close_mitigation_form_item')
@@ -26,10 +24,13 @@
                             ])
                         @endforeach
                     @endif
+                    @if(\Illuminate\Support\Facades\Schema::hasColumn('mitigations','closure_review_notes'))
+                    <div class="form-group"><label for="closure-review-notes-{{ $mitigation->id }}">Effectiveness review &amp; evidence *</label><textarea required minlength="10" maxlength="5000" class="form-control" name="closure_review_notes" id="closure-review-notes-{{ $mitigation->id }}" rows="3" placeholder="What was checked, evidence or test references, observed results, and why the residual assessment is justified.">{{ old('closure_review_notes') }}</textarea><small>Reference attachments or recorded tests. Explain unchanged or increased exposure as well as any reduction.</small></div>
+                    @endif
                     <!-- Save button -->
-                    <div class="mt-5 d-flex justify-content-end">
-                        <button type="button" class="btn btn-lg btn-outline-primary mx-3 px-5" data-dismiss="modal">Cancel</button>
-                        <button type="submit" class="btn btn-lg btn-primary px-5 btn-close-mitigation">Update</button>
+                    <div class="risk-form-actions">
+                        <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary btn-close-mitigation">Confirm reviewed closure</button>
                     </div>
                 </div>
             </form>

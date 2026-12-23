@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
-    <title>Setilas - CGBOD</title>
-    <meta name="description" content="Setilas - CGBOD">
+    <title>{{ app(\App\Services\ExportBranding::class)->resolve()['name'] }}</title>
+    <meta name="description" content="{{ app(\App\Services\ExportBranding::class)->resolve()['name'] }}">
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
     <style>
         @font-face {
@@ -578,6 +578,7 @@
     </style>
 </head>
 <body>
+@include('exporting.brand-header')
 @php 
     $statusArray = [
         'Under Review', 'Awaiting Compliance Evaluation', 'Complied, Under Review', 
@@ -606,10 +607,10 @@
         </div>
         <div class="o-content-block">
             <div class="c-id-block o-item-block">
-                <label>Compliance ID</label>
+                <label>Legal ID</label>
                 <div>
                     <img src="{{ public_path('images/icons/label.png') }}">
-                    <span>{{ $compliance->auth_id }}</span>
+                    <span>{{ \App\Services\ComplianceWorkspace::legalReference($compliance) }}</span>
                 </div>
             </div>
             <div class="r-a-block o-item-block">

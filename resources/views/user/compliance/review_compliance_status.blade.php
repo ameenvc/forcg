@@ -1,5 +1,6 @@
 @extends('layouts.multiselect')
 @section('content')
+<div class="content risk-module-page compliance-workspace" data-compliance-page="legal">
 <style>
     .breadcrumb>li+li:before {
         display: none !important;
@@ -16,21 +17,11 @@
     }
 </style>
 <!-- Page Content -->
+@include('user.compliance.shared.header',['complianceTab'=>'legal','complianceTitle'=>'Review compliance evaluation','complianceSubtitle'=>'Review the recorded requirement and save the appropriate outcome.','complianceForm'=>true])
 <div class="content">
     <!-- Horizontal -->
     <div class="block block-rounded" style="box-shadow: 0px 0px 15px;background-color: #ffffff;">
-        <nav aria-label="breadcrumb" style="display: flex; justify-content: space-between; background: #f6f7f9;">
-            <ol class="breadcrumb">
-                <li class="breadcrumb-item font-w700">
-                    <a href="/user/compliancemgmt" class="text-black">
-                        Compliance Management
-                    </a>
-                </li>
-                <li class="breadcrumb-item" aria-current="page">
-                    Review
-                </li>
-            </ol>
-        </nav>
+
         <div class="block-content block-content-full">
             <div class="row">
                 <div class="col-lg-12">
@@ -43,12 +34,13 @@
                     @endif
                     <!-- Form Horizontal - Default Style -->
                     <form class="mb-5" action="{{ route('user.compliance.add_review_status') }}" enctype="multipart/form-data" method="POST">
+<h2 class="compliance-form-section-title">Review details</h2>
                         {{csrf_field()}}
                         <div class="row">
                             <input type="hidden" name="id" value="{{ $id }}" />
                             <input type="hidden" name="auth_id" value="{{ $auth_id }}" />
 
-                            
+
 
                             <div class="form-group col-sm-6">
                                 <label class="col-sm-12 col-form-label" for="authority" style="font-size:13px;">Regulatory authority / Regulation issued by <span class="text-danger">*</span></label>
@@ -134,7 +126,7 @@
                             <div class="form-group up col-sm-6">
                                 <label class="col-sm-12 col-form-label" for="responsibility" style="font-size:13px;">Responsible person <span class="text-danger">*</span></label>
                                 <div class="col-sm-12">
-                                    <select class="js-select2 form-select w-100" width="100" name="responsibility" id="responsibility" required="true" style="font-size:13px;" data-placeholder="Choose a Responsible Person">
+                                    <select data-people-select class="js-select2 form-select w-100" width="100" name="responsibility" id="responsibility" required="true" style="font-size:13px;" data-placeholder="Choose a Responsible Person">
                                         <option></option>
                                         @if(count($users)> 0 )
                                         @foreach($users as $value)
@@ -228,12 +220,12 @@
 <script>
     $(document).ready(function() {
         var selectedAuthorityId = "{{ $data->authority }}";
-        var selectedAuthorityName = "{{ $data->regulatory->name ?? '' }}"; 
+        var selectedAuthorityName = "{{ $data->regulatory->name ?? '' }}";
         var pendingStatus = "{{$data->regulatory->status ?? ''}}";
         var pendingDocumentStatus = "{{$data->legalDocuments->status ?? ''}}";
         var deletedStatus = "{{$data->regulatory->deleted_at ? true : false}}";
         var deletedStatusDoc = "{{$data->legalDocuments->deleted_at ? true : false}}";
-        
+
         // Pre-select current option in edit page
         $('#authority').select2({
             ajax: {
@@ -245,11 +237,11 @@
                 dataType: 'json',
                 data: function (params) {
                     return {
-                        search: params.term 
+                        search: params.term
                     };
                 },
                 processResults: function (data) {
-                    // authoritiesNameArray = []; 
+                    // authoritiesNameArray = [];
                     var results = []
                     $.each(data.items, function (index,item) {
                         if(item.id == selectedAuthorityId){
@@ -307,7 +299,7 @@
                     $('#exists_reg').val('');
                     $('#exists_doc').val('');
                 }
-                return; 
+                return;
             }else {
                 $('#otherRegulatory').addClass('d-none');
                 $('#otherDocument').addClass('d-none');
@@ -330,7 +322,7 @@
                     // Enable dropdown
                     $('#issue').prop('disabled', false);
 
-                    let found = data.some(item => item.id == legalDocumentID); 
+                    let found = data.some(item => item.id == legalDocumentID);
                     if(found){
                         $('#issue').val(legalDocumentID).trigger('change');
                     }else{
@@ -397,7 +389,7 @@
             });
         });
         $('#other_reg').on('input',function(){
-            var reg = $(this).val();    
+            var reg = $(this).val();
             $.ajax({
                 url: `/user/compliance/check-regulatory`,
                 type: 'GET',
@@ -432,5 +424,7 @@
         });
     });
 </script>
+
+</div>
 @endsection
 

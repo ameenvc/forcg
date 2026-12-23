@@ -4,7 +4,7 @@
     <button type="button" class="btn btn-primary" data-risk-review>Review this risk</button>
     @endif
     </div>
-    <small>{{ !config('risk_ai.enabled') ? 'AI assistance is not enabled. Contact your administrator.' : (config('risk_ai.mode') === 'demo' ? 'Checklist mode · no AI model is called.' : 'AI suggestions · review before use.') }} Suggestions do not change the record or its rating.</small>
+    <small>{{ !config('risk_ai.enabled') ? 'AI assistance is not enabled. Contact your administrator.' : (\App\Services\ModuleAiProvider::mode('risk_ai') === 'demo' ? 'Checklist mode · no AI model is called.' : 'AI suggestions · review before use.') }} Suggestions do not change the record or its rating.</small>
     <div class="risk-review-status" role="status" aria-live="polite"></div>
     <div class="risk-review-results" hidden></div>
 </section>

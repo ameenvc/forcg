@@ -1,8 +1,7 @@
 @extends('layouts.multiselect')
+@section('record-workflow-module', 'corrective')
+@section('record-workflow-title', 'NCR entry review')
 @section('content')
-<!doctype html>
-<html lang="en">
-<head>
     <script src="https://unpkg.com/sweetalert/dist/sweetalert.min.js"></script>
     <style>
         .swal-modal {
@@ -53,96 +52,28 @@
         }
 
     </style>
-</head>
-<body>
 
     <!-- Page Content -->
-    <div class="content">
+    <div class="content corrective-legacy-review">
 
         <!-- Horizontal -->
-        <div class="block block-rounded" style="box-shadow: 0px 0px 15px;background-color: #ffffff;">
-            <nav aria-label="breadcrumb" style="display: flex; justify-content: space-between; background: #f6f7f9;">
-                <ol class="breadcrumb">
-                    <li class="breadcrumb-item font-w700">
-                        <a href="/user/corrective/corrissues" class="text-black">
-                            NCR & Corrective Actions
-                        </a>
-                    </li>
-                    <li class="breadcrumb-item" aria-current="page">
-                        Entry Review
-                    </li>
-                </ol>
-            </nav>
-            <div class="block-content block-content-full space-y-3">
-                <nav class="d-flex flex-column flex-lg-row items-center justify-content-between gap-2">
-                    <a href="javascript:void(0)" class="btn btn-lg btn-alt-secondary bg-transparent w-100 text-start fs-sm d-flex align-items-center justify-content-between gap-3">
-                        <div class="flex-grow-0 rounded-circle bg-primary text-white d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
-                            <i class="fa fa-fw fa-check"></i>
-                        </div>
-                        <div class="flex-grow-1 text-left ml-2">
-                            <div class="font-15">Add&nbsp;Issue</div>
-                            <div class="fw-normal">Fill all required</div>
-                        </div>
-                    </a>
-                    <a href="javascript:void(0)" class="btn btn-lg btn-alt-secondary bg-transparent w-100 text-start fs-sm d-flex align-items-center justify-content-between gap-3">
-                        <div class="flex-grow-0 rounded-circle border border-3 border-primary d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
-                            2
-                        </div>
-                        <div class="flex-grow-1 text-left ml-2">
-                            <div class="font-15">Entry&nbsp;Review</div>
-                            <div class="fw-normal">Open CA</div>
-                        </div>
-                    </a>
-
-                    <a href="javascript:void(0)" class="btn btn-lg btn-alt-secondary bg-transparent w-100 text-start fs-sm d-flex align-items-center justify-content-between gap-3">
-                        <div class="flex-grow-0 rounded-circle bg-body-dark d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
-                            3
-                        </div>
-                        <div class="flex-grow-1 text-left ml-2">
-                            <div class="font-15">ProposeAction</div>
-                            <div class="fw-normal">My Open CA</div>
-                        </div>
-                    </a>
-                    <a href="javascript:void(0)" class="btn btn-lg btn-alt-secondary bg-transparent w-100 text-start fs-sm d-flex align-items-center justify-content-between gap-3">
-                        <div class="flex-grow-0 rounded-circle bg-body-dark d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
-                            4
-                        </div>
-                        <div class="flex-grow-1 text-left ml-2">
-                            <div class="font-15">Review&nbsp;Action</div>
-                            <div class="fw-normal">Open CA</div>
-                        </div>
-                    </a>
-                    <a href="javascript:void(0)" class="btn btn-lg btn-alt-secondary bg-transparent w-100 text-start fs-sm d-flex align-items-center justify-content-between gap-3">
-                        <div class="flex-grow-0 rounded-circle bg-body-dark d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
-                            5
-                        </div>
-                        <div class="flex-grow-1 text-left ml-2">
-                            <div class="font-15">Update&nbsp;Progress</div>
-                            <div class="fw-normal">My Open CA</div>
-                        </div>
-                    </a>
-                    <a href="javascript:void(0)" class="btn btn-lg btn-alt-secondary bg-transparent w-100 text-start fs-sm d-flex align-items-center justify-content-between gap-3">
-                        <div class="flex-grow-0 rounded-circle bg-body-dark d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
-                            6
-                        </div>
-                        <div class="flex-grow-1 text-left ml-2">
-                            <div class="font-15">Closure&nbsp;Review</div>
-                            <div class="fw-normal">Open CA</div>
-                        </div>
-                    </a>
-
-
-                </nav>
-            </div>
+        <div class="block block-rounded record-intake-card">
 
 
 
             <div class="block-content block-content-full">
                 <div class="row">
-                    <div class="col-lg-12 px-5">
+                    <div class="col-12">
                         <!-- Form Horizontal - Default Style -->
-                        <form class="mb-5" action="{{url('/user/corrective/approvement')}}" onsubmit="return approveIssueCorr(event)" enctype="multipart/form-data" method="POST" files="true">
+                        <form class="record-workflow-form risk-module-form mb-5" action="{{url('/user/corrective/approvement')}}" onsubmit="return approveIssueCorr(event)" enctype="multipart/form-data" method="POST" files="true">
+                            @include('shared.forms.section-heading', [
+                                'number' => '01',
+                                'headingId' => 'record-review-form-heading',
+                                'title' => "Review the nonconformity",
+                                'description' => "Check the issue, immediate correction and proposed investigation before recording the decision.",
+                            ])
                             {{csrf_field()}}
+                            @if(request()->boolean('_dialog'))<input type="hidden" name="_dialog" value="1">@endif
                             <input type="hidden" name="posted" value="{{Auth::user()->email}}">
                             <input type="hidden" name="postedby" value="{{Auth::user()->employeeid}}">
                             <input type="hidden" name="corrective_id" value="{{$id}}">
@@ -166,14 +97,14 @@
                                     </div>
                                 </div>
 
-                                <div class="form-group col-sm-6">
+                                <div class="form-group col-md-6 corrective-type-field">
                                     <label class="col-sm-12 col-form-label" for="type" style="font-size:13px;">Type <span style="color:red;">*</span></label>
                                     <div class="col-sm-12">
-                                        <select class="form-control js-select2" required name="type" required="true" style="font-size:13px;width:100%;" data-placeholder="Choose Type">
+                                        <select data-choice-cards data-configured-type-cards data-corrective-compact-type aria-label="Type" class="form-control " required name="type" required="true" style="font-size:13px;width:100%;" data-placeholder="Choose Type">
                                             <option></option>
                                             @if(count($type)>0)
                                             @foreach($type as $typ)
-                                            <option value="{{$typ->order}}" style="font-size:13px;" {{ $data->type == $typ->order ? 'selected' : '' }}> {{$typ->name}}</option></br>
+                                            @include('user.corrective._type-option', ['typeOption' => $typ, 'selectedType' => old('type', $data->type)])
                                             @endforeach
                                             @endif
                                         </select>
@@ -341,7 +272,7 @@
                                 <div class="form-group col-sm-6">
                                     <label class="col-sm-12 col-form-label" for="responsibility" style="font-size:13px;">Correction Responsibility <span style="color:red">*</span></label>
                                     <div class="col-sm-12">
-                                        <select class="js-select2 form-control" name="responsibility[]" id="responsibility" style="font-size:13px;width:100%;" required="true" placeholder="Choose Responsibility" multiple>
+                                        <select data-people-select class="js-select2 form-control" name="responsibility[]" id="responsibility" style="font-size:13px;width:100%;" required="true" placeholder="Choose Responsibility" multiple>
                                             <option value="0" disabled style="font-size:13px;">Choose Responsibility</option>
                                             @if(count($user)> 0 )
                                             @foreach($user as $use)
@@ -352,12 +283,12 @@
                                     </div>
                                 </div>
                                 <div class="form-group col-sm-6">
-                                    <label class="col-sm-12 col-form-label" for="frequency" style="font-size:13px;">Email reminder for action:</label>
+                                    <label class="col-sm-12 col-form-label" for="frequency" style="font-size:13px;">Email reminders</label>
                                     <div class="col-sm-12">
-                                        <select class="js-select2 form-control" style="font-size:13px;width:100%;" id="frequency" name="frequency[]" style="width: 100%;" data-placeholder="Choose frequencies" multiple>
-                                            <option value="Monthly" style="font-size:13px;" {{ in_array('Monthly', $selected_frequency_array) ? 'selected' : '' }}>Monthly</option><br>
-                                            <option value="Weekly" style="font-size:13px;" {{ in_array('Weekly', $selected_frequency_array) ? 'selected' : '' }}>Weekly</option><br>
-                                            <option value="2 Days Before" style="font-size:13px;" {{ in_array('2 Days Before', $selected_frequency_array) ? 'selected' : '' }}>2 days before</option><br>
+                                        <select data-email-reminder-choices class="form-control" style="font-size:13px;width:100%;" id="frequency" name="frequency[]" style="width: 100%;" data-placeholder="Choose frequencies" multiple>
+                                            <option value="Monthly" style="font-size:13px;" {{ in_array('Monthly', $selected_frequency_array) ? 'selected' : '' }}>Every month</option><br>
+                                            <option value="Weekly" style="font-size:13px;" {{ in_array('Weekly', $selected_frequency_array) ? 'selected' : '' }}>Every week</option><br>
+                                            <option value="2 Days Before" style="font-size:13px;" {{ in_array('2 Days Before', $selected_frequency_array) ? 'selected' : '' }}>2 days before the due date</option><br>
                                         </select>
                                     </div>
                                 </div>
@@ -367,7 +298,7 @@
                                 <div class="form-group col-sm-6">
                                     <label class="col-sm-12 col-form-label" for="notification" style="font-size:13px;">Send notifications to:</label>
                                     <div class="col-sm-12">
-                                        <select class="js-select2 form-control" style="font-size:13px;width:100%;" id="example-select2-multiple" name="notification[]" style="width: 100%;" data-placeholder="Choose Persons" multiple>
+                                        <select data-people-select class="js-select2 form-control" style="font-size:13px;width:100%;" id="example-select2-multiple" name="notification[]" style="width: 100%;" data-placeholder="Choose Persons" multiple>
                                             @if(count($user)> 0 )
                                             @foreach($user as $use)
                                             <option value="{{$use->email}}" style="font-size:13px;" {{ in_array($use->email, $selected_notification_array) ? 'selected' : '' }}>{{ $use->name }}</option><br>
@@ -379,7 +310,7 @@
                                 <div class="form-group col-sm-6">
                                     <label class="col-sm-12 col-form-label" for="date" style="font-size:13px;">Recommended due date <span style="color:red">*</span></label>
                                     <div class="col-sm-12">
-                                        <input type="date" class="js-datepicker form-control" style="font-size:13px;" id="date" name="correction_target_date" data-week-start="1" data-autoclose="true" data-today-highlight="true" data-date-format="dd/mm/yy" value="{{$data->correction_target_date}}" required>
+                                        <input type="date" class="form-control" style="font-size:13px;" id="date" name="correction_target_date" data-week-start="1" data-autoclose="true" data-today-highlight="true" data-date-format="dd/mm/yy" value="{{$data->correction_target_date}}" required>
                                     </div>
                                 </div>
                             </div>
@@ -398,7 +329,7 @@
                                 <div class="form-group d-none col-sm-6" id="lead_block">
                                     <label class="col-sm-12 col-form-label" for="lead" style="font-size:13px;">Team leader for identifying Root Cause & Corrective Action <span class="text-danger">*</span></label>
                                     <div class="col-sm-12">
-                                        <select class="js-select2 form-select" name="lead" id="lead" style="font-size:13px;width:100%;" data-placeholder="Choose Team leader">
+                                        <select data-people-select class="js-select2 form-select" name="lead" id="lead" style="font-size:13px;width:100%;" data-placeholder="Choose Team leader">
                                             <option></option>
                                             @if(count($user)> 0 )
                                             @foreach($user as $use)
@@ -411,7 +342,7 @@
                                 <div class="form-group d-none col-sm-6" id="investigation_block">
                                     <label class="col-sm-12 col-form-label" for="investigation" style="font-size:13px;">Team Members<span class="text-danger">(if required)</span></label>
                                     <div class="col-sm-12">
-                                        <select class="js-select2 form-select" name="investigation[]" id="investigation" style="font-size:13px;width:100%;" data-placeholder="Choose Investigation Team" multiple>
+                                        <select data-people-select class="js-select2 form-select" name="investigation[]" id="investigation" style="font-size:13px;width:100%;" data-placeholder="Choose Investigation Team" multiple>
                                             @if(count($user)> 0 )
                                             @foreach($user as $use)
                                             <option value="{{$use->id}}" style="font-size:13px;" {{ $investigators && in_array($use->id, $investigators) ? 'selected' : '' }}>{{ $use->name }}</option><br>
@@ -423,7 +354,7 @@
                                 <div class="form-group d-none col-sm-6" id="target_date_block">
                                     <label class="col-sm-12 col-form-label" for="investigation_date" style="font-size:13px;">Target date for Investigation <span class="text-danger">*</span></label>
                                     <div class="col-sm-12">
-                                        <input type="date" class="js-datepicker form-control" style="font-size:13px;width:100%;" id="investigation_date" name="investigation_date" data-week-start="1" data-autoclose="true" data-today-highlight="true" data-date-format="dd/mm/yy" placeholder="dd/mm/yy" value="{{$data->investigation_date}}">
+                                        <input type="date" class="form-control" style="font-size:13px;width:100%;" id="investigation_date" name="investigation_date" data-week-start="1" data-autoclose="true" data-today-highlight="true" data-date-format="dd/mm/yy" placeholder="dd/mm/yy" value="{{$data->investigation_date}}">
                                     </div>
                                 </div>
 
@@ -431,9 +362,9 @@
                                 <div class="form-group col-sm-12" id="attachmentsDiv">
                                     <label class="col-sm-12 col-form-label" for="download" style="font-size:13px;">Attached issues files</label>
                                     <div class="col-sm-12">
-                                        <button type="button" class="btn btn-primary btn-small" style="font-size:12px;width: 150px;" data-toggle="modal" data-id="{{ $data->id }}" data-target="#viewModal{{$data->id}}"><strong>Attachments&nbsp(Issues)</strong> </button>
+                                        <button type="button" class="btn btn-outline-primary record-attachment-button" data-toggle="modal" data-id="{{ $data->id }}" data-target="#viewModal{{$data->id}}">View issue attachments</button>
                                         @if( count($actiondocs) > 0 )
-                                        <button type="button" class="btn btn-primary btn-small" style="font-size:12px;width: 157px;" data-toggle="modal" data-id="" data-target="#viewModal"><strong>Attachments&nbsp(Actions)</strong> </button>
+                                        <button type="button" class="btn btn-outline-primary record-attachment-button" data-toggle="modal" data-id="" data-target="#viewModal">View action attachments</button>
                                         @endif
                                         <div id="viewModal{{$data->id}}" class="modal fadebd-example-modal-lg" tabindex="-1" role="dialog" aria-hidden="false">
                                             <div class="modal-dialog modal-lg">
@@ -463,7 +394,7 @@
                                                                     <td style="font-size:10px; ;">{{ $sno=$sno+1}}</td>
                                                                     <td style="font-size:12px;">{{ $value1}}</td>
                                                                     <td>
-                                                                        <a style="font-size:11px;" class="btn btn-success" href="{{asset("storage/issue_files/".$value1)}}" download="{{$value1}}">Download</a>
+                                                                        <a style="font-size:11px;" class="btn btn-success" href="{{asset("storage/issue_files/" . rawurlencode($value1))}}" download="{{$value1}}">Download</a>
                                                                         @if(Gate::allows('delete-corrective') || Gate::allows('delete-all') || in_array(Auth::user()->email,$issue_reviewers) || $data->postedby==Auth::user()->employeeid)
                                                                         <button class="btn btn-secondary remove-issue-attachment" data-filename="{{ $value1 }}" style="font-size:11px;">Remove</button>
                                                                         @endif
@@ -521,7 +452,7 @@
                                                             <td style="font-size:10px; ;">{{ $n=$n+1}}</td>
                                                             <td style="font-size:12px;">{{ $value2}}</td>
                                                             <td>
-                                                                <a style="font-size:11px;" class="btn btn-success" href="{{asset("storage/issue_files/".$value2)}}" download="{{$value2}}">Download</a>
+                                                                <a style="font-size:11px;" class="btn btn-success" href="{{asset("storage/issue_files/" . rawurlencode($value2))}}" download="{{$value2}}">Download</a>
                                                                 <button class="btn btn-secondary remove-action-attachment" data-filename="{{ $value2 }}" style="font-size:11px;">Remove</button>
                                                             </td>
                                                         </tr>
@@ -546,9 +477,12 @@
                                     </div>
                                 </div>
                             </div>
-                            <div class="form-group">
-                                <button type="submit" for="submit" class='btn btn-primary btn-small' style="font-size:13px;margin-left:74.5%;">Approve</button>
-                                <a class='btn btn-primary btn-small' onclick="return confirm('Are You Sure to dissaprove?')" href="{{url('/user/corrective/disapprovereason/'.$rr)}}" style="font-size:13px;">Disapprove</a>
+                            <div class="col-12">
+                                <div class="record-intake-actions workflow-decision" role="group" aria-label="Entry review">
+                                    <span class="workflow-decision-title">Entry review</span>
+                                    <a class="btn workflow-decision-button workflow-decision-button--secondary" href="{{ url('/user/corrective/disapprovereason/'.$rr.(request()->boolean('_dialog') ? '?_dialog=1' : '')) }}">Reject entry</a>
+                                    <button type="submit" class="btn workflow-decision-button workflow-decision-button--primary">Approve entry</button>
+                                </div>
                             </div>
                         </form>
                         <!-- END Form Horizontal - Default Style -->
@@ -631,7 +565,7 @@
             </div>
         </div>
 
-</body>
+
 <!-- Below include file contains validation logic for financial loss and potential cost saving -->
 @include('user.corrective.common.financialLossAndPotentialCostSavingValidation')
 
@@ -823,13 +757,12 @@
     }
 </script>
 <script src="{{versionedCache('js/corrective/edit_corrective.js')}}"></script>
-</html>
+
 @endsection
 @section('js_after')
 <script type="text/javascript">
     $(document).ready(function() {
         $('#sel').select2({});
-        $('#sel_freq').select2({});
     });
 
 

@@ -3,8 +3,9 @@ Dear {{ $name }},<br>
 
 Congratulations! We are pleased to inform you that your account has been successfully approved by the administrator.<br>
 
-You can now access the application using the link provided below:
-<a href="{{ route('getlogin') }}">{{ route('getlogin') }}</a>
+@component('mail::button', ['url'=>route('getlogin')])
+Sign in to cgbod
+@endcomponent
 
 Thanks,<br>
 {{ config('app.name') }}

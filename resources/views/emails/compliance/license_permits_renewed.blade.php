@@ -1,4 +1,4 @@
-@component('mail::message')
+@component('mail::message', ['workflowModule' => 'compliance'])
 Module: Compliance Management.
 
 <strong>{{$data['item']}}</strong>
@@ -15,4 +15,6 @@ Renewed By: <strong>{{$data['renewedby']}}</strong><br>
 
 Thanks & Regards,<br>
 {{ config('app.name') }}
+
+@include('emails.shared.record-link',['notificationModule'=>'licenses'])
 @endcomponent

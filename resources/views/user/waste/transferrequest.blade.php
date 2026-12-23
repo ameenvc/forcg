@@ -1,84 +1,25 @@
 @extends('pages.datatables')
-@section('exportadd')
-<div class="input-group input-group-sm">
-    <a href="" class="btn btn-sm btn-dual" style="margin-left:0px;" onclick="return fnCovertTable('print')">
-
-        <i class="fa fa-print  fa-1x" style="color:grey"></i>
-
-    </a>
-</div>
-<div class="input-group input-group-sm">
-    <button type="button" class=" btn-sm btn-dual btn btn-default dropdown-toggle mr-0 mb-0" style="margin-left:8px; " data-toggle="dropdown">
-        <i class="fa fa-file-export fa-1x" style="color:grey;"></i>
-    </button>
-    <ul class="dropdown-menu" role="menu" style="min-width:10px;text-align:center;">
-        <li>
-            <!--change route as below-->
-            <form method="post" action="{{url('/user/convert/file/'.'tvalue1')}}" style="margin-bottom: 0px">
-                @csrf
-
-                <button title="Pdf" onclick="return fnCovertTable('pdf')" style="width:50px;  font-size:10px;border:none;background-color:white;">Pdf</button>
-                <!--change hidden input type id as below-->
-                <input type="hidden" id="tvalue1" name="tvalue1" />
-            </form>
-        </li>
-        <li><button title="Excel" onclick="fnCovertTable('excel')" style="width:50px;  font-size:10px;border:none;background-color:white;">Excel </button></li>
-        <li><button title="Word" onclick="fnCovertTable('word')" style="width:50px;  font-size:10px;border:none;background-color:white;">Word </button></li>
-    </ul>
-</div>
-<!--
-<div class="input-group input-group-sm">
-    <a type="button" href="{{url('/user/waste/addwastemaster')}}" class="btn btn-sm btn-dual" style="margin-left:8px;" style="">
-        <i class="fa fa-1x fa-plus" style="color:grey;"></i>
-    </a>
-</div>-->
-@endsection
 @section('content')
-<!doctype html>
-<html lang="en">
-<head>
-    <style>
-        body {
-            overflow-y: hidden;
-
-        }
-
-    </style>
-    {{--<style>
-.header{
-    margin-left:6%;
-    margin-bottom:-2.9%;
-}
-</style>--}}
-</head>
-<body>
+@include('shared.forms.assets')
+@include('shared.forms.field-feedback')
 
     <input type="hidden" value="a1" id="tabselected">
     <!-- Page Content -->
 
-    <div class="content" style="width:100%;">
+    <div class="content cgbod-form risk-module-page module-form-workspace">
+      <div class="assessment-connected-panel">
+        @include('user.waste._workspace-header', ['wasteTitle' => 'Waste transfer requests', 'wasteSection' => 'transfers', 'wasteContext' => (string) $year])
         <!-- Dynamic Table Full -->
-        <div class="block block-rounded" style="margin-left:-1%;">
+        <div class="block block-rounded assessment-results-card">
             {{-- <div class="block-header">
                             <h3 class="block-title">Dynamic Table <small>Full</small></h3>
                         </div> --}}
             <div class="block-content block-content-full">
-                <div class="scrollable" id="content">
-                    <table class="move" width="15%" style="margin-left:670px">
-                        <tr>
-
-                            <th>
-                                <nav class="flex-sm-00-auto ml-sm-3" aria-label="breadcrumb">
-                                    <ol class="breadcrumb breadcrumb-alt" style="margin-right:-200px;margin-bottom:-250px;">
-                                        <li class="breadcrumb-item" style="margin-left:-595px;margin-top:-8px">Waste Management</li>
-                                        <li class="breadcrumb-item" aria-current="page" style="margin-top:-8px">
-                                            <a class="link-fx" href="/user/wastemgmt">Transfer Request</a>
-                                        </li>
-
-                                    </ol>
-                                </nav>
-                            </th>
-                        </tr>
+                @if(count($data))
+                    @include('shared.tables.legacy-register-export')
+                    <script defer src="{{ versionedCache('js/waste-register-export.js') }}"></script>
+                @endif
+                <div class="module-register-scroll" id="content">
                         @if(Session::has('msg'))
                         <div class="alert alert-danger">
                             <a class="close" data-dismiss="alert">×</a>
@@ -100,7 +41,7 @@
                         </div>
                         @endif
                         <!-- DataTables init on table by adding .js-dataTable-full class, functionality is initialized in js/pages/be_tables_datatables.min.js which was auto compiled from _es6/pages/be_tables_datatables.js -->
-                        <table class="table table-bordered table-striped table-vcenter js-dataTable-full">
+                        <table class="table risk-module-table table-vcenter js-dataTable-full">
                             <thead>
                                 <tr>
                                     <th style="width: 5%;position:sticky;top:-1"></th>
@@ -127,11 +68,7 @@
                                 <?php
                                     $reqnum=$value->request_no;
 
-                                    $revir = $value->reviewer;
-                                    $rvd = explode(",",$revir);
 
-                                    $rvdby = $value->reviewed_by;
-                                    $revby = explode(",",$rvdby);
 
                                     $year = $value->year;
                                     $dt = $value->date;
@@ -171,17 +108,17 @@
 
                                     <td class="text-center " style="font-size:13px;">
                                         @if($value->process_stage=="Created (Awaiting HOD Approval)")
-                                        <span class="badge badge-info">{{$value->process_stage}}</span>
+                                        @include('shared.tables.workflow-status', ['workflowStatus' => $value->process_stage, 'workflowTone' => 'warning'])
                                         @elseif($value->process_stage=="HOD Approved")
-                                        <span class="badge badge-success">{{$value->process_stage}}</span>
+                                        @include('shared.tables.workflow-status', ['workflowStatus' => $value->process_stage, 'workflowTone' => 'success'])
                                         @elseif($value->process_stage=="HOD Rejected")
-                                        <span class="badge badge-danger">{{$value->process_stage}}</span>
+                                        @include('shared.tables.workflow-status', ['workflowStatus' => $value->process_stage, 'workflowTone' => 'danger'])
                                         @elseif($value->process_stage=="Disposal Requested")
-                                        <span class="badge badge-primary">{{$value->process_stage}}</span>
+                                        @include('shared.tables.workflow-status', ['workflowStatus' => $value->process_stage, 'workflowTone' => 'active'])
                                         @elseif($value->process_stage=="Sales Requested")
-                                        <span class="badge badge-warning">{{$value->process_stage}}</span>
+                                        @include('shared.tables.workflow-status', ['workflowStatus' => $value->process_stage, 'workflowTone' => 'warning'])
                                         @elseif($value->process_stage=="Reviewed")
-                                        <span class="badge badge-warning">
+                                        <span class="module-stage-badge module-stage-badge--warning module-stage-badge--wrap">
                                             @if($value->transfer_type=="disposal")
                                             Disposal Request Reviewed({{$value->reviewed_count}}/{{$value->count}})
                                             @else
@@ -189,7 +126,7 @@
                                             @endif
                                         </span>
                                         @elseif($value->process_stage=="Approved")
-                                        <span class="badge badge-success">
+                                        <span class="module-stage-badge module-stage-badge--success module-stage-badge--wrap">
                                             @if($value->transfer_type=="disposal")
                                             Disposal Request {{$value->process_stage}}
                                             @elseif($value->transfer_type=="sales")
@@ -197,7 +134,7 @@
                                             @endif
                                         </span>
                                         @elseif($value->process_stage=="Rejected")
-                                        <span class="badge badge-danger">
+                                        <span class="module-stage-badge module-stage-badge--danger module-stage-badge--wrap">
                                             @if($value->transfer_type=="disposal")
                                             Disposal Request {{$value->process_stage}}
                                             @elseif($value->transfer_type=="sales")
@@ -205,7 +142,7 @@
                                             @endif
                                         </span>
                                         @elseif($value->process_stage=="Physically Disposed")
-                                        <span class="badge badge-info">{{$value->process_stage}}</span>
+                                        @include('shared.tables.workflow-status', ['workflowStatus' => $value->process_stage, 'workflowTone' => 'active'])
                                         @endif
                                     </td>
 
@@ -214,39 +151,21 @@
 
                                             <button type="button" class="btn btn-primary dropdown-toggle" id="dropdown-default-primary" style="font-size:10px;width:80px;height:35px;" data-toggle="dropdown">Actions</button>
                                             <div class="dropdown-menu font-size-sm" aria-labelledby="dropdown-dropleft-outline-dark">
-                                                @foreach($dept as $dep)
-                                                @if(($value->department==$dep->id) && ($dep->hod==Auth::user()->email) && ($value->hod_approval==NULL))
-                                                <a href="{{ url('/user/waste/hodapprove?val='.$reqnum.'&dept='.$value->department.'&yr='.$year)}}" class="dropdown-item" style="font-size:10px;">HOD Approval</a>
-                                                @break;
-                                                @endif
-                                                @endforeach
-
-                                                @foreach($trfauth as $trf)
-                                                @if((Auth::user()->email==$trf->email) && ($value->transfer_type==NULL) && ($value->hod_approval=="Approved"))
-                                                <a href="{{ url('/user/waste/disposalsalesrequest?val='.$reqnum.'&yr='.$value->year)}}" class="dropdown-item" style="font-size:10px;">Disposal/Sales Request</a>
-                                                @endif
-                                                @endforeach
-
+                                                @php
+                                                    $actor = Auth::user()->email;
+                                                    $isDepartmentHead = collect($dept)->contains(function ($department) use ($value, $actor) {
+                                                        return (string) $department->id === (string) $value->department && $department->hod === $actor;
+                                                    });
+                                                    $isTransferAuthority = collect($trfauth)->contains('email', $actor);
+                                                    $workflowActions = app(\App\Services\RegisterWorkflowActions::class)->wasteTransfer($value, $actor, $isDepartmentHead, $isTransferAuthority, $year);
+                                                @endphp
+                                                @include('user.record-workflow.action-links', ['workflowActionClass' => 'dropdown-item'])
                                                 @if(($value->hod_approval=="Rejected") && ($value->posted_by==Auth::user()->email))
                                                 <a href="{{ url('/user/waste/hodeditrequest?val='.$reqnum.'&yr='.$value->year)}}" class="dropdown-item" style="font-size:10px;">Edit</a>
                                                 @endif
 
                                                 @if(($value->hod_approval=="Rejected") && ($value->posted_by==Auth::user()->email))
                                                 <a href="{{ url('/user/waste/hoddeleterequest?val='.$reqnum.'&yr='.$value->year)}}" class="dropdown-item" style="font-size:10px;" onclick="return delconfirm()">Delete</a>
-                                                @endif
-
-                                                @foreach($rvd as $rr)
-                                                @if((Auth::user()->email==$rr) && ($value->process_stage!="Approved") && ($value->process_stage!="Rejected") && ($value->transfer_type!=NULL) && ($value->hod_approval=="Approved"))
-                                                @if(in_array(Auth::user()->email, $revby))
-                                                @break;
-                                                @endif
-                                                <a href="{{ url('/user/waste/review?val='.$reqnum.'&rev='.$rr.'&yr='.$year)}}" class="dropdown-item" style="font-size:10px;">Review</a>
-                                                @break;
-                                                @endif
-                                                @endforeach
-
-                                                @if(($value->approver==Auth::user()->email) &&($value->process_stage=="Reviewed") && ($value->reviewed_count == $value->count) && ($value->transfer_type!=NULL))
-                                                <a href="{{ url('/user/waste/approve?val='.$reqnum.'&appr='.$value->approver.'&yr='.$year)}}" class="dropdown-item" style="font-size:10px;">Approve</a>
                                                 @endif
 
                                                 @if(($value->process_stage=="Rejected") && ($value->posted_by==Auth::user()->email) && ($value->transfer_type!=NULL))
@@ -374,17 +293,17 @@
                                                             <th>Process Stage</th>
                                                             <td style="text-transform:capitalize">
                                                                 @if($value->process_stage=="Created")
-                                                                <span class="badge badge-info">{{$value->process_stage}}</span>
+                                                                @include('shared.tables.workflow-status', ['workflowStatus' => $value->process_stage, 'workflowTone' => 'active'])
                                                                 @elseif($value->process_stage=="HOD Approved")
-                                                                <span class="badge badge-success">{{$value->process_stage}}</span>
+                                                                @include('shared.tables.workflow-status', ['workflowStatus' => $value->process_stage, 'workflowTone' => 'success'])
                                                                 @elseif($value->process_stage=="HOD Rejected")
-                                                                <span class="badge badge-danger">{{$value->process_stage}}</span>
+                                                                @include('shared.tables.workflow-status', ['workflowStatus' => $value->process_stage, 'workflowTone' => 'danger'])
                                                                 @elseif($value->process_stage=="Disposal Requested")
-                                                                <span class="badge badge-primary">{{$value->process_stage}}</span>
+                                                                @include('shared.tables.workflow-status', ['workflowStatus' => $value->process_stage, 'workflowTone' => 'active'])
                                                                 @elseif($value->process_stage=="Sales Requested")
-                                                                <span class="badge badge-warning">{{$value->process_stage}}</span>
+                                                                @include('shared.tables.workflow-status', ['workflowStatus' => $value->process_stage, 'workflowTone' => 'warning'])
                                                                 @elseif($value->process_stage=="Reviewed")
-                                                                <span class="badge badge-warning">
+                                                                <span class="module-stage-badge module-stage-badge--warning module-stage-badge--wrap">
                                                                     @if($value->transfer_type=="disposal")
                                                                     Disposal Request Reviewed({{$value->reviewed_count}}/{{$value->count}})
                                                                     @else
@@ -392,7 +311,7 @@
                                                                     @endif
                                                                 </span>
                                                                 @elseif($value->process_stage=="Approved")
-                                                                <span class="badge badge-success">
+                                                                <span class="module-stage-badge module-stage-badge--success module-stage-badge--wrap">
                                                                     @if($value->transfer_type=="disposal")
                                                                     Disposal Request {{$value->process_stage}}
                                                                     @elseif($value->transfer_type=="sales")
@@ -400,7 +319,7 @@
                                                                     @endif
                                                                 </span>
                                                                 @elseif($value->process_stage=="Rejected")
-                                                                <span class="badge badge-danger">
+                                                                <span class="module-stage-badge module-stage-badge--danger module-stage-badge--wrap">
                                                                     @if($value->transfer_type=="disposal")
                                                                     Disposal Request {{$value->process_stage}}
                                                                     @elseif($value->transfer_type=="sales")
@@ -408,7 +327,7 @@
                                                                     @endif
                                                                 </span>
                                                                 @elseif($value->process_stage=="Physically Disposed")
-                                                                <span class="badge badge-info">{{$value->process_stage}}</span>
+                                                                @include('shared.tables.workflow-status', ['workflowStatus' => $value->process_stage, 'workflowTone' => 'active'])
                                                                 @endif
                                                             </td>
                                                         </tr>
@@ -462,6 +381,7 @@
 
                                                     </table>
                                                     <div class="modal-footer">
+                                                        @include('user.record-workflow.action-links', ['workflowActionClass' => 'btn btn-outline-primary'])
                                                         <button type="button" class="btn btn-dark" data-dismiss="modal">Close</button>
 
 
@@ -479,6 +399,7 @@
                 </div>
             </div>
         </div>
+      </div>
         <!-- END Dynamic Table Full -->
 
         <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.4.1/jquery.min.js"></script>
@@ -555,11 +476,6 @@
 
         </script>
         <script>
-            function autoResizeDiv(height) {
-                document.getElementById('content').style.height = (height) + 'px';
-            }
-            window.onresize = autoResizeDiv;
-            autoResizeDiv(window.innerHeight - 240);
 
         </script>
 
@@ -702,7 +618,7 @@
     {{-- @if(Auth::user()->email==$mrs) --}}
     @if(Gate::allows('edit-waste-transferrequest') || Gate::allows('edit-all'))
     <div class="input-group input-group-sm ml-2">
-        <button type="button" style="margin-left:460px;" class="btn btn-sm btn-dual" id="edit" value=id[]>
+        <button type="button" style="" class="btn btn-sm btn-dual" id="edit" value=id[]>
             <i class="fa fa-1x fa-edit" style="color:grey;"></i>
         </button>
     </div>
@@ -718,6 +634,6 @@
     {{-- @endforeach --}}
     @endsection
 
-</body>
-</html>
+
+
 @endsection

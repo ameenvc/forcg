@@ -1,0 +1,3 @@
+/* Shared module identity above page titles. */
+html body #main-container .module-name-label{display:block;margin:0 0 5px;color:#7562bd;font-family:inherit;font-size:9px;font-weight:600;letter-spacing:1.2px;line-height:1.5;text-transform:uppercase}
+html[data-risk-theme=dark] body #main-container .module-name-label{color:#b6a6f2}

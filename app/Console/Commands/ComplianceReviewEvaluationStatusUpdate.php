@@ -51,23 +51,7 @@ class ComplianceReviewEvaluationStatusUpdate extends Command
         if(count($data)>0){
             foreach($data as $value){ 
                 $status = '';
-                $fredate = null;
-                if($value->review_evaluation_date){
-                    $compareDate = date('Y-m-d', strtotime($value->review_evaluation_date));
-                }else{
-                    $compareDate = date('Y-m-d', strtotime($value->created_at));
-                }                                        
-                switch($value->frequency){
-                    case 'Quarterly' : 
-                        $fredate = date('Y-m-d', strtotime($compareDate. ' + 3 months'));
-                        break;
-                    case 'Half Yearly' :
-                        $fredate = date('Y-m-d', strtotime($compareDate. ' + 6 months'));
-                        break;
-                    case 'Yearly':
-                        $fredate = date('Y-m-d', strtotime($compareDate. ' + 12 months'));
-                        break;
-                }
+                $fredate = \App\Services\ComplianceEvaluationDeadline::for($value);
                 if(!$fredate){
                     continue;
                 }

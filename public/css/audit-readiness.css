@@ -1,0 +1,184 @@
+.readiness-summary-content {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1.5rem 2rem;
+}
+
+.readiness-status-ring {
+    display: grid;
+    place-items: center;
+    width: 9rem;
+    height: 9rem;
+    border-radius: 50%;
+    flex: none;
+}
+
+.readiness-status-ring-center {
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    width: 76%;
+    height: 76%;
+    border-radius: 50%;
+    background: var(--risk-panel, #fff);
+    color: var(--risk-text, #192a44);
+}
+
+.readiness-status-ring-center strong {
+    font-size: 1.75rem;
+    line-height: 1.1;
+}
+
+.readiness-status-ring-center span {
+    font-size: .82rem;
+}
+
+.readiness-status-legend {
+    width: min(100%, 16rem);
+}
+
+.readiness-status-legend > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    padding-block: .2rem;
+}
+
+.readiness-status-legend dt,
+.readiness-status-legend dd {
+    margin: 0;
+}
+
+.readiness-status-swatch {
+    display: inline-block;
+    width: .75rem;
+    height: .75rem;
+    margin-inline-end: .55rem;
+    border-radius: 50%;
+}
+
+.audit-workspace .readiness-rating {
+    --rating-color: #45546a;
+    --rating-background: #edf1f6;
+    --rating-border: #a1acba;
+    color: var(--rating-color) !important;
+    background-color: var(--rating-background) !important;
+    border: 1px solid var(--rating-border) !important;
+}
+
+.audit-workspace .readiness-rating[data-rating="ready"] {
+    --rating-color: #126433;
+    --rating-background: #d8f3e2;
+    --rating-border: #79bd91;
+}
+
+.audit-workspace .readiness-rating[data-rating="partial"] {
+    --rating-color: #764800;
+    --rating-background: #fff0cc;
+    --rating-border: #d6ad58;
+}
+
+.audit-workspace .readiness-rating[data-rating="gap"] {
+    --rating-color: #991e3c;
+    --rating-background: #fbdbe3;
+    --rating-border: #df8a9d;
+}
+
+.audit-workspace .readiness-rating[data-rating="na"] {
+    --rating-color: #503881;
+    --rating-background: #eee8fa;
+    --rating-border: #ae9ace;
+}
+
+.audit-workspace select.readiness-rating {
+    --form-selected-background: var(--rating-background);
+    --form-selected-border: var(--rating-border);
+    --form-selected-text: var(--rating-color);
+    min-width: 10rem;
+    font-weight: 600;
+}
+
+.audit-workspace select.readiness-rating:focus-visible {
+    outline: 2px solid var(--rating-color);
+    outline-offset: 2px;
+}
+
+[data-risk-theme="dark"] .audit-workspace .readiness-rating {
+    --rating-color: #e1e7ef;
+    --rating-background: #303b4b;
+    --rating-border: #8292a9;
+}
+
+[data-risk-theme="dark"] .audit-workspace .readiness-rating[data-rating="ready"] {
+    --rating-color: #c1f4d2;
+    --rating-background: #214634;
+    --rating-border: #609d76;
+}
+
+[data-risk-theme="dark"] .audit-workspace .readiness-rating[data-rating="partial"] {
+    --rating-color: #ffe3a7;
+    --rating-background: #523d1b;
+    --rating-border: #bb8e46;
+}
+
+[data-risk-theme="dark"] .audit-workspace .readiness-rating[data-rating="gap"] {
+    --rating-color: #ffced9;
+    --rating-background: #562834;
+    --rating-border: #c77d8d;
+}
+
+[data-risk-theme="dark"] .audit-workspace .readiness-rating[data-rating="na"] {
+    --rating-color: #e5d7ff;
+    --rating-background: #403352;
+    --rating-border: #a48cc6;
+}
+
+.audit-workspace .readiness-use-suggestion[hidden] {
+    display: none !important;
+}
+
+.readiness-standard-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .4rem;
+    padding: .5rem;
+    border: 1px solid var(--au-line, #dce3f0);
+    border-radius: .65rem;
+    background: var(--au-panel, #fff);
+}
+
+.readiness-standard-tabs button {
+    display: inline-flex;
+    align-items: center;
+    gap: .55rem;
+    border-radius: .45rem;
+    padding: .6rem .8rem;
+}
+
+.readiness-standard-tabs button small {
+    font-size: .75rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.readiness-standard-tabs button[aria-selected="true"] {
+    font-weight: 700;
+    box-shadow: inset 0 -3px var(--rating-color);
+}
+
+.readiness-standard-tabs button:hover,
+.readiness-standard-tabs button:focus-visible {
+    outline: 2px solid var(--rating-color);
+    outline-offset: 1px;
+}
+
+.readiness-standard-tabs[hidden],
+[data-readiness-standard][hidden] {
+    display: none !important;
+}
+
+.readiness-module-suggestions {
+    width: min(100%, 28rem);
+    margin-inline-start: auto;
+}

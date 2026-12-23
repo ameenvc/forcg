@@ -1,18 +1,18 @@
-@component('mail::message')
-Module: Compliance Management.
-
-<strong>{{$data['item']}}</strong>
-
-Dear Sir,
-
-{{$data['email_content']}}<br/><br>
-Compliance ID: <strong>{{$data['cid']}}</strong><br>
-License/Permits ID: <strong>{{$data['licenseid']}}</strong><br>
-License/Permits Name: <strong>{{$data['name']}}</strong><br>
-License Number: <strong>{{$data['licensenumber']}}</strong><br>
-Expiry Date: <strong>{{$data['expirydate']}}</strong><br> 
-Expiry Status: <strong>@if($data['status']=='Expired') <span style="color:red;">{{$data['status']}}</span> @else <span style="color: #af6f1e;">{{$data['status']}} @endif</span></strong><br>
-
-Thanks & Regards,<br>
-{{ config('app.name') }}
+@component('mail::message', ['workflowModule' => 'compliance'])
+@include('emails.shared.workflow-notice', [
+    'moduleLabel' => 'Compliance Management',
+    'heading' => $data['item'] ?? 'Licence or permit renewal',
+    'badge' => $data['status'] ?? null,
+    'intro' => $data['email_content'] ?? null,
+    'facts' => [
+        'Compliance ID' => $data['cid'] ?? null,
+        'Licence or permit ID' => $data['licenseid'] ?? null,
+        'Name' => $data['name'] ?? null,
+        'Licence number' => $data['licensenumber'] ?? null,
+        'Expiry date' => $data['expirydate'] ?? null,
+        'Expiry status' => $data['status'] ?? null,
+    ],
+    'actionUrl' => app(\App\Services\NotificationRecordLinks::class)->url('licenses', $data),
+    'actionLabel' => 'View licences & permits',
+])
 @endcomponent

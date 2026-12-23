@@ -1,5 +1,8 @@
-@extends('layouts.multiselect')
+@extends(request()->boolean('_dialog') ? 'layouts.module-dialog' : 'layouts.multiselect')
 @section('content')
+@include('user.objectives.shared.assets')
+<div class="content objective-workspace risk-module-page">
+@include('user.objectives.shared.header', ['objectivePageTitle' => 'Change responsible person', 'objectivePageKind' => 'form'])
 
 <style>
     .breadcrumb>li+li:before {
@@ -16,21 +19,10 @@
 </style>
 
     <!-- Page Content -->
-    <div class="content">
+    <div class="content objective-module-page objective-form-page risk-form-page">
         <!-- Horizontal -->
         <div class="block block-rounded" style="box-shadow: 0px 0px 15px;background-color: #ffffff;">
-            <nav aria-label="breadcrumb" style="display: flex; justify-content: space-between; background: #f6f7f9;">
-                <ol class="breadcrumb">
-                    <li class="breadcrumb-item font-w700">
-                        <a href="/user/objectives/listofobjectives/{{Session::get('objdept')}}/{{$type}}" class="text-black">
-                            Objectives
-                        </a>
-                    </li>
-                    <li class="breadcrumb-item" aria-current="page">
-                        Change Responsible Person
-                    </li>
-                </ol>
-            </nav>
+
             <div class="block-content block-content-full">
                 @if(Session::has('msg'))
                     <div class="alert alert-success">
@@ -45,9 +37,9 @@
                     </div>
                 @endif
                 <div class="row">
-                 <div class="col-lg-10">
+                 <div class="col-lg-12">
                         <!-- Form Horizontal - Default Style -->
-                        <form class="mb-5" action="{{url('/user/objectives/updateresponsibleperson/'. $type)}}" method="POST" onsubmit="return validation()">
+                        <form class="mb-5 objective-module-form risk-module-form" action="{{url('/user/objectives/updateresponsibleperson/'. $type)}}" method="POST">
                             {{csrf_field()}}
 
                             @if(count($errors) >0 )
@@ -102,7 +94,7 @@
                                         Responsible Person <span style="color:red;">*</span>
                                     </label>
                                     <div class="col-sm-12">
-                                        <select class="js-select2 form-control" name="responsibility[]" required  style="font-size:13px;width:100%;" data-placeholder="Choose Responsible Persons" multiple>
+                                        <select data-people-select class="js-select2 form-control" name="responsibility[]" required  style="font-size:13px;width:100%;" data-placeholder="Choose Responsible Persons" multiple>
                                         @foreach($users as $value)
                                             <option value="{{$value->email}}" style="font-size:13px;" {{ in_array($value->name, explode(',', $datas->responsibility)) || in_array($value->email, explode(',', $datas->responsibility)) ? 'selected' : ''}}> {{$value->name}}</option>
                                         @endforeach
@@ -125,8 +117,9 @@
                             <input type="hidden" name="objective_id" value="{{ $datas->Oid}}">
 
                             <div class="row">
-                                <div class="col-sm-12 text-right form-group">
-                                    <button type="submit" class="btn btn-primary" style="font-size: 13px;" onclick="return confirm('Do you want to proceed?')">Update</button>
+                                <div class="col-sm-12 text-right form-group risk-form-actions">
+                                    <a class="btn btn-outline-primary" href="{{ url('/user/objectives/folders') }}">Cancel</a>
+                                <button type="submit" class="btn btn-primary" style="font-size: 13px;" onclick="return confirm('Do you want to proceed?')">Update</button>
                                 </div>
                             </div>
                         </form>
@@ -212,4 +205,5 @@
     </div>
     <!-- END Apps Modal -->
 
+</div>
 @endsection

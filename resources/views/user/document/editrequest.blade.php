@@ -1,5 +1,9 @@
 @extends('layouts.backend')
 @section('content')
+<div class="content risk-module-page document-workspace" data-document-page="editrequest">
+@include('user.document.shared.header',['documentTitle'=>'Edit document record'])
+@include('user.document.shared.request-workflow')
+
 <!doctype html>
 <html lang="en">
    <body>
@@ -34,7 +38,7 @@
 
             <div class="block-content block-content-full">
                 <div class="row">
-            <form class="mb-5" action="{{ route('doc.editrequest') }}" method="post">
+            <form class="mb-0 w-100" action="{{ route('doc.editrequest') }}" method="post">
                 {{ csrf_field() }}
 
 			@if(count($errors) >0 )
@@ -65,13 +69,19 @@
                                 <th class="text-center" style="width:400px;text-transform:capitalize">&nbsp&nbsp&nbsp&nbsp&nbsp&nbspDocument&nbspName&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp</th>
                                 <th class="text-center" style="text-transform:capitalize">&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbspType&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp </th>
                                 <th class="text-center" style="text-transform:capitalize">Level</th>
+                                <th scope="col">Revision number</th>
+                                <th scope="col">Revision date</th>
                             </tr>
                         </thead>
                         <tbody>
                             @foreach($data as $dat1)
+                            @php
+                                $revision = $dat1->approvedRevision();
+                            @endphp
                             <tr>
                                 <td class="text-center font-size-sm">
-                                    <input  type="text" style="font-size:13px;"  class="form-control" id="department[]" name="department[]" Readonly=""  value="{{$dat1->department}}" >
+                                    <input type="text" class="form-control" aria-label="Department" readonly
+                                        value="{{ optional($dat1->departmentdetails)->departmentname ?: (is_numeric($dat1->department) ? 'Department unavailable' : ($dat1->department ?: '—')) }}">
                                 </td>
                                 <td class="text-center ">
                                     <input  type="text"  class="form-control"style="font-size: 13px;" id="docnumber[]" name="docnumber[]"   value="{{$dat1->docnumber}}" >
@@ -81,11 +91,11 @@
                                 </td>
                                 <td class="text-center font-size-sm">
                                     <select class="form-control" name = "type[]" required="true" style="font-size:13px">
-                                             <option value=" {{$dat1->type }}"> {{$dat1->type }}</option></br>
+                                             <option value="{{$dat1->type }}"> {{$dat1->type }}</option></br>
                                              @if(count($doctypes)>0)
                                                  @foreach($doctypes as $typ)
                                                      @if($dat1->type != $typ->typename)
-                                                         <option value=" {{$typ->typename}}"> {{$typ->typename}}</option></br>
+                                                         <option value="{{$typ->typename}}"> {{$typ->typename}}</option></br>
                                                      @endif
                                                  @endforeach
                                              @endif
@@ -94,17 +104,19 @@
                                 <td class="text-center ">
                                     <input  type="text"  class="form-control"style="font-size: 13px;" id="level[]" name="level[]"   value="{{$dat1->level}}" >
                                 </td>
-                                 <div class="form-group">
-                                    <input type="hidden" name="sno[]" value="{{ $dat1->id}}">
-                                    <input type="hidden" name="revno[]" value="{{ $dat1->revnumber}}">
-                                  </div>
+                                <td>{{ $revision['number'] ?? '—' }}</td>
+                                <td>
+                                    {{ \App\Helpers\DocumentDate::display($revision['date']) }}
+                                    <input type="hidden" name="sno[]" value="{{ $dat1->id }}">
+                                </td>
                             </tr>
                             @endforeach
                         </tbody>
                     </table>
                     @endif
-                    <div>
-                        <button for="submittl" type="submit" onclick=" return confirm('Do you want to proceed?')" class="btn btn-primary"style="font-size:13px;margin-left:74%;">Submit</button>
+                    <div class="document-form-actions">
+                        <a class="btn document-secondary" href="{{ route('doc.home') }}">Cancel</a>
+                        <button type="submit" class="btn document-primary" onclick="return confirm('Update the selected documents?')">Update</button>
                     </div>
                 </form>
             </div>
@@ -167,11 +179,11 @@
                                     <div class="col-6">
 
                                         <!-- Payments -->
-                                        <a class="block block-rounded block-link-shadow bg-body mb-2" href="{{ route('doc.explorer')}}">
+                                        <a class="block block-rounded block-link-shadow bg-body mb-2" href="{{ route('doc.files')}}">
                                             <div class="block-content text-center">
                                                 <i class="fa fa-folder-open fa-2x text-primary"></i>
                                                 <p class="font-w600 font-size-sm mt-2 mb-3">
-                                                    Explorer
+                                                    Document files
                                                 </p>
                                             </div>
                                         </a>
@@ -197,5 +209,7 @@
                 </div>
             </div>
 </html>
+
+</div>
 @endsection
 

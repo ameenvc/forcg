@@ -11,7 +11,7 @@
                     
         
                     <li class="breadcrumb-item" aria-current="page">
-                        <a class="link-fx" href="/admin/viewPurpose">Back</a>
+                        <a class="link-fx" href="{{ route('admin.change-log.settings') }}">Back</a>
                     </li>
                 </ol>
             </nav>                      

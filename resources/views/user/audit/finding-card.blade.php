@@ -1,0 +1,5 @@
+<section class="audit-record-summary">
+@if($showIdentity??true)<span class="audit-record-reference">{{ $finding->audit_reference?:'#'.$finding->id }}</span><h2 class="audit-record-title">{{ $finding->title?:'Finding details' }}</h2>@endif
+<dl class="audit-fact-grid"><div><dt>Department</dt><dd>{{ $finding->dept->departmentname??'Not recorded' }}</dd></div><div><dt>Finding type</dt><dd>@include('user.audit.shared.type-badge',['badgeType'=>$finding->typ])</dd></div><div><dt>Workflow stage</dt><dd>@include('user.audit.shared.finding-stage')</dd></div><div><dt>Reported implementation</dt><dd>{{ $finding->impl_status?:'Not reported' }}</dd></div><div><dt>Due date</dt><dd>{{ \App\Services\AuditPresentation::date($finding->duedate) }}</dd></div><div><dt>Final finding status</dt><dd>{{ ucfirst($finding->status??'Not recorded') }}</dd></div></dl></section>
+<section class="audit-detail-section"><h2>Finding & evidence</h2><p class="audit-prose">{{ $finding->observation?:'No observation recorded.' }}</p></section>
+<section class="audit-detail-section"><h2>Responsible people</h2>@include('user.audit.shared.finding-people')</section>

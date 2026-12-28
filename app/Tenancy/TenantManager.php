@@ -18,6 +18,7 @@ class TenantManager
             'hosting_node' => ['required', 'string', Rule::in(array_keys(Hosting::nodes()))],
             'owner_email' => 'required|email|max:190',
             'plan' => ['required', Rule::in(config('tenancy.plans'))],
+            'trial_ends_at' => 'nullable|date',
         ])->validate();
         $modules = TenantModules::selection($data, $data['plan']);
         $database = config('tenancy.database_prefix') . str_replace('-', '_', $data['slug']);
@@ -25,9 +26,11 @@ class TenantManager
         return DB::connection(config('tenancy.central_connection'))->transaction(function () use ($data, $database, $modules) {
             $tenant = Tenant::create([
                 'name' => $data['name'], 'slug' => $data['slug'], 'owner_email' => $data['owner_email'],
-                'enabled_modules' => $modules, 'plan' => $data['plan'], 'hosting_node' => $data['hosting_node'], 'database_name' => $database, 'status' => 'pending',
+                'enabled_modules' => $modules, 'plan' => $data['plan'], 'trial_ends_at' => self::trialDate($data['trial_ends_at'] ?? null), 'hosting_node' => $data['hosting_node'], 'database_name' => $database, 'status' => 'pending',
             ]);
-            $this->audit($tenant, 'registered', ['hosting_node' => $tenant->hosting_node]);
+            $details = ['hosting_node' => $tenant->hosting_node];
+            if ($tenant->trialEndsAt()) { $details['trial_ends_at'] = $tenant->trialEndsAt(); }
+            $this->audit($tenant, 'registered', $details);
             return $tenant;
         });
     }
@@ -49,12 +52,25 @@ class TenantManager
     {
         return DB::connection(config('tenancy.central_connection'))->transaction(function () use ($tenant, $data) {
             $tenant = Tenant::where('id', $tenant->id)->lockForUpdate()->firstOrFail();
-            $before = $tenant->only(['name', 'plan', 'status', 'enabled_modules']);
+            $before = self::auditedFields($tenant);
             if (isset($data['modules_mode'])) { $data['enabled_modules'] = TenantModules::selection($data, $data['plan'] ?? $tenant->plan); }
             unset($data['modules_mode'], $data['modules']);
+            if (array_key_exists('trial_ends_at', $data)) { $data['trial_ends_at'] = self::trialDate($data['trial_ends_at']); }
             $tenant->update($data);
-            $this->audit($tenant, 'updated', ['before' => $before, 'after' => $tenant->only(['name', 'plan', 'status', 'enabled_modules'])]);
+            $this->audit($tenant, 'updated', ['before' => $before, 'after' => self::auditedFields($tenant)]);
         });
+    }
+
+    private static function auditedFields(Tenant $tenant)
+    {
+        return ['name' => $tenant->name, 'plan' => $tenant->plan, 'status' => $tenant->status, 'enabled_modules' => $tenant->enabled_modules, 'trial_ends_at' => $tenant->trialEndsAt()];
+    }
+
+    /** Normalize an optional trial end date to Y-m-d, or null when blank. */
+    public static function trialDate($value)
+    {
+        if ($value === null || trim((string) $value) === '') { return null; }
+        return \Carbon\Carbon::parse($value)->format('Y-m-d');
     }
 
     public function audit(Tenant $tenant, $event, array $details = [])

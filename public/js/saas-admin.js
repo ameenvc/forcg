@@ -170,3 +170,17 @@ document.addEventListener('DOMContentLoaded', function () {
         boxes.map(function (b) { return b.dataset.plan; }).filter(function (p, i, all) { return all.indexOf(p) === i; }).forEach(count);
     });
 });
+
+// Optional trial end date: reveal it when the Trial plan is chosen or a date is already entered.
+document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('[data-trial-end]').forEach(function (field) {
+        var form = field.closest('form');
+        var plan = form ? form.querySelector('select[name="plan"]') : null;
+        var input = field.querySelector('input[name="trial_ends_at"]');
+        if (!plan || !input) { return; }
+        function sync() { field.hidden = !(plan.value === 'trial' || input.value !== '' || field.querySelector('.is-invalid')); }
+        plan.addEventListener('change', sync);
+        input.addEventListener('change', sync);
+        sync();
+    });
+});

@@ -46,6 +46,8 @@ class CustomAdminDomainTest extends TestCase
         (new \AddOperationRecovery)->up();
         require_once database_path('migrations/central/2026_12_01_010000_create_saas_readiness_checks.php');
         (new \CreateSaasReadinessChecks)->up();
+        require_once database_path('migrations/central/2026_12_28_000000_add_trial_ends_at_to_saas_tenants.php');
+        (new \AddTrialEndsAtToSaasTenants)->up();
         config(['tenancy.require_mfa' => false]);
         touch($this->temporary . '/alpha.sqlite');
         Tenant::create(['name' => 'Alpha', 'slug' => 'alpha', 'database_name' => $this->temporary . '/alpha.sqlite',

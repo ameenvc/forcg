@@ -511,3 +511,11 @@ a.saas-workspace:hover { color: var(--saas-primary); }
 .saas-setup-detail { grid-column: 1 / -1; }
 .saas-setup-detail .saas-setup { width: 14rem; }
 @media (max-width: 1199.98px) { .saas-setup { width: 100%; max-width: 12rem; } }
+
+/* Register tenant: wider dialog keeps the expanded module picker at two A-Z columns. */
+#createTenantModal .modal-lg { --bs-modal-width: 46rem; }
+@container (min-width: 600px) {
+    #createTenantModal .saas-module-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #createTenantModal .saas-module-grid > .saas-module-option { grid-column: var(--sa-c2, auto); grid-row: var(--sa-r2, auto); }
+}
+.saas-trial-end { white-space: nowrap; }

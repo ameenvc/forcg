@@ -46,6 +46,8 @@ class TenantModulesTest extends TestCase
         (new \AddOperationRecovery)->up();
         require_once database_path('migrations/central/2026_12_01_010000_create_saas_readiness_checks.php');
         (new \CreateSaasReadinessChecks)->up();
+        require_once database_path('migrations/central/2026_12_28_000000_add_trial_ends_at_to_saas_tenants.php');
+        (new \AddTrialEndsAtToSaasTenants)->up();
 
         touch($this->temporary . '/alpha.sqlite');
         Tenant::create(['name' => 'Alpha', 'slug' => 'alpha', 'database_name' => $this->temporary . '/alpha.sqlite',
@@ -142,7 +144,7 @@ class TenantModulesTest extends TestCase
         $context->end();
         $this->assertNull($context->tenant);
         $tenant->update(['enabled_modules' => null]);
-        $this->assertCount(26, \App\Tenancy\TenantModules::enabled($tenant->fresh()));
+        $this->assertCount(28, \App\Tenancy\TenantModules::enabled($tenant->fresh()));
     }
 
     public function test_route_policy_covers_shared_helpers_audit_addon_and_unknown_actions()

@@ -4,7 +4,7 @@
     $moduleSelection = $moduleEditing ? old('modules', []) : $selectedModules;
     $moduleSelection = is_array($moduleSelection) ? $moduleSelection : [];
 @endphp
-<details class="mt-4 mb-3" data-module-picker data-defaults="{{ json_encode($moduleDefaults) }}">
+<details class="mt-4 mb-3" data-module-picker{{ !empty($moduleOpen) ? ' open' : '' }} data-defaults="{{ json_encode($moduleDefaults) }}">
     <summary class="fw-semibold py-2">Workspace modules <span data-module-count aria-live="polite"></span></summary>
     <p class="text-muted mt-2">Choose the features available to this organization. Disabling a module preserves its data.</p>
     <input type="hidden" name="modules_mode" value="{{ $moduleEditing ? old('modules_mode', $moduleMode) : $moduleMode }}">

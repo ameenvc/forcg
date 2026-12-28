@@ -98,6 +98,7 @@ class TenantController extends Controller
             'plan' => ['required', Rule::in(config('tenancy.plans'))],
             'hosting_node' => ['sometimes', 'required', 'string', Rule::in(array_keys(\App\Tenancy\Hosting::nodes()))],
             'owner_email' => 'required|email|max:190',
+            'trial_ends_at' => 'nullable|date',
         ]);
         $dnsAutomation = app(\App\Tenancy\CloudflareDns::class)->automationOverview();
         $node = $data['hosting_node'] ?? config('tenancy.node_id');
@@ -151,10 +152,16 @@ class TenantController extends Controller
             'modules' => 'sometimes|array',
             'modules.*' => ['string', 'distinct', Rule::in(\App\Tenancy\TenantModules::keys())],
             'status' => ['sometimes', Rule::in(['active', 'suspended'])],
+            'trial_ends_at' => 'nullable|date',
         ]);
         $admin = auth('superadmin')->user();
         if (isset($data['modules_mode'])) { abort_unless($admin->canPlatform('tenants.modules'), 403); }
         abort_unless($admin->canPlatform('tenants.update') || $admin->canPlatform('tenants.plan') || $admin->canPlatform('tenants.suspend'), 403);
+        if ($request->exists('trial_ends_at')) {
+            $data['trial_ends_at'] = TenantManager::trialDate($data['trial_ends_at'] ?? null);
+            // The trial end date belongs to the plan, so changing it needs the plan permission.
+            if ($data['trial_ends_at'] !== $tenant->trialEndsAt()) { abort_unless($admin->canPlatform('tenants.plan'), 403); }
+        }
         foreach (['name' => 'tenants.update', 'plan' => 'tenants.plan', 'status' => 'tenants.suspend'] as $field => $permission) {
             if (isset($data[$field]) && $data[$field] !== $tenant->$field) { abort_unless($admin->canPlatform($permission), 403); }
         }

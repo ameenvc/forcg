@@ -51,6 +51,7 @@ class StepUpReplayTest extends TestCase
             '2026_11_30_000000_add_tenant_modules.php' => 'AddTenantModules',
             '2026_12_01_000000_add_operation_recovery.php' => 'AddOperationRecovery',
             '2026_12_01_010000_create_saas_readiness_checks.php' => 'CreateSaasReadinessChecks',
+            '2026_12_28_000000_add_trial_ends_at_to_saas_tenants.php' => 'AddTrialEndsAtToSaasTenants',
         ] as $file => $class) { require_once database_path('migrations/central/' . $file); (new $class)->up(); }
     }
 

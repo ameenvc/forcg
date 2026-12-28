@@ -128,6 +128,8 @@ class TenantModules
             if ($mapped !== null) { return $mapped; }
             if (in_array($method, config('tenant_modules.admin_core_methods'), true)) { return []; }
         }
+        // Context registers share URLs; the "changes" kind belongs to the standalone Change Log.
+        if ($class === 'contextcontroller' && in_array($method, ['record', 'export'], true) && $route->parameter('kind') === 'changes') { return ['change_log']; }
         $mapped = config('tenant_modules.controllers.' . $class);
         if ($mapped !== null) { return $mapped; }
         if ($class === 'usercontroller' && $method === 'scoring') { return ['esg_scoring']; }
@@ -172,6 +174,8 @@ class TenantModules
             'maintainance' => '#maintainance|maintenance#', 'calibration' => '#calibration|caldetails|calinst#',
             'occhealth' => '#occupationhealth|occupationalhealth|admin/health/#',
             'wastemanagement' => '#waste#', 'nearmiss' => '#nearmiss#', 'elearning' => '#elearning|e-learning#',
+            'energyperformance' => '#energy-performance|energy-access|(?:^|/)energy/readings#',
+            'change_log' => '#change-log|changelog#',
         ];
         foreach ($patterns as $key => $pattern) { if (preg_match($pattern, $uri . ' ' . $method)) { return [$key]; } }
         if (strpos($parts[0], '\\Auth\\') !== false || $class === 'tenantpasswordcontroller') { return []; }

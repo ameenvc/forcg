@@ -106,5 +106,5 @@ return [
         'vendor:procurement',
         'vendor:procurement:drafts',
     ],
-    'plans' => ['starter', 'professional', 'enterprise'],
+    'plans' => ['starter', 'professional', 'enterprise', 'trial'],
 ];
